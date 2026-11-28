@@ -911,7 +911,7 @@ namespace FlightCareer.Domain.Parts
                 return;
             }
 
-            bool skidding = onGround && gsKnots > 3.0 && isSkidding >= 0.5;
+            bool skidding = onGround && gsKnots > 12.0 && isSkidding >= 0.5;
 
             if (skidding)
             {

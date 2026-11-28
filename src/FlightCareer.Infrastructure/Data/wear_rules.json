@@ -6,6 +6,7 @@
       "kind": "Continuous",
       "limitKey": "rpmRedline",
       "direction": "Above",
+      "hysteresis": 0.02,
       "appliesTo": {
         "all": [
           "piston"
@@ -1075,6 +1076,7 @@
       "kind": "Continuous",
       "limitKey": "vfe:current",
       "direction": "Above",
+      "requiresAirborne": true,
       "appliesTo": {
         "none": []
       },
@@ -1131,6 +1133,7 @@
       "kind": "Continuous",
       "limitKey": "vle",
       "direction": "Above",
+      "requiresAirborne": true,
       "appliesTo": {
         "any": [
           "retractableGear",
@@ -1225,6 +1228,7 @@
       "kind": "Continuous",
       "limitKey": "vlo",
       "direction": "Above",
+      "requiresAirborne": true,
       "appliesTo": {
         "any": [
           "retractableGear",
@@ -1535,6 +1539,7 @@
       "kind": "Continuous",
       "limitKey": "vne",
       "direction": "Above",
+      "requiresAirborne": true,
       "appliesTo": {
         "none": []
       },
@@ -2214,6 +2219,7 @@
       "kind": "Continuous",
       "limitKey": "va",
       "limitDirection": "Above",
+      "requiresAirborne": true,
       "metric": null,
       "sensors": [
         "af-airspeed-indicated",
@@ -2838,6 +2844,7 @@
       "description": "Uso de spoilers / speedbrakes estendidos acima da velocidade máxima de cruzeiro (Vno)",
       "kind": "Continuous",
       "limitKey": "vno",
+      "requiresAirborne": true,
       "limitDirection": "Above",
       "metric": null,
       "sensors": [

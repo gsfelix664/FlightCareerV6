@@ -261,14 +261,14 @@ namespace FlightCareer.Tests.Parts
             var skidEv = Assert.Single(allEvents, e => e.MetricKey == WearRuleMetrics.SkidSeconds);
             Assert.Equal(4.0, skidEv.Value);
 
-            // Derrapagem a GS 1 kt -> nada
+            // Derrapagem a GS 10 kt (abaixo do limiar de 12 kt) -> nada
             allEvents.Clear();
             for (int i = 0; i < 4; i++)
             {
                 var f = CreateBaseFrame(new Dictionary<string, double>
                 {
                     ["ctx-sim-on-ground"] = 1.0,
-                    ["ctx-ground-velocity"] = 1.0, // < 3 kt
+                    ["ctx-ground-velocity"] = 10.0, // <= 12 kt
                     ["gear-is-skidding"] = 1.0
                 });
                 allEvents.AddRange(deriver.Update(f, 1.0, features));
@@ -278,7 +278,7 @@ namespace FlightCareer.Tests.Parts
                 var fEnd = CreateBaseFrame(new Dictionary<string, double>
                 {
                     ["ctx-sim-on-ground"] = 1.0,
-                    ["ctx-ground-velocity"] = 1.0,
+                    ["ctx-ground-velocity"] = 10.0,
                     ["gear-is-skidding"] = 0.0
                 });
                 allEvents.AddRange(deriver.Update(fEnd, 1.0, features));

@@ -45,9 +45,9 @@ Fontes: capturas do app, REC `20261126-0719-Cessna_C152.csv`, blackbox `flight_2
 - [x] **D4. Peça quebrada não interdita:** (PANE-PECAS) `PartAirworthiness.GroundingParts` confere `BlocksFlightWhenBroken == true` e interdita o avião tanto no status do Hangar ("INTERDITADA (PEÇA)") quanto no `FlightMonitor.StartMonitoring`.
 - [x] **D5. Inspeções de voo só vão para o log:** `OnInspection` só chama `LogEvent` (pouso duro, ponta de asa, flap, sobre-rotação, comandos). Não aparecem no Hangar nem no relatório.
 - [x] **D6. `isGrounding` ignorado:** a regra de ponta de asa em `wear_rules.json` usa `isGrounding`; o DTO só lê `grounding`.
-- [ ] **D7. Excedência falsa em solo:** aos 31 s, durante slew no pátio, IAS 377 kt gerou Vne "severe", dano e inspeção. Filtrar slew/solo/valor implausível.
-- [ ] **D8. Vfe do C152 dente 1 = 110 kt** (vem do SimVar); dentes 2 e 3 = 85 (POH). Conferir no POH; se 85 vale para todo flap, o voo excedeu muito mais.
-- [ ] **D9. `piston_rpm_overspeed`:** 2550 sem histerese gera dezenas de eventos (já em `achados-voo-sdco.md`).
+- [x] **D7. Excedência falsa em solo:** aos 31 s, durante slew no pátio, IAS 377 kt gerou Vne "severe", dano e inspeção. Filtrar slew/solo/valor implausível.
+- [x] **D8. Vfe do C152 dente 1 = 110 kt** (vem do SimVar); dentes 2 e 3 = 85 (POH). Conferir no POH; se 85 vale para todo flap, o voo excedeu muito mais.
+- [x] **D9. `piston_rpm_overspeed`:** 2550 sem histerese gera dezenas de eventos (já em `achados-voo-sdco.md`).
 - [x] **D10. Relógio de carreira** não avança no caminho de pouso fora de pista (`FlightService` ~188-261; confirmar se outro ponto avança).
 - [x] **D11. Blackbox:** "Status Final: VOO_CONCLUIDO" em pouso forçado; resumo com G máx. 1,82 e o toque mediu 2,31.
 
@@ -114,7 +114,7 @@ Uma tarefa por sessão, na ordem. "Modelo" = sessão do Claude (spec e revisão)
 | 6 | ~~RESGATE~~ | B4 decidido: cancelar a missão (entra na tarefa 2) | — | — | — |
 | 7 | ✅ HANGAR-AVISOS | E1, E3, E4 | Sonnet | Gemini | 1 |
 | 8 | ✅ SEM-PORCENTO | F1, F2, F3 | Sonnet | Gemini | 1, 7 |
-| 9 | EXCEDENCIAS | D7, D8, D9 e pneus/combustível/pausa de `achados-voo-sdco.md` | Opus (investigação) | Claude pesquisa; Gemini corrige | 2 |
+| 9 | ✅ EXCEDENCIAS | D7, D8, D9 e pneus/combustível/pausa de `achados-voo-sdco.md` | Opus (investigação) | Claude pesquisa; Gemini corrige | 2 |
 | 10 | HANGAR-REDESENHO | E5 e sugestões 1–9 | Opus (spec) | Gemini, em etapas | 1, 7, 8 |
 | 11 | TELEMETRIA-RECARGA | B6 (`SimConnectService`, quente) | Opus | Gemini; revisão linha a linha | — |
 | 12 | BRIEF-LINHA | B5, se sobrar depois da 11 (`BriefingViewModel`, quente) | Sonnet | Gemini | 11 |

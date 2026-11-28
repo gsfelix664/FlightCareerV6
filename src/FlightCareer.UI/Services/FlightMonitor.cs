@@ -53,6 +53,7 @@ namespace FlightCareer.UI.Services
         private bool _autoStartUsed;
         private FuelIntegrityMonitor? _fuelIntegrity;
         private SlewMonitor _slewMonitor = new();
+        private readonly SimPauseDetector _pauseDetector = new();
         private bool _flightInvalidated;
         private string? _flightInvalidationReason;
         private TouchdownEvent? _lastTouchdownEvent;
@@ -836,6 +837,7 @@ namespace FlightCareer.UI.Services
             }
             _fuelIntegrity = new FuelIntegrityMonitor(fuelCapacity, fuelTolerance);
             _slewMonitor = new SlewMonitor();
+            _pauseDetector.Reset();
             _flightInvalidated = false;
             _flightInvalidationReason = null;
             _startConditionTime = null;
@@ -1265,9 +1267,20 @@ namespace FlightCareer.UI.Services
             double dt = _lastTick == DateTime.MinValue ? 0 : (now - _lastTick).TotalSeconds;
             _lastTick = now;
 
-            bool isPaused = data.IsEngineRunning && data.GroundSpeed == 0 && data.EngineRPM == 0;
+            bool isPaused = _pauseDetector.Update(
+                simPausedEvent: _simConnect.IsSimPaused,
+                onGround: data.IsOnGround,
+                isEngineRunning: data.IsEngineRunning,
+                engineRpm: data.EngineRPM,
+                airspeed: data.Airspeed,
+                groundSpeed: data.GroundSpeed,
+                latitude: data.Latitude,
+                longitude: data.Longitude,
+                altitude: data.Altitude,
+                wallDtSeconds: dt);
+            bool motionPaused = isPaused || slewActive;
             double simDt = 0.0;
-            if (!isPaused)
+            if (!motionPaused)
             {
                 simDt = SimTimeStep.ToSimSeconds(dt, data.SimulationRate);
                 // Salto (pausa/travamento) limitado no tempo real, antes do sim rate (antes cortava em 1 s por pacote)
@@ -1328,7 +1341,7 @@ namespace FlightCareer.UI.Services
                 altitudeFeet: data.Altitude,
                 hasOverspeedVne: data.HasOverspeed);
 
-            if (_isAirborne && !data.IsOnGround)
+            if (_isAirborne && !data.IsOnGround && !motionPaused)
             {
                 _airborneSeconds += SimTimeStep.ToSimSeconds(dt, data.SimulationRate);
                 _approachEnvHistory.Enqueue((_simulatedFlightTimeSeconds, data.AmbientVisibility, data.IsInCloud));
@@ -1380,8 +1393,11 @@ namespace FlightCareer.UI.Services
 
             // --- MONITORAMENTO DE QUALIDADE ---
             bool hasPax = _activeMissions.Any(m => m.PassengerCount > 0);
-            double qualitySimSeconds = isPaused ? 0.0 : SimTimeStep.ToSimSeconds(dt, data.SimulationRate);
-            _qualityService.ProcessSample(FlightQualitySample.FromTelemetry(data), hasPax, qualitySimSeconds);
+            double qualitySimSeconds = motionPaused ? 0.0 : SimTimeStep.ToSimSeconds(dt, data.SimulationRate);
+            _qualityService.ProcessSample(
+                FlightQualitySample.FromTelemetry(data) with { MotionPaused = motionPaused },
+                hasPax,
+                qualitySimSeconds);
 
             // Durante o Voo: Atualizar combustível, localização e estado no Hangar a cada 60 segundos (1 min)
             if ((DateTime.Now - _lastDatabaseUpdate).TotalSeconds >= 60)
@@ -1391,7 +1407,7 @@ namespace FlightCareer.UI.Services
             }
 
             // Processar Desgaste e Falhas a cada pacote de telemetria
-            if (_aircraft != null)
+            if (_aircraft != null && !motionPaused)
             {
                 double wallSeconds = (DateTime.Now - (_lastWearUpdate == DateTime.MinValue ? DateTime.Now : _lastWearUpdate)).TotalSeconds;
                 // Desgaste no mesmo relógio do TBO/inspeções: tempo simulado (sim rate), com o salto limitado no tempo real
