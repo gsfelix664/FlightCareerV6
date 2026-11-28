@@ -2,18 +2,17 @@
 
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-11-28 (32ª sessão), Gemini Neon. Base `feat/component-health-system`. **EXCEDENCIAS revisada e integrada.**
+**Última atualização:** 2026-11-28 (33ª sessão), Gemini Neon + Hydrogen. Base `feat/component-health-system`. **HANGAR-REDESENHO revisada e integrada.**
 
 ## Estado
-- **EXCEDENCIAS feito (D7–D9 + achados SDCO):** `cessna-c152.json` v9 (`vfe:1` = 85 kt POH); `PartWearEngine` filtra slew (`ctx-is-slew-active`), solo (`requiresAirborne`), picos implausíveis de IAS (> 2× Vne) e aplica histerese (`hysteresis: 0.02` em `piston_rpm_overspeed`); `InspectionDefectPolicy` respeita `isGrounding`; `ground_tire_skid` exige GS > 12 kt; `FuelUsageAccumulator` trata queda transitória para 0 e micro-recuo (≤ 0,05 lb); `SimPauseDetector` + `Pause_EX1` suspendem tempo, qualidade e desgaste em pausa/slew. Build ok, 1.343/1.343. Revisão: `docs/reviews/EXCEDENCIAS-revisao.md`. **Não testado no MSFS.**
-- **OFICINA-TEMPO-JOGO, MAPA-COORD, TELEMETRIA-RECARGA, NAV-IDA, SEM-PORCENTO, MAPA-ESCALAS, BRIEF-NAV, HANGAR-AVISOS, LIMPA-MAPA e POUSO-DANO** integrados em `feat/component-health-system`, pendentes de conferência no app/MSFS.
+- **HANGAR-REDESENHO feito (E5 + sugestões 1–9):** `PartHangarView` corrige E5 (`KnownAtAirframeHours == null` → `Uncertain`/`Unknown`); `PartInspectionScope`, `PartVisualBlocks`, `StaleAgeText`, `LatestCheckText` e filtros no domínio; `HangarView`/`PilotAircraftWrapper`/`ComponentRowViewModel` com barra de 4 blocos, 2 colunas, pílulas de resumo, barra proporcional em `CONDIÇÃO GERAL`, `Walkaround · $0` no card de inspeções com hover ciano e zero `%` de condição (modo clássico preservado). Build ok, 1.348/1.348. Revisão: `docs/reviews/HANGAR-REDESENHO-revisao.md`. **Não conferido com o app aberto nem no MSFS.**
+- **EXCEDENCIAS, OFICINA-TEMPO-JOGO, MAPA-COORD, TELEMETRIA-RECARGA, NAV-IDA, SEM-PORCENTO, MAPA-ESCALAS, BRIEF-NAV, HANGAR-AVISOS, LIMPA-MAPA e POUSO-DANO** integrados em `feat/component-health-system`, pendentes de conferência no app/MSFS.
 
 ## Próximas tarefas
-1. **Tarefa 10 — `HANGAR-REDESENHO` (sessão Opus/Neon para spec; Gemini Hydrogen implementa em etapas):** item E5 (peça nunca inspecionada sem ✓ verde) e sugestões 1–9 em `docs/plans/correcoes-voo-forcado-sdco.md`. `HangarViewModel` nunca em paralelo.
-2. **Tarefa 12 — `BRIEF-LINHA` (B5, sessão Sonnet):** se ainda ocorrer após testar `TELEMETRIA-RECARGA` no MSFS, redesenhar linha tracejada do briefing na 1ª posição válida e ignorar 0/0 durante carregamento (`BriefingViewModel`, quente).
-3. **Conferência no app e no MSFS:** pausa (`Pause_EX1`/congelamento), slew no pátio, táxi lento (< 12 kt), C152 flap 10° > 85 kt, watchdog de desconexão, oficina em tempo de jogo, coordenadas no briefing e HUD sem rótulos.
-4. **Fila seguinte:** `AIRSIM-2` (spec Opus; depende do MSFS), HUD em modo tablet (`docs/plans/hud-modo-tablet.md`, quando pedido), 8 tipos da E2C, W&B/detecção de aeronave (`docs/plans/simconnect-wb-deteccao-aeronave.md`).
-5. **PC do escritório:** `git pull` e `tools/agents/install-global.sh`.
+1. **Tarefa 12 — `BRIEF-LINHA` (B5, sessão Sonnet/Hydrogen):** se ainda ocorrer após testar `TELEMETRIA-RECARGA` no MSFS, redesenhar linha tracejada do briefing na 1ª posição válida e ignorar 0/0 durante carregamento (`BriefingViewModel`, quente).
+2. **Conferência no app e no MSFS:** novo layout do Hangar (E5, 4 blocos, 2 colunas, filtros, hover de inspeções, Walkaround no card), pausa (`Pause_EX1`/congelamento), slew no pátio, táxi lento (< 12 kt), C152 flap 10° > 85 kt, watchdog de desconexão, oficina em tempo de jogo, coordenadas no briefing e HUD sem rótulos.
+3. **Fila seguinte:** `AIRSIM-2` (spec Opus/Neon; depende do MSFS), HUD em modo tablet (`docs/plans/hud-modo-tablet.md`, quando pedido), 8 tipos da E2C, W&B/detecção de aeronave (`docs/plans/simconnect-wb-deteccao-aeronave.md`).
+4. **PC do escritório:** `git pull` e `tools/agents/install-global.sh`.
 
 ## Pendências
 - Precisam do MSFS: óleo (`GENERAL ENG OIL LEAKED PERCENT`); desempenho no amarelo; toque (`TOQUE-NORMAL`) contra o REC.
