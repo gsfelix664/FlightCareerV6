@@ -3478,3 +3478,10 @@
   - Cabeçalho de `COMPONENTES` com `LatestCheckText`, card `CONDIÇÃO GERAL` com contagem e barra proporcional segmentada, filtros no topo (`Todos`, `Atenção / Crítico`, `Não inspecionados`) com contagem e pílulas de resumo no cabeçalho de cada sistema.
   - `Walkaround ($0)` movido para o 1º item do card `INSPEÇÕES E REVISÕES` (Walkaround → Troca de óleo → Anual → Ignição → Overhaul), com realce ciano ao passar o mouse nas linhas de inspeção.
 - **Testes e validação:** 5 novos testes em `PartHangarViewTests` e ajuste de `BuildList_OrdemPorGravidade` para E5; build da solução com 0 erros e **1.348/1.348** testes aprovados. Não conferido com o app aberto nem no MSFS.
+
+
+## 2026-11-28 - HUD em modo tablet (HUD-TABLET) (Gemini)
+- **Domínio (`HudDisplayMode`, `HudTabletTab`, `HudLayoutRules`, `HudLayoutRulesTests`):** regras puras de alternância entre os modos Compacto, Expandido e Tablet (`920x560`), e ajuste de posição (`ClampAfterResize`) ao expandir perto das bordas da tela virtual.
+- **ViewModels (`DebugOverlayViewModel`, `MainViewModel`):** suporte aos 3 modos e 3 abas do Tablet (`VOO`, `BRIEFING`, `SERVIÇOS`), conexão com `BriefingViewModel`, `StartFlightCommand` e `HangarViewModel` via `AttachMainContext` (sem duplicar regras de despacho/Gatekeeper, abastecimento ou seguro), mantendo ocultamento de `%` real de saúde.
+- **Janela e XAML (`DebugOverlayWindow.xaml`, `DebugOverlayWindow.xaml.cs`):** botão `📱 TAB` no cabeçalho, layout horizontal com mapa tático ampliado à direita (`ShowContractLabels="True"`), coluna esquerda rolável com abas e rodapé fixo `INICIAR VOO / CANCELAR VOO`, além de desinscrição de eventos do singleton e proteção de arrasto para `Slider`/`ScrollBar`.
+- **Validação:** build da solução com 0 erros e **1.356/1.356** testes aprovados (`HudLayoutRulesTests` incluso). **Não testado visualmente no app aberto nem no MSFS.**

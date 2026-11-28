@@ -2,20 +2,21 @@
 
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-11-28 (33ª sessão), Gemini Neon + Hydrogen. Base `feat/component-health-system`. **HANGAR-REDESENHO revisada e integrada.**
+**Última atualização:** 2026-11-28 (36ª sessão), Gemini Neon. Branch `feat/hud-tablet` (base `feat/component-health-system`). **HUD-TABLET commitado e enviado (`origin/feat/hud-tablet`), pendente de conferência no app/MSFS e revisão/merge.**
 
 ## Estado
-- **HANGAR-REDESENHO feito (E5 + sugestões 1–9):** `PartHangarView` corrige E5 (`KnownAtAirframeHours == null` → `Uncertain`/`Unknown`); `PartInspectionScope`, `PartVisualBlocks`, `StaleAgeText`, `LatestCheckText` e filtros no domínio; `HangarView`/`PilotAircraftWrapper`/`ComponentRowViewModel` com barra de 4 blocos, 2 colunas, pílulas de resumo, barra proporcional em `CONDIÇÃO GERAL`, `Walkaround · $0` no card de inspeções com hover ciano e zero `%` de condição (modo clássico preservado). Build ok, 1.348/1.348. Revisão: `docs/reviews/HANGAR-REDESENHO-revisao.md`. **Não conferido com o app aberto nem no MSFS.**
-- **EXCEDENCIAS, OFICINA-TEMPO-JOGO, MAPA-COORD, TELEMETRIA-RECARGA, NAV-IDA, SEM-PORCENTO, MAPA-ESCALAS, BRIEF-NAV, HANGAR-AVISOS, LIMPA-MAPA e POUSO-DANO** integrados em `feat/component-health-system`, pendentes de conferência no app/MSFS.
+- **BRIEF-LINHA (B5)** commitada em `fix/brief-linha` (`f87ea59`). Pendente de revisão/merge e conferência no app/MSFS.
+- **E2C-3** commitada em `feat/e2c-3` (`c12aa74`, 5 tipos sem SimVar nova, 1.357 testes OK). Pendente de revisão/merge e conferência no app/MSFS.
+- **HUD-TABLET** commitada em `feat/hud-tablet` e enviada para `origin/feat/hud-tablet`: modo Tablet horizontal (`920x560`), 3 abas (`VOO`, `BRIEFING`, `SERVIÇOS`), iniciar/cancelar voo pelo HUD e mapa grande à direita. Build 0 erros e **1.356/1.356** testes OK. **Não testado no app/MSFS.**
+- **HANGAR-REDESENHO, EXCEDENCIAS, OFICINA-TEMPO-JOGO, MAPA-COORD, TELEMETRIA-RECARGA, NAV-IDA, SEM-PORCENTO, MAPA-ESCALAS, BRIEF-NAV, HANGAR-AVISOS, LIMPA-MAPA e POUSO-DANO** integrados em `feat/component-health-system`, pendentes de conferência no app/MSFS.
 
 ## Próximas tarefas
-1. **Tarefa 12 — `BRIEF-LINHA` (B5, sessão Sonnet/Hydrogen):** se ainda ocorrer após testar `TELEMETRIA-RECARGA` no MSFS, redesenhar linha tracejada do briefing na 1ª posição válida e ignorar 0/0 durante carregamento (`BriefingViewModel`, quente).
-2. **Conferência no app e no MSFS:** novo layout do Hangar (E5, 4 blocos, 2 colunas, filtros, hover de inspeções, Walkaround no card), pausa (`Pause_EX1`/congelamento), slew no pátio, táxi lento (< 12 kt), C152 flap 10° > 85 kt, watchdog de desconexão, oficina em tempo de jogo, coordenadas no briefing e HUD sem rótulos.
-3. **Fila seguinte:** `AIRSIM-2` (spec Opus/Neon; depende do MSFS), HUD em modo tablet (`docs/plans/hud-modo-tablet.md`, quando pedido), 8 tipos da E2C, W&B/detecção de aeronave (`docs/plans/simconnect-wb-deteccao-aeronave.md`).
-4. **PC do escritório:** `git pull` e `tools/agents/install-global.sh`.
+1. **Conferência no app e no MSFS:** `HUD-TABLET` (alternância de modos, abas, abastecimento/seguro/iniciar voo pelo HUD e mapa), `BRIEF-LINHA`, `E2C-3`, novo layout do Hangar (E5), pausa (`Pause_EX1`), slew, táxi lento, C152 flap 10° > 85 kt, watchdog, oficina em tempo de jogo e coordenadas no briefing.
+2. **Fila seguinte:** `AIRSIM-2` (spec Opus/Neon; depende do MSFS), E2C-4 (`pulverizacao`, `adaptacao_noturna`, `evacuacao_por_do_sol` — depende de SimVars no MSFS), W&B/detecção de aeronave (`docs/plans/simconnect-wb-deteccao-aeronave.md`).
+3. **PC do escritório:** `git pull` e `tools/agents/install-global.sh`.
 
 ## Pendências
-- Precisam do MSFS: óleo (`GENERAL ENG OIL LEAKED PERCENT`); desempenho no amarelo; toque (`TOQUE-NORMAL`) contra o REC.
+- Precisam do MSFS: HUD em modo tablet, linha do briefing (`BRIEF-LINHA`), voo dos 5 tipos da E2C-3, óleo (`GENERAL ENG OIL LEAKED PERCENT`), desempenho no amarelo, toque (`TOQUE-NORMAL`) contra o REC.
 - Teste de XP do pouso forçado só confere `XP > 0`.
 - Mercado: textos fixos de pneus e aviônicos podem contradizer o estado mostrado.
 - RBAC 61.81 conferido só pela orientação da ANAC (150 NM, dois pousos completos), não pelo texto vigente.
