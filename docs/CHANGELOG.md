@@ -3467,3 +3467,14 @@
 - **Pneus e combustível (`PartEventDeriver`, `FuelUsageAccumulator`):** limiar mínimo de velocidade no solo para `ground_tire_skid` elevado de `> 3.0` para `> 12.0` kt; `FuelUsageAccumulator` ignora micro-recuos de ruído (`<= 0.05` lb) e quedas transitórias para `0.0` após pausa sem duplicar consumo nem registrar falso reinício.
 - **Detecção de pausa (`SimPauseDetector`, `SimConnectService`, `FlightMonitor`):** assinatura do evento nativo `Pause_EX1` no SimConnect (`IsSimPaused`, sem alterar `SimTelemetry`/`AddToDef`) combinada com detecção de telemetria congelada em voo (`SimPauseDetector`), suspendendo tempo simulado, qualidade e desgaste durante pausa ou slew.
 - **Testes:** novos testes unitários em `PartWearEngineTests`, `FuelDomainTests`, `SimPauseDetectorTests` e ajuste em `InspectionDefectPolicyTests`, `CatalogTests` e `GroundAndEngineMetricsTests`; build da solução com 0 erros e **1.343/1.343** testes aprovados. Não testado no MSFS.
+
+
+## 2026-11-28 - Redesenho do Hangar e correção E5 (HANGAR-REDESENHO) (Gemini)
+- **E5 (`PartHangarView`, `PartHangarViewTests`):** peças não quebradas com `KnownAtAirframeHours == null` (nunca inspecionadas) passam a retornar `PartDisplayState.Uncertain` / `PartKnownBand.Unknown` (`"—"`, `"nunca inspecionada"`), nunca mais exibindo `✓` verde.
+- **Domínio (`PartInspectionScope`, `PartHangarView`):** criados `HangarInspectionKind`, `PartInspectionScope` (escopo de revelação e rótulos por inspeção), `PartVisualBlocks` (4 blocos, quebrada, desconhecida e leitura antiga), `StaleAgeText`, `LatestCheckText` e `HangarPartFilter`/`MatchesFilter`.
+- **UI e ViewModels (`HangarView`, `HangarViewModel`, `PilotAircraftWrapper`, `ComponentRowViewModel`, `HangarIcons`):**
+  - Barra de 4 blocos por peça (45% opacidade se leitura antiga), `?` para desconhecida, `✖` para quebrada, micro-ícone de origem (olho/gota/prancheta) com tooltip e pílula `"Requer Walkaround / Troca de Óleo / Anual"` no lugar do botão para peças ocultas.
+  - Grade de 2 colunas (`UniformGrid Columns="2"`) de cards compactos com 2ª linha condicional (`~Nh atrás`, nota de vida, `"Quebrada"`), mantendo o modo clássico (`!HasPartsDriven`) intacto e zero `%` de condição.
+  - Cabeçalho de `COMPONENTES` com `LatestCheckText`, card `CONDIÇÃO GERAL` com contagem e barra proporcional segmentada, filtros no topo (`Todos`, `Atenção / Crítico`, `Não inspecionados`) com contagem e pílulas de resumo no cabeçalho de cada sistema.
+  - `Walkaround ($0)` movido para o 1º item do card `INSPEÇÕES E REVISÕES` (Walkaround → Troca de óleo → Anual → Ignição → Overhaul), com realce ciano ao passar o mouse nas linhas de inspeção.
+- **Testes e validação:** 5 novos testes em `PartHangarViewTests` e ajuste de `BuildList_OrdemPorGravidade` para E5; build da solução com 0 erros e **1.348/1.348** testes aprovados. Não conferido com o app aberto nem no MSFS.

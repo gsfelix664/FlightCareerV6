@@ -185,12 +185,80 @@ namespace FlightCareer.UI.ViewModels
         private string _partsConditionSummaryText = string.Empty;
         public string PartsConditionSummaryText => _partsConditionSummaryText;
 
+        [ObservableProperty] private string _totalPartsCountText = string.Empty;
+        [ObservableProperty] private string _latestCheckText = string.Empty;
+
+        [ObservableProperty] private GridLength _barRedWidth = new(0, GridUnitType.Star);
+        [ObservableProperty] private GridLength _barYellowWidth = new(0, GridUnitType.Star);
+        [ObservableProperty] private GridLength _barUncertainWidth = new(0, GridUnitType.Star);
+        [ObservableProperty] private GridLength _barWornWidth = new(0, GridUnitType.Star);
+        [ObservableProperty] private GridLength _barGreenWidth = new(0, GridUnitType.Star);
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(FilterAllText))]
+        private int _filterAllCount;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(FilterAttentionText))]
+        private int _filterAttentionCount;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(FilterUninspectedText))]
+        private int _filterUninspectedCount;
+
+        public string FilterAllText => $"Todos ({FilterAllCount})";
+        public string FilterAttentionText => $"Atenção / Crítico ({FilterAttentionCount})";
+        public string FilterUninspectedText => $"Não inspecionados ({FilterUninspectedCount})";
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(IsFilterAll))]
+        [NotifyPropertyChangedFor(nameof(IsFilterAttention))]
+        [NotifyPropertyChangedFor(nameof(IsFilterUninspected))]
+        private HangarPartFilter _activePartFilter = HangarPartFilter.All;
+
+        private HangarInspectionKind _hoveredInspection = HangarInspectionKind.None;
+
+        public bool IsFilterAll => ActivePartFilter == HangarPartFilter.All;
+        public bool IsFilterAttention => ActivePartFilter == HangarPartFilter.AttentionCritical;
+        public bool IsFilterUninspected => ActivePartFilter == HangarPartFilter.Uninspected;
+
+        partial void OnActivePartFilterChanged(HangarPartFilter value) => ApplyFilterAndHover();
+
+        public void SetPartFilter(HangarPartFilter filter) => ActivePartFilter = filter;
+
+        public void SetHoveredInspection(HangarInspectionKind kind)
+        {
+            if (_hoveredInspection == kind) return;
+            _hoveredInspection = kind;
+            foreach (var row in Components) row.ApplyHoveredInspection(kind);
+        }
+
+        private void ApplyFilterAndHover()
+        {
+            foreach (var row in Components)
+            {
+                row.ApplyFilter(ActivePartFilter);
+                row.ApplyHoveredInspection(_hoveredInspection);
+            }
+        }
+
         private void RecalculateTopBoxes()
         {
             if (!HasPartsDriven)
             {
                 _partsAirworthinessState = PartDisplayState.Green;
                 _partsConditionSummaryText = string.Empty;
+                TotalPartsCountText = string.Empty;
+                LatestCheckText = string.Empty;
+                BarRedWidth = new GridLength(0, GridUnitType.Star);
+                BarYellowWidth = new GridLength(0, GridUnitType.Star);
+                BarUncertainWidth = new GridLength(0, GridUnitType.Star);
+                BarWornWidth = new GridLength(0, GridUnitType.Star);
+                BarGreenWidth = new GridLength(0, GridUnitType.Star);
+                FilterAllCount = 0;
+                FilterAttentionCount = 0;
+                FilterUninspectedCount = 0;
+                ApplyFilterAndHover();
                 return;
             }
 
@@ -202,6 +270,24 @@ namespace FlightCareer.UI.ViewModels
             var (_, overallCounts) = PartHangarView.Summarize(allPartDisplays);
 
             _partsConditionSummaryText = HangarPalette.CountsText(overallCounts);
+            TotalPartsCountText = $"{allPartDisplays.Count} componentes";
+            LatestCheckText = PartHangarView.LatestCheckText(allPartDisplays);
+
+            int countRed = overallCounts.GetValueOrDefault(PartDisplayState.Broken) + overallCounts.GetValueOrDefault(PartDisplayState.Red);
+            int countYellow = overallCounts.GetValueOrDefault(PartDisplayState.Yellow);
+            int countUncertain = overallCounts.GetValueOrDefault(PartDisplayState.Uncertain);
+            int countWorn = overallCounts.GetValueOrDefault(PartDisplayState.Worn);
+            int countGreen = overallCounts.GetValueOrDefault(PartDisplayState.Green);
+
+            BarRedWidth = new GridLength(Math.Max(0, countRed), GridUnitType.Star);
+            BarYellowWidth = new GridLength(Math.Max(0, countYellow), GridUnitType.Star);
+            BarUncertainWidth = new GridLength(Math.Max(0, countUncertain), GridUnitType.Star);
+            BarWornWidth = new GridLength(Math.Max(0, countWorn), GridUnitType.Star);
+            BarGreenWidth = new GridLength(Math.Max(0, countGreen), GridUnitType.Star);
+
+            FilterAllCount = allPartDisplays.Count;
+            FilterAttentionCount = allPartDisplays.Count(d => PartHangarView.MatchesFilter(d, HangarPartFilter.AttentionCritical));
+            FilterUninspectedCount = allPartDisplays.Count(d => PartHangarView.MatchesFilter(d, HangarPartFilter.Uninspected));
 
             var criticalDisplays = Components
                 .Where(c => c.IsCritical)
@@ -219,6 +305,8 @@ namespace FlightCareer.UI.ViewModels
             OnPropertyChanged(nameof(AirworthinessText));
             OnPropertyChanged(nameof(ConditionText));
             OnPropertyChanged(nameof(AirworthinessBrush));
+
+            ApplyFilterAndHover();
         }
 
         private AircraftStatus Status
@@ -378,6 +466,7 @@ namespace FlightCareer.UI.ViewModels
         public double DowntimeToggleConfiguration => CabinConversion.GetDowntimeHours(MTOW);
         public string TargetConfigurationName => IsCargoConfig ? "Passageiro" : "Carga";
 
+        public string TextWalkaround => "Walkaround · $0";
         public string Text50h => $"Troca de óleo · {_economy.ApplyCost(Cost50hInspection):C0}";
         public string Text100h => $"Inspeção anual · {_economy.ApplyCost(Cost100hInspection):C0}";
         public string Text500h => $"Revisão de ignição · {_economy.ApplyCost(Cost500hInspection):C0}";
@@ -520,7 +609,7 @@ namespace FlightCareer.UI.ViewModels
                     {
                         var singlePlan = PartReplacementPlanner.Plan(new[] { hRow.Part }, _partCatalog, _classKey, CareerClock, bands: _catalog.PartBands);
                         string replaceText = $"Trocar · {_economy.ApplyCost(singlePlan.TotalCost):C0}";
-                        partRowViewModels.Add(new PartRowViewModel(hRow, replaceText, _replacePartCommand));
+                        partRowViewModels.Add(new PartRowViewModel(hRow, replaceText, _replacePartCommand, row.Kind));
                     }
                     row.SetParts(partRowViewModels);
                 }

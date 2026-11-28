@@ -447,6 +447,11 @@ namespace FlightCareer.UI.ViewModels
         // ------------------------------------------------------------------ Componentes
 
         [RelayCommand]
+        private void SetPartFilter(HangarPartFilter filter) => SelectedAircraft?.SetPartFilter(filter);
+
+        public void SetHoveredInspection(HangarInspectionKind kind) => SelectedAircraft?.SetHoveredInspection(kind);
+
+        [RelayCommand]
         private async Task ReplacePart(PartRowViewModel? row)
         {
             if (row == null || !CanOperate() || SelectedAircraft == null) return;
