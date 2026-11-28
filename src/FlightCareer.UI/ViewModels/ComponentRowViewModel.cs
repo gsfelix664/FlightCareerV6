@@ -97,6 +97,8 @@ namespace FlightCareer.UI.ViewModels
         }
     }
 
+    public sealed record StatePillViewModel(string Text, SolidColorBrush Brush, string Tooltip);
+
     /// <summary>Uma barra de componente no Hangar: faixa de saúde exibida, vida útil, orçamento e reparo.</summary>
     public partial class ComponentRowViewModel : ObservableObject
     {
@@ -203,6 +205,8 @@ namespace FlightCareer.UI.ViewModels
 
         private void RecalculateGroupState()
         {
+            SummaryPills.Clear();
+
             if (!HasParts)
             {
                 _groupWorstState = PartDisplayState.Green;
@@ -213,6 +217,18 @@ namespace FlightCareer.UI.ViewModels
             var (worst, counts) = PartHangarView.Summarize(Parts.Select(p => p.Row.Display));
             _groupWorstState = worst;
             _groupCountsSummary = HangarPalette.CountsText(counts);
+
+            int Get(PartDisplayState s) => counts.TryGetValue(s, out int n) ? n : 0;
+            int red = Get(PartDisplayState.Broken) + Get(PartDisplayState.Red);
+            if (red > 0) SummaryPills.Add(new StatePillViewModel($"✖ {red}", HangarPalette.Red, "Críticas ou quebradas"));
+            int yellow = Get(PartDisplayState.Yellow);
+            if (yellow > 0) SummaryPills.Add(new StatePillViewModel($"⚠ {yellow}", HangarPalette.Amber, "Em atenção"));
+            int uncertain = Get(PartDisplayState.Uncertain);
+            if (uncertain > 0) SummaryPills.Add(new StatePillViewModel($"? {uncertain}", HangarPalette.Muted, "Não inspecionadas ou incertas"));
+            int worn = Get(PartDisplayState.Worn);
+            if (worn > 0) SummaryPills.Add(new StatePillViewModel($"◐ {worn}", HangarPalette.Lime, "Em uso (boas)"));
+            int green = Get(PartDisplayState.Green);
+            if (green > 0) SummaryPills.Add(new StatePillViewModel($"✓ {green}", HangarPalette.Green, "Íntegras"));
 
             OnPropertyChanged(nameof(GroupWorstState));
             OnPropertyChanged(nameof(GroupStateIconGeometry));
@@ -270,6 +286,11 @@ namespace FlightCareer.UI.ViewModels
         }
 
         public ObservableCollection<PartRowViewModel> Parts { get; } = new();
+        public ObservableCollection<PartRowViewModel> FilteredParts { get; } = new();
+        public ObservableCollection<StatePillViewModel> SummaryPills { get; } = new();
+        [ObservableProperty] private bool _isVisibleInFilter = true;
+        [ObservableProperty] private bool _isExpanded;
+        [ObservableProperty] private bool _hasHighlightedParts;
         public bool HasParts => Parts.Count > 0;
         public string PartsHeader => $"Peças ({Parts.Count})";
 
@@ -280,6 +301,7 @@ namespace FlightCareer.UI.ViewModels
             {
                 foreach (var p in parts) Parts.Add(p);
             }
+            ApplyFilter(HangarPartFilter.All);
             OnPropertyChanged(nameof(HasParts));
             OnPropertyChanged(nameof(PartsHeader));
             OnPropertyChanged(nameof(IsGroupPartsDriven));
@@ -287,6 +309,33 @@ namespace FlightCareer.UI.ViewModels
             OnPropertyChanged(nameof(HasLifeText));
             OnPropertyChanged(nameof(LifeBrush));
             RecalculateGroupState();
+        }
+
+        public void ApplyFilter(HangarPartFilter filter)
+        {
+            FilteredParts.Clear();
+            foreach (var p in Parts)
+            {
+                if (PartHangarView.MatchesFilter(p.Display, filter))
+                {
+                    FilteredParts.Add(p);
+                }
+            }
+
+            IsVisibleInFilter = !HasParts || FilteredParts.Count > 0;
+            if (filter != HangarPartFilter.All && FilteredParts.Count > 0)
+            {
+                IsExpanded = true;
+            }
+        }
+
+        public void ApplyHoveredInspection(HangarInspectionKind kind)
+        {
+            foreach (var p in Parts)
+            {
+                p.SetHoveredInspection(kind);
+            }
+            HasHighlightedParts = kind != HangarInspectionKind.None && FilteredParts.Any(p => p.IsHighlightedByInspection);
         }
 
         public void Refresh(double airframeHours, PilotAircraft? aircraft = null)
@@ -299,8 +348,11 @@ namespace FlightCareer.UI.ViewModels
     }
 
     /// <summary>Linha de peça no Hangar com estado por ícone e troca individual.</summary>
-    public sealed class PartRowViewModel
+    public sealed partial class PartRowViewModel : ObservableObject
     {
+        private static readonly SolidColorBrush EmptyBlockBrush = FreezeBrush(0x1E, 0x2A, 0x36);
+        private readonly ComponentKind? _componentKind;
+
         public PartHangarRow Row { get; }
         public AircraftPart Part => Row.Part;
         public PartDefinition Def => Row.Def;
@@ -316,6 +368,30 @@ namespace FlightCareer.UI.ViewModels
         public Geometry StateIconGeometry => HangarIcons.ForDisplayState(DisplayState);
 
         public SolidColorBrush StateBrush => HangarPalette.ForDisplayState(Display);
+
+        public PartVisualBlocks Blocks => PartHangarView.VisualBlocks(Display, Row.KnownHealth);
+        public SolidColorBrush Block1Brush => Blocks.FilledBlocks >= 1 ? StateBrush : EmptyBlockBrush;
+        public SolidColorBrush Block2Brush => Blocks.FilledBlocks >= 2 ? StateBrush : EmptyBlockBrush;
+        public SolidColorBrush Block3Brush => Blocks.FilledBlocks >= 3 ? StateBrush : EmptyBlockBrush;
+        public SolidColorBrush Block4Brush => Blocks.FilledBlocks >= 4 ? StateBrush : EmptyBlockBrush;
+        public double BlocksOpacity => Blocks.IsStale ? 0.45 : 1.0;
+        public bool IsBrokenState => Blocks.IsBroken;
+        public bool IsUnknownState => Blocks.IsUnknown;
+        public bool IsShowBlocks => !IsBrokenState && !IsUnknownState;
+        public bool IsUninspectedHidden => !Part.IsBroken && (!Part.KnownHealth.HasValue || !Part.KnownAtAirframeHours.HasValue);
+
+        public HangarInspectionKind SourceInspectionKind => PartInspectionScope.CheapestRevealingInspection(Def, _componentKind);
+        public Geometry SourceIconGeometry => HangarIcons.ForInspectionSource(SourceInspectionKind);
+        public string SourceTooltip => PartInspectionScope.SourceTooltip(SourceInspectionKind);
+        public string RequiredInspectionText => PartInspectionScope.RequiredInspectionLabel(SourceInspectionKind);
+        public string? StaleAgeText => PartHangarView.StaleAgeText(Display);
+        public bool HasStaleAge => !string.IsNullOrEmpty(StaleAgeText);
+        public bool HasSecondLine => HasStaleAge || HasLifeNote || IsBrokenState;
+
+        [ObservableProperty] private bool _isHighlightedByInspection;
+
+        public void SetHoveredInspection(HangarInspectionKind kind) =>
+            IsHighlightedByInspection = kind != HangarInspectionKind.None && PartInspectionScope.IsRevealedBy(Def, _componentKind, kind);
 
         public string StateTooltip => DisplayState switch
         {
@@ -340,11 +416,19 @@ namespace FlightCareer.UI.ViewModels
         public string ReplaceText { get; }
         public IRelayCommand<PartRowViewModel>? ReplaceCommand { get; }
 
-        public PartRowViewModel(PartHangarRow row, string replaceText, IRelayCommand<PartRowViewModel>? replaceCommand = null)
+        public PartRowViewModel(PartHangarRow row, string replaceText, IRelayCommand<PartRowViewModel>? replaceCommand = null, ComponentKind? componentKind = null)
         {
             Row = row ?? throw new ArgumentNullException(nameof(row));
             ReplaceText = replaceText;
             ReplaceCommand = replaceCommand;
+            _componentKind = componentKind;
+        }
+
+        private static SolidColorBrush FreezeBrush(byte r, byte g, byte b)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
         }
     }
 

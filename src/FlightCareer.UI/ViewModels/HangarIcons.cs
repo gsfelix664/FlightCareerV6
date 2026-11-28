@@ -45,9 +45,22 @@ namespace FlightCareer.UI.ViewModels
         public static readonly Geometry Broken = Freeze("M10.5,3 A9,9 0 0 0 9.5,20.6 M13.5,3.4 A9,9 0 0 1 14.5,20.6 M12,2 L10,7.5 L13,11 L10.5,15.5 L12.5,22");
         public static readonly Geometry Question = Freeze("M8.5,8.5 A4,4 0 0 1 15.5,8 C15.5,10.5 12,11.5 12,14 M12,17.5 V18");
 
+        // Geometrias de origem de inspeção (caixa 24×24)
+        public static readonly Geometry Eye = Freeze("M2,12 C5,6.5 8.5,4.5 12,4.5 C15.5,4.5 19,6.5 22,12 C19,17.5 15.5,19.5 12,19.5 C8.5,19.5 5,17.5 2,12 Z M12,9 A3,3 0 1 0 12,15 A3,3 0 1 0 12,9 Z");
+        public static readonly Geometry Droplet = Freeze("M12,3 C12,3 6,10 6,14.5 A6,6 0 0 0 18,14.5 C18,10 12,3 12,3 Z M9.5,15 A2.5,2.5 0 0 0 12,17.5");
+        public static readonly Geometry Clipboard = Freeze("M9,3 H15 V6 H9 Z M6,4.5 H9 M15,4.5 H18 V20.5 H6 V4.5 M9,10.5 H15 M9,14 H15 M9,17.5 H13");
+
         private static readonly Geometry Fallback = Freeze("M5,5 H19 V19 H5 Z");
 
         public static Geometry For(ComponentKind kind) => Icons.TryGetValue(kind, out var g) ? g : Fallback;
+
+        public static Geometry ForInspectionSource(HangarInspectionKind kind) => kind switch
+        {
+            HangarInspectionKind.Walkaround => Eye,
+            HangarInspectionKind.OilChange => Droplet,
+            HangarInspectionKind.Annual or HangarInspectionKind.Ignition or HangarInspectionKind.Overhaul => Clipboard,
+            _ => Fallback
+        };
 
         public static Geometry ForDisplayState(PartDisplayState state) => state switch
         {
