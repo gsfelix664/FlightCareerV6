@@ -34,7 +34,7 @@ namespace FlightCareer.UI.Services
         WriteFuelTankCenter, WriteFuelTankCenter2, WriteFuelTankCenter3,
         IntegrityStateRead
     }
-    public enum EVENTS { FailureEvent, CrashedEvent, FlightLoadedEvent, AircraftLoadedEvent }
+    public enum EVENTS { FailureEvent, CrashedEvent, FlightLoadedEvent, AircraftLoadedEvent, PauseEx1Event }
     public enum GROUPS : uint { Default = 1, MaskedPilotInputs = 2, ObservedPilotInputs = 3 }
 
     /// <summary>
@@ -149,6 +149,7 @@ namespace FlightCareer.UI.Services
         private SimIntegrityState _currentIntegrityState;
 
         public bool IsCrashed { get; set; } = false;
+        public bool IsSimPaused { get; private set; }
 
         public void ResetCrashState()
         {
@@ -449,6 +450,7 @@ namespace FlightCareer.UI.Services
                 // Novo voo carregado no MSFS: o simulador zera as próprias falhas
                 _simConnect.SubscribeToSystemEvent(EVENTS.FlightLoadedEvent, "FlightLoaded");
                 _simConnect.SubscribeToSystemEvent(EVENTS.AircraftLoadedEvent, "AircraftLoaded");
+                _simConnect.SubscribeToSystemEvent(EVENTS.PauseEx1Event, "Pause_EX1");
                 _simConnect.OnRecvEventFilename += (s, e) =>
                 {
                     if (e.uEventID == (uint)EVENTS.FlightLoadedEvent || e.uEventID == (uint)EVENTS.AircraftLoadedEvent)
@@ -468,6 +470,7 @@ namespace FlightCareer.UI.Services
 
                 _simConnect.OnRecvOpen += (s, e) => {
                     IsCrashed = false;
+                    IsSimPaused = false;
                     ApplyMaskedEvents();
                     ApplyObservedEvents();
                     OnConnected?.Invoke(this, EventArgs.Empty);
@@ -484,6 +487,10 @@ namespace FlightCareer.UI.Services
                     {
                         IsCrashed = true;
                         OnCrashEvent?.Invoke(this, EventArgs.Empty);
+                    }
+                    else if (e.uEventID == (uint)EVENTS.PauseEx1Event)
+                    {
+                        IsSimPaused = e.dwData != 0;
                     }
                     else if (e.uEventID >= FirstDynamicEventId && _eventNames.TryGetValue(e.uEventID, out var name))
                     {
@@ -646,6 +653,7 @@ namespace FlightCareer.UI.Services
                 _untrackedToggles.Clear();
                 _alternatorTrackers.Clear();
                 _datumBySendId.Clear();
+                IsSimPaused = false;
                 OnDisconnected?.Invoke(this, EventArgs.Empty);
             }
         }

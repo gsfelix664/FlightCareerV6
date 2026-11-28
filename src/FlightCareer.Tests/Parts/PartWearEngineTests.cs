@@ -892,5 +892,110 @@ namespace FlightCareer.Tests.Parts
             // Faixa sem efeito não deve ir para a lista de excedências do blackbox
             Assert.Empty(result.Exceedances);
         }
+
+        [Fact]
+        public void ApplyTick_SlewAtivo_NaoGeraExcedenciaNemInspecao()
+        {
+            var engine = new PartWearEngine(PartsCatalog, WearRules);
+            var profile = CreateC152Profile();
+            var resolver = new AircraftLimitResolver(new[] { profile }, new Dictionary<string, IReadOnlyList<AircraftLimit>>());
+            var wingPart = new AircraftPart { Id = Guid.NewGuid(), PartId = "airframe.wing_structure", EngineIndex = 0, Health = 100.0 };
+
+            var frame = new SensorFrame(new Dictionary<string, double>
+            {
+                ["ctx-is-slew-active"] = 1.0,
+                ["ctx-sim-on-ground"] = 0.0,
+                ["af-airspeed-indicated"] = 180.0,
+                ["af-airspeed-mach"] = 0.28
+            }, DateTime.UtcNow, 1.0);
+
+            var result = engine.ApplyTick(new[] { wingPart }, frame, 5.0 / 3600.0, profile.Features, resolver, profile);
+
+            Assert.Empty(result.Exceedances);
+            Assert.Empty(result.Inspections);
+            Assert.Equal(100.0, wingPart.Health);
+        }
+
+        [Fact]
+        public void ApplyTick_EmSolo_NaoGeraExcedenciaDeVneNemVfe()
+        {
+            var engine = new PartWearEngine(PartsCatalog, WearRules);
+            var profile = CreateC152Profile();
+            var resolver = new AircraftLimitResolver(new[] { profile }, new Dictionary<string, IReadOnlyList<AircraftLimit>>());
+            var wingPart = new AircraftPart { Id = Guid.NewGuid(), PartId = "airframe.wing_structure", EngineIndex = 0, Health = 100.0 };
+            var flapsPart = new AircraftPart { Id = Guid.NewGuid(), PartId = "airframe.flaps", EngineIndex = 0, Health = 100.0 };
+
+            var frame = new SensorFrame(new Dictionary<string, double>
+            {
+                ["ctx-sim-on-ground"] = 1.0,
+                ["af-airspeed-indicated"] = 377.0,
+                ["af-airspeed-mach"] = 0.55,
+                ["af-flaps-handle-index"] = 1.0
+            }, DateTime.UtcNow, 1.0);
+
+            var result = engine.ApplyTick(new[] { wingPart, flapsPart }, frame, 6.0 / 3600.0, profile.Features, resolver, profile);
+
+            Assert.DoesNotContain(result.Exceedances, e => e.RuleId == "vne_airspeed_exceedance" || e.RuleId == "flap_overspeed_vfe");
+            Assert.Empty(result.Inspections);
+        }
+
+        [Fact]
+        public void ApplyTick_NoAr_PicoImplausivelDeIasIgnorado_PicoRealContinuaGerando()
+        {
+            var engine = new PartWearEngine(PartsCatalog, WearRules);
+            var profile = CreateC152Profile();
+            var resolver = new AircraftLimitResolver(new[] { profile }, new Dictionary<string, IReadOnlyList<AircraftLimit>>());
+            var wingPart = new AircraftPart { Id = Guid.NewGuid(), PartId = "airframe.wing_structure", EngineIndex = 0, Health = 100.0 };
+
+            // Vne C152 = 149 kt -> teto plausível = 298 kt; 377 kt deve ser ignorado
+            var implausibleFrame = new SensorFrame(new Dictionary<string, double>
+            {
+                ["ctx-sim-on-ground"] = 0.0,
+                ["af-airspeed-indicated"] = 377.0,
+                ["af-airspeed-mach"] = 0.55
+            }, DateTime.UtcNow, 1.0);
+
+            var resImplausible = engine.ApplyTick(new[] { wingPart }, implausibleFrame, 5.0 / 3600.0, profile.Features, resolver, profile);
+            Assert.DoesNotContain(resImplausible.Exceedances, e => e.RuleId == "vne_airspeed_exceedance");
+            Assert.Empty(resImplausible.Inspections);
+
+            // 170 kt é excedência real (> 149 kt e <= 298 kt)
+            var realFrame = new SensorFrame(new Dictionary<string, double>
+            {
+                ["ctx-sim-on-ground"] = 0.0,
+                ["af-airspeed-indicated"] = 170.0,
+                ["af-airspeed-mach"] = 0.26
+            }, DateTime.UtcNow, 1.0);
+
+            var resReal = engine.ApplyTick(new[] { wingPart }, realFrame, 5.0 / 3600.0, profile.Features, resolver, profile);
+            Assert.Contains(resReal.Exceedances, e => e.RuleId == "vne_airspeed_exceedance");
+        }
+
+        [Fact]
+        public void ApplyTick_HistereseRpm_MantemFaixaEmOscilacaoESaiAbaixoDaBanda()
+        {
+            var engine = new PartWearEngine(PartsCatalog, WearRules);
+            var profile = CreateC152Profile();
+            var resolver = new AircraftLimitResolver(new[] { profile }, new Dictionary<string, IReadOnlyList<AircraftLimit>>());
+            var cylPart = new AircraftPart { Id = Guid.NewGuid(), PartId = "engine.cylinders", EngineIndex = 1, Health = 100.0 };
+
+            SensorFrame RpmFrame(double rpm) => new SensorFrame(new Dictionary<string, double>
+            {
+                ["eng-rpm:1"] = rpm,
+                ["eng-max-reached-rpm:1"] = rpm
+            }, DateTime.UtcNow, 1.0);
+
+            // 1. Entra acima do redline (2550)
+            var r1 = engine.ApplyTick(new[] { cylPart }, RpmFrame(2555.0), 1.0 / 3600.0, profile.Features, resolver, profile);
+            Assert.Contains(r1.Exceedances, e => e.RuleId == "piston_rpm_overspeed");
+
+            // 2. Oscila para 2545 RPM (ainda acima de 2550 * (1 - 0.02) = 2499): histerese mantém faixa ativa
+            var r2 = engine.ApplyTick(new[] { cylPart }, RpmFrame(2545.0), 1.0 / 3600.0, profile.Features, resolver, profile);
+            Assert.Contains(r2.Exceedances, e => e.RuleId == "piston_rpm_overspeed");
+
+            // 3. Cai abaixo de 2499 RPM (2490): sai da faixa
+            var r3 = engine.ApplyTick(new[] { cylPart }, RpmFrame(2490.0), 1.0 / 3600.0, profile.Features, resolver, profile);
+            Assert.DoesNotContain(r3.Exceedances, e => e.RuleId == "piston_rpm_overspeed");
+        }
     }
 }

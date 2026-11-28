@@ -79,6 +79,34 @@ namespace FlightCareer.Tests.Fuel
         }
 
         [Fact]
+        public void Accumulator_QuedaTransitoriaParaZeroAposPausa_NaoDuplicaConsumo()
+        {
+            var acc = new FuelUsageAccumulator();
+
+            acc.Update(new[] { 10.0 });
+            acc.Update(new[] { 12.0 });
+            // Queda transitória para 0.0 após pausa e retorno para 12.2
+            acc.Update(new[] { 0.0 });
+            acc.Update(new[] { 12.2 });
+
+            Assert.Equal(12.2, acc.TotalLbs, 4);
+            Assert.Empty(acc.DrainDiagnostics());
+        }
+
+        [Fact]
+        public void Accumulator_MicroRecuoDeRuido_IgnoradoSemFalsoReinicio()
+        {
+            var acc = new FuelUsageAccumulator();
+
+            acc.Update(new[] { 12.0 });
+            acc.Update(new[] { 11.98 });
+            acc.Update(new[] { 12.1 });
+
+            Assert.Equal(12.1, acc.TotalLbs, 4);
+            Assert.Empty(acc.DrainDiagnostics());
+        }
+
+        [Fact]
         public void Integrity_UnlimitedFuel_Detecta()
         {
             var monitor = new FuelIntegrityMonitor(totalCapacityGallons: 26.0);

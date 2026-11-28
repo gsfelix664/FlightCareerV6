@@ -15,11 +15,11 @@ namespace FlightCareer.Tests.Parts
         }
 
         [Fact]
-        public void IsGrounding_NonTouchdownCodeWithIsGroundingTrue_ReturnsFalse()
+        public void IsGrounding_NonTouchdownCodeWithIsGroundingTrue_ReturnsTrue()
         {
             var e = new PartWearInspectionEvent("ENGINE_OVERSPEED_INSPECTION", "piston_rpm_overspeed", "engine", true, "Sobrevelocidade de motor");
 
-            Assert.False(InspectionDefectPolicy.IsGrounding(e));
+            Assert.True(InspectionDefectPolicy.IsGrounding(e));
         }
 
         [Fact]

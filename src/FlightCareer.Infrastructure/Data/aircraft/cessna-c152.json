@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": 8,
+  "dataVersion": 9,
   "id": "Cessna C152",
   "class": "Piston",
   "engineCount": 1,
@@ -64,10 +64,10 @@
     },
     {
       "key": "vfe:1",
-      "value": 110,
+      "value": 85.0,
       "unit": "knots",
-      "source": "SimVar",
-      "reference": "FLAPS CURRENT SPEED LIMITATION, dente 1 (MSFS 2024, 2026-11-15)",
+      "source": "POH",
+      "reference": "Cessna 152 POH 1979, Sec. 2 p. 2-3 / 2-4 (Flaps 10°-30° 85 KIAS; decisão 2026-11-26)",
       "notes": null
     },
     {

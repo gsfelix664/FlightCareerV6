@@ -320,7 +320,9 @@ namespace FlightCareer.Domain.Parts
                 ) : null,
                 r.Source,
                 r.RequiresEngineRunning ?? false,
-                r.EngineRunningDelaySeconds ?? 0.0
+                r.EngineRunningDelaySeconds ?? 0.0,
+                r.RequiresAirborne ?? false,
+                r.Hysteresis ?? 0.0
             )).ToList() ?? new List<WearRule>();
 
             return new WearRuleCatalog(rules);
@@ -372,6 +374,8 @@ namespace FlightCareer.Domain.Parts
             public string Source { get; set; } = string.Empty;
             public bool? RequiresEngineRunning { get; set; }
             public double? EngineRunningDelaySeconds { get; set; }
+            public bool? RequiresAirborne { get; set; }
+            public double? Hysteresis { get; set; }
         }
 
         private class WearRuleBandDto
