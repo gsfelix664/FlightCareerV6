@@ -1,22 +1,24 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-11-29 (48ª sessão: quadro em 3 colunas, 5A/5B/5C feitas e revisadas), Claude (PC de casa). Base `feat/component-health-system`. **Próximas sessões: só o Gemini, sem o Claude** (decisão do usuário).
+**Última atualização:** 2026-11-29 (48ª sessão: quadro em 3 colunas 5A–5D feito e revisado; pedido do briefing EFB registrado), Claude (PC de casa). Base `feat/component-health-system`.
+**Próxima sessão (Claude, Opus):** escrever a spec **BRIEF-EFB** a partir de `docs/plans/briefing-efb.md` (pedido e decisões do usuário; protótipo na Área de Trabalho do PC de casa). Depois, o Gemini implementa.
 
-## Como trabalhar sem o Claude (decisão do usuário, 2026-11-29)
+## Como trabalhar (o Gemini também pode seguir sozinho; decisão do usuário, 2026-11-29)
 - Uma tarefa por branch (`feat/...`), saindo da base; build e testes filtrados (`AGENTS.md` › 3); relatório em `docs/reviews/<ID>-relatorio.md` com a checklist de `ORQUESTRACAO.md` preenchida item a item.
 - **Aprovação = o usuário conferir na tela.** Merge na base só com o OK explícito do usuário (`FC_ALLOW_PROTECTED=1 git merge --no-ff`); push só quando ele pedir. O Claude revisa depois o que foi integrado.
 - `git add` só dos arquivos da tarefa (nunca `-A`): em 2026-11-29 um `add -A` misturou trabalho de outra sessão. Confira o branch com `git status` antes de cada commit.
 
 ## Estado
-- **Quadro em mapa:** QUADRO-MAPA-1 e QUADRO-MAPA-3 integradas na base. **Quadro novo em 3 colunas** (lista de cartões | mapa radar | missão e lote, protótipo "AeroDispatch") pronto no `feat/quadro-mapa-5c` (`36c175c`), que contém a QUADRO-MAPA-2, a 5A, a 5B e a 5C, todas com código aprovado pelo Claude (`docs/reviews/QUADRO-MAPA-5*-revisao.md`); 1.530 testes. A QUADRO-MAPA-4 foi abandonada. Decisões em `docs/plans/quadro-mapa.md` § 4, itens 10 a 12.
+- **Quadro em mapa:** QUADRO-MAPA-1 e QUADRO-MAPA-3 integradas na base. **Quadro novo em 3 colunas** (lista de cartões | mapa radar | missão e lote, protótipo "AeroDispatch") pronto no `feat/quadro-mapa-5d` (`84a20f2`), que contém a QUADRO-MAPA-2 e as 5A, 5B, 5C e 5D (rolagem fina, divisores, enquadramento só ao abrir), todas com código aprovado pelo Claude (`docs/reviews/QUADRO-MAPA-5*-revisao.md`); 1.535 testes. O usuário aprovou o visual da 5C ("ficou bom"); a 5D ainda não foi vista. A QUADRO-MAPA-4 foi abandonada. Decisões em `docs/plans/quadro-mapa.md` § 4, itens 10 a 13.
 - **XP-BARRA integrada:** XP, falta para o nível, horas e dinheiro na barra lateral. Não conferida na tela.
 - Base: build 0 erros, **1.462 testes**. Nada disso testado no MSFS.
 - CARGA-F6, AIRSIM-2, VOO-CORR2 integrados, sem teste no MSFS. Decisão: manter a calibração do flap do C152.
 - **BRIEF-LINHA (`fix/brief-linha`) e E2C-3 (`feat/e2c-3`)** só no PC do escritório, sem push.
 
 ## Tarefas restantes (em ordem)
-1. **Conferir o quadro novo na tela (usuário):** a pasta principal está no `feat/quadro-mapa-5c`; listas para conferir nos relatórios `docs/reviews/QUADRO-MAPA-5A/5B/5C-relatorio.md`. Se aprovado: `FC_ALLOW_PROTECTED=1 git merge --no-ff feat/quadro-mapa-5c` na base (só a 5c; os branches 2/5a/5b ficam contidos nela). Se não: ajustes num branch saindo do 5c.
+1. **Conferir a 5D na tela (usuário):** a pasta principal está no `feat/quadro-mapa-5d` (compilar com o app fechado). Se aprovado: `FC_ALLOW_PROTECTED=1 git merge --no-ff feat/quadro-mapa-5d` na base (só a 5d; os branches 2/5a/5b/5c ficam contidos nela). Se não: ajustes num branch saindo do 5d.
+1b. **Spec BRIEF-EFB (Claude):** ver o topo; a spec parte da base **depois** do merge do quadro (reaproveita o visual dele).
 2. **Conferir na tela (usuário):** cartão "Informação" no briefing e barra lateral de XP.
 3. **Depois do OK do quadro:** QUADRO-LIMPEZA (apagar `MissionPinFan`, parte sem uso de `MissionPinLayout` e testes, `MissionsDataGrid_PreviewKeyDown` morto em `MainWindow.xaml.cs`). Extras do protótipo fora de escopo (contratante, reputação, seletor de aeronave) só com pedido do usuário.
 4. **Teste da AIRSIM-2 (usuário, MSFS 2024 no menu):** copiar `flightcareer.db` antes; acompanhar o cabeçalho e `logs/airport-sync.log`: campos recusados, tamanho da lista, tempo, SBOK = Amontada, pistas de 10 aeroportos contra o Little Navmap; 2ª abertura sem pedir detalhes.
