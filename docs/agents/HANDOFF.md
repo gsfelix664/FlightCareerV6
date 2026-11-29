@@ -15,6 +15,7 @@
    - b) Óleo: `OIL LEAKED PERCENT` leu 98,8–100 com motor são (≈ quantidade); em pane de vazamento `SimFailureActuator.ProcessOilLeak` assumiria ~99% vazado. Conferir SDK antes.
    - c) `HIGH_ENERGY_BRAKING_INSPECTION` sem título/descrição (aparece o código).
    - d) Hangar: "Inspeção: Inspeção…" repetido; "Aeronavegabilidade: Em ordem" com avião GROUNDED.
+   - e) Pedido do usuário: pane de inspeção não troca peça, então os botões dizem "Inspecionar · $" / "Fazer todas as inspeções · $" (`RepairAllDefectsText`, `DefectRowViewModel`); manter "Reparar" para falha real ou com troca de peça; texto misto se houver os dois.
 2. **PC do escritório:** `git push origin fix/brief-linha feat/e2c-3`; depois revisar e fazer merge.
 3. **Conferir (usuário):** HUD tablet, Hangar novo, destino no HUD, oficina em tempo de jogo, coordenadas no briefing, táxi lento.
 4. **Fila:** `AIRSIM-2` (MSFS), E2C-4 (SimVars), W&B/detecção de aeronave (`docs/plans/simconnect-wb-deteccao-aeronave.md`, sem simulador).
