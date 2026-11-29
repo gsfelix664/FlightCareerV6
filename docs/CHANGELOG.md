@@ -3528,3 +3528,12 @@
 - Pagar a inspeção de uma pane atualiza barras e avisos das peças ligadas à ocorrência, sem mostrar %.
 - Revisão do VOO-CORR2: aprovado. Calibração do dano de flap mantida por decisão do usuário.
 - Não testado na tela nem no MSFS.
+
+## 2026-11-29 - Cliente SimConnect do importador de aeroportos (AIRSIM-2) (Gemini)
+- **Domínio (`Domain/Airports/Sim/`):** adicionados `SimFacilityStructs` (`SimFacilityDefinition.Fields`, `SimFacilityAirportData` 128 B, `SimFacilityRunwayData` 28 B, `SimFacilityApproachLightsData` 16 B), `SimFacilityAssembler` + `SimAirportListAssembler` e `ISimFacilityClient`. Adicionado `HasLights` em `SimRunwayData` e regra aditiva de `IsLighted` em `SimAirportRecordBuilder` (`HasLights` || ILS || luz herdada da pista existente).
+- **Infraestrutura (`SimAirportImportSession`):** sessão incremental de importação em lotes (lista, aplicação via `SimAirportSyncStore`, rodízio na 1ª execução sem troca de versão, pausa em voo, priorização por posição, concorrência limitada por `MaxInFlight`, proteção contra travamento `Stalled`, preservação de recebidos em cancelamento e `resolveCountries` após inserções).
+- **UI/SimConnect:** `SimConnectService.SimVersion` preenchida no `OnRecvOpen`; `SimConnectFacilityClient` (definição 3000, `RequestAllFacilities` 3001 com fallback para `RequestFacilitiesList` 3002 e detalhes 4000+); `SimAirportImporter` com log em `logs/airport-sync.log`, pausa em voo e status discreto no cabeçalho (`MainViewModel.AirportSyncText` / `MainWindow.xaml`), registrado em `App.xaml.cs`.
+- **Validação:** `dotnet build src/FlightCareer.slnx` com 0 erros; `dotnet test src/FlightCareer.Tests` com 1.415/1.415 aprovados (19 novos testes de structs, assemblers, iluminação e sessão com cliente falso e SQLite). **Não testado no MSFS nem na tela do app.**
+
+## 2026-11-29 - Revisão do importador de aeroportos (AIRSIM-2) (Claude)
+- Aprovado com ajustes (`docs/reviews/AIRSIM-2-revisao.md`): lote sem resposta sonda o simulador antes de parar, países resolvidos também após sessão interrompida, pausa em voo só acima de 30 kt, campo recusado ou detalhe fora da posição não grava. 1.418 testes. Não testado no MSFS.

@@ -30,6 +30,7 @@ namespace FlightCareer.UI.ViewModels
         private readonly Services.SimConnectService _simConnect;
         private readonly Services.FlightMonitor _flightMonitor;
         private readonly Services.MetarService _metarService;
+        private readonly Services.SimAirportImporter _airportImporter;
         private System.Timers.Timer? _metarRefreshTimer;
         private System.Timers.Timer? _missionLifecycleTimer;
 
@@ -209,6 +210,7 @@ namespace FlightCareer.UI.ViewModels
         }
 
         [ObservableProperty] private string _simStatusText = "SIMULADOR DESCONECTADO";
+        [ObservableProperty] private string _airportSyncText = string.Empty;
         [ObservableProperty] private string _simStatusColor = "#E74C3C";
         [ObservableProperty] private string _monitorStatus = "PRONTO PARA MISSÃO";
         [ObservableProperty] private bool _isMonitoring;
@@ -248,7 +250,8 @@ namespace FlightCareer.UI.ViewModels
             Infrastructure.Persistence.AppDbContext context,
             Services.SimConnectService simConnect,
             Services.FlightMonitor flightMonitor,
-            Services.MetarService metarService)
+            Services.MetarService metarService,
+            Services.SimAirportImporter airportImporter)
         {
             _pilotRepository = pilotRepository;
             _missionGenerator = missionGenerator;
@@ -259,6 +262,10 @@ namespace FlightCareer.UI.ViewModels
             _simConnect = simConnect;
             _flightMonitor = flightMonitor;
             _metarService = metarService;
+            _airportImporter = airportImporter;
+            _airportSyncText = _airportImporter.CurrentStatus;
+            _airportImporter.StatusChanged += status =>
+                System.Windows.Application.Current?.Dispatcher?.BeginInvoke(() => AirportSyncText = status);
             _briefingViewModel = new BriefingViewModel(_simConnect, ActiveMissions, _context);
             _financeViewModel = new FinanceViewModel(_context);
 

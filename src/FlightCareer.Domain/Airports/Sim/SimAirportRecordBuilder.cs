@@ -73,12 +73,16 @@ namespace FlightCareer.Domain.Airports.Sim
                     }
                 }
 
-                bool isLighted = false;
+                bool inheritedLight = false;
                 if (bestMatch != null)
                 {
-                    isLighted = bestMatch.IsLighted;
+                    inheritedLight = bestMatch.IsLighted;
                     unusedExisting.Remove(bestMatch);
                 }
+                bool hasIls = !string.IsNullOrWhiteSpace(raw.PrimaryIlsIcao) ||
+                              !string.IsNullOrWhiteSpace(raw.SecondaryIlsIcao);
+                // Aditivo: nunca apaga luz já conhecida da pista existente (luz de borda não é lida)
+                bool isLighted = raw.HasLights || hasIls || inheritedLight;
 
                 runways.Add(new Runway
                 {
