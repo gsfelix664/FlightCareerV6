@@ -323,6 +323,19 @@ namespace FlightCareer.UI.ViewModels
                 double totalDistance = 0;
                 int legIndex = 1;
                 var missionsWithCoordinates = new HashSet<Mission>();
+                var airportNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                async System.Threading.Tasks.Task<string> GetAirportNameAsync(string? icao)
+                {
+                    if (string.IsNullOrWhiteSpace(icao)) return string.Empty;
+                    string key = icao.Trim();
+                    if (airportNames.TryGetValue(key, out var cached)) return cached;
+                    string name = await _context.Airports
+                        .Where(a => a.ICAO == key)
+                        .Select(a => a.Name)
+                        .FirstOrDefaultAsync() ?? string.Empty;
+                    airportNames[key] = name;
+                    return name;
+                }
 
                 for (int i = 0; i < legPlans.Count; i++)
                 {
@@ -455,9 +468,19 @@ namespace FlightCareer.UI.ViewModels
                     string legEte = lh > 0 ? $"{lh}h {lm:D2}m" : $"{lm} min";
 
                     IReadOnlyList<Domain.Missions.MissionCoordinatePoint> legCoords = Array.Empty<Domain.Missions.MissionCoordinatePoint>();
+                    MissionInfoCard? infoCard = null;
                     if (plan.Mission != null && missionsWithCoordinates.Add(plan.Mission))
                     {
                         legCoords = Domain.Missions.MissionCoordinates.For(plan.Mission);
+                        string nomeOrigem = await GetAirportNameAsync(plan.Mission.OriginICAO);
+                        string nomeDestino = await GetAirportNameAsync(plan.Mission.DestinationICAO);
+                        infoCard = MissionInfoCardBuilder.Build(
+                            plan.Mission,
+                            HangarAircraftPrefix,
+                            HangarAircraftModel,
+                            HangarAircraftCruiseSpeed,
+                            nomeOrigem,
+                            nomeDestino);
                     }
 
                     RouteLegs.Add(new FlightLegModel
@@ -469,6 +492,7 @@ namespace FlightCareer.UI.ViewModels
                         MissionTitle = plan.Mission?.Title ?? fallbackTitle,
                         RewardMoney = reward,
                         CoordinatePoints = legCoords,
+                        InfoCard = infoCard,
                         OriginMsfsIdent = aptOrigin?.MsfsIdent ?? plan.From,
                         DestinationMsfsIdent = aptDest?.MsfsIdent ?? plan.To,
                         OriginLat = originLat,
