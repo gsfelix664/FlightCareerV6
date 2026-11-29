@@ -1325,10 +1325,11 @@ namespace FlightCareer.UI.Utils
                 string icaoColor = ap.IsOrigin ? "#FBBF24" : ((isSelectedDest || isFiltered) ? "#22D3EE" : "#94A3B8");
                 bool highlightLabel = ap.IsOrigin || isSelectedDest || isFiltered;
 
+                // Revisão (Claude): rótulo clicável; o clique sobe até o Canvas do marcador e alterna o filtro
                 var tb = new TextBlock
                 {
                     FontFamily = monoFont,
-                    IsHitTestVisible = false
+                    Background = Brushes.Transparent
                 };
                 tb.Inlines.Add(new System.Windows.Documents.Run(ap.Icao)
                 {
