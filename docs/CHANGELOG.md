@@ -3558,3 +3558,8 @@
 - **ViewModels (`MissionDisplayItem.cs`, `MainViewModel.cs`):** expostos `AircraftDisplay`, `EstimatedHours`, `FlightTypeDisplay`, `DestWindDisplay`, `CareerClockUtc`/`GameTimeWindowDisplay`; `ApplyMissionFilters()` oculta missões com `RequiredPhase` acima da fase do piloto; adicionados `BatchMissions`, `BatchSummary`, `IsListDrawerOpen`, `OriginWeatherDisplay`, `SelectedMissionBatchButtonText` e os comandos `ToggleMissionBatchCommand`, `RemoveMissionFromBatchCommand`, `ToggleListDrawerCommand`; METAR da origem salvo em `FetchRealMetarsForMissionsAsync()`.
 - **UI (`Views/MissionsView.xaml`):** layout reorganizado em mapa principal (7*) com filtros sobrepostos recolhíveis, estado vazio centralizado e gaveta `LISTA` (55% inferiores com o `DataGrid` original intacto) + painel direito (3*, min 380 px) com missão selecionada, pré-despacho do lote e CTA fixo no rodapé.
 - **Não testado:** visual não conferido na tela do aplicativo e nada testado no MSFS.
+
+## 2026-11-29 - XP, horas e dinheiro na barra lateral (XP-BARRA) (Claude)
+- **UI (`MainWindow.xaml`, `MainViewModel.cs`):** o cartão do piloto mostra XP total, XP que falta para o próximo nível, horas de voo e dinheiro atual; `CashDisplay` passou a acompanhar qualquer mudança de saldo.
+- **Correção:** a barra de progresso usava `TotalHours % 100`; agora é o avanço de XP dentro do nível atual (`PilotLevel.ProgressPercent` / `XpToNextLevel`, com testes). A linha de patente e nível continua com o nível atual.
+- **Não testado:** visual não conferido na tela do aplicativo.
