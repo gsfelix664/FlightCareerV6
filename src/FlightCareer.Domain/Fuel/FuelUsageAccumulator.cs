@@ -10,6 +10,7 @@ namespace FlightCareer.Domain.Fuel
     /// </summary>
     public class FuelUsageAccumulator
     {
+        private const double JitterToleranceLbs = 0.05;
         private readonly Dictionary<int, double> _accumulatedByEngine = new();
         private readonly Dictionary<int, double> _lastSeenByEngine = new();
         private readonly List<string> _diagnostics = new();
@@ -75,6 +76,14 @@ namespace FlightCareer.Domain.Fuel
                         double delta = current - lastSeen;
                         _accumulatedByEngine[engineIndex] += delta;
                         _lastSeenByEngine[engineIndex] = current;
+                    }
+                    else if (lastSeen - current <= JitterToleranceLbs)
+                    {
+                        // Micro-recuo de ruído após pausa: ignora sem somar nem registrar reinício
+                    }
+                    else if (current == 0.0 && lastSeen > 0.0)
+                    {
+                        // Queda transitória para 0.0 (comum logo após pausa no sim): ignora sem alterar _lastSeenByEngine
                     }
                     else
                     {

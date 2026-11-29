@@ -49,7 +49,7 @@
         <Grid Margin="10,8">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/> <!-- Barra de Controles / Título -->
-                <RowDefinition Height="Auto"/> <!-- Conteúdo Compacto ou Expandido -->
+                <RowDefinition Height="*"/> <!-- Conteúdo Compacto, Expandido ou Tablet -->
             </Grid.RowDefinitions>
 
             <!-- 1. BARRA SUPERIOR (HEADER & CONTROLES) -->
@@ -92,6 +92,13 @@
                                    FontSize="10" FontWeight="Bold" Foreground="#00E5FF"/>
                     </Button>
 
+                    <!-- Modo Tablet (Horizontal) -->
+                    <Button Command="{Binding ToggleTabletModeCommand}" 
+                            ToolTip="Alternar Modo Tablet (Horizontal)"
+                            Background="#1E293B" BorderBrush="{Binding TabletToggleBorder}" BorderThickness="1" Padding="6,1" Cursor="Hand" Margin="0,0,4,0">
+                        <TextBlock Text="📱 TAB" FontSize="10" FontWeight="Bold" Foreground="#00E5FF"/>
+                    </Button>
+
                     <!-- Cartão de Objetivo -->
                     <Button Command="{Binding ShowObjectiveCardCommand}" 
                             ToolTip="Objetivo do voo (Ctrl+Alt+O)"
@@ -109,7 +116,7 @@
             </Grid>
 
             <!-- 2. CONTEÚDO PRINCIPAL -->
-            <StackPanel Grid.Row="1">
+            <Grid Grid.Row="1">
 
                 <!-- ========== MODO COMPACTO (TICKER MINIMALISTA) ========== -->
                 <StackPanel Visibility="{Binding IsCompactMode, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -161,7 +168,7 @@
                 </StackPanel>
 
                 <!-- ========== MODO DETALHADO (EXPANDIDO) ========== -->
-                <StackPanel Visibility="{Binding IsCompactMode, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+                <StackPanel Visibility="{Binding IsExpandedMode, Converter={StaticResource BooleanToVisibilityConverter}}">
                     
                     <!-- FASE DE VOO & ROTA -->
                     <Border Background="#131B26" BorderBrush="#1F2D3D" BorderThickness="1" CornerRadius="4" Padding="6,4" Margin="0,0,0,6">
@@ -598,7 +605,629 @@
                     </Border>
 
                 </StackPanel>
-            </StackPanel>
+
+                <!-- ========== MODO TABLET (HORIZONTAL) ========== -->
+                <Grid Visibility="{Binding IsTabletMode, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="390"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- COLUNA ESQUERDA: ABAS + CONTEÚDO + BOTÃO INICIAR VOO -->
+                    <Grid Grid.Column="0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Barra de Abas -->
+                        <Grid Grid.Row="0" Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Button Grid.Column="0" Content="✈ VOO" Command="{Binding SelectFlightTabCommand}" Cursor="Hand" Margin="0,0,3,0" Padding="6,5">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Background" Value="#101722"/>
+                                        <Setter Property="Foreground" Value="#94A3B8"/>
+                                        <Setter Property="BorderBrush" Value="#1E293B"/>
+                                        <Setter Property="BorderThickness" Value="1"/>
+                                        <Setter Property="FontSize" Value="10.5"/>
+                                        <Setter Property="FontWeight" Value="Bold"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsTabletFlightTab}" Value="True">
+                                                <Setter Property="Background" Value="#0B2533"/>
+                                                <Setter Property="Foreground" Value="#00E5FF"/>
+                                                <Setter Property="BorderBrush" Value="#00E5FF"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+
+                            <Button Grid.Column="1" Content="📋 BRIEFING" Command="{Binding SelectBriefingTabCommand}" Cursor="Hand" Margin="2,0,2,0" Padding="6,5">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Background" Value="#101722"/>
+                                        <Setter Property="Foreground" Value="#94A3B8"/>
+                                        <Setter Property="BorderBrush" Value="#1E293B"/>
+                                        <Setter Property="BorderThickness" Value="1"/>
+                                        <Setter Property="FontSize" Value="10.5"/>
+                                        <Setter Property="FontWeight" Value="Bold"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsTabletBriefingTab}" Value="True">
+                                                <Setter Property="Background" Value="#0B2533"/>
+                                                <Setter Property="Foreground" Value="#00E5FF"/>
+                                                <Setter Property="BorderBrush" Value="#00E5FF"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+
+                            <Button Grid.Column="2" Content="🔧 SERVIÇOS" Command="{Binding SelectServicesTabCommand}" Cursor="Hand" Margin="3,0,0,0" Padding="6,5">
+                                <Button.Style>
+                                    <Style TargetType="Button">
+                                        <Setter Property="Background" Value="#101722"/>
+                                        <Setter Property="Foreground" Value="#94A3B8"/>
+                                        <Setter Property="BorderBrush" Value="#1E293B"/>
+                                        <Setter Property="BorderThickness" Value="1"/>
+                                        <Setter Property="FontSize" Value="10.5"/>
+                                        <Setter Property="FontWeight" Value="Bold"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsTabletServicesTab}" Value="True">
+                                                <Setter Property="Background" Value="#0B2533"/>
+                                                <Setter Property="Foreground" Value="#00E5FF"/>
+                                                <Setter Property="BorderBrush" Value="#00E5FF"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </Grid>
+
+                        <!-- Conteúdo Rolável das Abas -->
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,4,0">
+                            <StackPanel>
+
+                                <!-- ABA 1: VOO (TELEMETRIA E INSTRUMENTOS) -->
+                                <StackPanel Visibility="{Binding IsTabletFlightTab, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <Border Background="#131B26" BorderBrush="#1F2D3D" BorderThickness="1" CornerRadius="4" Padding="6,4" Margin="0,0,0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <DockPanel Grid.Column="0" Margin="0,0,6,0">
+                                                <TextBlock Text="FASE: " FontSize="10.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Center"/>
+                                                <TextBlock Text="{Binding FlightPhase}" FontSize="11.5" FontWeight="ExtraBold" Foreground="{Binding FlightPhaseColor}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            </DockPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding RouteText}" FontSize="11.5" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Background="#131B26" BorderBrush="#1F2D3D" BorderThickness="1" CornerRadius="4" Padding="6,4" Margin="0,0,0,6" Visibility="{Binding HasContractProgress, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <DockPanel>
+                                            <TextBlock Text="CONTRATO: " FontSize="10.5" FontWeight="Bold" Foreground="#64748B" VerticalAlignment="Top"/>
+                                            <ItemsControl ItemsSource="{Binding ContractItems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Text}" Foreground="{Binding Color}" FontSize="11" FontWeight="Bold" TextWrapping="Wrap"/>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </DockPanel>
+                                    </Border>
+
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Style="{StaticResource TileCard}" Margin="0,0,2,0">
+                                            <StackPanel>
+                                                <TextBlock Text="IAS (KTS)" Style="{StaticResource MetricLabel}"/>
+                                                <TextBlock Text="{Binding Airspeed, StringFormat={}{0:F0}}" Style="{StaticResource MetricValue}" Foreground="#00E5FF"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="1" Style="{StaticResource TileCard}" Margin="1,0,1,0">
+                                            <StackPanel>
+                                                <TextBlock Text="GS (KTS)" Style="{StaticResource MetricLabel}"/>
+                                                <TextBlock Text="{Binding GroundSpeed, StringFormat={}{0:F0}}" Style="{StaticResource MetricValue}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="2" Style="{StaticResource TileCard}" Margin="1,0,1,0">
+                                            <StackPanel>
+                                                <TextBlock Text="ALT (FT)" Style="{StaticResource MetricLabel}"/>
+                                                <TextBlock Text="{Binding Altitude, StringFormat={}{0:N0}}" Style="{StaticResource MetricValue}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="3" Style="{StaticResource TileCard}" Margin="2,0,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="VS (FPM)" Style="{StaticResource MetricLabel}"/>
+                                                <TextBlock Text="{Binding VerticalSpeed, StringFormat={}{0:+0;-0;0}}" Style="{StaticResource MetricValue}" Foreground="{Binding VerticalSpeedColor}"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Style="{StaticResource TileCard}" Margin="0,0,2,0">
+                                            <StackPanel>
+                                                <TextBlock Text="G-FORCE" Style="{StaticResource MetricLabel}"/>
+                                                <TextBlock Text="{Binding GForce, StringFormat={}{0:F2}}" Style="{StaticResource MetricValue}" Foreground="{Binding GForceColor}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="1" Style="{StaticResource TileCard}" Margin="1,0,1,0">
+                                            <StackPanel>
+                                                <TextBlock Text="PITCH/BANK" Style="{StaticResource MetricLabel}"/>
+                                                <TextBlock Style="{StaticResource MetricValue}" FontSize="11">
+                                                    <Run Text="{Binding Pitch, StringFormat={}{0:F0}°}"/>
+                                                    <Run Text="/"/>
+                                                    <Run Text="{Binding Bank, StringFormat={}{0:F0}°}"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="2" Style="{StaticResource TileCard}" Margin="1,0,1,0">
+                                            <StackPanel>
+                                                <TextBlock Text="PROA HDG" Style="{StaticResource MetricLabel}"/>
+                                                <TextBlock Text="{Binding Heading, StringFormat={}{0:000}°}" Style="{StaticResource MetricValue}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <Border Grid.Column="3" Style="{StaticResource TileCard}" Margin="2,0,0,0">
+                                            <StackPanel>
+                                                <TextBlock Text="FLAPS" Style="{StaticResource MetricLabel}"/>
+                                                <TextBlock Text="{Binding FlapsPercent, StringFormat={}{0:F0}%}" Style="{StaticResource MetricValue}" Foreground="#00E5FF"/>
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+
+                                    <Border Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="4" Padding="6,5" Margin="0,0,0,6">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,4">
+                                                <TextBlock Text="SISTEMA PROPULSOR" Style="{StaticResource MetricLabel}" Foreground="#38BDF8"/>
+                                                <TextBlock Text="{Binding AircraftTitle}" FontSize="10.5" FontWeight="SemiBold" Foreground="#64748B" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"/>
+                                            </Grid>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="{Binding EngineModeLabel}" Style="{StaticResource MetricLabel}"/>
+                                                    <TextBlock Text="{Binding EngineRPM, StringFormat={}{0:N0}}" Style="{StaticResource MetricValue}" FontSize="12" Foreground="#38BDF8"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="{Binding EngineTempLabel}" Style="{StaticResource MetricLabel}"/>
+                                                    <TextBlock Text="{Binding EngineCHT, StringFormat={}{0:F0}°}" Style="{StaticResource MetricValue}" FontSize="12" Foreground="{Binding EngineChtColor}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock Text="ÓLEO (PSI)" Style="{StaticResource MetricLabel}"/>
+                                                    <TextBlock Text="{Binding EngineOilPressure, StringFormat={}{0:F0}}" Style="{StaticResource MetricValue}" FontSize="12" Foreground="{Binding EngineOilPressureColor}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="3">
+                                                    <TextBlock Text="ÓLEO (°F)" Style="{StaticResource MetricLabel}"/>
+                                                    <TextBlock Text="{Binding EngineOilTempF, StringFormat={}{0:F0}°F}" Style="{StaticResource MetricValue}" FontSize="12" Foreground="{Binding EngineOilTempColor}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="4" Padding="6,5" Margin="0,0,0,6">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="COMBUSTÍVEL" Style="{StaticResource MetricLabel}"/>
+                                                <TextBlock Style="{StaticResource MetricValue}" FontSize="12">
+                                                    <Run Text="{Binding FuelGallons, StringFormat={}{0:F1} gal}" Foreground="#38BDF8"/>
+                                                    <Run Text=" (" FontSize="10" Foreground="#64748B"/>
+                                                    <Run Text="{Binding FuelLbs, StringFormat={}{0:F0} lbs}" FontSize="10" Foreground="#64748B"/>
+                                                    <Run Text=")" FontSize="10" Foreground="#64748B"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+                                                <TextBlock Text="PESO TOTAL (TOW)" Style="{StaticResource MetricLabel}" HorizontalAlignment="Right"/>
+                                                <TextBlock Style="{StaticResource MetricValue}" FontSize="12" HorizontalAlignment="Right">
+                                                    <Run Text="{Binding TotalWeightLbs, StringFormat={}{0:N0}}"/>
+                                                    <Run Text=" / " Foreground="#475569"/>
+                                                    <Run Text="{Binding MaxGrossWeightLbs, StringFormat={}{0:N0} lbs}" Foreground="#64748B" FontSize="10"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <Border Background="#0A0F1A" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="4" Padding="6,5" Margin="0,0,0,6">
+                                        <StackPanel>
+                                            <TextBlock Text="INTEGRIDADE DA AERONAVE" Style="{StaticResource MetricLabel}" Foreground="#00E676" Margin="0,0,0,3"/>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Center" Background="Transparent" ToolTip="{Binding AirframeStatusText}">
+                                                    <TextBlock Text="CÉLULA" FontSize="10.5" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                    <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                                                        <Path Data="{Binding AirframeStatusIconGeometry}" Stroke="{Binding AirframeStatusBrush}" StrokeThickness="2.2"
+                                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="24" Height="24" Stretch="None"/>
+                                                    </Viewbox>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" Background="Transparent" ToolTip="{Binding EngineStatusText}">
+                                                    <TextBlock Text="MOTOR" FontSize="10.5" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                    <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                                                        <Path Data="{Binding EngineStatusIconGeometry}" Stroke="{Binding EngineStatusBrush}" StrokeThickness="2.2"
+                                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="24" Height="24" Stretch="None"/>
+                                                    </Viewbox>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Center" Background="Transparent" ToolTip="{Binding TiresStatusText}">
+                                                    <TextBlock Text="PNEUS" FontSize="10.5" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center" Margin="0,0,5,0"/>
+                                                    <Viewbox Width="13" Height="13" VerticalAlignment="Center">
+                                                        <Path Data="{Binding TiresStatusIconGeometry}" Stroke="{Binding TiresStatusBrush}" StrokeThickness="2.2"
+                                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="24" Height="24" Stretch="None"/>
+                                                    </Viewbox>
+                                                </StackPanel>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="CRASH SEQ: " FontSize="10.5" FontWeight="Bold" Foreground="#64748B"/>
+                                            <TextBlock Text="{Binding CrashText}" FontSize="11" FontWeight="ExtraBold" Foreground="{Binding CrashTextColor}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border Background="#EF4444" CornerRadius="3" Padding="5,1" Margin="0,0,4,0"
+                                                    Visibility="{Binding OverspeedWarning, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                <TextBlock Text="⚠️ OVERSPEED" FontSize="10" FontWeight="ExtraBold" Foreground="White"/>
+                                            </Border>
+                                            <Border Background="#DC2626" CornerRadius="3" Padding="5,1"
+                                                    Visibility="{Binding HasActiveFailure, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                <TextBlock Text="{Binding ActiveFailureText}" FontSize="10" FontWeight="ExtraBold" Foreground="White"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <Border Style="{StaticResource TileCard}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Button Grid.Column="0" Command="{Binding ToggleRecordingCommand}" Cursor="Hand" Padding="6,2" Margin="0,0,4,0" BorderThickness="1">
+                                                <Button.Style>
+                                                    <Style TargetType="Button">
+                                                        <Setter Property="Background" Value="#1E293B"/>
+                                                        <Setter Property="BorderBrush" Value="#334155"/>
+                                                        <Setter Property="Content" Value="⏺ REC"/>
+                                                        <Setter Property="Foreground" Value="#EF4444"/>
+                                                        <Setter Property="FontWeight" Value="Bold"/>
+                                                        <Setter Property="FontSize" Value="10"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsRecording}" Value="True">
+                                                                <Setter Property="Background" Value="#DC2626"/>
+                                                                <Setter Property="BorderBrush" Value="#EF4444"/>
+                                                                <Setter Property="Content" Value="⏹ STOP"/>
+                                                                <Setter Property="Foreground" Value="White"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Button.Style>
+                                            </Button>
+                                            <TextBox Grid.Column="1" Text="{Binding MarkerText, UpdateSourceTrigger=PropertyChanged}"
+                                                     Background="#1E293B" Foreground="#F8FAFC" BorderBrush="#334155" BorderThickness="1"
+                                                     CaretBrush="#00E5FF" FontSize="10" Padding="4,2" Margin="0,0,4,0" VerticalContentAlignment="Center"/>
+                                            <Button Grid.Column="2" Command="{Binding MarkEventCommand}" Content="Marcar"
+                                                    Background="#1E293B" Foreground="#00E5FF" BorderBrush="#334155" BorderThickness="1"
+                                                    FontSize="10" FontWeight="Bold" Padding="6,2" Margin="0,0,6,0" Cursor="Hand"/>
+                                            <TextBlock Grid.Column="3" Text="{Binding RecordingStatus}" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- ABA 2: BRIEFING (DESPACHO, ROTA, MANIFESTO E CHECKLIST) -->
+                                <StackPanel Visibility="{Binding IsTabletBriefingTab, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <Border Background="{Binding Briefing.GatekeeperSummaryBadgeBg}" BorderBrush="{Binding Briefing.GatekeeperSummaryBadgeBorder}"
+                                            BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,6">
+                                        <StackPanel>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Briefing.GatekeeperSummaryIcon}" FontSize="12" Margin="0,0,6,0"/>
+                                                <TextBlock Text="{Binding Briefing.GatekeeperSummaryText}" FontSize="11.5" FontWeight="ExtraBold" Foreground="{Binding Briefing.GatekeeperSummaryTextColor}"/>
+                                            </StackPanel>
+                                            <TextBlock Text="{Binding Briefing.GatekeeperBlockedReason}" FontSize="10" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,6">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,4">
+                                                <TextBlock Text="ROTA &amp; MANIFESTO" Style="{StaticResource MetricLabel}" Foreground="#38BDF8"/>
+                                                <TextBlock Text="{Binding Briefing.FlightNumber}" FontSize="10.5" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Right"/>
+                                            </Grid>
+                                            <TextBlock Text="{Binding Briefing.RouteSummaryDisplay}" FontSize="12" FontWeight="ExtraBold" Foreground="#F8FAFC" TextWrapping="Wrap"/>
+                                            <TextBlock FontSize="10.5" Foreground="#94A3B8" Margin="0,2,0,6">
+                                                <Run Text="Distância: "/>
+                                                <Run Text="{Binding Briefing.TotalRouteDistanceNM, StringFormat={}{0:N0} NM}" Foreground="#38BDF8" FontWeight="Bold"/>
+                                                <Run Text="  •  ETE: "/>
+                                                <Run Text="{Binding Briefing.TotalRouteEteFormatted}" Foreground="#F8FAFC" FontWeight="Bold"/>
+                                            </TextBlock>
+
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0">
+                                                    <TextBlock Text="PAX / CARGA" Style="{StaticResource MetricLabel}"/>
+                                                    <TextBlock FontSize="11" FontWeight="Bold" Foreground="#F8FAFC">
+                                                        <Run Text="{Binding Briefing.TotalPaxCount, Mode=OneWay}"/>
+                                                        <Run Text=" PAX · "/>
+                                                        <Run Text="{Binding Briefing.TotalCargoWeight, Mode=OneWay, StringFormat={}{0:N0} lbs}"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1">
+                                                    <TextBlock Text="COMBUSTÍVEL PAGO" Style="{StaticResource MetricLabel}"/>
+                                                    <TextBlock FontSize="11" FontWeight="Bold" Foreground="#38BDF8">
+                                                        <Run Text="{Binding Briefing.HangarAircraftFuel, StringFormat={}{0:F1} gal}"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                                    <TextBlock Text="TOW EST." Style="{StaticResource MetricLabel}" HorizontalAlignment="Right"/>
+                                                    <TextBlock FontSize="11" FontWeight="Bold" Foreground="{Binding Briefing.TowEnvelopeColor}" HorizontalAlignment="Right">
+                                                        <Run Text="{Binding Briefing.CalculatedTotalWeight, StringFormat={}{0:N0}}"/>
+                                                        <Run Text=" lbs"/>
+                                                    </TextBlock>
+                                                </StackPanel>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,6">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,4">
+                                                <TextBlock Text="CONFERÊNCIA PRÉ-VOO" Style="{StaticResource MetricLabel}" Foreground="#00E5FF"/>
+                                                <Button Content="📋 Copiar W&amp;B" Command="{Binding Briefing.CopyPreFlightWeightsCommand}"
+                                                        Background="#1E293B" Foreground="#00E5FF" BorderBrush="#334155" BorderThickness="1"
+                                                        FontSize="9.5" FontWeight="Bold" Padding="6,2" HorizontalAlignment="Right" Cursor="Hand"/>
+                                            </Grid>
+                                            <ItemsControl ItemsSource="{Binding Briefing.ChecklistItems}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="#101722" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="3" Padding="6,4" Margin="0,0,0,4">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Grid.Column="0" Text="{Binding ItemIcon}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                                <StackPanel Grid.Column="1">
+                                                                    <TextBlock Text="{Binding ParameterName}" FontSize="9.5" FontWeight="Bold" Foreground="#94A3B8"/>
+                                                                    <TextBlock FontSize="10" Foreground="#F8FAFC" TextWrapping="Wrap">
+                                                                        <Run Text="Plano: "/>
+                                                                        <Run Text="{Binding CleanPlanned}" FontWeight="SemiBold"/>
+                                                                        <Run Text=" | Sim: " Foreground="#64748B"/>
+                                                                        <Run Text="{Binding CleanSim}" Foreground="#38BDF8"/>
+                                                                    </TextBlock>
+                                                                </StackPanel>
+                                                                <TextBlock Grid.Column="2" Text="{Binding ToleranceBadge}" FontSize="9.5" FontWeight="Bold" Foreground="#00E5FF" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="4" Padding="8,6"
+                                            Visibility="{Binding Briefing.HasAcceptedMissions, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <StackPanel>
+                                            <TextBlock Text="CONTRATOS ACEITOS" Style="{StaticResource MetricLabel}" Foreground="#00E676" Margin="0,0,0,4"/>
+                                            <ItemsControl ItemsSource="{Binding Briefing.AcceptedMissions}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="#101722" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="3" Padding="6,4" Margin="0,0,0,4">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                                                    <TextBlock Text="{Binding Title}" FontSize="10.5" FontWeight="Bold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis"/>
+                                                                    <TextBlock FontSize="9.5" Foreground="#94A3B8">
+                                                                        <Run Text="{Binding OriginICAO}"/>
+                                                                        <Run Text=" ➔ "/>
+                                                                        <Run Text="{Binding DestinationICAO}"/>
+                                                                        <Run Text=" ("/>
+                                                                        <Run Text="{Binding DistanceNM, StringFormat={}{0:N0} NM}"/>
+                                                                        <Run Text=")"/>
+                                                                    </TextBlock>
+                                                                </StackPanel>
+                                                                <TextBlock Grid.Column="1" Text="{Binding Reward, StringFormat={}{0:C0}}" FontSize="10.5" FontWeight="Bold" Foreground="#00E676" VerticalAlignment="Center"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                                <!-- ABA 3: SERVIÇOS (ABASTECIMENTO, SEGURO E PEÇAS) -->
+                                <StackPanel Visibility="{Binding IsTabletServicesTab, Converter={StaticResource BooleanToVisibilityConverter}}">
+
+                                    <TextBlock FontSize="11" Foreground="#94A3B8" Margin="0,0,0,6">
+                                        <Run Text="Aeronave: "/>
+                                        <Run Text="{Binding Hangar.SelectedAircraft.Aircraft.Prefix, Mode=OneWay, FallbackValue='nenhuma ativa'}" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                    </TextBlock>
+
+                                    <!-- Abastecimento -->
+                                    <Border Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,6">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,4">
+                                                <TextBlock Text="⛽ ABASTECIMENTO RÁPIDO" Style="{StaticResource MetricLabel}" Foreground="#38BDF8"/>
+                                                <TextBlock Text="{Binding Hangar.SelectedAircraft.FuelType}" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" HorizontalAlignment="Right"/>
+                                            </Grid>
+                                            <TextBlock FontSize="11" Foreground="#F8FAFC" Margin="0,0,0,4">
+                                                <Run Text="Nos tanques: "/>
+                                                <Run Text="{Binding Hangar.SelectedAircraft.FuelAmount, Mode=OneWay, StringFormat={}{0:F1}}" FontWeight="Bold" Foreground="#00E5FF"/>
+                                                <Run Text=" / "/>
+                                                <Run Text="{Binding Hangar.SelectedAircraft.FuelCapacity, Mode=OneWay, StringFormat={}{0:F1} gal}"/>
+                                            </TextBlock>
+                                            <Slider Minimum="{Binding Hangar.SelectedAircraft.FuelAmount, Mode=OneWay}"
+                                                    Maximum="{Binding Hangar.SelectedAircraft.FuelCapacity, Mode=OneWay}"
+                                                    Value="{Binding Hangar.SelectedAircraft.TargetFuel, Mode=TwoWay}"
+                                                    IsEnabled="{Binding CanUseGroundServices}"
+                                                    TickFrequency="1" IsSnapToTickEnabled="False" Margin="0,2,0,6"/>
+                                            <Button Content="{Binding Hangar.SelectedAircraft.RefuelButtonText, FallbackValue='Tanques sem alterações'}"
+                                                    Command="{Binding QuickRefuelFromHudCommand}"
+                                                    IsEnabled="{Binding CanUseGroundServices}"
+                                                    Background="#0B2533" Foreground="#00E5FF" BorderBrush="#00E5FF" BorderThickness="1"
+                                                    FontSize="10.5" FontWeight="Bold" Padding="8,5" Cursor="Hand"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Seguro -->
+                                    <Border Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,6">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,4">
+                                                <TextBlock Text="🛡 SEGURO AERONÁUTICO" Style="{StaticResource MetricLabel}" Foreground="#00E676"/>
+                                                <TextBlock Text="{Binding Hangar.SelectedAircraft.InsuranceStatusText}" FontSize="10.5" FontWeight="ExtraBold"
+                                                           Foreground="{Binding Hangar.SelectedAircraft.InsuranceBrush}" HorizontalAlignment="Right"/>
+                                            </Grid>
+                                            <TextBlock Text="{Binding Hangar.SelectedAircraft.InsuranceExpiryText}" FontSize="10.5" Foreground="#CBD5E1" Margin="0,0,0,4"/>
+                                            <TextBlock FontSize="10" Foreground="#94A3B8" Margin="0,0,0,6">
+                                                <Run Text="Cobertura: "/>
+                                                <Run Text="{Binding Hangar.SelectedAircraft.InsurancePayout, Mode=OneWay, StringFormat={}{0:C0}}" Foreground="#F8FAFC" FontWeight="SemiBold"/>
+                                                <Run Text="  •  Franquia: "/>
+                                                <Run Text="{Binding Hangar.SelectedAircraft.InsuranceDeductible, Mode=OneWay, StringFormat={}{0:C0}}" Foreground="#F8FAFC" FontWeight="SemiBold"/>
+                                            </TextBlock>
+                                            <Button Content="{Binding Hangar.SelectedAircraft.InsuranceButtonText, FallbackValue='Contratar seguro'}"
+                                                    Command="{Binding QuickInsuranceFromHudCommand}"
+                                                    IsEnabled="{Binding CanUseGroundServices}"
+                                                    Background="#1E293B" Foreground="#F8FAFC" BorderBrush="#334155" BorderThickness="1"
+                                                    FontSize="10.5" FontWeight="Bold" Padding="8,5" Cursor="Hand"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Peças e Integridade (somente leitura, sem % real) -->
+                                    <Border Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="4" Padding="8,6">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,4">
+                                                <TextBlock Text="🔩 ESTADO DAS PEÇAS" Style="{StaticResource MetricLabel}" Foreground="#FBBF24"/>
+                                                <TextBlock Text="{Binding Hangar.SelectedAircraft.StatusText}" FontSize="10" FontWeight="Bold"
+                                                           Foreground="{Binding Hangar.SelectedAircraft.StatusBrush}" HorizontalAlignment="Right"/>
+                                            </Grid>
+                                            <TextBlock Text="{Binding Hangar.SelectedAircraft.PartsConditionSummaryText}" FontSize="10" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,6"/>
+
+                                            <ItemsControl ItemsSource="{Binding Hangar.SelectedAircraft.Components}">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border Background="#101722" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="3" Padding="6,4" Margin="0,0,0,3">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <Viewbox Grid.Column="0" Width="12" Height="12" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                                    <Path Data="{Binding GroupStateIconGeometry}" Stroke="{Binding GroupStateBrush}" StrokeThickness="2.2"
+                                                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Width="24" Height="24" Stretch="None"/>
+                                                                </Viewbox>
+                                                                <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="10.5" FontWeight="SemiBold" Foreground="#F8FAFC" VerticalAlignment="Center"/>
+                                                                <TextBlock Grid.Column="2" Text="{Binding GroupCountsSummary}" FontSize="10" FontWeight="Bold" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                                            </Grid>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+
+                            </StackPanel>
+                        </ScrollViewer>
+
+                        <!-- Rodapé Fixo: Iniciar / Cancelar Voo pelo HUD -->
+                        <Button Grid.Row="2"
+                                Content="{Binding HudStartFlightText}"
+                                Command="{Binding StartOrCancelFlightFromHudCommand}"
+                                IsEnabled="{Binding CanExecuteHudFlightAction}"
+                                Background="{Binding HudStartFlightBg}"
+                                BorderBrush="{Binding HudStartFlightBorder}"
+                                Foreground="White"
+                                BorderThickness="1.2"
+                                FontSize="12"
+                                FontWeight="ExtraBold"
+                                Padding="10,8"
+                                Margin="0,6,0,0"
+                                Cursor="Hand"
+                                ToolTip="{Binding HudStartFlightToolTip}"/>
+                    </Grid>
+
+                    <!-- COLUNA DIREITA: MAPA TÁTICO GRANDE -->
+                    <Border Grid.Column="1" Background="#070B12" BorderBrush="#00E5FF" BorderThickness="1.2" CornerRadius="6" Margin="8,0,0,0" ClipToBounds="True">
+                        <Grid>
+                            <utils:FlightMapControl
+                                ShowContractLabels="True"
+                                AircraftLat="{Binding Latitude}"
+                                AircraftLon="{Binding Longitude}"
+                                AircraftHeading="{Binding Heading}"
+                                Altitude="{Binding Altitude}"
+                                GroundSpeed="{Binding GroundSpeed}"
+                                IsOnGround="{Binding IsOnGround}"
+                                OriginLat="{Binding OriginLat}"
+                                OriginLon="{Binding OriginLon}"
+                                DestLat="{Binding DestLat}"
+                                DestLon="{Binding DestLon}"
+                                DestIcao="{Binding DestIcao}"
+                                OriginIcao="{Binding OriginIcao}"
+                                ContractMissions="{Binding ContractMissions}"/>
+
+                            <Border VerticalAlignment="Top" HorizontalAlignment="Left" Background="#D9070B12"
+                                    BorderBrush="#263545" BorderThickness="1" CornerRadius="3" Padding="7,3" Margin="8" IsHitTestVisible="False">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="NAV GPS" FontSize="10" FontWeight="ExtraBold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                    <TextBlock Text=" • " FontSize="10" Foreground="#64748B"/>
+                                    <TextBlock Text="{Binding Heading, StringFormat={}{0:000}°}" FontSize="10" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                    <TextBlock Text=" • " FontSize="10" Foreground="#64748B"/>
+                                    <TextBlock Text="{Binding GroundSpeed, StringFormat={}{0:F0} KT}" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                    <TextBlock Text=" • " FontSize="10" Foreground="#64748B"/>
+                                    <TextBlock Text="{Binding Altitude, StringFormat={}{0:N0} FT}" FontSize="10" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border VerticalAlignment="Top" HorizontalAlignment="Right" Background="#D9070B12"
+                                    BorderBrush="#263545" BorderThickness="1" CornerRadius="3" Padding="7,3" Margin="8" IsHitTestVisible="False">
+                                <TextBlock Text="{Binding RouteText}" FontSize="10" FontWeight="Bold" Foreground="#38BDF8"/>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+            </Grid>
         </Grid>
     </Border>
 </Window>

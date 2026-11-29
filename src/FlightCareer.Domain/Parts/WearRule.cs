@@ -83,6 +83,8 @@ namespace FlightCareer.Domain.Parts
         public string Source { get; init; } = string.Empty;
         public bool RequiresEngineRunning { get; init; } = false;
         public double EngineRunningDelaySeconds { get; init; } = 0.0;
+        public bool RequiresAirborne { get; init; } = false;
+        public double Hysteresis { get; init; } = 0.0;
 
         public WearRule() { }
 
@@ -100,7 +102,9 @@ namespace FlightCareer.Domain.Parts
             NativeOverstress? nativeOverstress,
             string source,
             bool requiresEngineRunning = false,
-            double engineRunningDelaySeconds = 0.0)
+            double engineRunningDelaySeconds = 0.0,
+            bool requiresAirborne = false,
+            double hysteresis = 0.0)
         {
             Id = id;
             Description = description;
@@ -116,6 +120,8 @@ namespace FlightCareer.Domain.Parts
             Source = source;
             RequiresEngineRunning = requiresEngineRunning;
             EngineRunningDelaySeconds = engineRunningDelaySeconds;
+            RequiresAirborne = requiresAirborne;
+            Hysteresis = hysteresis;
         }
     }
 }

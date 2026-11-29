@@ -2,23 +2,21 @@
 
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-11-28 (31ª sessão), Gemini. Base `feat/component-health-system`. **OFICINA-TEMPO-JOGO revisada e integrada.**
+**Última atualização:** 2026-11-28 (36ª sessão), Gemini Neon. Branch `feat/hud-tablet` (base `feat/component-health-system`). **HUD-TABLET commitado e enviado (`origin/feat/hud-tablet`), pendente de conferência no app/MSFS e revisão/merge.**
 
 ## Estado
-- **OFICINA-TEMPO-JOGO feito:** parada da oficina só em tempo de jogo (serviço pronto na hora real, sem bloqueio/timer/faixa); avanço do `CareerClockUtc` envelhece e remove contratos não aceitos vencidos (`MissionBoardAging.AdvanceAsync`), recarrega o quadro (`MainViewModel.RefreshAfterWorkshopAsync`) e exibe `WorkshopDowntime.CompletionSummary`. Build ok, 1.334/1.334. Revisão: `docs/reviews/OFICINA-TEMPO-JOGO-revisao.md`. **Não conferido com o app aberto nem no MSFS.**
-- **MAPA-COORD feito:** mini mapa do HUD só com pontos coloridos e o avião (`ShowContractLabels="False"`; o selo "NAV GPS" com a proa ficou). Briefing mostra "COORDENADAS" (`S23°30,5' W046°38,2'`) na 1ª perna de cada missão, com botão COPIAR (graus decimais). Revisão: `docs/reviews/MAPA-COORD-revisao.md`. **Não conferido com o app aberto.**
-- **TELEMETRIA-RECARGA feito (B6):** vigia da ligação (`SimLinkWatchdog`), reconecta se o sim morrer sem Quit. **Não testado no MSFS.**
-- NAV-IDA, SEM-PORCENTO, MAPA-ESCALAS, BRIEF-NAV, HANGAR-AVISOS, LIMPA-MAPA e POUSO-DANO feitos e não conferidos com o app aberto.
+- **BRIEF-LINHA (B5)** commitada em `fix/brief-linha` (`f87ea59`). Pendente de revisão/merge e conferência no app/MSFS.
+- **E2C-3** commitada em `feat/e2c-3` (`c12aa74`, 5 tipos sem SimVar nova, 1.357 testes OK). Pendente de revisão/merge e conferência no app/MSFS.
+- **HUD-TABLET** commitada em `feat/hud-tablet` e enviada para `origin/feat/hud-tablet`: modo Tablet horizontal (`920x560`), 3 abas (`VOO`, `BRIEFING`, `SERVIÇOS`), iniciar/cancelar voo pelo HUD e mapa grande à direita. Build 0 erros e **1.356/1.356** testes OK. **Não testado no app/MSFS.**
+- **HANGAR-REDESENHO, EXCEDENCIAS, OFICINA-TEMPO-JOGO, MAPA-COORD, TELEMETRIA-RECARGA, NAV-IDA, SEM-PORCENTO, MAPA-ESCALAS, BRIEF-NAV, HANGAR-AVISOS, LIMPA-MAPA e POUSO-DANO** integrados em `feat/component-health-system`, pendentes de conferência no app/MSFS.
 
-## Próximo passo
-- **Próxima tarefa (sessão nova, Opus):** tarefa 9, EXCEDENCIAS (D7–D9). Depois tarefa 10, HANGAR-REDESENHO (inclui E5). `HangarViewModel` nunca em paralelo.
-- **No app:** Hangar/oficina (diálogo Normal/Expresso em horas, resumo pós-serviço e quadro atualizado na janela principal); briefing (bloco de coordenadas cabe no cartão; COPIAR) e HUD (pontos centrados, sem rótulos).
-- **No MSFS:** fechar o sim à força com o app aberto → "DESCONECTADO" em ≤ 35 s e volta sozinho; no menu principal e no carregamento do voo, o log `[SimConnect]` não pode mostrar reconexão em laço (se laço, subir o limite de 30 s). Depois ver se B5 (BRIEF-LINHA) ainda acontece.
-- No app/MSFS: missões só de ida no quadro de SNZG (nível 1 e 3); textos sem %; escalas nos mapas; pouso duro e fora de pista.
-- PC do escritório: `git pull` e `tools/agents/install-global.sh`. Fila anterior: AIRSIM-2, HUD em modo tablet (quando pedido), 8 tipos da E2C.
+## Próximas tarefas
+1. **Conferência no app e no MSFS:** `HUD-TABLET` (alternância de modos, abas, abastecimento/seguro/iniciar voo pelo HUD e mapa), `BRIEF-LINHA`, `E2C-3`, novo layout do Hangar (E5), pausa (`Pause_EX1`), slew, táxi lento, C152 flap 10° > 85 kt, watchdog, oficina em tempo de jogo e coordenadas no briefing.
+2. **Fila seguinte:** `AIRSIM-2` (spec Opus/Neon; depende do MSFS), E2C-4 (`pulverizacao`, `adaptacao_noturna`, `evacuacao_por_do_sol` — depende de SimVars no MSFS), W&B/detecção de aeronave (`docs/plans/simconnect-wb-deteccao-aeronave.md`).
+3. **PC do escritório:** `git pull` e `tools/agents/install-global.sh`.
 
 ## Pendências
-- Precisam do MSFS: óleo (`GENERAL ENG OIL LEAKED PERCENT`); desempenho no amarelo; toque (`TOQUE-NORMAL`) contra o REC.
+- Precisam do MSFS: HUD em modo tablet, linha do briefing (`BRIEF-LINHA`), voo dos 5 tipos da E2C-3, óleo (`GENERAL ENG OIL LEAKED PERCENT`), desempenho no amarelo, toque (`TOQUE-NORMAL`) contra o REC.
 - Teste de XP do pouso forçado só confere `XP > 0`.
 - Mercado: textos fixos de pneus e aviônicos podem contradizer o estado mostrado.
 - RBAC 61.81 conferido só pela orientação da ANAC (150 NM, dois pousos completos), não pelo texto vigente.

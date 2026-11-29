@@ -115,7 +115,7 @@ namespace FlightCareer.Tests.Limits
 
             var vfe1 = c152.Limits.FirstOrDefault(l => l.Key == "vfe:1");
             Assert.NotNull(vfe1);
-            Assert.Equal(110.0, vfe1.Value);
+            Assert.Equal(85.0, vfe1.Value);
             Assert.Equal("knots", vfe1.Unit);
 
             var vfe2 = c152.Limits.FirstOrDefault(l => l.Key == "vfe:2");

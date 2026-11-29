@@ -25,6 +25,19 @@ namespace FlightCareer.Domain.Parts
         Uncertain
     }
 
+    public enum HangarPartFilter
+    {
+        All = 0,
+        AttentionCritical = 1,
+        Uninspected = 2
+    }
+
+    public sealed record PartVisualBlocks(
+        int FilledBlocks,
+        bool IsBroken,
+        bool IsUnknown,
+        bool IsStale);
+
     public sealed record PartDisplayInfo(
         PartDisplayState State,
         PartKnownBand LastKnownBand,
@@ -69,15 +82,13 @@ namespace FlightCareer.Domain.Parts
                     part.KnownAtAirframeHours.HasValue ? Math.Max(0.0, airframeHours - part.KnownAtAirframeHours.Value) : null);
             }
 
-            if (!part.KnownHealth.HasValue)
+            if (!part.KnownHealth.HasValue || !part.KnownAtAirframeHours.HasValue)
             {
                 return new PartDisplayInfo(PartDisplayState.Uncertain, PartKnownBand.Unknown, null);
             }
 
             double known = part.KnownHealth.Value;
-            double hoursSince = part.KnownAtAirframeHours.HasValue
-                ? Math.Max(0.0, airframeHours - part.KnownAtAirframeHours.Value)
-                : 0.0;
+            double hoursSince = Math.Max(0.0, airframeHours - part.KnownAtAirframeHours.Value);
 
             PartKnownBand knownBand;
             if (known < bands.RedBelowPct)
@@ -230,15 +241,16 @@ namespace FlightCareer.Domain.Parts
 
             string displayName = DisplayName(part, def, engineCount);
             double? knownHealth = part.KnownHealth;
+            bool isInspected = part.KnownHealth.HasValue && part.KnownAtAirframeHours.HasValue;
 
             string healthText;
             if (part.IsBroken)
             {
                 healthText = knownHealth.HasValue ? "Quebrada" : "—";
             }
-            else if (knownHealth.HasValue)
+            else if (isInspected)
             {
-                healthText = HealthWords.For(knownHealth.Value, feminine: true, bands.RedBelowPct, bands.YellowBelowPct);
+                healthText = HealthWords.For(knownHealth!.Value, feminine: true, bands.RedBelowPct, bands.YellowBelowPct);
             }
             else
             {
@@ -246,7 +258,7 @@ namespace FlightCareer.Domain.Parts
             }
 
             string seenText;
-            if (!part.KnownAtAirframeHours.HasValue)
+            if (!part.KnownAtAirframeHours.HasValue || (!part.IsBroken && !isInspected))
             {
                 seenText = "nunca inspecionada";
             }
@@ -263,11 +275,11 @@ namespace FlightCareer.Domain.Parts
             {
                 band = PartKnownBand.Broken;
             }
-            else if (!knownHealth.HasValue)
+            else if (!isInspected)
             {
                 band = PartKnownBand.Unknown;
             }
-            else if (knownHealth.Value < bands.RedBelowPct)
+            else if (knownHealth!.Value < bands.RedBelowPct)
             {
                 band = PartKnownBand.Red;
             }
@@ -333,6 +345,97 @@ namespace FlightCareer.Domain.Parts
                 .ThenBy(r => r.KnownHealth ?? double.MaxValue)
                 .ThenBy(r => r.DisplayName, StringComparer.OrdinalIgnoreCase)
                 .ToList();
+        }
+
+        public const double StaleDisplayHours = 5.0;
+
+        public static PartVisualBlocks VisualBlocks(PartDisplayInfo display, double? knownHealth)
+        {
+            if (display == null) throw new ArgumentNullException(nameof(display));
+
+            switch (display.State)
+            {
+                case PartDisplayState.Broken:
+                    return new PartVisualBlocks(0, IsBroken: true, IsUnknown: false, IsStale: false);
+                case PartDisplayState.Green:
+                    return new PartVisualBlocks(4, IsBroken: false, IsUnknown: false, IsStale: false);
+                case PartDisplayState.Worn:
+                    return new PartVisualBlocks(3, IsBroken: false, IsUnknown: false, IsStale: false);
+                case PartDisplayState.Yellow:
+                    return new PartVisualBlocks(2, IsBroken: false, IsUnknown: false, IsStale: false);
+                case PartDisplayState.Red:
+                    return new PartVisualBlocks(1, IsBroken: false, IsUnknown: false, IsStale: false);
+                case PartDisplayState.Uncertain:
+                    if (display.LastKnownBand == PartKnownBand.Unknown)
+                    {
+                        return new PartVisualBlocks(0, IsBroken: false, IsUnknown: true, IsStale: false);
+                    }
+
+                    int filled = display.LastKnownBand switch
+                    {
+                        PartKnownBand.Red => 1,
+                        PartKnownBand.Yellow => 2,
+                        PartKnownBand.Green => knownHealth.HasValue && knownHealth.Value < GoodAbovePct ? 3 : 4,
+                        PartKnownBand.Broken => 0,
+                        _ => 0
+                    };
+                    return new PartVisualBlocks(filled, IsBroken: false, IsUnknown: false, IsStale: true);
+                default:
+                    return new PartVisualBlocks(0, IsBroken: false, IsUnknown: true, IsStale: false);
+            }
+        }
+
+        public static string? StaleAgeText(PartDisplayInfo display)
+        {
+            if (display == null) throw new ArgumentNullException(nameof(display));
+
+            if (display.HoursSinceSeen.HasValue
+                && (display.State == PartDisplayState.Uncertain || display.HoursSinceSeen.Value >= StaleDisplayHours))
+            {
+                return $"~{display.HoursSinceSeen.Value:F0}h atrás";
+            }
+
+            return null;
+        }
+
+        public static string LatestCheckText(IEnumerable<PartDisplayInfo> items)
+        {
+            double? min = null;
+            if (items != null)
+            {
+                foreach (var item in items)
+                {
+                    if (item?.HoursSinceSeen is double hours)
+                    {
+                        if (!min.HasValue || hours < min.Value)
+                        {
+                            min = hours;
+                        }
+                    }
+                }
+            }
+
+            if (!min.HasValue)
+            {
+                return "Nenhuma inspeção registrada";
+            }
+
+            return min.Value < 0.5
+                ? "Última checagem: agora"
+                : $"Última checagem: há {min.Value:F0} h";
+        }
+
+        public static bool MatchesFilter(PartDisplayInfo display, HangarPartFilter filter)
+        {
+            if (display == null) throw new ArgumentNullException(nameof(display));
+
+            return filter switch
+            {
+                HangarPartFilter.All => true,
+                HangarPartFilter.AttentionCritical => display.State is PartDisplayState.Broken or PartDisplayState.Red or PartDisplayState.Yellow,
+                HangarPartFilter.Uninspected => display.State == PartDisplayState.Uncertain,
+                _ => true
+            };
         }
     }
 }

@@ -5,12 +5,14 @@ using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Missions;
 using FlightCareer.Domain.Parts;
 using FlightCareer.Domain.Sensors;
+using FlightCareer.Domain.Utils;
 using FlightCareer.Infrastructure.Persistence;
 using FlightCareer.UI.Services;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -35,14 +37,65 @@ namespace FlightCareer.UI.ViewModels
         // --- CONTROLES DE JANELA (HUD OVERLAY) ---
         [ObservableProperty] private bool _isTopmost = true;
         [ObservableProperty] private double _windowOpacity = 0.90;
-        [ObservableProperty] private bool _isCompactMode = false;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(
+            nameof(IsCompactMode),
+            nameof(IsExpandedMode),
+            nameof(IsTabletMode),
+            nameof(CompactToggleIcon),
+            nameof(TabletToggleBorder))]
+        private HudDisplayMode _displayMode = HudDisplayMode.Expanded;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(
+            nameof(IsTabletFlightTab),
+            nameof(IsTabletBriefingTab),
+            nameof(IsTabletServicesTab))]
+        private HudTabletTab _selectedTabletTab = HudTabletTab.Flight;
+
         [ObservableProperty] private string _opacityLabel = "90%";
         [ObservableProperty] private double _topmostOpacity = 1.0;
-        [ObservableProperty] private string _compactToggleIcon = "🔼";
         [ObservableProperty] private string _parkingBrakeText = "PB";
         [ObservableProperty] private string _parkingBrakeColor = "#FF5252";
         [ObservableProperty] private string _engineModeLabel = "RPM";
         [ObservableProperty] private string _engineTempLabel = "CHT °C";
+
+        public bool IsCompactMode => DisplayMode == HudDisplayMode.Compact;
+        public bool IsExpandedMode => DisplayMode == HudDisplayMode.Expanded;
+        public bool IsTabletMode => DisplayMode == HudDisplayMode.Tablet;
+        public string CompactToggleIcon => DisplayMode == HudDisplayMode.Compact ? "🔽" : "🔼";
+        public string TabletToggleBorder => DisplayMode == HudDisplayMode.Tablet ? "#00E5FF" : "#334155";
+
+        public bool IsTabletFlightTab => SelectedTabletTab == HudTabletTab.Flight;
+        public bool IsTabletBriefingTab => SelectedTabletTab == HudTabletTab.Briefing;
+        public bool IsTabletServicesTab => SelectedTabletTab == HudTabletTab.Services;
+
+        public event Action<HudDisplayMode>? DisplayModeChanged;
+
+        partial void OnDisplayModeChanged(HudDisplayMode value)
+        {
+            DisplayModeChanged?.Invoke(value);
+            if (value == HudDisplayMode.Tablet)
+            {
+                _ = RefreshTabletDataAsync();
+            }
+        }
+
+        // --- CONTEXTO DO BRIEFING / HANGAR PARA MODO TABLET ---
+        public HangarViewModel Hangar => _hangarViewModel;
+        [ObservableProperty] private BriefingViewModel? _briefing;
+        private IAsyncRelayCommand? _startFlightCommand;
+        private Func<Task>? _refreshBriefingAsync;
+
+        public bool IsFlightMonitoring => _flightMonitor.IsMonitoring || (Briefing?.IsMonitoring ?? false);
+        public bool CanUseGroundServices => !IsFlightMonitoring;
+        public bool CanExecuteHudFlightAction => IsFlightMonitoring || (Briefing?.CanStartFlight ?? false);
+        public string HudStartFlightText => IsFlightMonitoring ? "⏹ CANCELAR VOO" : "🛫 INICIAR VOO";
+        public string HudStartFlightBg => IsFlightMonitoring ? "#991B1B" : (CanExecuteHudFlightAction ? "#065F46" : "#1E293B");
+        public string HudStartFlightBorder => IsFlightMonitoring ? "#EF4444" : (CanExecuteHudFlightAction ? "#10B981" : "#334155");
+        public string HudStartFlightToolTip => IsFlightMonitoring
+            ? "Encerrar / cancelar monitoramento do voo"
+            : (Briefing?.GatekeeperBlockedReason ?? "Abra o Briefing para conferir o despacho");
 
         // --- NAVEGAÇÃO & MOVING MAP (MINI-GPS) ---
         [ObservableProperty] private double _latitude = 0;
@@ -243,6 +296,7 @@ namespace FlightCareer.UI.ViewModels
                 {
                     FlightPhase = status;
                     UpdateFlightPhaseColor();
+                    NotifyFlightActionState();
                 });
             };
 
@@ -585,8 +639,143 @@ namespace FlightCareer.UI.ViewModels
         [RelayCommand]
         private void ToggleCompact()
         {
-            IsCompactMode = !IsCompactMode;
-            CompactToggleIcon = IsCompactMode ? "🔽" : "🔼";
+            DisplayMode = HudLayoutRules.ToggleCompactExpanded(DisplayMode);
+        }
+
+        [RelayCommand]
+        private void ToggleTabletMode()
+        {
+            DisplayMode = HudLayoutRules.ToggleTablet(DisplayMode);
+        }
+
+        private void SelectTabletTab(HudTabletTab tab)
+        {
+            SelectedTabletTab = tab;
+            if (tab is HudTabletTab.Briefing or HudTabletTab.Services)
+            {
+                _ = RefreshTabletDataAsync();
+            }
+        }
+
+        [RelayCommand]
+        private void SelectFlightTab() => SelectTabletTab(HudTabletTab.Flight);
+
+        [RelayCommand]
+        private void SelectBriefingTab() => SelectTabletTab(HudTabletTab.Briefing);
+
+        [RelayCommand]
+        private void SelectServicesTab() => SelectTabletTab(HudTabletTab.Services);
+
+        /// <summary>
+        /// Conecta BriefingViewModel e comando de voo principal para o modo tablet reutilizar as mesmas regras.
+        /// </summary>
+        public void AttachMainContext(
+            BriefingViewModel briefing,
+            IAsyncRelayCommand startFlightCommand,
+            Func<Task> refreshBriefingAsync)
+        {
+            if (Briefing != null)
+            {
+                Briefing.PropertyChanged -= OnBriefingPropertyChanged;
+            }
+
+            Briefing = briefing;
+            Briefing.PropertyChanged += OnBriefingPropertyChanged;
+            _startFlightCommand = startFlightCommand;
+            _refreshBriefingAsync = refreshBriefingAsync;
+
+            NotifyFlightActionState();
+            if (DisplayMode == HudDisplayMode.Tablet)
+            {
+                _ = RefreshTabletDataAsync();
+            }
+        }
+
+        private void OnBriefingPropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName is nameof(BriefingViewModel.CanStartFlight)
+                or nameof(BriefingViewModel.IsMonitoring)
+                or nameof(BriefingViewModel.GatekeeperBlockedReason))
+            {
+                NotifyFlightActionState();
+            }
+        }
+
+        private void NotifyFlightActionState()
+        {
+            OnPropertyChanged(nameof(IsFlightMonitoring));
+            OnPropertyChanged(nameof(CanUseGroundServices));
+            OnPropertyChanged(nameof(CanExecuteHudFlightAction));
+            OnPropertyChanged(nameof(HudStartFlightText));
+            OnPropertyChanged(nameof(HudStartFlightBg));
+            OnPropertyChanged(nameof(HudStartFlightBorder));
+            OnPropertyChanged(nameof(HudStartFlightToolTip));
+        }
+
+        [RelayCommand]
+        private async Task StartOrCancelFlightFromHudAsync()
+        {
+            if (_startFlightCommand == null || !CanExecuteHudFlightAction) return;
+            await _startFlightCommand.ExecuteAsync(null);
+            NotifyFlightActionState();
+        }
+
+        [RelayCommand]
+        private async Task QuickRefuelFromHudAsync()
+        {
+            if (!CanUseGroundServices || !EnsureActiveAircraftSelected()) return;
+            await _hangarViewModel.RefuelCommand.ExecuteAsync(null);
+            if (_refreshBriefingAsync != null)
+            {
+                await _refreshBriefingAsync();
+            }
+            RefreshAircraftHealth();
+        }
+
+        [RelayCommand]
+        private async Task QuickInsuranceFromHudAsync()
+        {
+            if (!CanUseGroundServices || !EnsureActiveAircraftSelected()) return;
+            await _hangarViewModel.BuyInsuranceCommand.ExecuteAsync(null);
+        }
+
+        /// <summary>
+        /// Os serviços do tablet agem sobre a aeronave ativa (a do briefing), nunca sobre a que
+        /// estiver só selecionada na tela do Hangar. Devolve false se não houver aeronave ativa.
+        /// </summary>
+        private bool EnsureActiveAircraftSelected()
+        {
+            var active = _hangarViewModel.Fleet.FirstOrDefault(a => a.IsActive);
+            if (active == null) return false;
+            if (!ReferenceEquals(_hangarViewModel.SelectedAircraft, active))
+            {
+                _hangarViewModel.SelectedAircraft = active;
+            }
+            return true;
+        }
+
+        private async Task RefreshTabletDataAsync()
+        {
+            try
+            {
+                if (_hangarViewModel.SelectedAircraft == null)
+                {
+                    await _hangarViewModel.LoadFleetAsync();
+                }
+                EnsureActiveAircraftSelected();
+
+                if (_refreshBriefingAsync != null)
+                {
+                    await _refreshBriefingAsync();
+                }
+
+                RefreshAircraftHealth();
+                NotifyFlightActionState();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[DebugOverlay] Erro ao atualizar dados do tablet: {ex.Message}");
+            }
         }
 
         [RelayCommand]
