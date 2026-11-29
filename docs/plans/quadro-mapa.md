@@ -1,0 +1,62 @@
+# Plano — Quadro de missões centrado no mapa (2026-11-29)
+
+**Pedido do usuário (2026-11-29):** a tela do quadro passa a ser o mapa, como a carreira nativa do MSFS 2024. As missões aparecem no mapa para o piloto escolher; a caixa da direita mostra os dados da missão (o que hoje fica na tabela) e o pré-despacho operacional atual; a tabela atual abre numa janela à parte. Ao passar o mouse numa missão do mapa aparece um cartão com tipo de voo, texto de RP, avião ativo, tempo estimado, origem, destino e METAR. O piloto adiciona uma ou mais missões e segue para o briefing. No briefing, que já está bom, entra o texto de RP com avião ativo, origem, duração, passageiros + piloto e carga/bagagem (como o "Informação" da carreira nativa).
+
+## 1. O que já existe (levantamento do Claude, 2026-11-29)
+
+- `FlightMapControl` já desenha as missões do quadro (`MissionsSource`), agrupa pinos a menos de 45 px (bolha "[ n ]", clique aproxima) e seleciona a missão no clique (`SelectedMission` em duas vias). O pino mostra só o ICAO do destino; o tooltip é texto simples.
+- O pino fica sempre no destino (`GetMissionCoords` → `DestLat/DestLon`). **Missões locais** (panorâmico, instrução, TGL, SAE, paraquedismo, trabalho aéreo) caem todas em cima da origem e somem num só grupo.
+- Seleção em lote já existe (`IsSelectedForBatch`, `SelectedBatchCount`, `AcceptSelectedMissionsCommand`, texto "ACEITAR n CONTRATOS & INICIAR BRIEFING").
+- Painel direito hoje: mapa pequeno, pré-despacho (origem → destino, ETE, consumo, distância, prazo, carga), situação operacional (chips de carga/pax, pista mínima, categoria, VFR/IFR, `Description`), METAR do destino e botão de aceitar.
+- `Mission` tem `PassengerCount`, `LuggageWeightLbs`, `CargoWeightLbs`, `CargoName`, `Description` (o texto narrativo de `mission_texts.json`). O briefing já mostra `Description` por perna e o manifesto total; o avião ativo aparece em "AERONAVE DESIGNADA".
+- Os textos de RP no estilo MSFS (pessoa, motivo, lugar) são o plano futuro de `missoes-locais-rp.md` § 6. **Este plano só cuida de onde o texto aparece**; até lá aparece o `Description` atual.
+
+## 2. Proposta de layout (Claude; decisões do usuário na § 4)
+
+```
+┌──────────────────────────────────────────────┬──────────────────────┐
+│ [Filtros ▾] [Raio] [Carga compatível] [LISTA]│  MISSÃO SELECIONADA  │
+│                                              │  tipo · título       │
+│                  MAPA (≈ 70 %)               │  texto de RP         │
+│   pinos por tipo, cor por estado             │  destino, operação,  │
+│   hover → cartão; clique → seleciona         │  carga/pax, dist,    │
+│                                              │  rumo, ETE, pista,   │
+│                                              │  METAR, prazo, XP, $ │
+│                                              │  [+ ADICIONAR AO VOO]│
+│                                              ├──────────────────────┤
+│                                              │  PRÉ-DESPACHO (lote) │
+│                                              │  missões adicionadas │
+│                                              │  ETE/consumo/peso    │
+│                                              │  [SEGUIR P/ BRIEFING]│
+└──────────────────────────────────────────────┴──────────────────────┘
+```
+
+- **Mapa grande** à esquerda; filtros viram uma barra compacta sobre o mapa (como o painel "Filtros" nativo, recolhível).
+- **Painel direito** (≈ 30 %, largura mínima ~380 px) em duas partes: (a) a missão selecionada, com todos os campos da tabela atual (destino, operação, carga/pax, distância, rumo, ETE, pista mínima, METAR, expiração, XP, pagamento) + o texto de RP + botão "Adicionar ao voo"/"Remover"; (b) o pré-despacho operacional atual, somando as missões adicionadas, com a lista delas (remover com ×) e o botão "Seguir para o briefing".
+- **Botão LISTA** abre a tabela atual (o mesmo `DataGrid`, mesmas colunas e ordenação) numa janela à parte, ligada às mesmas coleções do `MainViewModel`: selecionar na lista seleciona no mapa, e a caixa de lote é a mesma.
+- **Pinos:** ícone por grupo de operação (instrução, turismo/panorâmico, táxi aéreo/pax, carga, trabalho aéreo/SAE, translado), cor por estado: disponível, selecionado, adicionado ao voo, bloqueado (fase/categoria/sobrepeso, esmaecido). O ICAO continua como rótulo.
+- **Posição de missão local:** o pino vai para o ponto de interesse do contrato (1º waypoint do sobrevoo, centro da área de instrução/SAE/trabalho aéreo, zona de salto), extraído por `MissionCoordinates`/`ContractMarkerBuilder` que já existem; sem ponto, fica deslocado em leque ao redor da origem para não sumir no grupo.
+- **Cartão de hover** (Popup do WPF, não ToolTip de texto): tipo de voo + título, dificuldade/fase, texto de RP (3 linhas, reticências), avião ativo (prefixo + modelo), ETE, origem → destino com hora de jogo prevista de saída/chegada, categoria METAR (VFR/MVFR/IFR) de origem e destino com vento. Hover numa bolha de grupo mostra a lista curta das missões dela.
+- **Clique** seleciona e desenha a linha do contrato (já existe); **duplo clique** ou botão no cartão adiciona ao voo.
+
+## 3. Briefing — cartão "Informação" por missão
+
+No topo de cada missão do briefing (ou num cartão fixo quando houver uma missão só): tipo + título, texto de RP completo e "Detalhes": avião ativo (prefixo, modelo), origem (ICAO + nome), destino, duração estimada, **passageiros + piloto** (ex.: "2 passageiros + piloto"), carga e bagagem em lb (com o nome da carga quando houver) e prazo. O resto do briefing não muda.
+
+## 4. Decisões abertas do usuário
+
+1. Tabela: janela separada (proposta) ou gaveta deslizante sobre o mapa?
+2. Ícones de pino por grupo de operação (6 grupos acima) ou um ícone só, como o MSFS?
+3. Missão bloqueada (fase/categoria/sobrepeso) aparece esmaecida no mapa (proposta) ou some?
+4. Adicionar ao voo com botão no painel (proposta) e também duplo clique no pino?
+
+## 5. Execução (depois das decisões)
+
+| ID | Escopo | Quem |
+|---|---|---|
+| QUADRO-MAPA-1 | `MissionsView` em mapa + painel direito + janela LISTA reaproveitando o `DataGrid`; lote no painel | Gemini (spec detalhada; `MainViewModel` é arquivo quente) |
+| QUADRO-MAPA-2 | `FlightMapControl`: ponto da missão local, ícone/cor por estado, cartão de hover, hover de grupo; lógica de posição/grupo em classe testável fora da UI | Gemini |
+| QUADRO-MAPA-3 | Briefing: cartão "Informação" (`BriefingView`/`BriefingViewModel`, arquivo quente) | Gemini |
+| — | Textos de RP no estilo MSFS | `missoes-locais-rp.md` § 6 (independente) |
+
+Critério comum: build e testes passando; nada de regra de negócio no code-behind; teste da posição de missão local e do texto "n passageiros + piloto". Visual só se confere na tela (usuário).
