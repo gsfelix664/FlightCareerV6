@@ -2,7 +2,7 @@
 
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-11-29 (40ª sessão), Claude (PC de casa). Base `feat/component-health-system`.
+**Última atualização:** 2026-11-29 (41ª sessão), Claude (PC de casa). Base `feat/component-health-system`.
 
 ## Estado
 - **Voo no MSFS SBMT→SDAI (C152) analisado:** concluído, 146 fpm. Confirmados: pausa (várias), aceleração até 16x, slew, "no solo", flap > 85 kt, toque igual ao REC, ponto de reporte, pouso final no cartão de objetivos. Pane de freio: **usuário considera a calibração OK**.
@@ -10,8 +10,7 @@
 - **BRIEF-LINHA (`f87ea59`, `fix/brief-linha`) e E2C-3 (`c12aa74`, `feat/e2c-3`) não estão no GitHub:** ficaram no PC do escritório sem push.
 
 ## Próximo passo
-1. **Correções do voo** (a — pouso final no HUD/tablet — feita: `BuildHudLines`, falta ver no MSFS):
-   - b) Óleo: `OIL LEAKED PERCENT` leu 98,8–100 com motor são (≈ quantidade); em pane de vazamento `SimFailureActuator.ProcessOilLeak` assumiria ~99% vazado. Conferir SDK antes.
+1. **Correções do voo** (a — pouso final no HUD/tablet — e b — óleo restante (`OilLevelSimVar`) — feitas; falta ver no MSFS, inclusive se gravar 95 aquece o óleo e baixa a pressão):
    - c) `HIGH_ENERGY_BRAKING_INSPECTION` sem título/descrição (aparece o código).
    - d) Hangar: "Inspeção: Inspeção…" repetido; "Aeronavegabilidade: Em ordem" com avião GROUNDED.
    - e) Pedido do usuário: pane de inspeção não troca peça, então os botões dizem "Inspecionar · $" / "Fazer todas as inspeções · $" (`RepairAllDefectsText`, `DefectRowViewModel`); manter "Reparar" para falha real ou com troca de peça; texto misto se houver os dois.

@@ -3513,3 +3513,7 @@
 
 ## 2026-11-29 - Pouso final no HUD e no tablet (Claude)
 - (HUD-POUSO-FINAL) Correção (a) do voo SBMT→SDAI: o HUD e o tablet não mostravam "Pouso final em X", que só o `ObjectiveCardBuilder` criava, e cortavam em 3 linhas. Novo `ObjectiveCardBuilder.BuildHudLines` (até 3 linhas de tracker + sempre as de pouso final, com o mesmo ✓ do cartão), usado em `DebugOverlayViewModel`. Teste em `ObjectiveCardBuilderTests`. Não testado no MSFS.
+
+## 2026-11-29 - Vazamento de óleo grava o óleo restante (Claude)
+- (OLEO-RESTANTE) Correção (b) do voo SBMT→SDAI. O SDK descreve `GENERAL ENG OIL LEAKED PERCENT:1` como "percentual vazado", mas no MSFS 2024 ela é o óleo restante: o C152 leu 99,84 (= `ENG OIL QUANTITY` 0,9984, `matriz-C152.csv`) e o C172 leu 100 caindo devagar, sempre sem pane. Novo `Domain/Components/OilLevelSimVar` (`ToSimValue`, `LeakedFromSim`) com teste; `SimFailureActuator` passa a gravar 100 − vazado (início da pane = 95, limpeza = 100) e a ler 100 − valor. Antes a pane adotaria ~99 % vazado na hora e a limpeza gravava 0 (motor vazio).
+- Não testado no MSFS: se gravar 95 faz a pressão cair e a temperatura subir como um vazamento real.

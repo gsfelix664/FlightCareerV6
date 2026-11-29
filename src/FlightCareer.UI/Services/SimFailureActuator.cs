@@ -23,7 +23,7 @@ namespace FlightCareer.UI.Services
     /// Traduz efeitos de pane (FailureEffect) em ações no MSFS e mantém os efeitos contínuos:
     /// - Eventos toggle do SDK (motor, elétrico, vácuo, pitot, estática, freios, hidráulico).
     /// - Fogo progressivo (ENG ON FIRE:1): extinto com corte de combustível + bomba por 25 s; destrói o motor em 90 s.
-    /// - Vazamento de óleo progressivo (GENERAL ENG OIL LEAKED PERCENT:1).
+    /// - Vazamento de óleo progressivo (GENERAL ENG OIL LEAKED PERCENT:1, que no MSFS 2024 é o óleo restante).
     /// - Enforcement de chaves sem evento nativo (magneto, alternador, flaps).
     /// </summary>
     public sealed class SimFailureActuator
@@ -65,9 +65,9 @@ namespace FlightCareer.UI.Services
             {
                 _sim.ClearSimFailures();
                 if (_fireActive || _sim.CurrentData.IsEngineOnFire) _sim.SetEngineFire(false);
-                // Só desfaz o vazamento que o próprio app criou. No MSFS 2024 a SimVar parece valer 100 sem pane
-                // (probe 20261120-0822-C172SP): ler o valor do sim e gravar 0 esvaziaria o óleo a cada início de voo.
-                if (_oilLeakedPercent > 0) _sim.SetOilLeakedPercent(0.0);
+                // Só desfaz o vazamento que o próprio app criou: a SimVar é o óleo restante (OilLevelSimVar),
+                // então desfazer = gravar 100 (cheio). Gravar 0 esvaziaria o motor.
+                if (_oilLeakedPercent > 0) _sim.SetOilLeakedPercent(OilLevelSimVar.ToSimValue(0.0));
                 if (_active.Contains(FailureEffect.AlternatorOff)) _sim.SetAlternatorConnected(1, true);
             }
 
@@ -210,8 +210,10 @@ namespace FlightCareer.UI.Services
 
         private void ProcessOilLeak(SimTelemetry data, double dtHours, AircraftComponent? oil)
         {
-            if (data.OilLeakedPercent > _oilLeakedPercent && _oilLeakRatePerMin > 0)
-                _oilLeakedPercent = data.OilLeakedPercent;
+            // A SimVar é o óleo restante: 99,8 com motor são = 0,2 % a menos, não 99,8 % vazado.
+            double simLeaked = OilLevelSimVar.LeakedFromSim(data.OilLeakedPercent);
+            if (simLeaked > _oilLeakedPercent && _oilLeakRatePerMin > 0)
+                _oilLeakedPercent = simLeaked;
 
             if (_oilLeakRatePerMin <= 0) return;
 
@@ -229,7 +231,7 @@ namespace FlightCareer.UI.Services
             if (_oilLeakedPercent <= 0) return;
             if (force || Math.Abs(_oilLeakedPercent - _lastTransmittedLeak) >= 0.2 || _oilLeakedPercent >= 100.0)
             {
-                _sim.SetOilLeakedPercent(_oilLeakedPercent);
+                _sim.SetOilLeakedPercent(OilLevelSimVar.ToSimValue(_oilLeakedPercent));
                 _lastTransmittedLeak = _oilLeakedPercent;
             }
         }
