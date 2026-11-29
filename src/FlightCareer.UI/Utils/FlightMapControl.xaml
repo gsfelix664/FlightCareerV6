@@ -17,39 +17,88 @@
                 <TextBlock Text="© Esri, OpenStreetMap contributors" FontSize="10" Foreground="#8B9BAE" Opacity="0.7"/>
             </Border>
 
-            <!-- Botão de Atalho Tático: Foco na Base / Aeronave -->
-            <Button Click="BtnRecenter_Click" ToolTip="Centralizar na Base / Aeronave"
-                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8"
-                    Width="28" Height="28" Background="#CC0B0F14" BorderBrush="#00E5FF" BorderThickness="1" Cursor="Hand">
-                <Button.Template>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4">
-                            <TextBlock Text="🎯" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Border>
-                    </ControlTemplate>
-                </Button.Template>
-            </Button>
+            <!-- Botões de Atalho Tático: Foco na Base / Enquadrar Missão -->
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8">
+                <Button x:Name="BtnFitSelection" Click="BtnFitSelection_Click" ToolTip="Enquadrar missão selecionada"
+                        Visibility="Collapsed" Margin="0,0,6,0"
+                        Width="28" Height="28" Background="#CC0B0F14" BorderBrush="#FFB300" BorderThickness="1" Cursor="Hand">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4">
+                                <TextBlock Text="⊡" FontSize="14" FontWeight="Bold" Foreground="#FFB300" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+                <Button Click="BtnRecenter_Click" ToolTip="Centralizar na Base / Aeronave"
+                        Width="28" Height="28" Background="#CC0B0F14" BorderBrush="#00E5FF" BorderThickness="1" Cursor="Hand">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4">
+                                <TextBlock Text="🎯" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                            </Border>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
+            </StackPanel>
 
-            <!-- Cartão de hover rico para pino ou bolha do quadro -->
-            <Popup x:Name="MissionHoverPopup"
+            <!-- Legenda compacta dos estados dos pinos (exibida apenas no Quadro) -->
+            <Border x:Name="MissionLegendBorder"
+                    Visibility="Collapsed"
+                    VerticalAlignment="Bottom" HorizontalAlignment="Right"
+                    Background="#CC0F172A" BorderBrush="#334155" BorderThickness="1"
+                    Padding="9,4" Margin="8" CornerRadius="6" IsHitTestVisible="False">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="●" Foreground="#38BDF8" FontSize="10" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBlock Text="Rota" Foreground="#CBD5E1" FontSize="10" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Text="●" Foreground="#F59E0B" FontSize="10" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBlock Text="Local" Foreground="#CBD5E1" FontSize="10" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Text="●" Foreground="#FFB300" FontSize="10" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBlock Text="Selecionada" Foreground="#CBD5E1" FontSize="10" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <TextBlock Text="●" Foreground="#10B981" FontSize="10" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBlock Text="No voo" Foreground="#CBD5E1" FontSize="10" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Micro-tooltip compacto (hover) -->
+            <Popup x:Name="MissionQuickTooltipPopup"
                    AllowsTransparency="True"
                    StaysOpen="True"
                    Placement="Relative"
-                   PopupAnimation="Fade"
-                   MouseEnter="MissionHoverPopup_MouseEnter"
-                   MouseLeave="MissionHoverPopup_MouseLeave">
-                <Border x:Name="MissionHoverCardBorder"
-                        Background="#F2141C24"
-                        BorderBrush="#263545"
+                   IsHitTestVisible="False">
+                <Border x:Name="MissionQuickTooltipBorder"
+                        Background="#F20F172A"
+                        BorderBrush="#334155"
                         BorderThickness="1"
                         CornerRadius="8"
-                        Padding="12,10"
-                        MinWidth="240"
+                        Padding="9,6"
+                        MinWidth="170"
+                        MaxWidth="240">
+                    <Border.Effect>
+                        <DropShadowEffect Color="#000000" BlurRadius="10" ShadowDepth="2" Opacity="0.55"/>
+                    </Border.Effect>
+                    <ContentPresenter x:Name="MissionQuickTooltipContent"/>
+                </Border>
+            </Popup>
+
+            <!-- Modal detalhado (abre somente ao clicar no pino) -->
+            <Popup x:Name="MissionDetailPopup"
+                   AllowsTransparency="True"
+                   StaysOpen="True"
+                   Placement="Relative"
+                   PopupAnimation="Fade">
+                <Border x:Name="MissionDetailBorder"
+                        Background="#F70F172A"
+                        BorderBrush="#38BDF8"
+                        BorderThickness="1.2"
+                        CornerRadius="10"
+                        Padding="14,12"
+                        MinWidth="260"
                         MaxWidth="330">
                     <Border.Effect>
-                        <DropShadowEffect Color="#000000" BlurRadius="14" ShadowDepth="3" Opacity="0.65"/>
+                        <DropShadowEffect Color="#000000" BlurRadius="16" ShadowDepth="4" Opacity="0.7"/>
                     </Border.Effect>
-                    <ContentPresenter x:Name="MissionHoverCardContent"/>
+                    <ContentPresenter x:Name="MissionDetailContent"/>
                 </Border>
             </Popup>
 

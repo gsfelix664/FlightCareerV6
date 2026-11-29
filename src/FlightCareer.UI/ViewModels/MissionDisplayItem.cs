@@ -16,6 +16,8 @@ namespace FlightCareer.UI.ViewModels
         public string Description => Mission.Description;
         public string OriginICAO => Mission.OriginICAO;
         public string DestinationICAO => Mission.DestinationICAO;
+        public string RouteDisplay => MissionPinLayout.RouteDisplay(Mission);
+        public bool HasIntermediateStops => MissionPinLayout.ExtractStopIcaos(Mission).Count > 0;
 
         public string CargoSummary { get; }
         public bool IsDangerousGoods { get; }

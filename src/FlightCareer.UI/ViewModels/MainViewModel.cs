@@ -524,7 +524,7 @@ namespace FlightCareer.UI.ViewModels
                 // Mundo Vivo: executa churn, expiração de TTL e reposição caso estejamos na tela de missões
                 if (CurrentView == "Missions")
                 {
-                    await InitializeForPilotAsync(PilotName);
+                    await InitializeForPilotAsync(PilotName, preserveUiState: true);
                 }
             }
             catch (Exception ex)
@@ -690,7 +690,7 @@ namespace FlightCareer.UI.ViewModels
             }
         }
 
-        public void ApplyMissionFilters()
+        public void ApplyMissionFilters(Guid? preferredSelectedId = null)
         {
             var query = _allMissionDisplayItems.AsEnumerable();
             // QUADRO-MAPA-1: missão bloqueada pela fase não aparece (decisão do usuário 2026-11-29)
@@ -733,6 +733,15 @@ namespace FlightCareer.UI.ViewModels
             }
 
             HasFilteredMissions = FilteredMissions.Count > 0;
+
+            if (preferredSelectedId.HasValue)
+            {
+                var preferred = FilteredMissions.FirstOrDefault(m => m.Id == preferredSelectedId.Value);
+                if (preferred != null)
+                {
+                    SelectedMissionItem = preferred;
+                }
+            }
 
             if (SelectedMissionItem == null || !FilteredMissions.Contains(SelectedMissionItem))
             {
@@ -1168,8 +1177,24 @@ namespace FlightCareer.UI.ViewModels
             await InitializeForPilotAsync(PilotName);
         }
 
-        public async Task InitializeForPilotAsync(string pilotName)
+        public async Task InitializeForPilotAsync(string pilotName, bool preserveUiState = false)
         {
+            string previousAirport = CurrentAirportICAO;
+            Guid? previousAircraftId = ActiveAircraftId;
+            Guid? previousSelectedId = null;
+            HashSet<Guid> previousBatchIds = new();
+            HashSet<Guid> previousMissionIds = new();
+
+            if (preserveUiState && System.Windows.Application.Current?.Dispatcher != null)
+            {
+                System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                {
+                    previousSelectedId = SelectedMissionItem?.Id;
+                    previousBatchIds = _allMissionDisplayItems.Where(m => m.IsSelectedForBatch).Select(m => m.Id).ToHashSet();
+                    previousMissionIds = _allMissionDisplayItems.Select(m => m.Id).ToHashSet();
+                });
+            }
+
             _context.ChangeTracker.Clear(); // Contexto de longa duração: descarta entidades em cache para ler o estado atual do banco
             var pilot = await _context.Pilots
                 .Include(p => p.Hangar)
@@ -1225,7 +1250,7 @@ namespace FlightCareer.UI.ViewModels
                 .Where(m => m.PilotId == pilot.Id && m.IsAccepted)
                 .ToListAsync();
 
-            System.Windows.Application.Current.Dispatcher.Invoke(() =>
+            System.Windows.Application.Current?.Dispatcher?.Invoke(() =>
             {
                 ActiveMissions.Clear();
                 foreach (var m in acceptedMissions) ActiveMissions.Add(m);
@@ -1255,35 +1280,59 @@ namespace FlightCareer.UI.ViewModels
                 var missions = await _missionGenerator.GenerateMissionsAsync(airport);
                 var missionList = missions.ToList();
 
-                activeAircraft = pilot.Hangar.FirstOrDefault(a => a.Id == pilot.ActiveAircraftId);
-                var pilotPhase = pilot.CareerPhase;
+                bool boardUnchanged = preserveUiState
+                    && string.Equals(previousAirport, CurrentAirportICAO, StringComparison.OrdinalIgnoreCase)
+                    && previousAircraftId == ActiveAircraftId
+                    && previousMissionIds.Count > 0
+                    && missionList.Count == previousMissionIds.Count
+                    && missionList.All(m => previousMissionIds.Contains(m.Id));
 
-                var destIcaos = missionList.Select(m => m.DestinationICAO).Distinct().ToList();
-                var destAirports = await _context.Airports
-                    .Where(a => destIcaos.Contains(a.ICAO))
-                    .ToDictionaryAsync(a => a.ICAO);
-
-                var displayItems = new List<MissionDisplayItem>();
-                foreach (var m in missionList)
+                if (boardUnchanged)
                 {
-                    destAirports.TryGetValue(m.DestinationICAO, out var dest);
-                    var item = new MissionDisplayItem(m, dest, activeAircraft, pilotPhase, airport);
-                    item.CareerClockUtc = pilot.CareerClockUtc;
-                    item.BatchSelectionChanged += (s, sel) => UpdateBatchCount();
-                    displayItems.Add(item);
+                    System.Windows.Application.Current?.Dispatcher?.Invoke(() =>
+                    {
+                        foreach (var existing in _allMissionDisplayItems)
+                        {
+                            existing.CareerClockUtc = pilot.CareerClockUtc;
+                        }
+                    });
                 }
-                
-                System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                else
                 {
-                    AvailableMissions.Clear();
-                    foreach (var m in missionList) AvailableMissions.Add(m);
+                    activeAircraft = pilot.Hangar.FirstOrDefault(a => a.Id == pilot.ActiveAircraftId);
+                    var pilotPhase = pilot.CareerPhase;
 
-                    _allMissionDisplayItems.Clear();
-                    _allMissionDisplayItems.AddRange(displayItems);
-                    ApplyMissionFilters();
-                });
+                    var destIcaos = missionList.Select(m => m.DestinationICAO).Distinct().ToList();
+                    var destAirports = await _context.Airports
+                        .Where(a => destIcaos.Contains(a.ICAO))
+                        .ToDictionaryAsync(a => a.ICAO);
 
-                _ = FetchRealMetarsForMissionsAsync();
+                    var displayItems = new List<MissionDisplayItem>();
+                    foreach (var m in missionList)
+                    {
+                        destAirports.TryGetValue(m.DestinationICAO, out var dest);
+                        var item = new MissionDisplayItem(m, dest, activeAircraft, pilotPhase, airport);
+                        item.CareerClockUtc = pilot.CareerClockUtc;
+                        if (preserveUiState && previousBatchIds.Contains(m.Id))
+                        {
+                            item.IsSelectedForBatch = true;
+                        }
+                        item.BatchSelectionChanged += (s, sel) => UpdateBatchCount();
+                        displayItems.Add(item);
+                    }
+
+                    System.Windows.Application.Current?.Dispatcher?.Invoke(() =>
+                    {
+                        AvailableMissions.Clear();
+                        foreach (var m in missionList) AvailableMissions.Add(m);
+
+                        _allMissionDisplayItems.Clear();
+                        _allMissionDisplayItems.AddRange(displayItems);
+                        ApplyMissionFilters(preserveUiState ? previousSelectedId : null);
+                    });
+
+                    _ = FetchRealMetarsForMissionsAsync();
+                }
             }
             else
             {

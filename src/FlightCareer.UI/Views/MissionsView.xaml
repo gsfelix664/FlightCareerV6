@@ -96,7 +96,8 @@
                                             SelectedMission="{Binding SelectedMissionItem, Mode=TwoWay}"
                                             ContractMissions="{Binding SelectedMissionItem}"
                                             ToggleBatchCommand="{Binding ToggleMissionBatchCommand}"
-                                            OriginWeatherText="{Binding OriginWeatherDisplay}"/>
+                                            OriginWeatherText="{Binding OriginWeatherDisplay}"
+                                            AutoFrameOnRouteChange="False"/>
 
                     <!-- Camada 1: Estado Vazio centralizado sobre o mapa -->
                     <Border Panel.ZIndex="5"
@@ -572,10 +573,8 @@
                                         <TextBlock Text="🎯 " FontSize="13" VerticalAlignment="Center"/>
                                         <TextBlock Text="MISSÃO SELECIONADA" FontSize="12.5" FontWeight="Bold" Foreground="#00E5FF" VerticalAlignment="Center" FontFamily="Inter, Segoe UI, sans-serif"/>
                                     </StackPanel>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding CurrentAirportICAO}" FontSize="17" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace"/>
-                                        <TextBlock Text=" ➔ " FontSize="15" Foreground="#00E5FF" VerticalAlignment="Center"/>
-                                        <TextBlock Text="{Binding SelectedMissionItem.DestinationIcaoWithMsfsNotice, FallbackValue='---'}" FontSize="17" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" MaxWidth="220">
+                                        <TextBlock Text="{Binding SelectedMissionItem.RouteDisplay, FallbackValue='---'}" FontSize="15.5" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedMissionItem.RouteDisplay}"/>
                                     </StackPanel>
                                 </Grid>
 

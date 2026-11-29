@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Text.Json;
 using FlightCareer.Domain.Entities;
 
 namespace FlightCareer.Domain.Missions
@@ -273,6 +274,191 @@ namespace FlightCareer.Domain.Missions
                 result.Add(new PinCluster(c.Members, c.CenterX, c.CenterY));
             }
             return result;
+        }
+
+        /// <summary>
+        /// Extrai os ICAOs de escalas intermediárias (<see cref="MultiStopContractData"/>) ou pista STOL
+        /// (<see cref="StolContractData"/>) em ordem, normalizados em maiúsculas.
+        /// </summary>
+        public static IReadOnlyList<string> ExtractStopIcaos(Mission? m)
+        {
+            if (m == null) return Array.Empty<string>();
+
+            var result = new List<string>();
+            var stops = BriefingLegPlanner.ReadStops(m);
+            if (stops.Count > 0)
+            {
+                foreach (var stop in stops)
+                {
+                    var icao = stop?.Icao?.Trim().ToUpperInvariant();
+                    if (!string.IsNullOrEmpty(icao))
+                        result.Add(icao);
+                }
+            }
+
+            if (result.Count == 0 && !string.IsNullOrWhiteSpace(m.ContractData))
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(m.ContractData);
+                    if (doc.RootElement.TryGetProperty("StripIcao", out _))
+                    {
+                        var stol = JsonSerializer.Deserialize<StolContractData>(m.ContractData);
+                        var stripIcao = stol?.StripIcao?.Trim().ToUpperInvariant();
+                        if (!string.IsNullOrEmpty(stripIcao))
+                            result.Add(stripIcao);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[MissionPinLayout] Erro ao ler StripIcao ({m.Id}): {ex.Message}");
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Rótulo curto exibido no pino do mapa para a missão:
+        /// destino em voos ponto-a-ponto; escala com "↺" em ida-e-volta; nome da operação em locais com ponto/área próprio.
+        /// </summary>
+        public static string PinLabel(Mission? m, bool hasOwnPoint = false)
+        {
+            if (m == null) return string.Empty;
+
+            string origin = (m.OriginICAO ?? string.Empty).Trim().ToUpperInvariant();
+            string dest = (m.DestinationICAO ?? string.Empty).Trim().ToUpperInvariant();
+
+            if (!IsLocal(m))
+                return dest;
+
+            var stops = ExtractStopIcaos(m);
+            if (stops.Count == 1)
+                return $"{stops[0]} ↺";
+            if (stops.Count > 1)
+                return $"{stops[0]} +{stops.Count - 1} ↺";
+
+            if (hasOwnPoint)
+                return ResolveLocalOperationLabel(m);
+
+            return !string.IsNullOrEmpty(origin) ? $"{origin} ↺" : "Local";
+        }
+
+        /// <summary>
+        /// Itinerário completo para exibição no painel e cartão de hover (ex.: "SDAI ➔ SBJD ➔ SDAI").
+        /// </summary>
+        public static string RouteDisplay(Mission? m)
+        {
+            if (m == null) return string.Empty;
+
+            string origin = (m.OriginICAO ?? string.Empty).Trim().ToUpperInvariant();
+            string dest = (m.DestinationICAO ?? string.Empty).Trim().ToUpperInvariant();
+            var stops = ExtractStopIcaos(m);
+
+            if (stops.Count > 0)
+            {
+                var parts = new List<string>(stops.Count + 2);
+                if (!string.IsNullOrEmpty(origin)) parts.Add(origin);
+                parts.AddRange(stops);
+                if (!string.IsNullOrEmpty(dest)) parts.Add(dest);
+                return string.Join(" ➔ ", parts);
+            }
+
+            if (IsLocal(m))
+            {
+                if (PointOfInterest(m) != null)
+                    return !string.IsNullOrEmpty(origin)
+                        ? $"{origin} (Local · {ResolveLocalOperationLabel(m)})"
+                        : $"Local · {ResolveLocalOperationLabel(m)}";
+
+                return !string.IsNullOrEmpty(origin) ? $"{origin} (Local)" : "Local";
+            }
+
+            return $"{origin} ➔ {dest}";
+        }
+
+        /// <summary>
+        /// Rótulo da bolha de agrupamento: "ICAO · n" quando todas as missões estão no mesmo aeródromo,
+        /// ou "[ n ]" quando agrupa pontos diferentes pelo zoom.
+        /// </summary>
+        public static string ClusterLabel(IReadOnlyList<string>? icaos, bool samePoint)
+        {
+            if (icaos == null || icaos.Count == 0)
+                return "[ 0 ]";
+
+            if (samePoint)
+            {
+                string? common = null;
+                bool allSame = true;
+                foreach (var raw in icaos)
+                {
+                    var trimmed = raw?.Trim().ToUpperInvariant();
+                    if (string.IsNullOrEmpty(trimmed))
+                    {
+                        allSame = false;
+                        break;
+                    }
+                    if (common == null)
+                    {
+                        common = trimmed;
+                    }
+                    else if (!string.Equals(common, trimmed, StringComparison.Ordinal))
+                    {
+                        allSame = false;
+                        break;
+                    }
+                }
+
+                if (allSame && !string.IsNullOrEmpty(common))
+                    return $"{common} · {icaos.Count}";
+            }
+
+            return $"[ {icaos.Count} ]";
+        }
+
+        private static string ResolveLocalOperationLabel(Mission m)
+        {
+            string? raw = m.SubId?.Trim();
+            string? canonical = !string.IsNullOrWhiteSpace(raw)
+                ? (MissionCatalog.Shared.Get(raw)?.Id ?? raw)
+                : null;
+
+            if (!string.IsNullOrWhiteSpace(canonical))
+            {
+                switch (canonical.ToLowerInvariant())
+                {
+                    case "paraquedismo": return "Salto";
+                    case "aerolevantamento": return "Levant.";
+                    case "panoramico": return "Panorâm.";
+                    case "sar": return "SAR";
+                    case "pulverizacao": return "Agríc.";
+                    case "inspecao_linhas": return "Inspeção";
+                    case "patrulha_vigilancia": return "Patrulha";
+                    case "monitoramento_trafego": return "Tráfego";
+                    case "calibracao_auxilios": return "Calib.";
+                    case "publicidade_aerea": return "Faixa";
+                    case "reboque_planador": return "Reboque";
+                    case "instrucao_stol": return "STOL";
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(m.ContractData))
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(m.ContractData);
+                    if (doc.RootElement.TryGetProperty("DropZoneLatitude", out _))
+                        return "Salto";
+                    if (doc.RootElement.TryGetProperty("RequiredLegs", out _))
+                        return "Levant.";
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[MissionPinLayout] Erro ao classificar rótulo local ({m.Id}): {ex.Message}");
+                }
+            }
+
+            return "Área";
         }
     }
 }

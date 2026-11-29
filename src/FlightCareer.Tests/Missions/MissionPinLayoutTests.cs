@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.Json;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Missions;
@@ -237,6 +238,199 @@ namespace FlightCareer.Tests.Missions
             Assert.Equal(new[] { 2 }, clusters[1].Members);
             Assert.Equal(200.0, clusters[1].X, 4);
             Assert.Equal(0.0, clusters[1].Y, 4);
+        }
+
+        [Fact]
+        public void PinLabel_NaoLocal_UsaDestino()
+        {
+            var mission = new Mission
+            {
+                SubId = "malotes",
+                OriginICAO = "sdai",
+                DestinationICAO = " sbjd "
+            };
+
+            Assert.Equal("SBJD", MissionPinLayout.PinLabel(mission));
+        }
+
+        [Fact]
+        public void PinLabel_IdaEVoltaUmaEscala_MostraEscalaComRetorno()
+        {
+            var contract = new MultiStopContractData
+            {
+                Stops = new List<StopPoint> { new() { Icao = "sbjd", Lat = -23.18, Lon = -46.94 } }
+            };
+            var mission = new Mission
+            {
+                SubId = "saude_familia",
+                OriginICAO = "SDAI",
+                DestinationICAO = "SDAI",
+                ContractData = JsonSerializer.Serialize(contract)
+            };
+
+            Assert.Equal("SBJD ↺", MissionPinLayout.PinLabel(mission, hasOwnPoint: true));
+        }
+
+        [Fact]
+        public void PinLabel_IdaEVoltaMultiEscalas_MostraPrimeiraMaisContagem()
+        {
+            var contract = new MultiStopContractData
+            {
+                Stops = new List<StopPoint>
+                {
+                    new() { Icao = "SBJD", Lat = -23.18, Lon = -46.94 },
+                    new() { Icao = "SDCO", Lat = -23.48, Lon = -47.49 }
+                }
+            };
+            var mission = new Mission
+            {
+                SubId = "navegacao_vfr",
+                OriginICAO = "SDAI",
+                DestinationICAO = "SDAI",
+                ContractData = JsonSerializer.Serialize(contract)
+            };
+
+            Assert.Equal("SBJD +1 ↺", MissionPinLayout.PinLabel(mission, hasOwnPoint: true));
+        }
+
+        [Fact]
+        public void PinLabel_StolLocal_MostraPistaStolComRetorno()
+        {
+            var stol = new StolContractData
+            {
+                StripIcao = "sdxf",
+                Lat = -23.10,
+                Lon = -47.20
+            };
+            var mission = new Mission
+            {
+                SubId = "instrucao_stol",
+                OriginICAO = "SDAI",
+                DestinationICAO = "SDAI",
+                ContractData = JsonSerializer.Serialize(stol)
+            };
+
+            Assert.Equal("SDXF ↺", MissionPinLayout.PinLabel(mission, hasOwnPoint: true));
+        }
+
+        [Theory]
+        [InlineData("paraquedismo", "Salto")]
+        [InlineData("aerolevantamento", "Levant.")]
+        [InlineData("panoramico", "Panorâm.")]
+        [InlineData("sar", "SAR")]
+        [InlineData("pulverizacao", "Agríc.")]
+        public void PinLabel_LocalComPontoOperacional_MostraOperacaoNaoOrigem(string subId, string expected)
+        {
+            var mission = new Mission
+            {
+                SubId = subId,
+                OriginICAO = "SDAI",
+                DestinationICAO = "SDAI"
+            };
+
+            string label = MissionPinLayout.PinLabel(mission, hasOwnPoint: true);
+            Assert.Equal(expected, label);
+            Assert.DoesNotContain("SDAI", label);
+        }
+
+        [Fact]
+        public void PinLabel_LocalSemPonto_MostraOrigemComRetorno()
+        {
+            var mission = new Mission
+            {
+                SubId = "circuito_tgl",
+                OriginICAO = "sdai",
+                DestinationICAO = "SDAI"
+            };
+
+            Assert.Equal("SDAI ↺", MissionPinLayout.PinLabel(mission, hasOwnPoint: false));
+        }
+
+        [Fact]
+        public void RouteDisplay_IdaEVoltaComEscala_MostraItinerarioCompleto()
+        {
+            var oneStop = new MultiStopContractData
+            {
+                Stops = new List<StopPoint> { new() { Icao = "sbjd", Lat = -23.18, Lon = -46.94 } }
+            };
+            var m1 = new Mission
+            {
+                SubId = "saude_familia",
+                OriginICAO = "SDAI",
+                DestinationICAO = "SDAI",
+                ContractData = JsonSerializer.Serialize(oneStop)
+            };
+            Assert.Equal("SDAI ➔ SBJD ➔ SDAI", MissionPinLayout.RouteDisplay(m1));
+
+            var twoStops = new MultiStopContractData
+            {
+                Stops = new List<StopPoint>
+                {
+                    new() { Icao = "SBJD", Lat = -23.18, Lon = -46.94 },
+                    new() { Icao = "SDCO", Lat = -23.48, Lon = -47.49 }
+                }
+            };
+            var m2 = new Mission
+            {
+                SubId = "navegacao_vfr",
+                OriginICAO = "SDAI",
+                DestinationICAO = "SDAI",
+                ContractData = JsonSerializer.Serialize(twoStops)
+            };
+            Assert.Equal("SDAI ➔ SBJD ➔ SDCO ➔ SDAI", MissionPinLayout.RouteDisplay(m2));
+        }
+
+        [Fact]
+        public void RouteDisplay_LocalComPontoESemPonto()
+        {
+            var skydive = new SkydiveContractData
+            {
+                DropZoneLatitude = -23.35,
+                DropZoneLongitude = -47.85,
+                TargetAltitudeAglFt = 10000,
+                MaxDropSpeedKt = 90
+            };
+            var mLocalComPonto = new Mission
+            {
+                SubId = "paraquedismo",
+                OriginICAO = "SDAI",
+                DestinationICAO = "SDAI",
+                ContractData = JsonSerializer.Serialize(skydive)
+            };
+            Assert.Equal("SDAI (Local · Salto)", MissionPinLayout.RouteDisplay(mLocalComPonto));
+
+            var mLocalSemPonto = new Mission
+            {
+                SubId = "instrucao_local",
+                OriginICAO = "SDAI",
+                DestinationICAO = "SDAI"
+            };
+            Assert.Equal("SDAI (Local)", MissionPinLayout.RouteDisplay(mLocalSemPonto));
+        }
+
+        [Fact]
+        public void RouteDisplay_PontoAPonto()
+        {
+            var m = new Mission
+            {
+                SubId = "malotes",
+                OriginICAO = "sdai",
+                DestinationICAO = "sbjd"
+            };
+            Assert.Equal("SDAI ➔ SBJD", MissionPinLayout.RouteDisplay(m));
+        }
+
+        [Fact]
+        public void ClusterLabel_MesmoAerodromo_MostraIcaoEContagem()
+        {
+            Assert.Equal("SDAI · 4", MissionPinLayout.ClusterLabel(new[] { "sdai", "SDAI", "SDAI", "SDAI" }, samePoint: true));
+        }
+
+        [Fact]
+        public void ClusterLabel_AerodromosDiferentes_MostraColchetes()
+        {
+            Assert.Equal("[ 3 ]", MissionPinLayout.ClusterLabel(new[] { "SDAI", "SBJD", "SDCO" }, samePoint: false));
+            Assert.Equal("[ 2 ]", MissionPinLayout.ClusterLabel(new[] { "SDAI", "SBJD" }, samePoint: true));
         }
     }
 }

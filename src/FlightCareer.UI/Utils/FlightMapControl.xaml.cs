@@ -37,10 +37,9 @@ namespace FlightCareer.UI.Utils
         private IReadOnlyList<MissionPinPlacement> _cachedPlacements = Array.Empty<MissionPinPlacement>();
         private readonly List<INotifyPropertyChanged> _subscribedMissionItems = new List<INotifyPropertyChanged>();
         private bool _rebuildPlacementsPending;
-        private DispatcherTimer? _hoverCloseTimer;
-        private MissionDisplayItem? _hoveredMission;
-        private IReadOnlyList<MissionPinPlacement>? _hoveredCluster;
-        private FrameworkElement? _hoveredAnchor;
+        private MissionDisplayItem? _detailModalMission;
+        private readonly List<GMapRoute> _hoverPreviewRoutes = new List<GMapRoute>();
+        private readonly List<GMapRoute> _batchMissionRoutes = new List<GMapRoute>();
         private readonly List<GMapMarker> _contractMarkers = new List<GMapMarker>();
         private readonly List<GMapRoute> _contractRoutes = new List<GMapRoute>();
         private readonly List<PointLatLng> _routeFramingPoints = new List<PointLatLng>();
@@ -97,6 +96,12 @@ namespace FlightCareer.UI.Utils
             typeof(FlightMapControl),
             new PropertyMetadata(string.Empty, OnOriginWeatherTextChanged));
 
+        public static readonly DependencyProperty AutoFrameOnRouteChangeProperty = DependencyProperty.Register(
+            nameof(AutoFrameOnRouteChange),
+            typeof(bool),
+            typeof(FlightMapControl),
+            new PropertyMetadata(true));
+
         public System.Collections.IEnumerable? RecordedPath { get => (System.Collections.IEnumerable?)GetValue(RecordedPathProperty); set => SetValue(RecordedPathProperty, value); }
         public System.Collections.IEnumerable? RouteLegs { get => (System.Collections.IEnumerable?)GetValue(RouteLegsProperty); set => SetValue(RouteLegsProperty, value); }
         public double AircraftLat { get => (double)GetValue(AircraftLatProperty); set => SetValue(AircraftLatProperty, value); }
@@ -118,6 +123,7 @@ namespace FlightCareer.UI.Utils
         public string OriginWeatherText { get => (string)GetValue(OriginWeatherTextProperty); set => SetValue(OriginWeatherTextProperty, value); }
         public object? ContractMissions { get => GetValue(ContractMissionsProperty); set => SetValue(ContractMissionsProperty, value); }
         public bool ShowContractLabels { get => (bool)GetValue(ShowContractLabelsProperty); set => SetValue(ShowContractLabelsProperty, value); }
+        public bool AutoFrameOnRouteChange { get => (bool)GetValue(AutoFrameOnRouteChangeProperty); set => SetValue(AutoFrameOnRouteChangeProperty, value); }
 
         private const double AircraftAnchorToleranceDeg = 0.05; // ~3 NM
         private ContractMapVisuals _contractVisuals = new();
@@ -156,9 +162,7 @@ namespace FlightCareer.UI.Utils
             // handledEventsToo: o GMap trata o botão esquerdo (arrasto) antes dos handlers comuns
             MainMap.AddHandler(UIElement.MouseLeftButtonDownEvent, new MouseButtonEventHandler(MainMap_BackgroundMouseDown), true);
 
-            _hoverCloseTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-            _hoverCloseTimer.Tick += (_, _) => HideHoverPopupImmediate();
-            Unloaded += (_, _) => HideHoverPopupImmediate();
+            Unloaded += (_, _) => HideAllPopupsImmediate();
 
             // Criar marcador da aeronave
             _aircraftMarker = new GMapMarker(new PointLatLng(0, 0))
@@ -170,7 +174,7 @@ namespace FlightCareer.UI.Utils
 
         private void MainMap_OnMapZoomChanged()
         {
-            HideHoverPopupImmediate();
+            HideAllPopupsImmediate();
             UpdateMissionClusters();
         }
 
@@ -180,6 +184,63 @@ namespace FlightCareer.UI.Utils
             {
                 MainMap.Position = new PointLatLng(AircraftLat, AircraftLon);
                 MainMap.Zoom = 9;
+            }
+        }
+
+        private void BtnFitSelection_Click(object sender, RoutedEventArgs e)
+        {
+            FrameSelectedMission();
+        }
+
+        private void FrameSelectedMission()
+        {
+            if (_routeFramingPoints.Count >= 2 || _contractFramingPoints.Count >= 2)
+            {
+                ApplyCombinedFraming(force: true);
+                return;
+            }
+
+            if (SelectedMission == null) return;
+
+            var origin = GetActiveOriginPoint();
+            var points = new List<PointLatLng>();
+            if (origin.HasValue) points.Add(origin.Value);
+
+            var placement = _cachedPlacements.FirstOrDefault(p => ReferenceEquals(p.Key, SelectedMission));
+            if (placement != null)
+            {
+                points.Add(new PointLatLng(placement.Lat, placement.Lon));
+            }
+            else
+            {
+                var coords = GetMissionCoords(SelectedMission);
+                if (coords.HasValue && (coords.Value.lat != 0 || coords.Value.lon != 0))
+                    points.Add(new PointLatLng(coords.Value.lat, coords.Value.lon));
+            }
+
+            if (points.Count == 1)
+            {
+                MainMap.Position = points[0];
+                MainMap.Zoom = Math.Max(MainMap.Zoom, 10);
+                return;
+            }
+
+            if (points.Count >= 2)
+            {
+                double minLat = points.Min(p => p.Lat);
+                double maxLat = points.Max(p => p.Lat);
+                double minLon = points.Min(p => p.Lng);
+                double maxLon = points.Max(p => p.Lng);
+                double latSpan = Math.Max(0.06, maxLat - minLat);
+                double lonSpan = Math.Max(0.06, maxLon - minLon);
+
+                var rect = RectLatLng.FromLTRB(
+                    minLon - (lonSpan * 0.30),
+                    maxLat + (latSpan * 0.30),
+                    maxLon + (lonSpan * 0.30),
+                    minLat - (latSpan * 0.30)
+                );
+                MainMap.SetZoomToFitRect(rect);
             }
         }
 
@@ -635,17 +696,22 @@ namespace FlightCareer.UI.Utils
                 if (e.NewValue is System.Collections.Specialized.INotifyCollectionChanged newColl)
                     newColl.CollectionChanged += map.Missions_CollectionChanged;
 
+                var boardUiVisibility = e.NewValue != null ? Visibility.Visible : Visibility.Collapsed;
+                if (map.BtnFitSelection != null)
+                    map.BtnFitSelection.Visibility = boardUiVisibility;
+                if (map.MissionLegendBorder != null)
+                    map.MissionLegendBorder.Visibility = boardUiVisibility;
+
                 map._expandedFanCenter = null;
-                map.HideHoverPopupImmediate();
+                map.HideAllPopupsImmediate();
                 map.RebuildMissionPlacements();
             }
         }
 
         private void Missions_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
-            // Filtro novo: o leque aberto pode não existir mais (agrupa alterações consecutivas num único rebuild)
-            _expandedFanCenter = null;
-            HideHoverPopupImmediate();
+            // Agrupa alterações consecutivas num único rebuild sem fechar o leque se o grupo continuar existindo
+            HideAllPopupsImmediate();
             if (_rebuildPlacementsPending) return;
             _rebuildPlacementsPending = true;
             Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() =>
@@ -676,7 +742,7 @@ namespace FlightCareer.UI.Utils
                 if (map.MissionsSource != null)
                 {
                     map.UpdateMissionClusters();
-                    map.RefreshOpenHoverCard();
+                    map.RefreshOpenDetailModal();
                 }
             }
         }
@@ -685,7 +751,7 @@ namespace FlightCareer.UI.Utils
         {
             if (d is FlightMapControl map)
             {
-                map.RefreshOpenHoverCard();
+                map.RefreshOpenDetailModal();
             }
         }
 
@@ -876,12 +942,12 @@ namespace FlightCareer.UI.Utils
             };
             MainMap.Markers.Add(_destinationMarker);
 
-            // 4. Transição e enquadramento suave (fly-to / pan-zoom)
+            // 4. Transição e enquadramento suave (fly-to / pan-zoom) apenas quando habilitado
             if (_contractFramingPoints.Count > 0)
             {
                 ApplyCombinedFraming();
             }
-            else if (_routeFramingPoints.Count >= 2)
+            else if (AutoFrameOnRouteChange && _routeFramingPoints.Count >= 2)
             {
                 double minLat = _routeFramingPoints.Min(p => p.Lat);
                 double maxLat = _routeFramingPoints.Max(p => p.Lat);
@@ -1079,8 +1145,10 @@ namespace FlightCareer.UI.Utils
             ApplyCombinedFraming();
         }
 
-        private void ApplyCombinedFraming()
+        private void ApplyCombinedFraming(bool force = false)
         {
+            if (!AutoFrameOnRouteChange && !force) return;
+
             try
             {
                 var allPoints = new List<PointLatLng>(_routeFramingPoints.Count + _contractFramingPoints.Count);
@@ -1116,6 +1184,15 @@ namespace FlightCareer.UI.Utils
 
         #region Clustering Dinâmico de Missões no Mapa
 
+        private PointLatLng? GetActiveOriginPoint()
+        {
+            if (OriginLat != 0 || OriginLon != 0)
+                return new PointLatLng(OriginLat, OriginLon);
+            if (AircraftLat != 0 || AircraftLon != 0)
+                return new PointLatLng(AircraftLat, AircraftLon);
+            return null;
+        }
+
         private void RebuildMissionPlacements()
         {
             foreach (var sub in _subscribedMissionItems)
@@ -1128,6 +1205,7 @@ namespace FlightCareer.UI.Utils
             {
                 _cachedPlacements = Array.Empty<MissionPinPlacement>();
                 UpdateMissionClusters();
+                UpdateBatchRoutes();
                 return;
             }
 
@@ -1150,6 +1228,7 @@ namespace FlightCareer.UI.Utils
 
             _cachedPlacements = MissionPinLayout.Place(inputs);
             UpdateMissionClusters();
+            UpdateBatchRoutes();
         }
 
         private void MissionItem_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -1157,15 +1236,16 @@ namespace FlightCareer.UI.Utils
             if (e.PropertyName == nameof(MissionDisplayItem.IsSelectedForBatch))
             {
                 UpdateMissionClusters();
-                RefreshOpenHoverCard();
+                UpdateBatchRoutes();
+                RefreshOpenDetailModal();
                 return;
             }
 
             if ((e.PropertyName == nameof(MissionDisplayItem.WeatherCategory) ||
                  e.PropertyName == nameof(MissionDisplayItem.DestWindDisplay)) &&
-                ReferenceEquals(_hoveredMission, sender))
+                ReferenceEquals(_detailModalMission, sender))
             {
-                RefreshOpenHoverCard();
+                RefreshOpenDetailModal();
             }
         }
 
@@ -1177,7 +1257,11 @@ namespace FlightCareer.UI.Utils
             }
             _missionClusterMarkers.Clear();
 
-            if (_cachedPlacements.Count == 0) return;
+            if (_cachedPlacements.Count == 0)
+            {
+                _expandedFanCenter = null;
+                return;
+            }
 
             var screenPins = new List<ScreenPin>(_cachedPlacements.Count);
             for (int i = 0; i < _cachedPlacements.Count; i++)
@@ -1189,6 +1273,7 @@ namespace FlightCareer.UI.Utils
 
             var clusters = MissionPinLayout.Cluster(screenPins, 45.0);
             var brushConv = new BrushConverter();
+            bool fanRendered = false;
 
             foreach (var cluster in clusters)
             {
@@ -1207,47 +1292,111 @@ namespace FlightCareer.UI.Utils
                     Math.Abs(center.Lng - _expandedFanCenter.Value.Lng) < 1e-4)
                 {
                     RenderMissionFan(center, members);
+                    fanRendered = true;
                     continue;
                 }
 
                 if (members.Count > 1)
                 {
-                    var clusterBorder = new Border
-                    {
-                        Background = (Brush)brushConv.ConvertFromString("#1F2B37")!,
-                        BorderBrush = (Brush)brushConv.ConvertFromString("#00E5FF")!,
-                        BorderThickness = new Thickness(1.5),
-                        CornerRadius = new CornerRadius(12),
-                        Padding = new Thickness(7, 3, 7, 3),
-                        Cursor = Cursors.Hand
-                    };
+                    bool samePoint = members.All(m =>
+                        Math.Abs(m.Lat - members[0].Lat) < 1e-4 &&
+                        Math.Abs(m.Lon - members[0].Lon) < 1e-4);
 
-                    var clusterText = new TextBlock
-                    {
-                        Text = $"[ {members.Count} ]",
-                        Foreground = Brushes.White,
-                        FontWeight = FontWeights.Bold,
-                        FontSize = 10.5,
-                        FontFamily = new FontFamily("JetBrains Mono, Consolas, monospace"),
-                        VerticalAlignment = VerticalAlignment.Center,
-                        HorizontalAlignment = HorizontalAlignment.Center
-                    };
-                    clusterBorder.Child = clusterText;
+                    var memberIcaos = members
+                        .Select(m => (m.Key as MissionDisplayItem)?.DestinationICAO ?? GetMissionCoords(m.Key)?.icao ?? string.Empty)
+                        .Where(s => !string.IsNullOrWhiteSpace(s))
+                        .Select(s => s.Trim().ToUpperInvariant())
+                        .Distinct()
+                        .ToList();
 
-                    clusterBorder.MouseEnter += (_, _) => ShowClusterHoverCard(clusterBorder, members);
-                    clusterBorder.MouseLeave += (_, _) => ScheduleHoverPopupClose();
+                    FrameworkElement clusterShape;
+                    Point clusterOffset;
+
+                    if (samePoint && memberIcaos.Count == 1)
+                    {
+                        // Marcador limpo de aeródromo estilo protótipo: quadrado arredondado + badge âmbar com contagem
+                        var apGrid = new Grid { Cursor = Cursors.Hand };
+                        var apBox = new Border
+                        {
+                            MinWidth = 42,
+                            Height = 26,
+                            Background = (Brush)brushConv.ConvertFromString("#F00F172A")!,
+                            BorderBrush = (Brush)brushConv.ConvertFromString("#38BDF8")!,
+                            BorderThickness = new Thickness(1.5),
+                            CornerRadius = new CornerRadius(7),
+                            Padding = new Thickness(7, 0, 7, 0),
+                            Child = new TextBlock
+                            {
+                                Text = memberIcaos[0],
+                                Foreground = (Brush)brushConv.ConvertFromString("#38BDF8")!,
+                                FontWeight = FontWeights.Bold,
+                                FontSize = 10.5,
+                                FontFamily = new FontFamily("JetBrains Mono, Consolas, monospace"),
+                                HorizontalAlignment = HorizontalAlignment.Center,
+                                VerticalAlignment = VerticalAlignment.Center
+                            }
+                        };
+                        var countBadge = new Border
+                        {
+                            MinWidth = 18,
+                            Height = 18,
+                            Background = (Brush)brushConv.ConvertFromString("#F59E0B")!,
+                            BorderBrush = (Brush)brushConv.ConvertFromString("#0F172A")!,
+                            BorderThickness = new Thickness(1.2),
+                            CornerRadius = new CornerRadius(9),
+                            Padding = new Thickness(4, 0, 4, 0),
+                            HorizontalAlignment = HorizontalAlignment.Right,
+                            VerticalAlignment = VerticalAlignment.Top,
+                            Margin = new Thickness(0, -8, -8, 0),
+                            Child = new TextBlock
+                            {
+                                Text = members.Count.ToString(CultureInfo.InvariantCulture),
+                                Foreground = (Brush)brushConv.ConvertFromString("#0B1120")!,
+                                FontWeight = FontWeights.Bold,
+                                FontSize = 9.5,
+                                FontFamily = new FontFamily("JetBrains Mono, Consolas, monospace"),
+                                HorizontalAlignment = HorizontalAlignment.Center,
+                                VerticalAlignment = VerticalAlignment.Center
+                            }
+                        };
+                        apGrid.Children.Add(apBox);
+                        apGrid.Children.Add(countBadge);
+                        clusterShape = apGrid;
+                        clusterOffset = new Point(-21, -13);
+                    }
+                    else
+                    {
+                        // Cluster regional afastado: círculo limpo com a contagem
+                        clusterShape = new Border
+                        {
+                            Width = 34,
+                            Height = 34,
+                            Background = (Brush)brushConv.ConvertFromString("#F00F172A")!,
+                            BorderBrush = (Brush)brushConv.ConvertFromString("#38BDF8")!,
+                            BorderThickness = new Thickness(1.8),
+                            CornerRadius = new CornerRadius(17),
+                            Cursor = Cursors.Hand,
+                            Child = new TextBlock
+                            {
+                                Text = members.Count.ToString(CultureInfo.InvariantCulture),
+                                Foreground = Brushes.White,
+                                FontWeight = FontWeights.Bold,
+                                FontSize = 11.5,
+                                FontFamily = new FontFamily("JetBrains Mono, Consolas, monospace"),
+                                VerticalAlignment = VerticalAlignment.Center,
+                                HorizontalAlignment = HorizontalAlignment.Center
+                            }
+                        };
+                        clusterOffset = new Point(-17, -17);
+                    }
 
                     // MouseLeftButtonDown (não Up): o GMap arrasta com o botão esquerdo e captura o mouse no Down,
                     // então o Up nunca chegava ao marcador. Handled no Down impede o início do arrasto.
-                    clusterBorder.MouseLeftButtonDown += (s, e) =>
+                    clusterShape.MouseLeftButtonDown += (s, e) =>
                     {
                         e.Handled = true;
                         _suppressNextMapClick = true;
-                        HideHoverPopupImmediate();
-
-                        bool samePoint = members.All(m =>
-                            Math.Abs(m.Lat - members[0].Lat) < 1e-4 &&
-                            Math.Abs(m.Lon - members[0].Lon) < 1e-4);
+                        HideAllPopupsImmediate();
 
                         if (samePoint || MainMap.Zoom >= MainMap.MaxZoom - 1)
                         {
@@ -1263,7 +1412,8 @@ namespace FlightCareer.UI.Utils
                     var clusterMarker = new GMapMarker(center)
                     {
                         ZIndex = 115,
-                        Shape = clusterBorder
+                        Offset = clusterOffset,
+                        Shape = clusterShape
                     };
                     _missionClusterMarkers.Add(clusterMarker);
                     MainMap.Markers.Add(clusterMarker);
@@ -1272,20 +1422,28 @@ namespace FlightCareer.UI.Utils
                 {
                     var single = members[0];
                     var mdi = single.Key as MissionDisplayItem;
-                    var visual = ResolvePinVisual(single.Group, single.Key, mdi);
+                    var visual = ResolvePinVisual(single.Group, single.Key, mdi, single.IsLocal);
 
                     string icao = mdi?.DestinationICAO ?? GetMissionCoords(single.Key)?.icao ?? string.Empty;
+                    string pinLabel = mdi != null
+                        ? MissionPinLayout.PinLabel(mdi.Mission, single.HasOwnPoint)
+                        : icao;
+                    if (string.IsNullOrEmpty(pinLabel)) pinLabel = icao;
+
+                    bool isLocalAreaPin = single.IsLocal && single.HasOwnPoint &&
+                        MissionPinLayout.ExtractStopIcaos(mdi?.Mission).Count == 0;
+
                     string labelText = visual.IsBatched
-                        ? $"✓ {visual.Glyph} {icao}"
-                        : $"{visual.Glyph} {icao}";
+                        ? $"✓ {visual.Glyph} {pinLabel}"
+                        : $"{visual.Glyph} {pinLabel}";
 
                     var pinBorder = new Border
                     {
-                        Background = (Brush)brushConv.ConvertFromString("#E60B0F14")!,
+                        Background = (Brush)brushConv.ConvertFromString("#E60F172A")!,
                         BorderBrush = (Brush)brushConv.ConvertFromString(visual.ColorHex)!,
                         BorderThickness = new Thickness(visual.BorderThickness),
-                        CornerRadius = new CornerRadius(5),
-                        Padding = new Thickness(6, 2, 6, 2),
+                        CornerRadius = new CornerRadius(isLocalAreaPin ? 11 : 6),
+                        Padding = isLocalAreaPin ? new Thickness(7, 2.5, 7, 2.5) : new Thickness(6, 2.5, 6, 2.5),
                         Cursor = Cursors.Hand,
                         Child = new TextBlock
                         {
@@ -1300,8 +1458,8 @@ namespace FlightCareer.UI.Utils
 
                     if (mdi != null)
                     {
-                        pinBorder.MouseEnter += (_, _) => ShowMissionHoverCard(pinBorder, mdi);
-                        pinBorder.MouseLeave += (_, _) => ScheduleHoverPopupClose();
+                        pinBorder.MouseEnter += (_, _) => ShowQuickTooltip(pinBorder, mdi, single);
+                        pinBorder.MouseLeave += (_, _) => HideQuickTooltip();
                     }
 
                     pinBorder.MouseLeftButtonDown += (s, e) =>
@@ -1316,11 +1474,17 @@ namespace FlightCareer.UI.Utils
                             return;
                         }
 
+                        var anchorPt = GetAnchorTopLeftOnMap(pinBorder, out double anchorW);
+                        HideQuickTooltip();
+
                         var routeCoords = GetMissionCoords(single.Key);
                         var routePos = routeCoords.HasValue && (routeCoords.Value.lat != 0 || routeCoords.Value.lon != 0)
                             ? new PointLatLng(routeCoords.Value.lat, routeCoords.Value.lon)
                             : new PointLatLng(single.Lat, single.Lon);
                         SelectMissionFromMap(single.Key, routePos, routeCoords?.icao ?? icao);
+
+                        if (mdi != null)
+                            ShowMissionDetailModal(anchorPt, anchorW, mdi);
                     };
 
                     var pinMarker = new GMapMarker(new PointLatLng(single.Lat, single.Lon))
@@ -1332,17 +1496,23 @@ namespace FlightCareer.UI.Utils
                     MainMap.Markers.Add(pinMarker);
                 }
             }
+
+            if (_expandedFanCenter.HasValue && !fanRendered)
+            {
+                _expandedFanCenter = null;
+            }
         }
 
         /// <summary>
-        /// Leque radial ("spiderfy"): as missões de um mesmo ponto em círculo ao redor dele, cada uma com tipo e
-        /// título (todas têm o mesmo ICAO). Geometria em <see cref="MissionPinFan"/>; o centro fecha o leque.
+        /// Leque radial ("spiderfy") estilo protótipo: círculo tático por missão (âmbar local / azul rota / verde no voo)
+        /// com mini-pílula compacta de distância e pagamento abaixo. Geometria em <see cref="MissionPinFan"/>; centro fecha.
         /// </summary>
         private void RenderMissionFan(PointLatLng center, IReadOnlyList<MissionPinPlacement> members)
         {
             var centerPx = MainMap.FromLatLngToLocal(center);
             var offsets = MissionPinFan.Offsets(members.Count);
             var brushConv = new BrushConverter();
+            var monoFont = new FontFamily("JetBrains Mono, Consolas, monospace");
 
             for (int i = 0; i < members.Count; i++)
             {
@@ -1354,9 +1524,10 @@ namespace FlightCareer.UI.Utils
                     ZIndex = 113,
                     Shape = new Path
                     {
-                        Stroke = (Brush)brushConv.ConvertFromString("#526375")!,
-                        StrokeThickness = 1,
-                        StrokeDashArray = new DoubleCollection { 3, 2 },
+                        Stroke = (Brush)brushConv.ConvertFromString(member.IsLocal ? "#FBBF24" : "#38BDF8")!,
+                        StrokeThickness = 1.2,
+                        StrokeDashArray = new DoubleCollection { 3, 3 },
+                        Opacity = 0.6,
                         IsHitTestVisible = false
                     }
                 };
@@ -1364,49 +1535,100 @@ namespace FlightCareer.UI.Utils
                 MainMap.Markers.Add(spoke);
 
                 var mdi = member.Key as MissionDisplayItem;
-                var visual = ResolvePinVisual(member.Group, member.Key, mdi, fanBaseZIndex: 116);
-                string tag = mdi?.CategoryShortTag ?? GetMissionCoords(member.Key)?.icao ?? string.Empty;
-                string headerText = visual.IsBatched
-                    ? $"✓ {visual.Glyph} {tag}"
-                    : $"{visual.Glyph} {tag}";
+                var visual = ResolvePinVisual(member.Group, member.Key, mdi, member.IsLocal, fanBaseZIndex: 116);
+                bool isSelected = ReferenceEquals(SelectedMission, member.Key);
 
-                var pin = new Border
+                string badgeFill = visual.IsBatched
+                    ? "#10B981"
+                    : (member.IsLocal ? "#F59E0B" : "#0EA5E9");
+                string badgeBorder = isSelected
+                    ? "#FFFFFF"
+                    : (visual.IsBatched ? "#6EE7B7" : (member.IsLocal ? "#FDE68A" : "#7DD3FC"));
+                string symbol = visual.IsBatched ? "✓" : (member.IsLocal ? "↻" : "✈");
+
+                var nodeStack = new StackPanel
                 {
-                    Width = 114,
-                    Background = (Brush)brushConv.ConvertFromString("#F00B0F14")!,
-                    BorderBrush = (Brush)brushConv.ConvertFromString(visual.ColorHex)!,
-                    BorderThickness = new Thickness(visual.BorderThickness),
-                    CornerRadius = new CornerRadius(6),
-                    Padding = new Thickness(6, 3, 6, 3),
+                    Width = 88,
+                    HorizontalAlignment = HorizontalAlignment.Center,
                     Cursor = Cursors.Hand
                 };
-                var stack = new StackPanel();
-                stack.Children.Add(new TextBlock
+
+                var circle = new Border
                 {
-                    Text = headerText.Trim(),
-                    Foreground = (Brush)brushConv.ConvertFromString(visual.ColorHex)!,
-                    FontWeight = FontWeights.Bold,
-                    FontSize = 9.5,
-                    FontFamily = new FontFamily("Inter, Segoe UI, sans-serif"),
-                    TextTrimming = TextTrimming.CharacterEllipsis
-                });
-                stack.Children.Add(new TextBlock
-                {
-                    Text = mdi?.Title ?? string.Empty,
-                    Foreground = (Brush)brushConv.ConvertFromString("#E2E8F0")!,
-                    FontSize = 9.5,
-                    FontFamily = new FontFamily("Inter, Segoe UI, sans-serif"),
-                    TextTrimming = TextTrimming.CharacterEllipsis
-                });
-                pin.Child = stack;
+                    Width = 28,
+                    Height = 28,
+                    CornerRadius = new CornerRadius(14),
+                    Background = (Brush)brushConv.ConvertFromString(badgeFill)!,
+                    BorderBrush = (Brush)brushConv.ConvertFromString(badgeBorder)!,
+                    BorderThickness = new Thickness(isSelected ? 2.5 : 1.5),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Child = new TextBlock
+                    {
+                        Text = symbol,
+                        Foreground = (Brush)brushConv.ConvertFromString("#0B1120")!,
+                        FontWeight = FontWeights.Bold,
+                        FontSize = 12,
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center
+                    }
+                };
+                nodeStack.Children.Add(circle);
 
                 if (mdi != null)
                 {
-                    pin.MouseEnter += (_, _) => ShowMissionHoverCard(pin, mdi);
-                    pin.MouseLeave += (_, _) => ScheduleHoverPopupClose();
+                    var labelRow = new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal,
+                        HorizontalAlignment = HorizontalAlignment.Center
+                    };
+                    labelRow.Children.Add(new TextBlock
+                    {
+                        Text = $"{mdi.DistanceNM.ToString("N0", CultureInfo.CurrentCulture)}NM",
+                        Foreground = (Brush)brushConv.ConvertFromString("#CBD5E1")!,
+                        FontSize = 8.5,
+                        FontWeight = FontWeights.SemiBold,
+                        FontFamily = monoFont
+                    });
+                    labelRow.Children.Add(new TextBlock
+                    {
+                        Text = "·",
+                        Foreground = (Brush)brushConv.ConvertFromString("#64748B")!,
+                        FontSize = 8.5,
+                        FontFamily = monoFont,
+                        Margin = new Thickness(2.5, 0, 2.5, 0)
+                    });
+                    labelRow.Children.Add(new TextBlock
+                    {
+                        Text = mdi.RewardMoney.ToString("C0", CultureInfo.CurrentCulture),
+                        Foreground = (Brush)brushConv.ConvertFromString("#34D399")!,
+                        FontSize = 8.5,
+                        FontWeight = FontWeights.Bold,
+                        FontFamily = monoFont
+                    });
+
+                    nodeStack.Children.Add(new Border
+                    {
+                        Background = (Brush)brushConv.ConvertFromString("#E60F172A")!,
+                        BorderBrush = (Brush)brushConv.ConvertFromString(isSelected ? "#FFFFFF" : "#334155")!,
+                        BorderThickness = new Thickness(isSelected ? 1.2 : 0.8),
+                        CornerRadius = new CornerRadius(4),
+                        Padding = new Thickness(4, 1, 4, 1),
+                        Margin = new Thickness(0, 2, 0, 0),
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        Child = labelRow
+                    });
                 }
 
-                pin.MouseLeftButtonDown += (s, e) =>
+                if (mdi != null)
+                {
+                    var capturedMember = member;
+                    int capturedIndex = i;
+                    int totalCount = members.Count;
+                    nodeStack.MouseEnter += (_, _) => ShowQuickTooltip(nodeStack, mdi, capturedMember, capturedIndex, totalCount);
+                    nodeStack.MouseLeave += (_, _) => HideQuickTooltip();
+                }
+
+                nodeStack.MouseLeftButtonDown += (s, e) =>
                 {
                     e.Handled = true; // impede o GMap de iniciar o arrasto
                     _suppressNextMapClick = true;
@@ -1418,40 +1640,56 @@ namespace FlightCareer.UI.Utils
                         return;
                     }
 
+                    var anchorPt = GetAnchorTopLeftOnMap(nodeStack, out double anchorW);
+                    HideQuickTooltip();
+
                     var routeCoords = GetMissionCoords(member.Key);
                     var routePos = routeCoords.HasValue && (routeCoords.Value.lat != 0 || routeCoords.Value.lon != 0)
                         ? new PointLatLng(routeCoords.Value.lat, routeCoords.Value.lon)
                         : new PointLatLng(member.Lat, member.Lon);
                     SelectMissionFromMap(member.Key, routePos, routeCoords?.icao ?? string.Empty);
+
+                    if (mdi != null)
+                        ShowMissionDetailModal(anchorPt, anchorW, mdi);
                 };
 
                 var pinMarker = new GMapMarker(pinPos)
                 {
                     ZIndex = visual.ZIndex,
-                    Offset = new Point(-57, -17),
-                    Shape = pin
+                    Offset = new Point(-44, -14),
+                    Shape = nodeStack
                 };
                 _missionClusterMarkers.Add(pinMarker);
                 MainMap.Markers.Add(pinMarker);
             }
 
-            // Centro do leque: fecha ao clicar
+            // Centro do leque: badge expandido do aeródromo estilo protótipo; clicar recolhe o leque
+            var distinctIcaos = members
+                .Select(m => (m.Key as MissionDisplayItem)?.OriginICAO ?? (m.Key as MissionDisplayItem)?.DestinationICAO)
+                .Where(s => !string.IsNullOrWhiteSpace(s))
+                .Select(s => s!.Trim().ToUpperInvariant())
+                .Distinct()
+                .ToList();
+            string hubText = distinctIcaos.Count == 1 ? distinctIcaos[0] : "×";
+
             var hub = new Border
             {
-                Width = 24,
-                Height = 24,
-                Background = (Brush)brushConv.ConvertFromString("#1F2B37")!,
-                BorderBrush = (Brush)brushConv.ConvertFromString("#00E5FF")!,
+                MinWidth = 42,
+                Height = 26,
+                Background = (Brush)brushConv.ConvertFromString("#38BDF8")!,
+                BorderBrush = Brushes.White,
                 BorderThickness = new Thickness(1.5),
-                CornerRadius = new CornerRadius(12),
+                CornerRadius = new CornerRadius(7),
+                Padding = new Thickness(7, 0, 7, 0),
                 Cursor = Cursors.Hand,
-                ToolTip = "Fechar leque",
+                ToolTip = "Recolher leque",
                 Child = new TextBlock
                 {
-                    Text = "×",
-                    Foreground = Brushes.White,
+                    Text = hubText,
+                    Foreground = (Brush)brushConv.ConvertFromString("#0B1120")!,
                     FontWeight = FontWeights.Bold,
-                    FontSize = 13,
+                    FontSize = 10.5,
+                    FontFamily = monoFont,
                     HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 }
@@ -1460,14 +1698,14 @@ namespace FlightCareer.UI.Utils
             {
                 e.Handled = true;
                 _suppressNextMapClick = true;
-                HideHoverPopupImmediate();
+                HideAllPopupsImmediate();
                 _expandedFanCenter = null;
                 UpdateMissionClusters();
             };
             var hubMarker = new GMapMarker(center)
             {
                 ZIndex = 117,
-                Offset = new Point(-12, -12),
+                Offset = new Point(-21, -13),
                 Shape = hub
             };
             _missionClusterMarkers.Add(hubMarker);
@@ -1488,117 +1726,398 @@ namespace FlightCareer.UI.Utils
             MissionPinGroup group,
             object key,
             MissionDisplayItem? mdi,
+            bool isLocal = false,
             int fanBaseZIndex = 112)
         {
             bool isSelected = ReferenceEquals(SelectedMission, key);
             bool isBatched = mdi?.IsSelectedForBatch == true;
             string colorHex = isSelected
                 ? "#FFB300"
-                : (isBatched ? "#00E676" : "#00E5FF");
-            double borderThickness = isSelected ? 2.0 : 1.2;
+                : (isBatched ? "#10B981" : (isLocal ? "#F59E0B" : "#38BDF8"));
+            double borderThickness = isSelected ? 2.0 : (isBatched ? 1.5 : 1.2);
             int zIndex = isSelected ? 118 : (isBatched ? fanBaseZIndex + 2 : fanBaseZIndex);
             return (GlyphFor(group), colorHex, borderThickness, isBatched, zIndex);
         }
 
-        private void ShowMissionHoverCard(FrameworkElement anchor, MissionDisplayItem mdi)
+        private Point GetAnchorTopLeftOnMap(FrameworkElement anchor, out double anchorWidth)
         {
-            _hoverCloseTimer?.Stop();
-            _hoveredMission = mdi;
-            _hoveredCluster = null;
-            _hoveredAnchor = anchor;
-            MissionHoverCardContent.Content = BuildMissionHoverContent(mdi);
-            PositionAndOpenHoverPopup(anchor);
-        }
-
-        private void ShowClusterHoverCard(FrameworkElement anchor, IReadOnlyList<MissionPinPlacement> members)
-        {
-            _hoverCloseTimer?.Stop();
-            _hoveredMission = null;
-            _hoveredCluster = members;
-            _hoveredAnchor = anchor;
-            MissionHoverCardContent.Content = BuildClusterHoverContent(members);
-            PositionAndOpenHoverPopup(anchor);
-        }
-
-        private void RefreshOpenHoverCard()
-        {
-            if (MissionHoverPopup == null || !MissionHoverPopup.IsOpen) return;
-
-            if (_hoveredMission != null)
-            {
-                MissionHoverCardContent.Content = BuildMissionHoverContent(_hoveredMission);
-            }
-            else if (_hoveredCluster != null)
-            {
-                MissionHoverCardContent.Content = BuildClusterHoverContent(_hoveredCluster);
-            }
-        }
-
-        private void PositionAndOpenHoverPopup(FrameworkElement anchor)
-        {
-            if (MissionHoverPopup == null) return;
-
-            MissionHoverPopup.PlacementTarget = MainMap;
-            Point anchorTopLeft;
+            anchorWidth = anchor.ActualWidth > 0 ? anchor.ActualWidth : 64;
             try
             {
-                anchorTopLeft = anchor.TranslatePoint(new Point(0, 0), MainMap);
+                return anchor.TranslatePoint(new Point(0, 0), MainMap);
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"[FlightMapControl] Falha ao posicionar popup no mapa: {ex.Message}");
-                anchorTopLeft = Mouse.GetPosition(MainMap);
+                System.Diagnostics.Debug.WriteLine($"[FlightMapControl] Falha ao obter posição do marcador no mapa: {ex.Message}");
+                return Mouse.GetPosition(MainMap);
             }
+        }
 
-            double anchorW = anchor.ActualWidth > 0 ? anchor.ActualWidth : 64;
+        private void ShowQuickTooltip(
+            FrameworkElement anchor,
+            MissionDisplayItem mdi,
+            MissionPinPlacement? placement = null,
+            int fanIndex = -1,
+            int fanTotal = 0)
+        {
+            DrawHoverPreviewRoute(mdi, placement, fanIndex, fanTotal);
+
+            // Não sobrepor o micro-tooltip quando o modal completo já estiver aberto para a mesma missão
+            if (MissionDetailPopup != null && MissionDetailPopup.IsOpen && ReferenceEquals(_detailModalMission, mdi))
+                return;
+
+            if (MissionQuickTooltipPopup == null) return;
+
+            MissionQuickTooltipContent.Content = BuildQuickTooltipContent(mdi);
+            var anchorTopLeft = GetAnchorTopLeftOnMap(anchor, out double anchorW);
+            PositionPopupNearAnchor(
+                MissionQuickTooltipPopup,
+                MissionQuickTooltipBorder,
+                anchorTopLeft,
+                anchorW,
+                minW: 170,
+                maxW: 240,
+                fallbackH: 48,
+                preferAbove: true);
+        }
+
+        private void HideQuickTooltip()
+        {
+            ClearHoverPreviewRoutes();
+            if (MissionQuickTooltipPopup != null)
+                MissionQuickTooltipPopup.IsOpen = false;
+        }
+
+        private void ShowMissionDetailModal(Point anchorTopLeft, double anchorW, MissionDisplayItem mdi)
+        {
+            if (MissionDetailPopup == null) return;
+
+            _detailModalMission = mdi;
+            MissionDetailContent.Content = BuildMissionDetailContent(mdi);
+            PositionPopupNearAnchor(
+                MissionDetailPopup,
+                MissionDetailBorder,
+                anchorTopLeft,
+                anchorW,
+                minW: 260,
+                maxW: 330,
+                fallbackH: 220,
+                preferAbove: false);
+        }
+
+        private void RefreshOpenDetailModal()
+        {
+            if (MissionDetailPopup == null || !MissionDetailPopup.IsOpen) return;
+            if (_detailModalMission != null)
+            {
+                MissionDetailContent.Content = BuildMissionDetailContent(_detailModalMission);
+            }
+        }
+
+        private void PositionPopupNearAnchor(
+            System.Windows.Controls.Primitives.Popup popup,
+            Border border,
+            Point anchorTopLeft,
+            double anchorW,
+            double minW,
+            double maxW,
+            double fallbackH,
+            bool preferAbove)
+        {
+            popup.PlacementTarget = MainMap;
+
             double mapW = MainMap.ActualWidth > 0 ? MainMap.ActualWidth : 800;
             double mapH = MainMap.ActualHeight > 0 ? MainMap.ActualHeight : 500;
 
-            MissionHoverCardBorder.Measure(new Size(330, double.PositiveInfinity));
-            double cardW = Math.Max(240, Math.Min(330, MissionHoverCardBorder.DesiredSize.Width));
-            double cardH = Math.Max(140, MissionHoverCardBorder.DesiredSize.Height);
+            border.Measure(new Size(maxW, double.PositiveInfinity));
+            double cardW = Math.Max(minW, Math.Min(maxW, border.DesiredSize.Width));
+            double cardH = Math.Max(fallbackH, border.DesiredSize.Height);
 
-            double x = anchorTopLeft.X + anchorW + 8;
-            if (x + cardW > mapW - 8)
+            double x;
+            double y;
+
+            if (preferAbove)
             {
-                double leftSide = anchorTopLeft.X - cardW - 8;
-                x = leftSide >= 8 ? leftSide : Math.Max(8, mapW - cardW - 8);
+                x = Math.Max(8, Math.Min(anchorTopLeft.X + (anchorW - cardW) / 2.0, mapW - cardW - 8));
+                double aboveY = anchorTopLeft.Y - cardH - 8;
+                y = aboveY >= 8 ? aboveY : Math.Min(anchorTopLeft.Y + 34, mapH - cardH - 8);
+            }
+            else
+            {
+                x = anchorTopLeft.X + anchorW + 8;
+                if (x + cardW > mapW - 8)
+                {
+                    double leftSide = anchorTopLeft.X - cardW - 8;
+                    x = leftSide >= 8 ? leftSide : Math.Max(8, mapW - cardW - 8);
+                }
+                y = Math.Max(8, Math.Min(anchorTopLeft.Y - 4, mapH - cardH - 8));
             }
 
-            double y = Math.Max(8, Math.Min(anchorTopLeft.Y - 4, mapH - cardH - 8));
-
-            MissionHoverPopup.HorizontalOffset = x;
-            MissionHoverPopup.VerticalOffset = y;
-            MissionHoverPopup.IsOpen = true;
+            popup.HorizontalOffset = x;
+            popup.VerticalOffset = y;
+            popup.IsOpen = true;
         }
 
-        private void ScheduleHoverPopupClose()
+        private void HideDetailModalImmediate()
         {
-            _hoverCloseTimer?.Stop();
-            _hoverCloseTimer?.Start();
+            _detailModalMission = null;
+            if (MissionDetailPopup != null)
+                MissionDetailPopup.IsOpen = false;
         }
 
-        private void HideHoverPopupImmediate()
+        private void HideAllPopupsImmediate()
         {
-            _hoverCloseTimer?.Stop();
-            _hoveredMission = null;
-            _hoveredCluster = null;
-            _hoveredAnchor = null;
-            if (MissionHoverPopup != null)
-                MissionHoverPopup.IsOpen = false;
+            HideQuickTooltip();
+            HideDetailModalImmediate();
         }
 
-        private void MissionHoverPopup_MouseEnter(object sender, MouseEventArgs e)
+        private void ClearHoverPreviewRoutes()
         {
-            _hoverCloseTimer?.Stop();
+            foreach (var r in _hoverPreviewRoutes) MainMap.Markers.Remove(r);
+            _hoverPreviewRoutes.Clear();
         }
 
-        private void MissionHoverPopup_MouseLeave(object sender, MouseEventArgs e)
+        private void DrawHoverPreviewRoute(
+            MissionDisplayItem mdi,
+            MissionPinPlacement? placement,
+            int fanIndex = -1,
+            int fanTotal = 0)
         {
-            ScheduleHoverPopupClose();
+            ClearHoverPreviewRoutes();
+            var points = BuildRoutePreviewPoints(mdi, placement, fanIndex, fanTotal);
+            if (points.Count < 2) return;
+
+            bool isLocal = MissionPinLayout.IsLocal(mdi.Mission);
+            string strokeHex = isLocal ? "#B8FBBF24" : "#B834D399";
+
+            var route = new GMapRoute(points)
+            {
+                ZIndex = 85,
+                Shape = new Path
+                {
+                    Stroke = (Brush)new BrushConverter().ConvertFromString(strokeHex)!,
+                    StrokeThickness = 2.2,
+                    StrokeDashArray = new DoubleCollection { 4, 3 },
+                    IsHitTestVisible = false
+                }
+            };
+            _hoverPreviewRoutes.Add(route);
+            MainMap.Markers.Add(route);
         }
 
-        private UIElement BuildMissionHoverContent(MissionDisplayItem mdi)
+        private void UpdateBatchRoutes()
+        {
+            foreach (var r in _batchMissionRoutes) MainMap.Markers.Remove(r);
+            _batchMissionRoutes.Clear();
+
+            if (_cachedPlacements.Count == 0) return;
+
+            var greenBrush = (Brush)new BrushConverter().ConvertFromString("#8810B981")!;
+            foreach (var placement in _cachedPlacements)
+            {
+                if (placement.Key is not MissionDisplayItem mdi || !mdi.IsSelectedForBatch) continue;
+
+                var points = BuildRoutePreviewPoints(mdi, placement);
+                if (points.Count < 2) continue;
+
+                var route = new GMapRoute(points)
+                {
+                    ZIndex = 88,
+                    Shape = new Path
+                    {
+                        Stroke = greenBrush,
+                        StrokeThickness = 2.0,
+                        StrokeDashArray = new DoubleCollection { 3, 2 },
+                        IsHitTestVisible = false
+                    }
+                };
+                _batchMissionRoutes.Add(route);
+                MainMap.Markers.Add(route);
+            }
+        }
+
+        private List<PointLatLng> BuildRoutePreviewPoints(
+            MissionDisplayItem mdi,
+            MissionPinPlacement? placement,
+            int fanIndex = -1,
+            int fanTotal = 0)
+        {
+            var origin = GetActiveOriginPoint();
+            if (!origin.HasValue) return new List<PointLatLng>();
+
+            var stops = BriefingLegPlanner.ReadStops(mdi.Mission);
+            var stopPoints = new List<PointLatLng>();
+            foreach (var stop in stops)
+            {
+                if (stop.Lat != 0 || stop.Lon != 0)
+                    stopPoints.Add(new PointLatLng(stop.Lat, stop.Lon));
+            }
+
+            bool isLocal = MissionPinLayout.IsLocal(mdi.Mission);
+
+            if (stopPoints.Count > 0)
+            {
+                var waypoints = new List<PointLatLng> { origin.Value };
+                waypoints.AddRange(stopPoints);
+                if (isLocal)
+                    waypoints.Add(origin.Value);
+                else if (mdi.DestLat != 0 || mdi.DestLon != 0)
+                    waypoints.Add(new PointLatLng(mdi.DestLat, mdi.DestLon));
+
+                return SmoothArcs(waypoints);
+            }
+
+            if (isLocal)
+            {
+                if (placement != null && placement.HasOwnPoint)
+                    return GenerateLocalLoopPoints(origin.Value, new PointLatLng(placement.Lat, placement.Lon));
+
+                if (fanIndex >= 0 && fanTotal > 0)
+                {
+                    // Loop visual em gota ao redor da base para missões locais sem ponto próprio (ex.: TGL)
+                    double angle = -Math.PI / 2.0 + fanIndex * 2.0 * Math.PI / fanTotal;
+                    double reachDeg = Math.Max(0.03, 0.25 / Math.Pow(2.0, Math.Max(0, MainMap.Zoom - 8)));
+                    var virtualTarget = new PointLatLng(
+                        origin.Value.Lat + Math.Cos(angle) * reachDeg * 0.85,
+                        origin.Value.Lng + Math.Sin(angle) * reachDeg);
+                    return GenerateLocalLoopPoints(origin.Value, virtualTarget);
+                }
+
+                return new List<PointLatLng>();
+            }
+
+            if (mdi.DestLat != 0 || mdi.DestLon != 0)
+            {
+                return SmoothArcs(new[] { origin.Value, new PointLatLng(mdi.DestLat, mdi.DestLon) });
+            }
+
+            return new List<PointLatLng>();
+        }
+
+        private static List<PointLatLng> SmoothArcs(IReadOnlyList<PointLatLng> waypoints)
+        {
+            if (waypoints.Count < 2) return new List<PointLatLng>();
+
+            var smooth = new List<PointLatLng>();
+            for (int i = 0; i < waypoints.Count - 1; i++)
+            {
+                var arc = GenerateGreatCircleArc(waypoints[i], waypoints[i + 1], 14);
+                if (smooth.Count > 0 && arc.Count > 0)
+                    smooth.AddRange(arc.Skip(1));
+                else
+                    smooth.AddRange(arc);
+            }
+            return smooth;
+        }
+
+        private static List<PointLatLng> GenerateLocalLoopPoints(PointLatLng origin, PointLatLng target, int segments = 24)
+        {
+            double dx = target.Lng - origin.Lng;
+            double dy = target.Lat - origin.Lat;
+            double len = Math.Sqrt(dx * dx + dy * dy);
+            if (len < 1e-6) return new List<PointLatLng>();
+
+            // Vetores unitários paralelo e perpendicular para formar gota suave (Bézier cúbica fechada)
+            double ux = dx / len;
+            double uy = dy / len;
+            double px = -uy;
+            double py = ux;
+
+            double reach = len * 1.32;
+            double spread = len * 0.55;
+
+            var cp1 = new PointLatLng(origin.Lat + uy * reach + py * spread, origin.Lng + ux * reach + px * spread);
+            var cp2 = new PointLatLng(origin.Lat + uy * reach - py * spread, origin.Lng + ux * reach - px * spread);
+
+            var pts = new List<PointLatLng>(segments + 1);
+            for (int i = 0; i <= segments; i++)
+            {
+                double t = (double)i / segments;
+                double omt = 1.0 - t;
+                double b0 = omt * omt * omt;
+                double b1 = 3.0 * omt * omt * t;
+                double b2 = 3.0 * omt * t * t;
+                double b3 = t * t * t;
+
+                double lat = b0 * origin.Lat + b1 * cp1.Lat + b2 * cp2.Lat + b3 * origin.Lat;
+                double lon = b0 * origin.Lng + b1 * cp1.Lng + b2 * cp2.Lng + b3 * origin.Lng;
+                pts.Add(new PointLatLng(lat, lon));
+            }
+            return pts;
+        }
+
+        private UIElement BuildQuickTooltipContent(MissionDisplayItem mdi)
+        {
+            var brushConv = new BrushConverter();
+            var interFont = new FontFamily("Inter, Segoe UI, sans-serif");
+            var monoFont = new FontFamily("JetBrains Mono, Consolas, monospace");
+            bool isLocal = MissionPinLayout.IsLocal(mdi.Mission);
+
+            var root = new StackPanel();
+
+            // Linha 1: rota curta + pagamento
+            var top = new Grid { Margin = new Thickness(0, 0, 0, 3) };
+            top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            top.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var routeText = new TextBlock
+            {
+                Text = mdi.RouteDisplay,
+                Foreground = (Brush)brushConv.ConvertFromString(isLocal ? "#FBBF24" : "#34D399")!,
+                FontSize = 10,
+                FontWeight = FontWeights.Bold,
+                FontFamily = monoFont,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            Grid.SetColumn(routeText, 0);
+            top.Children.Add(routeText);
+
+            var payText = new TextBlock
+            {
+                Text = mdi.RewardMoney.ToString("C0", CultureInfo.CurrentCulture),
+                Foreground = Brushes.White,
+                FontSize = 10.5,
+                FontWeight = FontWeights.Bold,
+                FontFamily = monoFont,
+                Margin = new Thickness(8, 0, 0, 0)
+            };
+            Grid.SetColumn(payText, 1);
+            top.Children.Add(payText);
+            root.Children.Add(top);
+
+            // Linha 2: título + distância
+            var bottom = new Grid();
+            bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            bottom.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var titleText = new TextBlock
+            {
+                Text = mdi.Title,
+                Foreground = (Brush)brushConv.ConvertFromString("#E2E8F0")!,
+                FontSize = 11,
+                FontWeight = FontWeights.SemiBold,
+                FontFamily = interFont,
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            Grid.SetColumn(titleText, 0);
+            bottom.Children.Add(titleText);
+
+            var distText = new TextBlock
+            {
+                Text = $"{mdi.DistanceNM.ToString("N0", CultureInfo.CurrentCulture)} NM",
+                Foreground = (Brush)brushConv.ConvertFromString("#94A3B8")!,
+                FontSize = 10,
+                FontFamily = monoFont,
+                Margin = new Thickness(8, 0, 0, 0)
+            };
+            Grid.SetColumn(distText, 1);
+            bottom.Children.Add(distText);
+            root.Children.Add(bottom);
+
+            return root;
+        }
+
+        private UIElement BuildMissionDetailContent(MissionDisplayItem mdi)
         {
             var brushConv = new BrushConverter();
             var interFont = new FontFamily("Inter, Segoe UI, sans-serif");
@@ -1607,15 +2126,16 @@ namespace FlightCareer.UI.Utils
 
             var root = new StackPanel();
 
-            // 1. Cabeçalho: tipo de voo + badge da fase
+            // 1. Cabeçalho: tipo de voo + badge da fase + botão fechar (×)
             var headerGrid = new Grid { Margin = new Thickness(0, 0, 0, 4) };
             headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
             var typeText = new TextBlock
             {
                 Text = $"{glyph} {mdi.FlightTypeDisplay}",
-                Foreground = (Brush)brushConv.ConvertFromString("#00E5FF")!,
+                Foreground = (Brush)brushConv.ConvertFromString("#38BDF8")!,
                 FontSize = 11,
                 FontWeight = FontWeights.Bold,
                 FontFamily = interFont,
@@ -1627,8 +2147,8 @@ namespace FlightCareer.UI.Utils
 
             var phaseBadge = new Border
             {
-                Background = (Brush)brushConv.ConvertFromString("#1F2B37")!,
-                BorderBrush = (Brush)brushConv.ConvertFromString("#263545")!,
+                Background = (Brush)brushConv.ConvertFromString("#1E293B")!,
+                BorderBrush = (Brush)brushConv.ConvertFromString("#334155")!,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(3),
                 Padding = new Thickness(5, 1.5, 5, 1.5),
@@ -1645,6 +2165,23 @@ namespace FlightCareer.UI.Utils
             };
             Grid.SetColumn(phaseBadge, 1);
             headerGrid.Children.Add(phaseBadge);
+
+            var closeBtn = new Button
+            {
+                Content = "✕",
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Foreground = (Brush)brushConv.ConvertFromString("#94A3B8")!,
+                FontSize = 11,
+                FontWeight = FontWeights.Bold,
+                Padding = new Thickness(4, 0, 2, 0),
+                Margin = new Thickness(6, 0, 0, 0),
+                Cursor = Cursors.Hand,
+                ToolTip = "Fechar"
+            };
+            closeBtn.Click += (_, _) => HideDetailModalImmediate();
+            Grid.SetColumn(closeBtn, 2);
+            headerGrid.Children.Add(closeBtn);
             root.Children.Add(headerGrid);
 
             // 2. Título
@@ -1716,9 +2253,10 @@ namespace FlightCareer.UI.Utils
             aircraftLine.Children.Add(eteText);
             infoStack.Children.Add(aircraftLine);
 
+            string routeLabel = mdi.RouteDisplay;
             string routeStr = string.IsNullOrWhiteSpace(mdi.GameTimeWindowDisplay)
-                ? $"{mdi.OriginICAO} ➔ {mdi.DestinationICAO}"
-                : $"{mdi.OriginICAO} ➔ {mdi.DestinationICAO}  ·  {mdi.GameTimeWindowDisplay}";
+                ? routeLabel
+                : $"{routeLabel}  ·  {mdi.GameTimeWindowDisplay}";
             infoStack.Children.Add(new TextBlock
             {
                 Text = routeStr,
@@ -1821,121 +2359,6 @@ namespace FlightCareer.UI.Utils
             return root;
         }
 
-        private UIElement BuildClusterHoverContent(IReadOnlyList<MissionPinPlacement> members)
-        {
-            var brushConv = new BrushConverter();
-            var interFont = new FontFamily("Inter, Segoe UI, sans-serif");
-            var monoFont = new FontFamily("JetBrains Mono, Consolas, monospace");
-
-            var root = new StackPanel();
-            root.Children.Add(new TextBlock
-            {
-                Text = $"{members.Count} MISSÕES NESTA ÁREA",
-                Foreground = (Brush)brushConv.ConvertFromString("#00E5FF")!,
-                FontSize = 11,
-                FontWeight = FontWeights.Bold,
-                FontFamily = interFont,
-                Margin = new Thickness(0, 0, 0, 6)
-            });
-
-            int limit = Math.Min(8, members.Count);
-            for (int i = 0; i < limit; i++)
-            {
-                var placement = members[i];
-                var mdi = placement.Key as MissionDisplayItem;
-                string glyph = GlyphFor(placement.Group);
-                bool batched = mdi?.IsSelectedForBatch == true;
-                string icao = mdi?.DestinationICAO ?? GetMissionCoords(placement.Key)?.icao ?? string.Empty;
-                string tag = mdi?.CategoryShortTag ?? string.Empty;
-                string money = mdi != null ? mdi.RewardMoney.ToString("C0", CultureInfo.CurrentCulture) : string.Empty;
-
-                var rowBorder = new Border
-                {
-                    Background = (Brush)brushConv.ConvertFromString("#0B0F14")!,
-                    BorderBrush = (Brush)brushConv.ConvertFromString("#263545")!,
-                    BorderThickness = new Thickness(1),
-                    CornerRadius = new CornerRadius(4),
-                    Padding = new Thickness(7, 4, 7, 4),
-                    Margin = new Thickness(0, 0, 0, 3),
-                    Cursor = Cursors.Hand
-                };
-
-                var rowGrid = new Grid();
-                rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-                var leftText = new TextBlock
-                {
-                    Text = batched ? $"✓ {glyph} {icao}" : $"{glyph} {icao}",
-                    Foreground = (Brush)brushConv.ConvertFromString(batched ? "#00E676" : "#F0F4F8")!,
-                    FontSize = 11,
-                    FontWeight = FontWeights.Bold,
-                    FontFamily = monoFont,
-                    VerticalAlignment = VerticalAlignment.Center
-                };
-                Grid.SetColumn(leftText, 0);
-                rowGrid.Children.Add(leftText);
-
-                var midText = new TextBlock
-                {
-                    Text = tag,
-                    Foreground = (Brush)brushConv.ConvertFromString("#8B9BAE")!,
-                    FontSize = 10.5,
-                    FontFamily = interFont,
-                    Margin = new Thickness(8, 0, 8, 0),
-                    TextTrimming = TextTrimming.CharacterEllipsis,
-                    VerticalAlignment = VerticalAlignment.Center
-                };
-                Grid.SetColumn(midText, 1);
-                rowGrid.Children.Add(midText);
-
-                var rightText = new TextBlock
-                {
-                    Text = money,
-                    Foreground = (Brush)brushConv.ConvertFromString("#00E676")!,
-                    FontSize = 11,
-                    FontWeight = FontWeights.Bold,
-                    FontFamily = monoFont,
-                    VerticalAlignment = VerticalAlignment.Center
-                };
-                Grid.SetColumn(rightText, 2);
-                rowGrid.Children.Add(rightText);
-
-                rowBorder.Child = rowGrid;
-
-                var picked = placement;
-                rowBorder.MouseLeftButtonDown += (s, e) =>
-                {
-                    e.Handled = true;
-                    _suppressNextMapClick = true;
-                    HideHoverPopupImmediate();
-
-                    var routeCoords = GetMissionCoords(picked.Key);
-                    var routePos = routeCoords.HasValue && (routeCoords.Value.lat != 0 || routeCoords.Value.lon != 0)
-                        ? new PointLatLng(routeCoords.Value.lat, routeCoords.Value.lon)
-                        : new PointLatLng(picked.Lat, picked.Lon);
-                    SelectMissionFromMap(picked.Key, routePos, routeCoords?.icao ?? icao);
-                };
-
-                root.Children.Add(rowBorder);
-            }
-
-            if (members.Count > 8)
-            {
-                root.Children.Add(new TextBlock
-                {
-                    Text = $"+ {members.Count - 8} mais",
-                    Foreground = (Brush)brushConv.ConvertFromString("#8B9BAE")!,
-                    FontSize = 10.5,
-                    FontFamily = interFont,
-                    Margin = new Thickness(2, 2, 0, 0)
-                });
-            }
-
-            return root;
-        }
-
         /// <summary>Clique no fundo do mapa fecha o leque (pinos e bolhas marcam <c>_suppressNextMapClick</c>).</summary>
         private void MainMap_BackgroundMouseDown(object sender, MouseButtonEventArgs e)
         {
@@ -1944,7 +2367,7 @@ namespace FlightCareer.UI.Utils
                 _suppressNextMapClick = false;
                 return;
             }
-            HideHoverPopupImmediate();
+            HideAllPopupsImmediate();
             if (_expandedFanCenter.HasValue)
             {
                 _expandedFanCenter = null;
