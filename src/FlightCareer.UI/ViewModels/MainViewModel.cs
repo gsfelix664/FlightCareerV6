@@ -37,12 +37,18 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _pilotName = string.Empty;
         [ObservableProperty] private string _pilotCompanyName = string.Empty;
         [ObservableProperty] private string _rank = string.Empty;
-        [ObservableProperty] private double _totalHours;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HoursDisplay))]
+        private double _totalHours;
         [ObservableProperty] private string _currentAirportICAO = string.Empty;
         [ObservableProperty] private string _currentAirportName = string.Empty;
         [ObservableProperty] private int _airportTier;
-        [ObservableProperty] private double _balance;
-        [ObservableProperty] private int _experiencePoints;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(CashDisplay))]
+        private double _balance;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(PilotLevel), nameof(RankDisplay), nameof(XpDisplay), nameof(XpProgress), nameof(XpToNextLevelDisplay))]
+        private int _experiencePoints;
         [ObservableProperty] private Mission? _selectedMission;
         [ObservableProperty] private MissionDisplayItem? _selectedMissionItem;
         [ObservableProperty] private double _latitude;
@@ -240,7 +246,10 @@ namespace FlightCareer.UI.ViewModels
         public string CashDisplay => $"$ {Balance:N2}";
         public int PilotLevel => FlightCareer.Domain.Xp.PilotLevel.ForXp(ExperiencePoints);
         public string RankDisplay => $"{Rank?.ToUpper() ?? "STUDENT"} · NÍVEL {PilotLevel}";
-        public double XpProgress => (TotalHours % 100);
+        public string XpDisplay => $"{ExperiencePoints:N0} XP";
+        public double XpProgress => FlightCareer.Domain.Xp.PilotLevel.ProgressPercent(ExperiencePoints);
+        public string XpToNextLevelDisplay => $"Faltam {FlightCareer.Domain.Xp.PilotLevel.XpToNextLevel(ExperiencePoints):N0} XP para o nível {PilotLevel + 1}";
+        public string HoursDisplay => $"{TotalHours:N1} h";
         public string CurrentLocation => $"{CurrentAirportICAO} - {CurrentAirportName}";
 
         public ObservableCollection<Flight> RecentFlights { get; } = new();

@@ -1,11 +1,11 @@
 # Passagem de sessão
-
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
 **Última atualização:** 2026-11-29 (46ª sessão), Claude (PC de casa). Base `feat/component-health-system`.
 
 ## Estado
 - **QUADRO-MAPA-1 e 3 integradas** (Gemini, aprovadas: `docs/reviews/QUADRO-MAPA-*-revisao.md`): quadro em mapa com painel, lote e gaveta LISTA; bloqueadas pela fase ocultas; cartão "Informação" no briefing. 1.454 testes. **Não conferidas na tela nem no MSFS.**
+- **XP-BARRA em `feat/xp-barra-lateral`** (Claude): XP, falta para o nível, horas e dinheiro na barra lateral. **Falta commit/merge e conferir na tela.** `feat/barra-xp` é sobra com commits duplicados: não fazer merge.
 - **CARGA-F6:** carga de 20.000 lb ou mais exige a fase 6 (`phase` no perfil do catálogo). Quadros salvos mantêm a fase antiga até vencer. 1.422 testes, não testado na tela.
 - **AIRSIM-2 integrada** (cliente SimConnect do importador de aeroportos; `docs/reviews/AIRSIM-2-revisao.md`). **Não testada no MSFS**; só fecha com o teste do usuário.
 - VOO-CORR2 integrado (oficina agrupada, TGL 1–3, inspeções), não testado na tela nem no MSFS. Contratos antigos de circuito podem pedir até 6 TGL.

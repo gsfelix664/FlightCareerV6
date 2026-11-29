@@ -257,10 +257,18 @@
 
                             <TextBlock Text="{Binding RankDisplay}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,10"/>
                             
-                            <ProgressBar Height="5" Value="{Binding XpProgress, Mode=OneWay}" Maximum="100" 
+                            <TextBlock Text="{Binding XpDisplay}" FontSize="14" FontWeight="Bold" Foreground="#FFB300" Margin="0,0,0,5"/>
+
+                            <ProgressBar Height="5" Value="{Binding XpProgress, Mode=OneWay}" Maximum="100"
                                          Background="#0F1113" Foreground="{StaticResource PrimaryBlue}" BorderThickness="0"/>
-                            
-                            <TextBlock Text="{Binding CashDisplay}" FontSize="20" FontWeight="Bold" Foreground="#2ECC71" Margin="0,15,0,0"/>
+
+                            <TextBlock Text="{Binding XpToNextLevelDisplay}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+
+                            <TextBlock Text="HORAS DE VOO" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,12,0,0"/>
+                            <TextBlock Text="{Binding HoursDisplay}" FontSize="15" FontWeight="Bold" Foreground="White"/>
+
+                            <TextBlock Text="DINHEIRO ATUAL" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,12,0,0"/>
+                            <TextBlock Text="{Binding CashDisplay}" FontSize="20" FontWeight="Bold" Foreground="#2ECC71"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>

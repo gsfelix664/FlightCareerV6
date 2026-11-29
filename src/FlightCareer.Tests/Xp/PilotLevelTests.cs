@@ -62,5 +62,18 @@ namespace FlightCareer.Tests.Xp
                 Assert.True(reqXp <= xp, $"Invariante violada para XP={xp}: Nível={level}, XpForLevel={reqXp} > {xp}");
             }
         }
+
+        [Theory]
+        [InlineData(-50, 300L, 0.0)] // XP negativo conta como zero
+        [InlineData(0, 300L, 0.0)]
+        [InlineData(150, 150L, 50.0)]
+        [InlineData(300, 900L, 0.0)]
+        [InlineData(750, 450L, 50.0)]
+        [InlineData(1199, 1L, 99.888888)]
+        public void NextLevel_ReportsRemainingXpAndProgress(long xp, long remaining, double percent)
+        {
+            Assert.Equal(remaining, PilotLevel.XpToNextLevel(xp));
+            Assert.Equal(percent, PilotLevel.ProgressPercent(xp), 3);
+        }
     }
 }

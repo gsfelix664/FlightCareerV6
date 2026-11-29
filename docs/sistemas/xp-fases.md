@@ -9,6 +9,7 @@
   - Prazo do bônus no quadro (2026-11-25): `XpDeadline.Compute` usa a mesma regra do fim do voo (distância direta ÷ cruzeiro + 15 min; ≤ 90 % e ≤ 115 %) e o pré-despacho mostra "Prazo: +30/+60 XP com voo até …" (vermelho em missão urgente ou do quadro `Medica`); não aparece em voo local.
   - Partida automática (`ENGINE_AUTO_START` / Ctrl+E) aplica penalidade de 10% no XP total. Voos invalidados ou acidentes com perda total zeram o XP ganho.
   - Níveis do piloto (`PilotLevel`): progressão quadrática contínua sem nível máximo baseada em XP acumulado.
+  - Barra lateral (2026-11-29): XP total, barra e texto do que falta para o próximo nível (`PilotLevel.ProgressPercent` / `XpToNextLevel`), horas de voo e dinheiro atual.
   - Fases de carreira (Fases 1 a 7, substituindo as 5 categorias antigas): restringem o aceite e início de missões (não a compra de aeronaves). Subir de fase exige nível, horas de voo e taxa de homologação em `Infrastructure/Data/career_phases.json`.
   - Parâmetros e multiplicadores calibrados em `Infrastructure/Data/xp_rules.json` e `career_phases.json`.
   - Telemetria de realismo adicionada em `SimTelemetry` (crash detection, auto-coordenação, realismo, visibilidade, nuvem e altitude-densidade).
