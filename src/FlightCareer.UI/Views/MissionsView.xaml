@@ -94,7 +94,9 @@
                                             DestIcao="{Binding SelectedMissionItem.DestinationICAO}"
                                             MissionsSource="{Binding FilteredMissions}"
                                             SelectedMission="{Binding SelectedMissionItem, Mode=TwoWay}"
-                                            ContractMissions="{Binding SelectedMissionItem}"/>
+                                            ContractMissions="{Binding SelectedMissionItem}"
+                                            ToggleBatchCommand="{Binding ToggleMissionBatchCommand}"
+                                            OriginWeatherText="{Binding OriginWeatherDisplay}"/>
 
                     <!-- Camada 1: Estado Vazio centralizado sobre o mapa -->
                     <Border Panel.ZIndex="5"

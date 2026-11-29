@@ -29,7 +29,30 @@
                     </ControlTemplate>
                 </Button.Template>
             </Button>
-            
+
+            <!-- Cartão de hover rico para pino ou bolha do quadro -->
+            <Popup x:Name="MissionHoverPopup"
+                   AllowsTransparency="True"
+                   StaysOpen="True"
+                   Placement="Relative"
+                   PopupAnimation="Fade"
+                   MouseEnter="MissionHoverPopup_MouseEnter"
+                   MouseLeave="MissionHoverPopup_MouseLeave">
+                <Border x:Name="MissionHoverCardBorder"
+                        Background="#F2141C24"
+                        BorderBrush="#263545"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="12,10"
+                        MinWidth="240"
+                        MaxWidth="330">
+                    <Border.Effect>
+                        <DropShadowEffect Color="#000000" BlurRadius="14" ShadowDepth="3" Opacity="0.65"/>
+                    </Border.Effect>
+                    <ContentPresenter x:Name="MissionHoverCardContent"/>
+                </Border>
+            </Popup>
+
         </Grid>
     </Border>
 </UserControl>
