@@ -51,7 +51,8 @@ namespace FlightCareer.UI.ViewModels
             ISimConnectService? simConnect = null,
             Services.FlightMonitor? flightMonitor = null,
             PartCatalog? partCatalog = null,
-            AircraftLimitResolver? limitResolver = null)
+            AircraftLimitResolver? limitResolver = null,
+            WearRuleCatalog? wearRules = null)
         {
             _contextFactory = contextFactory;
             _catalog = catalog;
@@ -59,7 +60,10 @@ namespace FlightCareer.UI.ViewModels
             _flightMonitor = flightMonitor;
             _partCatalog = partCatalog ?? PartCatalog.LoadDefault();
             _limitResolver = limitResolver;
+            _wearRules = wearRules ?? WearRuleCatalog.LoadDefault();
         }
+
+        private readonly WearRuleCatalog _wearRules;
 
         public async Task InitializeAsync(Guid pilotId)
         {
@@ -644,6 +648,7 @@ namespace FlightCareer.UI.ViewModels
                 ? (defects.Count == 1 ? "Inspeção concluída." : "Inspeções concluídas.")
                 : (defects.Count == 1 ? $"{defects[0].Title}: reparada." : "Panes reparadas.");
 
+            int flagged = 0;
             await RunPaidServiceAsync(
                 dialogTitle,
                 $"Oficina em {SelectedAircraft.Prefix}:\n{list}",
@@ -659,9 +664,11 @@ namespace FlightCareer.UI.ViewModels
                         PartReplacementPlanner.ApplyToParts(partsToApply, Hours(aircraft), now);
                         PartComponentBridge.SyncComponentsFromParts(aircraft, components, aircraft.Parts, _partCatalog);
                     }
+                    flagged = RevealInspectedParts(aircraft, defects);
                 },
                 kind: DialogKind.Warning,
                 successMessage: successMessage,
+                getFlaggedCount: () => flagged,
                 applyInContext: async context =>
                 {
                     var rows = await context.AircraftDefects.Where(d => ids.Contains(d.Id)).ToListAsync();
@@ -672,6 +679,27 @@ namespace FlightCareer.UI.ViewModels
                     }
                 },
                 downtimeHours: downtimeHours);
+        }
+
+        /// <summary>
+        /// A inspeção paga examina as peças ligadas à ocorrência: atualiza as barras (sem %) e os avisos delas.
+        /// Devolve quantas peças ficaram com aviso.
+        /// </summary>
+        private int RevealInspectedParts(PilotAircraft aircraft, IEnumerable<AircraftDefect> defects)
+        {
+            var codes = defects.Where(d => DefectCatalog.IsInspection(d.Code)).Select(d => d.Code);
+            var partIds = InspectionReveal.PartIdsFor(_wearRules, codes);
+            if (partIds.Count == 0) return 0;
+
+            PartKnowledge.Reveal(aircraft.Parts, def => partIds.Contains(def.Id), _partCatalog, Hours(aircraft));
+            return PartInspectionFlags.ApplyInspection(
+                aircraft.Parts,
+                _partCatalog,
+                def => partIds.Contains(def.Id),
+                PartFlagSource.Inspection,
+                Hours(aircraft),
+                aircraft.Pilot?.CareerClockUtc ?? _careerClock,
+                _catalog.PartBands);
         }
 
         [RelayCommand]
@@ -721,7 +749,9 @@ namespace FlightCareer.UI.ViewModels
                 }
 
                 string list = string.Join("\n", listItems);
-                var defectIdsToResolve = SelectedAircraft.OpenDefects.Select(d => d.Id).ToHashSet();
+                var defectsToResolve = SelectedAircraft.OpenDefects.ToList();
+                var defectIdsToResolve = defectsToResolve.Select(d => d.Id).ToHashSet();
+                int flagged = 0;
 
                 await RunPaidServiceAsync(
                     "Reparar tudo",
@@ -738,8 +768,10 @@ namespace FlightCareer.UI.ViewModels
                             PartReplacementPlanner.ApplyToParts(partsToApply, Hours(aircraft), now);
                             PartComponentBridge.SyncComponentsFromParts(aircraft, components, aircraft.Parts, _partCatalog);
                         }
+                        flagged = RevealInspectedParts(aircraft, defectsToResolve);
                     },
                     kind: DialogKind.Warning,
+                    getFlaggedCount: () => flagged,
                     successMessage: plan.Items.Count > 0 ? $"{plan.Items.Count} peça(s) substituída(s) por nova(s)." : "Panes reparadas.",
                     applyInContext: defectIdsToResolve.Count > 0 ? async context =>
                     {

@@ -3523,3 +3523,8 @@
 - **TGL 1–3 (`MissionBoardCore`, `mission_texts.json`, `missions_golden.json`):** reduzido o gerador `tgl_circuit` de 3–6 para 1–3 TGL com singular/plural correto em código e textos de `circuito_tgl`; atualizado `missions_golden.json` somente nos 10 contratos `circuito_tgl`.
 - **Textos de inspeção e ação Inspecionar/Reparar (`InspectionDefectPolicy`, `DefectText`, `AircraftDefect`, `wear_rules.json`, `DefectRowViewModel`, `PilotAircraftWrapper`, `HangarViewModel`):** removida duplicação de `"Inspeção: "` e exposição de códigos `*_INSPECTION` (inclusive para registros antigos via `DefectText.CleanTitle` no getter de `AircraftDefect.Title`), adicionada descrição nas duas inspeções de `brake_high_energy_antiskid`, corrigido `AirworthinessText` para `"Interditada"` (vermelho, ícone quebrado) com panes bloqueantes/interdição, e diferenciados botões/diálogos entre `"Inspecionar"` e `"Reparar"`.
 - **Validação:** `dotnet build src/FlightCareer.slnx` com 0 erros e 0 avisos; `dotnet test src/FlightCareer.Tests` com 1.396/1.396 aprovados. **Não testado visualmente na tela nem no MSFS.**
+
+## 2026-11-29 - Inspeção de pane revela as peças (VOO-CORR2) (Claude)
+- Pagar a inspeção de uma pane atualiza barras e avisos das peças ligadas à ocorrência, sem mostrar %.
+- Revisão do VOO-CORR2: aprovado. Calibração do dano de flap mantida por decisão do usuário.
+- Não testado na tela nem no MSFS.
