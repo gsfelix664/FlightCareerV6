@@ -103,5 +103,27 @@ namespace FlightCareer.Domain.Missions
 
             return new ObjectiveCardContent(missionList, objectives);
         }
+
+        /// <summary>
+        /// Linhas do HUD/tablet: até <paramref name="maxTrackerLines"/> linhas de tracker
+        /// e, sempre, as linhas "Pouso final em X" (que ficam no fim e seriam cortadas pelo limite).
+        /// </summary>
+        public static IReadOnlyList<ContractObjectiveLine> BuildHudLines(
+            IReadOnlyList<Mission>? missions,
+            IReadOnlyList<ContractObjectiveLine>? lines,
+            string? landedIcao = null,
+            MissionTrackerResults? trackers = null,
+            int maxTrackerLines = 3)
+        {
+            var trackerLines = lines ?? Array.Empty<ContractObjectiveLine>();
+            var content = Build(missions, trackerLines, landedIcao, trackers);
+            if (content.Objectives.Count == 0) return content.Objectives;
+
+            // Build mantém as linhas de tracker na frente e acrescenta as de pouso depois delas.
+            int trackerCount = Math.Min(trackerLines.Count, content.Objectives.Count);
+            var result = content.Objectives.Take(Math.Min(trackerCount, Math.Max(0, maxTrackerLines))).ToList();
+            result.AddRange(content.Objectives.Skip(trackerCount));
+            return result;
+        }
     }
 }

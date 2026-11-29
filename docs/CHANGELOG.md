@@ -3510,3 +3510,6 @@
 
 ## 2026-11-29 - Análise do voo SBMT-SDAI no MSFS (VOO-SDAI) (Claude)
 - Só análise, sem mudança de código: voo concluído (146 fpm); pausa, slew, "no solo", flap acima de Vfe e toque conferidos nos logs. Correções pendentes (HUD sem "Pouso final", leitura de óleo vazado, textos de pane/Hangar) registradas no HANDOFF.
+
+## 2026-11-29 - Pouso final no HUD e no tablet (Claude)
+- (HUD-POUSO-FINAL) Correção (a) do voo SBMT→SDAI: o HUD e o tablet não mostravam "Pouso final em X", que só o `ObjectiveCardBuilder` criava, e cortavam em 3 linhas. Novo `ObjectiveCardBuilder.BuildHudLines` (até 3 linhas de tracker + sempre as de pouso final, com o mesmo ✓ do cartão), usado em `DebugOverlayViewModel`. Teste em `ObjectiveCardBuilderTests`. Não testado no MSFS.

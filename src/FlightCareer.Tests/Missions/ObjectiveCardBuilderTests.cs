@@ -268,5 +268,34 @@ namespace FlightCareer.Tests.Missions
                 isOnGround: true, hasTouchedDown: true, isFlightInvalidated: false,
                 -23.0410, -45.5170, candidates));
         }
+
+        [Fact]
+        public void ObjectiveCardBuilder_HudLines_LimitaTrackersMasMantemPousoFinal()
+        {
+            var missions = new List<Mission>
+            {
+                new() { Title = "Multi", OriginICAO = "SBMT", DestinationICAO = "SDAI" }
+            };
+            var trackerLines = new List<ContractObjectiveLine>
+            {
+                new("A", ContractObjectiveState.Done),
+                new("B", ContractObjectiveState.Pending),
+                new("C", ContractObjectiveState.Pending),
+                new("D", ContractObjectiveState.Pending)
+            };
+
+            var hud = ObjectiveCardBuilder.BuildHudLines(missions, trackerLines);
+
+            Assert.Equal(4, hud.Count);
+            Assert.Equal("A", hud[0].Text);
+            Assert.Equal("C", hud[2].Text);
+            Assert.Equal("Pouso final em SDAI", hud[3].Text);
+
+            var semTracker = ObjectiveCardBuilder.BuildHudLines(missions, null);
+            Assert.Single(semTracker);
+            Assert.Equal("Pouso final em SDAI", semTracker[0].Text);
+
+            Assert.Empty(ObjectiveCardBuilder.BuildHudLines(null, trackerLines));
+        }
     }
 }
