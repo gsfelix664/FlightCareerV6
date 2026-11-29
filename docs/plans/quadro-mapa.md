@@ -54,6 +54,8 @@ No topo de cada missão do briefing (ou num cartão fixo quando houver uma miss�
 5. **Missão local sem ponto próprio** fica em leque ao redor da origem (recomendação do Claude aceita).
 7. **Leque radial no clique (2026-11-29, após teste na tela):** a lista em menu ficou feia; missões no mesmo ponto (locais na origem) abrem em leque radial ao clicar na bolha do aeroporto, com tipo e título em cada pino; o centro (×) ou um clique no mapa fecha. Substitui o leque fixo da decisão 5. Já implementado (`MissionPinFan`, fix `81efcdd`); a QUADRO-MAPA-2 mantém e aplica o visual de grupo/estado.
 6. **Texto de RP:** usar o `Description` atual no novo design; depois só se troca o texto (`missoes-locais-rp.md` § 6).
+8. **Mapa limpo (2026-11-29, novo pedido com protótipo HTML de referência, "não precisa ficar igual"):** um marcador por aeródromo de destino, só com o ICAO e o número de missões para ele; sem hover no aeródromo; o clique abre o anel radial com no máximo 6 missões, as demais paginadas; hover só no pino da missão (tipo, pagamento, distância); sem linha tracejada de missão local. Substitui, no mapa, o visual de pinos/leque/hover/modal da QUADRO-MAPA-2 e as decisões 5 e 7.
+9. **Escolhas do Claude na spec QUADRO-MAPA-4 (o usuário confere na tela):** agrupar pelo `DestinationICAO` literal (missões locais e de ida e volta no marcador da origem, em âmbar; a área do contrato só aparece ao selecionar); pino só com ícone da fonte do Windows e uma cor por significado (ciano destino, âmbar sai e volta, verde no voo, borda branca selecionada); clique na missão só seleciona (o modal sai, o painel direito basta); foco com os outros marcadores a 35 %; nome do aeródromo acima do anel; sem raios tracejados; ordem por pagamento; paginação "‹ n/N ›" com a roda do mouse em vez de popover.
 
 ## 5. Execução
 
@@ -62,6 +64,7 @@ No topo de cada missão do briefing (ou num cartão fixo quando houver uma miss�
 | QUADRO-MAPA-1 | `MissionsView` em mapa + painel direito + gaveta LISTA reaproveitando o `DataGrid`; lote no painel | Gemini (spec detalhada; `MainViewModel` é arquivo quente) |
 | QUADRO-MAPA-2 | `FlightMapControl`: ponto da missão local, ícone/cor por estado, cartão de hover, hover de grupo; lógica de posição/grupo em classe testável fora da UI | Gemini |
 | QUADRO-MAPA-3 | Briefing: cartão "Informação" (`BriefingView`/`BriefingViewModel`, arquivo quente) | Gemini |
+| QUADRO-MAPA-4 | Mapa limpo: marcador por aeródromo de destino, anel paginado de 6, hover curto, sem modal (decisões 8 e 9); spec `docs/agents/specs/spec-QUADRO-MAPA-4.md`, branch saindo do `feat/quadro-mapa-2` | Gemini |
 | — | Textos de RP no estilo MSFS | `missoes-locais-rp.md` § 6 (independente) |
 
 **Specs escritas (Claude, 2026-11-29):** `docs/agents/specs/spec-QUADRO-MAPA-1.md`, `-2.md`, `-3.md`. Ordem: 1 antes de 2 (a 2 usa dados e o comando de lote que a 1 cria); a 3 é independente. Escolhas do Claude nas specs: "bloqueada" = fase exigida acima da do piloto (único critério do quadro hoje; sobrepeso e carga perigosa continuam visíveis); lote continua sendo o marcado dentro dos filtros; grupos de pino por `SubId`/`board` (médica conta como passageiros); o cartão mostra o METAR da origem (já buscado, não era guardado) e a hora da carreira.

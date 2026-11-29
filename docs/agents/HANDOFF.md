@@ -1,7 +1,7 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-11-29 (47ª sessão), Claude (PC de casa). Base `feat/component-health-system`. **Próximas sessões: só o Gemini, sem o Claude** (decisão do usuário).
+**Última atualização:** 2026-11-29 (48ª sessão: spec QUADRO-MAPA-4), Claude (PC de casa). Base `feat/component-health-system`. **Próximas sessões: só o Gemini, sem o Claude** (decisão do usuário).
 
 ## Como trabalhar sem o Claude (decisão do usuário, 2026-11-29)
 - Uma tarefa por branch (`feat/...`), saindo da base; build e testes filtrados (`AGENTS.md` › 3); relatório em `docs/reviews/<ID>-relatorio.md` com a checklist de `ORQUESTRACAO.md` preenchida item a item.
@@ -16,8 +16,8 @@
 - **BRIEF-LINHA (`fix/brief-linha`) e E2C-3 (`feat/e2c-3`)** só no PC do escritório, sem push.
 
 ## Tarefas restantes (em ordem)
-1. **QUADRO-MAPA-2 (Gemini):** spec `docs/agents/specs/spec-QUADRO-MAPA-2.md` (revisada: manter o leque e o clique no `MouseLeftButtonDown`). Branch `feat/quadro-mapa-2`. Mexer só na região do quadro do `FlightMapControl.xaml.cs`; outras telas do mapa não mudam.
-2. **Conferir na tela (usuário):** leque (abrir, selecionar, fechar com × ou clique no mapa), quadro (filtros, gaveta, adicionar/remover do lote, METAR da origem), cartão no briefing, barra lateral de XP; depois a QUADRO-MAPA-2 (ícones, cores, hover, duplo clique).
+1. **QUADRO-MAPA-2 → QUADRO-MAPA-4 (Gemini):** os ajustes pós-conferência da 2 estão no `feat/quadro-mapa-2` (`d9e9344`, sem push). Próxima: a **QUADRO-MAPA-4** (spec `docs/agents/specs/spec-QUADRO-MAPA-4.md`, branch `feat/quadro-mapa-4` saindo do `feat/quadro-mapa-2`): mapa limpo, um marcador por aeródromo de destino, anel paginado de 6, hover curto, sem modal; substitui o visual da 2 (decisões em `docs/plans/quadro-mapa.md` § 4, itens 8 e 9). Integrar na base só a 4 (que contém a 2), após a conferência na tela.
+2. **Conferir na tela (usuário):** quadro (filtros, gaveta, adicionar/remover do lote, METAR da origem), cartão no briefing, barra lateral de XP; depois a QUADRO-MAPA-4 (checklist do relatório dela).
 3. **Teste da AIRSIM-2 (usuário, MSFS 2024 no menu):** copiar `flightcareer.db` antes; acompanhar o cabeçalho e `logs/airport-sync.log`: campos recusados, tamanho da lista, tempo, SBOK = Amontada, pistas de 10 aeroportos contra o Little Navmap; 2ª abertura sem pedir detalhes.
 4. **Conferir (usuário):** oficina agrupada, "Inspecionar", HUD tablet, destino no HUD, oficina em tempo de jogo, coordenadas no briefing, táxi lento; no MSFS, pouso final no HUD e óleo restante.
 5. **PC do escritório:** `git push origin fix/brief-linha feat/e2c-3`; integrar depois de conferidos.
