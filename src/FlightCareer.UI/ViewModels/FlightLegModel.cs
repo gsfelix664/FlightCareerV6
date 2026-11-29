@@ -32,12 +32,15 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _missionTitle = string.Empty;
         [ObservableProperty] private decimal _rewardMoney;
         [ObservableProperty] private IReadOnlyList<MissionCoordinatePoint> _coordinatePoints = Array.Empty<MissionCoordinatePoint>();
+        [ObservableProperty] private MissionInfoCard? _infoCard;
 
         public bool HasAssociatedMission => AssociatedMission != null;
         public bool HasCoordinatePoints => CoordinatePoints != null && CoordinatePoints.Count > 0;
+        public bool HasInfoCard => InfoCard != null;
 
         partial void OnAssociatedMissionChanged(Mission? value) => OnPropertyChanged(nameof(HasAssociatedMission));
         partial void OnCoordinatePointsChanged(IReadOnlyList<MissionCoordinatePoint> value) => OnPropertyChanged(nameof(HasCoordinatePoints));
+        partial void OnInfoCardChanged(MissionInfoCard? value) => OnPropertyChanged(nameof(HasInfoCard));
         partial void OnIsTglOrLocalChanged(bool value) => OnPropertyChanged(nameof(RouteDisplay));
         partial void OnIsLocalChanged(bool value) => OnPropertyChanged(nameof(RouteDisplay));
 

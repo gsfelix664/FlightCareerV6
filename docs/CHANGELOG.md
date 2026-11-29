@@ -3547,3 +3547,8 @@
 - `docs/agents/specs/spec-QUADRO-MAPA-1.md`: layout em mapa, painel da missão e do lote, gaveta LISTA com a tabela atual, missões bloqueadas pela fase ocultas, inventário campo a campo do quadro atual.
 - `spec-QUADRO-MAPA-2.md`: `MissionPinLayout` (grupo, ponto da missão local, leque, agrupamento com o centróide corrigido), pinos por estado, cartão de hover e duplo clique.
 - `spec-QUADRO-MAPA-3.md`: cartão "Informação" no briefing (`MissionInfoCardBuilder`, "n passageiros + piloto").
+
+## 2026-11-29 - Briefing: cartão Informação da missão (QUADRO-MAPA-3) (Gemini)
+- **Domain (`MissionInfoCard.cs`):** criado record `MissionInfoCard` e `MissionInfoCardBuilder` (`PassengersWithPilot`, `Load`, `Duration`, `Build`) com formatação pt-BR, fallback de tipo via `MissionCatalog`/`MissionBoardCategory.ShortTag`, identificação de voo local e tratamento de aeronave ausente.
+- **UI (`FlightLegModel.cs`, `BriefingViewModel.cs`, `BriefingView.xaml`):** primeira perna de cada missão recebe `InfoCard` populado com cache por ICAO em `RebuildItineraryAndValidateAsync()` e renderiza o cartão "INFORMAÇÃO" com selo ciano, texto completo e grade "DETALHES"; pernas seguintes da mesma missão exibem `AssociatedMission.Description` apenas quando `HasInfoCard` é falso.
+- **Validação:** `dotnet build src/FlightCareer.slnx` com 0 erros; `dotnet test src/FlightCareer.Tests` com 1.439/1.439 aprovados (17 novos testes em `MissionInfoCardTests`). **Não testado visualmente na tela nem no MSFS.**
