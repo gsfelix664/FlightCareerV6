@@ -3537,3 +3537,8 @@
 
 ## 2026-11-29 - Revisão do importador de aeroportos (AIRSIM-2) (Claude)
 - Aprovado com ajustes (`docs/reviews/AIRSIM-2-revisao.md`): lote sem resposta sonda o simulador antes de parar, países resolvidos também após sessão interrompida, pausa em voo só acima de 30 kt, campo recusado ou detalhe fora da posição não grava. 1.418 testes. Não testado no MSFS.
+
+## 2026-11-29 - Carga pesada só na fase 6 (CARGA-F6) (Claude)
+- Perfil de missão aceita `phase`, que só eleva a fase exigida; perfis de 20.000 lb ou mais de carga expressa, e-commerce, cadeia fria, militar e humanitário exigem a fase 6.
+- Militar 15.000-60.000 e humanitário 10.000-60.000 divididos em 19.999 lb (fase 3) e 20.000+ (fase 6), pesos proporcionais à faixa.
+- Contratos já salvos no quadro mantêm a fase antiga até vencerem. 1.422 testes; não testado na tela.

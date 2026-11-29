@@ -549,3 +549,6 @@ Perfis regerados com o banco `little_navmap_msfs24` (o de 150 NM saiu igual ao d
 | 250 NM | 244 | 4.634 | 24 % | 23 % | 27 % | 24 % | 41 % | 53 % |
 
 Com 200 NM perdem `isolado`: SBMQ, SBHT, SBUG, SNVD e PABE (SWEK, YBDV, SBTF e SBFN mantêm). Com 250 NM também perdem: SWEK, SBTF e SBFN. Recomendação do Claude: 200 NM. **Decidido pelo usuário em 2026-11-25: 200 NM**, aplicado em `airport_profiles.py` e `airport_profiles.json`.
+
+## 13. Decisão do usuário (2026-11-29) — carga pesada
+- Carga de 20.000 lb ou mais libera só na fase 6, em qualquer tipo de missão. Feito (`phase` no perfil). O corte de 20.000 lb é a faixa pesada que já existia no catálogo.

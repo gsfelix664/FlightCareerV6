@@ -2822,6 +2822,7 @@
         },
         {
           "weight": 20,
+          "phase": 6,
           "rangeNm": [
             300,
             1500
@@ -3087,6 +3088,7 @@
         },
         {
           "weight": 15,
+          "phase": 6,
           "rangeNm": [
             300,
             1200
@@ -3307,6 +3309,7 @@
         },
         {
           "weight": 20,
+          "phase": 6,
           "rangeNm": [
             400,
             1500
@@ -5904,7 +5907,7 @@
           "paved": true
         },
         {
-          "weight": 20,
+          "weight": 2,
           "rangeNm": [
             300,
             2000
@@ -5915,6 +5918,25 @@
           ],
           "cargoLbs": [
             15000,
+            19999
+          ],
+          "bigAirport": true,
+          "minRunwayFt": 8000,
+          "paved": true
+        },
+        {
+          "weight": 18,
+          "phase": 6,
+          "rangeNm": [
+            300,
+            2000
+          ],
+          "pax": [
+            10,
+            60
+          ],
+          "cargoLbs": [
+            20000,
             60000
           ],
           "bigAirport": true,
@@ -5997,7 +6019,7 @@
           "paved": false
         },
         {
-          "weight": 30,
+          "weight": 6,
           "rangeNm": [
             200,
             1500
@@ -6008,6 +6030,25 @@
           ],
           "cargoLbs": [
             10000,
+            19999
+          ],
+          "bigAirport": true,
+          "minRunwayFt": 8000,
+          "paved": true
+        },
+        {
+          "weight": 24,
+          "phase": 6,
+          "rangeNm": [
+            200,
+            1500
+          ],
+          "pax": [
+            0,
+            20
+          ],
+          "cargoLbs": [
+            20000,
             60000
           ],
           "bigAirport": true,

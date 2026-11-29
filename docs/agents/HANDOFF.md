@@ -2,10 +2,11 @@
 
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-11-29 (43ª sessão), Claude (PC de casa). Base `feat/component-health-system`.
+**Última atualização:** 2026-11-29 (44ª sessão), Claude (PC de casa). Base `feat/component-health-system`.
 
 ## Estado
-- **AIRSIM-2 integrada** (cliente SimConnect do importador de aeroportos; `docs/reviews/AIRSIM-2-revisao.md`). 1.418 testes. **Não testada no MSFS**; só fecha com o teste do usuário.
+- **CARGA-F6:** carga de 20.000 lb ou mais exige a fase 6 (`phase` no perfil do catálogo). Quadros salvos mantêm a fase antiga até vencer. 1.422 testes, não testado na tela.
+- **AIRSIM-2 integrada** (cliente SimConnect do importador de aeroportos; `docs/reviews/AIRSIM-2-revisao.md`). **Não testada no MSFS**; só fecha com o teste do usuário.
 - VOO-CORR2 integrado (oficina agrupada, TGL 1–3, inspeções), não testado na tela nem no MSFS. Contratos antigos de circuito podem pedir até 6 TGL.
 - **Decisão do usuário:** manter a calibração do flap do C152.
 - **BRIEF-LINHA (`f87ea59`, `fix/brief-linha`) e E2C-3 (`c12aa74`, `feat/e2c-3`) não estão no GitHub:** ficaram no PC do escritório sem push.

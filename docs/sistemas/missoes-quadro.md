@@ -11,6 +11,7 @@
     - Variante `triangle_long` em `navegacao_vfr`: pernas de 40–130 NM e total de 150–300 NM com duas escalas completas em aeródromos tier 3 distintos.
     - Nível do piloto no sorteio: perfis suportam `minPilotLevel`. Pilotos níveis 1–2 geram apenas variante iniciante; nível 3+ libera `intermediaria` e `triangle_long`. O quadro salvo no banco não é invalidado na subida de nível; missões repostas a partir daí usam o novo nível.
   - Jatos de linha (120+ pax) saem de/para aeroporto com `linha` curada ou com a etiqueta derivada `linha_auto:hub`: `linha_auto` de tier 1, ou tier 2 com `TierScore` ≥ 100 (`MissionBoardCore.WithDerivedTags`, 2026-11-25).
+  - Carga pesada (≥ 20.000 lb) só na fase 6: o perfil do catálogo pode ter `phase`, que eleva a fase exigida do contrato sorteado (2026-11-29).
   - Pista mínima e pavimento: a melhor pista da origem e destinos elegíveis filtra previamente os perfis que a pista comporta; contratos inviáveis têm peso zerado na origem.
   - Bases de dados geográficos em `Data/places/` (`tourist_pois.json`, `training_aerodromes.json`, `dropzones.json`, `scenic_aerodromes.json`, `training_areas.json`) integradas via `PlacesDataService`. No app ele é resolvido pelo DI e só tem o construtor público sem parâmetros; dados em memória (testes) usam `PlacesDataService.FromData`. Até 2026-11-26 o DI escolhia o construtor de listas e o jogo rodava **sem nenhum desses dados**; quadros gerados antes continuam com as áreas genéricas até serem repostos.
   - Tipos com regras e rastreadores dedicados (`Domain/Missions/`):
