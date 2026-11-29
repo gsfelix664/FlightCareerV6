@@ -35,6 +35,7 @@ Convenções:
 | `NEW ELECTRICAL SYSTEM`, `NEW FUEL SYSTEM` | bool | qual família de SimVars elétricas/combustível usar |
 | `SIM ON GROUND`, `PLANE ALT ABOVE GROUND`, `GROUND VELOCITY`, `AIRSPEED INDICATED` | — | fase do voo |
 | `SIMULATION RATE` | number | relógio de desgaste (tempo simulado) |
+| `IS SLEW ACTIVE` | bool | modo slew ativo (suspende desgaste e excedências) |
 | `SURFACE TYPE`, `SURFACE CONDITION`, `ON ANY RUNWAY` | enum / bool | pista de terra/grama, molhada |
 | `AMBIENT TEMPERATURE`, `AMBIENT PRECIP STATE`, `TOTAL AIR TEMPERATURE` | celsius / mask | multiplicadores (frio, chuva) |
 

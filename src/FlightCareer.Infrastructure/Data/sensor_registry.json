@@ -3120,6 +3120,20 @@
       "unit": "degrees",
       "group": "airframe",
       "perEngine": false
+    },
+    {
+      "key": "ctx-sim-on-ground",
+      "simVar": "SIM ON GROUND",
+      "unit": "bool",
+      "group": "airframe",
+      "perEngine": false
+    },
+    {
+      "key": "ctx-is-slew-active",
+      "simVar": "IS SLEW ACTIVE",
+      "unit": "bool",
+      "group": "airframe",
+      "perEngine": false
     }
   ]
 }

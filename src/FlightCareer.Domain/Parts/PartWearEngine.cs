@@ -301,29 +301,7 @@ namespace FlightCareer.Domain.Parts
 
                     foreach (var sensorKey in rule.Sensors)
                     {
-                        double val;
-                        bool found = false;
-
-                        if (engIdx.HasValue)
-                        {
-                            if (frame.Values.TryGetValue($"{sensorKey}:{engIdx.Value}", out val) && !double.IsNaN(val) && !double.IsInfinity(val))
-                            {
-                                found = true;
-                            }
-                            else if (frame.Values.TryGetValue(sensorKey, out val) && !double.IsNaN(val) && !double.IsInfinity(val))
-                            {
-                                found = true;
-                            }
-                        }
-                        else
-                        {
-                            if (frame.Values.TryGetValue(sensorKey, out val) && !double.IsNaN(val) && !double.IsInfinity(val))
-                            {
-                                found = true;
-                            }
-                        }
-
-                        if (!found)
+                        if (!TryGetSensorValue(frame, sensorKey, engIdx, out double val))
                         {
                             engineSensorsValid = false;
                             break;
@@ -361,7 +339,7 @@ namespace FlightCareer.Domain.Parts
                         activeBand = rule.Bands.LastOrDefault();
                         effectiveBandIdx = rule.Bands.Count - 1;
                     }
-                    else
+                    else if (rule.Activation == null || IsActivationGateSatisfied(rule.Activation, frame, engIdx))
                     {
                         // Avalia via sensor do addon contra o limite (com histerese se configurada)
                         int prevBandIdx = _activeBandIndexByKey.GetValueOrDefault(trackingKey, -1);
@@ -870,6 +848,46 @@ namespace FlightCareer.Domain.Parts
 
             activeIndex = Math.Max(entryIdx, holdIdx);
             return activeIndex >= 0 ? orderedBands[activeIndex] : null;
+        }
+
+        private static bool TryGetSensorValue(SensorFrame frame, string sensorKey, int? engIdx, out double val)
+        {
+            if (engIdx.HasValue &&
+                frame.Values.TryGetValue($"{sensorKey}:{engIdx.Value}", out val) &&
+                !double.IsNaN(val) &&
+                !double.IsInfinity(val))
+            {
+                return true;
+            }
+
+            if (frame.Values.TryGetValue(sensorKey, out val) &&
+                !double.IsNaN(val) &&
+                !double.IsInfinity(val))
+            {
+                return true;
+            }
+
+            val = default;
+            return false;
+        }
+
+        private static bool IsActivationGateSatisfied(WearRuleActivation activation, SensorFrame frame, int? engineIndex)
+        {
+            foreach (var sensorKey in activation.Sensors)
+            {
+                if (!TryGetSensorValue(frame, sensorKey, engineIndex, out double val))
+                {
+                    continue;
+                }
+
+                double absVal = Math.Abs(val);
+                if (absVal >= activation.MinAbs && (!activation.MaxAbs.HasValue || absVal <= activation.MaxAbs.Value))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         internal static int DetectEngineCount(SensorFrame frame)

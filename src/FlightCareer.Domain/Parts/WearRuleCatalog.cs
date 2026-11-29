@@ -22,6 +22,7 @@ namespace FlightCareer.Domain.Parts
             PropertyNameCaseInsensitive = true,
             ReadCommentHandling = JsonCommentHandling.Skip,
             AllowTrailingCommas = true,
+            UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
             Converters = { new JsonStringEnumConverter() }
         };
 
@@ -154,6 +155,8 @@ namespace FlightCareer.Domain.Parts
                     throw new InvalidDataException($"Regra '{rule.Id}' possui EngineRunningDelaySeconds configurado mas RequiresEngineRunning é falso.");
                 }
 
+                ValidateActivation(rule);
+
                 ValidateInspection(rule.Id, rule.Inspection);
 
                 if (rule.Bands == null || rule.Bands.Count == 0)
@@ -261,6 +264,41 @@ namespace FlightCareer.Domain.Parts
             }
         }
 
+        private static void ValidateActivation(WearRule rule)
+        {
+            if (rule.Activation == null) return;
+
+            if (rule.Kind != WearRuleKind.Continuous)
+            {
+                throw new InvalidDataException($"Regra '{rule.Id}': activation só é permitida em regras contínuas.");
+            }
+
+            if (rule.Activation.Sensors == null || rule.Activation.Sensors.Count == 0)
+            {
+                throw new InvalidDataException($"Regra '{rule.Id}': activation deve listar ao menos um sensor.");
+            }
+
+            var ruleSensors = new HashSet<string>(rule.Sensors, StringComparer.OrdinalIgnoreCase);
+            foreach (var s in rule.Activation.Sensors)
+            {
+                if (string.IsNullOrWhiteSpace(s) || !ruleSensors.Contains(s))
+                {
+                    throw new InvalidDataException($"Regra '{rule.Id}': sensor de activation '{s}' deve estar listado em rule.Sensors.");
+                }
+            }
+
+            if (double.IsNaN(rule.Activation.MinAbs) || double.IsInfinity(rule.Activation.MinAbs) || rule.Activation.MinAbs < 0.0)
+            {
+                throw new InvalidDataException($"Regra '{rule.Id}': activation.MinAbs inválido ({rule.Activation.MinAbs}).");
+            }
+
+            if (rule.Activation.MaxAbs.HasValue &&
+                (double.IsNaN(rule.Activation.MaxAbs.Value) || double.IsInfinity(rule.Activation.MaxAbs.Value) || rule.Activation.MaxAbs.Value < rule.Activation.MinAbs))
+            {
+                throw new InvalidDataException($"Regra '{rule.Id}': activation.MaxAbs ({rule.Activation.MaxAbs.Value}) deve ser >= MinAbs ({rule.Activation.MinAbs}).");
+            }
+        }
+
         private static void ValidateInspection(string ruleId, WearRuleInspection? inspection)
         {
             if (inspection == null) return;
@@ -288,7 +326,7 @@ namespace FlightCareer.Domain.Parts
                 new PartAppliesTo(r.AppliesTo?.All, r.AppliesTo?.Any, r.AppliesTo?.None),
                 r.Sensors ?? new List<string>(),
                 r.LimitKey,
-                r.Direction,
+                r.Direction ?? LimitDirection.Above,
                 r.Metric,
                 r.Bands?.Select(b => new WearRuleBand(
                     b.Name,
@@ -322,7 +360,12 @@ namespace FlightCareer.Domain.Parts
                 r.RequiresEngineRunning ?? false,
                 r.EngineRunningDelaySeconds ?? 0.0,
                 r.RequiresAirborne ?? false,
-                r.Hysteresis ?? 0.0
+                r.Hysteresis ?? 0.0,
+                r.Activation != null ? new WearRuleActivation(
+                    r.Activation.Sensors ?? new List<string>(),
+                    r.Activation.MinAbs,
+                    r.Activation.MaxAbs
+                ) : null
             )).ToList() ?? new List<WearRule>();
 
             return new WearRuleCatalog(rules);
@@ -366,7 +409,7 @@ namespace FlightCareer.Domain.Parts
             public AppliesToDto? AppliesTo { get; set; }
             public List<string>? Sensors { get; set; }
             public string? LimitKey { get; set; }
-            public LimitDirection Direction { get; set; } = LimitDirection.Above;
+            public LimitDirection? Direction { get; set; }
             public string? Metric { get; set; }
             public List<WearRuleBandDto>? Bands { get; set; }
             public WearRuleInspectionDto? Inspection { get; set; }
@@ -376,6 +419,14 @@ namespace FlightCareer.Domain.Parts
             public double? EngineRunningDelaySeconds { get; set; }
             public bool? RequiresAirborne { get; set; }
             public double? Hysteresis { get; set; }
+            public WearRuleActivationDto? Activation { get; set; }
+        }
+
+        private class WearRuleActivationDto
+        {
+            public List<string>? Sensors { get; set; }
+            public double MinAbs { get; set; }
+            public double? MaxAbs { get; set; }
         }
 
         private class WearRuleBandDto
