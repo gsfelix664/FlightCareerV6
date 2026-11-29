@@ -154,6 +154,7 @@ namespace FlightCareer.UI
 
                 // Cartão de objetivo (OBJ-CARD-1): inicializar serviço para ativar timer e atalho global
                 ServiceProvider.GetRequiredService<Services.ObjectiveCardService>();
+                ServiceProvider.GetRequiredService<Services.SimAirportImporter>();
             }
             catch (Exception ex)
             {
@@ -185,6 +186,8 @@ namespace FlightCareer.UI
             services.AddSingleton<IHubDataService, HubDataService>();
             services.AddSingleton<IPlacesDataService, PlacesDataService>();
             services.AddSingleton<IMsfsScenerySyncService, MsfsScenerySyncService>();
+            services.AddSingleton<SimAirportSyncStore>();
+            services.AddSingleton<Services.SimAirportImporter>();
             services.AddSingleton<IMissionGenerator, MissionGenerator>();
             services.AddSingleton<IMarketSimulationService, MarketSimulationService>();
             services.AddSingleton<FlightService>();

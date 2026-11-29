@@ -120,6 +120,7 @@ namespace FlightCareer.UI.Services
         private SimConnect? _simConnect;
         internal SimConnect? Raw => _simConnect;
         internal event Action<SimConnect>? OnSimConnectReady;
+        public string SimVersion { get; private set; } = string.Empty;
         private const int WM_USER_SIMCONNECT = 0x0402;
 
         public event EventHandler? OnConnected;
@@ -471,6 +472,7 @@ namespace FlightCareer.UI.Services
                 _simConnect.OnRecvOpen += (s, e) => {
                     IsCrashed = false;
                     IsSimPaused = false;
+                    SimVersion = $"{e.dwApplicationVersionMajor}.{e.dwApplicationVersionMinor}.{e.dwApplicationBuildMajor}.{e.dwApplicationBuildMinor}";
                     ApplyMaskedEvents();
                     ApplyObservedEvents();
                     OnConnected?.Invoke(this, EventArgs.Empty);

@@ -252,5 +252,75 @@ namespace FlightCareer.Tests.Airports.Sim
             Assert.Equal(expectedScore.TotalScore, result.Airport.TierScore);
             Assert.Equal(s_rules.Version, result.Airport.TierRulesVersion);
         }
+
+        [Fact]
+        public void SimAirportRecordBuilder_LuzOuIls_Ilumina()
+        {
+            var detail = new SimAirportDetail(
+                Ident: "SBLZ",
+                Region: "SB",
+                Name: "Teste Luzes",
+                Latitude: -23.0,
+                Longitude: -46.0,
+                AltitudeM: 500,
+                Approaches: 2,
+                Jetways: 0,
+                TowerLatitude: 0,
+                TowerLongitude: 0,
+                Runways: new List<SimRunwayData>
+                {
+                    new(LengthM: 1500, WidthM: 30, SurfaceCode: 4, "", "", HasLights: true),
+                    new(LengthM: 1600, WidthM: 30, SurfaceCode: 4, "IL1", "", HasLights: false),
+                    new(LengthM: 1700, WidthM: 30, SurfaceCode: 4, "", "IL2", HasLights: false),
+                    new(LengthM: 1800, WidthM: 30, SurfaceCode: 4, "", "", HasLights: false)
+                });
+
+            var result = SimAirportRecordBuilder.Build(
+                detail, "fp", existing: null, existingRunways: Array.Empty<Runway>(),
+                rules: s_rules, tagsFor: EmptyTags, nowUtc: DateTime.UtcNow);
+
+            Assert.NotNull(result);
+            Assert.Equal(4, result!.Runways.Count);
+            Assert.True(result.Runways[0].IsLighted);
+            Assert.True(result.Runways[1].IsLighted);
+            Assert.True(result.Runways[2].IsLighted);
+            Assert.False(result.Runways[3].IsLighted);
+        }
+
+        [Fact]
+        public void SimAirportRecordBuilder_SemLuzMantemHerdado()
+        {
+            var existingRunways = new List<Runway>
+            {
+                new() { Id = Guid.NewGuid(), AirportIdent = "SBHR", LengthFt = 5000, WidthFt = 100, Surface = "Asphalt", IsLighted = true },
+                new() { Id = Guid.NewGuid(), AirportIdent = "SBHR", LengthFt = 3000, WidthFt = 80, Surface = "Asphalt", IsLighted = false }
+            };
+
+            var detail = new SimAirportDetail(
+                Ident: "SBHR",
+                Region: "SB",
+                Name: "Teste Herança",
+                Latitude: -23.0,
+                Longitude: -46.0,
+                AltitudeM: 500,
+                Approaches: 0,
+                Jetways: 0,
+                TowerLatitude: 0,
+                TowerLongitude: 0,
+                Runways: new List<SimRunwayData>
+                {
+                    new(LengthM: 1524, WidthM: 30, SurfaceCode: 4, "", "", HasLights: false),
+                    new(LengthM: 914, WidthM: 25, SurfaceCode: 4, "", "", HasLights: false)
+                });
+
+            var result = SimAirportRecordBuilder.Build(
+                detail, "fp", existing: null, existingRunways: existingRunways,
+                rules: s_rules, tagsFor: EmptyTags, nowUtc: DateTime.UtcNow);
+
+            Assert.NotNull(result);
+            Assert.Equal(2, result!.Runways.Count);
+            Assert.True(result.Runways[0].IsLighted);
+            Assert.False(result.Runways[1].IsLighted);
+        }
     }
 }

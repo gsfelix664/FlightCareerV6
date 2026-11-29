@@ -14,7 +14,8 @@ namespace FlightCareer.Domain.Airports.Sim
         double WidthM,
         int SurfaceCode,
         string PrimaryIlsIcao,
-        string SecondaryIlsIcao);
+        string SecondaryIlsIcao,
+        bool HasLights = false);
 
     public sealed record SimAirportDetail(
         string Ident,
