@@ -1,40 +1,36 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-11-29 (46ª sessão), Claude (PC de casa). Base `feat/component-health-system`.
+**Última atualização:** 2026-11-29 (47ª sessão), Claude (PC de casa). Base `feat/component-health-system`. **Próximas sessões: só o Gemini, sem o Claude** (decisão do usuário).
+
+## Como trabalhar sem o Claude (decisão do usuário, 2026-11-29)
+- Uma tarefa por branch (`feat/...`), saindo da base; build e testes filtrados (`AGENTS.md` › 3); relatório em `docs/reviews/<ID>-relatorio.md` com a checklist de `ORQUESTRACAO.md` preenchida item a item.
+- **Aprovação = o usuário conferir na tela.** Merge na base só com o OK explícito do usuário (`FC_ALLOW_PROTECTED=1 git merge --no-ff`); push só quando ele pedir. O Claude revisa depois o que foi integrado.
+- `git add` só dos arquivos da tarefa (nunca `-A`): em 2026-11-29 um `add -A` misturou trabalho de outra sessão. Confira o branch com `git status` antes de cada commit.
 
 ## Estado
-- **QUADRO-MAPA-1 e 3 integradas** (Gemini, aprovadas: `docs/reviews/QUADRO-MAPA-*-revisao.md`): quadro em mapa com painel, lote e gaveta LISTA; bloqueadas pela fase ocultas; cartão "Informação" no briefing. 1.454 testes. **Não conferidas na tela nem no MSFS.**
-- **XP-BARRA em `feat/xp-barra-lateral`** (Claude): XP, falta para o nível, horas e dinheiro na barra lateral. **Falta commit/merge e conferir na tela.** `feat/barra-xp` é sobra com commits duplicados: não fazer merge.
-- **CARGA-F6:** carga de 20.000 lb ou mais exige a fase 6 (`phase` no perfil do catálogo). Quadros salvos mantêm a fase antiga até vencer. 1.422 testes, não testado na tela.
-- **AIRSIM-2 integrada** (cliente SimConnect do importador de aeroportos; `docs/reviews/AIRSIM-2-revisao.md`). **Não testada no MSFS**; só fecha com o teste do usuário.
-- VOO-CORR2 integrado (oficina agrupada, TGL 1–3, inspeções), não testado na tela nem no MSFS. Contratos antigos de circuito podem pedir até 6 TGL.
-- **Decisão do usuário:** manter a calibração do flap do C152.
-- **BRIEF-LINHA (`f87ea59`, `fix/brief-linha`) e E2C-3 (`c12aa74`, `feat/e2c-3`) não estão no GitHub:** ficaram no PC do escritório sem push.
+- **Quadro em mapa:** QUADRO-MAPA-1 (mapa, painel, lote, gaveta LISTA, bloqueadas ocultas) e QUADRO-MAPA-3 (cartão "Informação" no briefing) integradas e aprovadas. Clique nos pinos corrigido e **leque radial ao clicar na bolha** do aeroporto (`MissionPinFan`). Seleção pelo mapa conferida pelo usuário; leque e cartão ainda não.
+- **XP-BARRA integrada:** XP, falta para o nível, horas e dinheiro na barra lateral. Não conferida na tela.
+- Base: build 0 erros, **1.462 testes**. Nada disso testado no MSFS.
+- CARGA-F6, AIRSIM-2, VOO-CORR2 integrados, sem teste no MSFS. Decisão: manter a calibração do flap do C152.
+- **BRIEF-LINHA (`fix/brief-linha`) e E2C-3 (`feat/e2c-3`)** só no PC do escritório, sem push.
 
-## Próximo passo
-0. **QUADRO-MAPA-2:** `tools/agents/gemini-task.sh QUADRO-MAPA-2 feat/quadro-mapa-2 docs/agents/specs/spec-QUADRO-MAPA-2.md`; revisar `FlightMapControl` só na região do quadro. **Conferir (usuário):** quadro novo (filtros, gaveta, lote, botão adicionar) e cartão no briefing.
-1. **Teste da AIRSIM-2 (usuário):** fechar o app, recompilar, abrir com o MSFS 2024 no menu; acompanhar o texto no cabeçalho e `logs/airport-sync.log` (pasta do app): campos recusados, tamanho da lista, tempo, SBOK = Amontada, pistas de 10 aeroportos contra o Little Navmap, tela fluida; 2ª abertura sem pedir detalhes. Copiar `flightcareer.db` antes (a importação reescreve aeroportos e pistas).
-2. **Conferir (usuário):** oficina agrupada, botões "Inspecionar", HUD tablet, destino no HUD, oficina em tempo de jogo, coordenadas no briefing, táxi lento; no MSFS, pouso final no HUD/tablet e óleo restante (gravar 95 aquece o óleo e baixa a pressão?).
-3. **PC do escritório:** `git push origin fix/brief-linha feat/e2c-3`; depois revisar e fazer merge.
-4. **Fila:** AIRSIM-3 (missões só com aeroporto do simulador, plano § 4.4), E2C-4 (SimVars), W&B/detecção (`docs/plans/simconnect-wb-deteccao-aeronave.md`), textos de roleplay (`docs/plans/missoes-locais-rp.md` § 6, plano futuro), quadro centrado no mapa (`docs/plans/quadro-mapa.md`).
+## Tarefas restantes (em ordem)
+1. **QUADRO-MAPA-2 (Gemini):** spec `docs/agents/specs/spec-QUADRO-MAPA-2.md` (revisada: manter o leque e o clique no `MouseLeftButtonDown`). Branch `feat/quadro-mapa-2`. Mexer só na região do quadro do `FlightMapControl.xaml.cs`; outras telas do mapa não mudam.
+2. **Conferir na tela (usuário):** leque (abrir, selecionar, fechar com × ou clique no mapa), quadro (filtros, gaveta, adicionar/remover do lote, METAR da origem), cartão no briefing, barra lateral de XP; depois a QUADRO-MAPA-2 (ícones, cores, hover, duplo clique).
+3. **Teste da AIRSIM-2 (usuário, MSFS 2024 no menu):** copiar `flightcareer.db` antes; acompanhar o cabeçalho e `logs/airport-sync.log`: campos recusados, tamanho da lista, tempo, SBOK = Amontada, pistas de 10 aeroportos contra o Little Navmap; 2ª abertura sem pedir detalhes.
+4. **Conferir (usuário):** oficina agrupada, "Inspecionar", HUD tablet, destino no HUD, oficina em tempo de jogo, coordenadas no briefing, táxi lento; no MSFS, pouso final no HUD e óleo restante.
+5. **PC do escritório:** `git push origin fix/brief-linha feat/e2c-3`; integrar depois de conferidos.
+6. **Fila:** AIRSIM-3 (missões só com aeroporto do simulador, plano § 4.4), E2C-4 (SimVars), W&B/detecção (`docs/plans/simconnect-wb-deteccao-aeronave.md`), textos de RP (`docs/plans/missoes-locais-rp.md` § 6). Estas precisam de spec; sem spec, pergunte ao usuário antes.
+7. **Limpeza (usuário decide):** apagar a sobra local `feat/barra-xp` (commits duplicados; **nunca** fazer merge dela) e branches já integradas (`feat/quadro-mapa-1`, `-3`, `fix/mapa-clique-pino`, `feat/xp-barra-lateral`).
 
 ## Pendências
-- AIRSIM, para depois: prioridade da frota/missões na fila, `TAXI_PARKING`, militar pelo nome, excluídos voltando à fila.
-- Várias inspeções de `wear_rules.json` sem `description`. Inspeção diferida pode ficar aberta sem pagar.
-- **Sensores:** óleo do C152 em 18–28 °C o voo todo (`engine_high_power_cold_oil` não disparou); tensão do barramento principal sempre 0; limiar 0,75 de deflexão acima de Va sem teste.
-- `SimPauseDetector`: conferir se marcha lenta parada no solo (> 100 RPM) vira pausa.
-- Precisam do MSFS: desempenho no amarelo.
-- Teste de XP do pouso forçado só confere `XP > 0`. Mercado: textos fixos de pneus e aviônicos podem contradizer o estado.
-- RBAC 61.81 conferido só pela orientação da ANAC (150 NM, dois pousos completos), não pelo texto vigente.
-
-## Decisões abertas do usuário
-- Altitude da área genérica (`achados-voo-sdco.md`); manter Ctrl+Alt+O.
+- AIRSIM, depois: prioridade da frota/missões na fila, `TAXI_PARKING`, militar pelo nome, excluídos voltando à fila.
+- Inspeções de `wear_rules.json` sem `description`; inspeção diferida pode ficar aberta sem pagar.
+- Sensores: óleo do C152 em 18–28 °C o voo todo; tensão do barramento principal sempre 0; limiar 0,75 acima de Va sem teste. `SimPauseDetector`: marcha lenta no solo vira pausa?
+- XP do pouso forçado só confere `XP > 0`. Mercado: textos fixos de pneus/aviônicos podem contradizer o estado. RBAC 61.81 só pela orientação da ANAC.
 
 ## Notas
-- O Gemini não deve se autoaprovar: revisão e merge são do Claude (`docs/agents/ORQUESTRACAO.md`).
-- Repositório público: não commitar dados do simulador sem perguntar. `REGRAS_tiers.txt` (se existir) é do usuário.
-- `C:/projetos/ref/` (atools, littlenavmap; GPL, só consulta) não existe no PC de casa. Base LNM: `references/lnm/` (fora do git). SDK 2024 em `C:\MSFS 2024 SDK` (casa).
-- PC do escritório: 4 GB, uma tarefa do Gemini por vez, sem MSFS.
-- App aberto trava o build: use `-p:OutDir=<scratchpad>`; testes sem `OutDir`. Saída do dotnet pode vir em inglês.
+- Decisão aberta: altitude da área genérica (`achados-voo-sdco.md`); manter Ctrl+Alt+O. Repositório público: não commitar dados do simulador sem perguntar.
+- App aberto trava o build: `-p:OutDir=<pasta temporária>`; testes sem `OutDir`. SDK 2024 em `C:\MSFS 2024 SDK` (casa). PC do escritório: 4 GB, sem MSFS.
 - Logs: blackbox em `src/FlightCareer.UI/bin/Debug/net10.0-windows/logs/flights/` (hora local); REC em `%LocalAppData%\FlightCareer\sensor-logs\` (UTC).

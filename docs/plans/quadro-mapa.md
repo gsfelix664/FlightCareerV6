@@ -52,6 +52,7 @@ No topo de cada missão do briefing (ou num cartão fixo quando houver uma miss�
 3. **Missão bloqueada não aparece** (nem no mapa nem na gaveta), como na carreira nativa, que só mostra o que o nível do piloto libera. A spec confere quais critérios o quadro usa hoje para bloquear.
 4. **Duplo clique no pino adiciona ao voo**; o botão no painel continua.
 5. **Missão local sem ponto próprio** fica em leque ao redor da origem (recomendação do Claude aceita).
+7. **Leque radial no clique (2026-11-29, após teste na tela):** a lista em menu ficou feia; missões no mesmo ponto (locais na origem) abrem em leque radial ao clicar na bolha do aeroporto, com tipo e título em cada pino; o centro (×) ou um clique no mapa fecha. Substitui o leque fixo da decisão 5. Já implementado (`MissionPinFan`, fix `81efcdd`); a QUADRO-MAPA-2 mantém e aplica o visual de grupo/estado.
 6. **Texto de RP:** usar o `Description` atual no novo design; depois só se troca o texto (`missoes-locais-rp.md` § 6).
 
 ## 5. Execução

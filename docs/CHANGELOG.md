@@ -3563,3 +3563,9 @@
 - **UI (`MainWindow.xaml`, `MainViewModel.cs`):** o cartão do piloto mostra XP total, XP que falta para o próximo nível, horas de voo e dinheiro atual; `CashDisplay` passou a acompanhar qualquer mudança de saldo.
 - **Correção:** a barra de progresso usava `TotalHours % 100`; agora é o avanço de XP dentro do nível atual (`PilotLevel.ProgressPercent` / `XpToNextLevel`, com testes). A linha de patente e nível continua com o nível atual.
 - **Não testado:** visual não conferido na tela do aplicativo.
+
+## 2026-11-29 - Clique nos pinos e leque radial no mapa do quadro (Claude)
+- O clique nos pinos do mapa não selecionava: o GMap arrasta com o botão esquerdo e captura o mouse no `MouseLeftButtonDown`, então o `MouseLeftButtonUp` dos pinos nunca chegava. Pinos e bolhas passam a tratar o `Down` com `Handled`.
+- Bolha de missões no mesmo ponto (locais na origem) abre um leque radial no mapa, com tipo e título em cada pino; o centro (×), um clique no fundo ou um filtro novo fecha. Geometria pura em `MissionPinFan` (8 testes, vizinhos a ≥ 110 px). Decisão do usuário no plano `quadro-mapa.md` § 4.7; spec da QUADRO-MAPA-2 revisada para manter o leque e o clique no `Down`.
+- Revisão e integração da barra lateral de XP (XP-BARRA, outra sessão): contas de `XpToNextLevel`/`ProgressPercent` conferidas; a barra antiga usava `TotalHours % 100`.
+- Base com tudo: build 0 erros, 1.462 testes. Seleção pelo mapa conferida pelo usuário; leque e barra de XP não conferidos na tela; nada no MSFS.
