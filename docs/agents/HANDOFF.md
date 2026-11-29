@@ -1,7 +1,7 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-11-29 (48ª sessão: spec QUADRO-MAPA-4), Claude (PC de casa). Base `feat/component-health-system`. **Próximas sessões: só o Gemini, sem o Claude** (decisão do usuário).
+**Última atualização:** 2026-11-29 (48ª sessão: quadro em 3 colunas, 5A/5B/5C feitas e revisadas), Claude (PC de casa). Base `feat/component-health-system`. **Próximas sessões: só o Gemini, sem o Claude** (decisão do usuário).
 
 ## Como trabalhar sem o Claude (decisão do usuário, 2026-11-29)
 - Uma tarefa por branch (`feat/...`), saindo da base; build e testes filtrados (`AGENTS.md` › 3); relatório em `docs/reviews/<ID>-relatorio.md` com a checklist de `ORQUESTRACAO.md` preenchida item a item.
@@ -9,19 +9,20 @@
 - `git add` só dos arquivos da tarefa (nunca `-A`): em 2026-11-29 um `add -A` misturou trabalho de outra sessão. Confira o branch com `git status` antes de cada commit.
 
 ## Estado
-- **Quadro em mapa:** QUADRO-MAPA-1 (mapa, painel, lote, gaveta LISTA, bloqueadas ocultas) e QUADRO-MAPA-3 (cartão "Informação" no briefing) integradas e aprovadas. Clique nos pinos corrigido e **leque radial ao clicar na bolha** do aeroporto (`MissionPinFan`). Seleção pelo mapa conferida pelo usuário; leque e cartão ainda não.
+- **Quadro em mapa:** QUADRO-MAPA-1 e QUADRO-MAPA-3 integradas na base. **Quadro novo em 3 colunas** (lista de cartões | mapa radar | missão e lote, protótipo "AeroDispatch") pronto no `feat/quadro-mapa-5c` (`36c175c`), que contém a QUADRO-MAPA-2, a 5A, a 5B e a 5C, todas com código aprovado pelo Claude (`docs/reviews/QUADRO-MAPA-5*-revisao.md`); 1.530 testes. A QUADRO-MAPA-4 foi abandonada. Decisões em `docs/plans/quadro-mapa.md` § 4, itens 10 a 12.
 - **XP-BARRA integrada:** XP, falta para o nível, horas e dinheiro na barra lateral. Não conferida na tela.
 - Base: build 0 erros, **1.462 testes**. Nada disso testado no MSFS.
 - CARGA-F6, AIRSIM-2, VOO-CORR2 integrados, sem teste no MSFS. Decisão: manter a calibração do flap do C152.
 - **BRIEF-LINHA (`fix/brief-linha`) e E2C-3 (`feat/e2c-3`)** só no PC do escritório, sem push.
 
 ## Tarefas restantes (em ordem)
-1. **Quadro em 3 colunas (Gemini), em ordem:** **QUADRO-MAPA-5A** (spec `docs/agents/specs/spec-QUADRO-MAPA-5A.md`, branch `feat/quadro-mapa-5a` saindo do `feat/quadro-mapa-2`, que tem os ajustes da 2 em `d9e9344`) , depois **5B** (dados de despacho; `feat/quadro-mapa-5b` saindo da 5a) e **5C** (mapa radar; `feat/quadro-mapa-5c` saindo da 5b); specs `docs/agents/specs/spec-QUADRO-MAPA-5A/5B/5C.md`. Decisões em `docs/plans/quadro-mapa.md` § 4, itens 10 a 12. A QUADRO-MAPA-4 foi abandonada; a pasta `FLIGHTCAREERV6-gemini` ainda tem o resto dela sem commit (descartar com o OK do usuário antes de rodar a 5A). Integrar na base só a 5C (contém a 2, a 5A e a 5B), após a conferência na tela.
-2. **Conferir na tela (usuário):** cartão no briefing, barra lateral de XP; depois as 5A, 5B e 5C (checklists dos relatórios).
-3. **Teste da AIRSIM-2 (usuário, MSFS 2024 no menu):** copiar `flightcareer.db` antes; acompanhar o cabeçalho e `logs/airport-sync.log`: campos recusados, tamanho da lista, tempo, SBOK = Amontada, pistas de 10 aeroportos contra o Little Navmap; 2ª abertura sem pedir detalhes.
-4. **Conferir (usuário):** oficina agrupada, "Inspecionar", HUD tablet, destino no HUD, oficina em tempo de jogo, coordenadas no briefing, táxi lento; no MSFS, pouso final no HUD e óleo restante.
-5. **PC do escritório:** `git push origin fix/brief-linha feat/e2c-3`; integrar depois de conferidos.
-6. **Fila:** AIRSIM-3 (missões só com aeroporto do simulador, plano § 4.4), E2C-4 (SimVars), W&B/detecção (`docs/plans/simconnect-wb-deteccao-aeronave.md`), textos de RP (`docs/plans/missoes-locais-rp.md` § 6). Estas precisam de spec; sem spec, pergunte ao usuário antes.
+1. **Conferir o quadro novo na tela (usuário):** a pasta principal está no `feat/quadro-mapa-5c`; listas para conferir nos relatórios `docs/reviews/QUADRO-MAPA-5A/5B/5C-relatorio.md`. Se aprovado: `FC_ALLOW_PROTECTED=1 git merge --no-ff feat/quadro-mapa-5c` na base (só a 5c; os branches 2/5a/5b ficam contidos nela). Se não: ajustes num branch saindo do 5c.
+2. **Conferir na tela (usuário):** cartão "Informação" no briefing e barra lateral de XP.
+3. **Depois do OK do quadro:** QUADRO-LIMPEZA (apagar `MissionPinFan`, parte sem uso de `MissionPinLayout` e testes, `MissionsDataGrid_PreviewKeyDown` morto em `MainWindow.xaml.cs`). Extras do protótipo fora de escopo (contratante, reputação, seletor de aeronave) só com pedido do usuário.
+4. **Teste da AIRSIM-2 (usuário, MSFS 2024 no menu):** copiar `flightcareer.db` antes; acompanhar o cabeçalho e `logs/airport-sync.log`: campos recusados, tamanho da lista, tempo, SBOK = Amontada, pistas de 10 aeroportos contra o Little Navmap; 2ª abertura sem pedir detalhes.
+5. **Conferir (usuário):** oficina agrupada, "Inspecionar", HUD tablet, destino no HUD, oficina em tempo de jogo, coordenadas no briefing, táxi lento; no MSFS, pouso final no HUD e óleo restante.
+6. **PC do escritório:** `git push origin fix/brief-linha feat/e2c-3`; integrar depois de conferidos.
+7. **Fila:** AIRSIM-3 (missões só com aeroporto do simulador, plano § 4.4), E2C-4 (SimVars), W&B/detecção (`docs/plans/simconnect-wb-deteccao-aeronave.md`), textos de RP (`docs/plans/missoes-locais-rp.md` § 6). Estas precisam de spec; sem spec, pergunte ao usuário antes.
 
 ## Pendências
 - AIRSIM, depois: prioridade da frota/missões na fila, `TAXI_PARKING`, militar pelo nome, excluídos voltando à fila.
