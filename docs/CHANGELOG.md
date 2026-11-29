@@ -3485,3 +3485,9 @@
 - **ViewModels (`DebugOverlayViewModel`, `MainViewModel`):** suporte aos 3 modos e 3 abas do Tablet (`VOO`, `BRIEFING`, `SERVIÇOS`), conexão com `BriefingViewModel`, `StartFlightCommand` e `HangarViewModel` via `AttachMainContext` (sem duplicar regras de despacho/Gatekeeper, abastecimento ou seguro), mantendo ocultamento de `%` real de saúde.
 - **Janela e XAML (`DebugOverlayWindow.xaml`, `DebugOverlayWindow.xaml.cs`):** botão `📱 TAB` no cabeçalho, layout horizontal com mapa tático ampliado à direita (`ShowContractLabels="True"`), coluna esquerda rolável com abas e rodapé fixo `INICIAR VOO / CANCELAR VOO`, além de desinscrição de eventos do singleton e proteção de arrasto para `Slider`/`ScrollBar`.
 - **Validação:** build da solução com 0 erros e **1.356/1.356** testes aprovados (`HudLayoutRulesTests` incluso). **Não testado visualmente no app aberto nem no MSFS.**
+
+## 2026-11-29 - Revisão externa de EXCEDENCIAS, HANGAR-REDESENHO e HUD-TABLET (Claude)
+- Revisão das três tarefas do Gemini (que se aprovou sozinho): EXCEDENCIAS e HANGAR-REDESENHO aprovadas sem ajustes; HUD-TABLET aprovada com uma correção.
+- **Correção (`DebugOverlayViewModel`, `DebugOverlayWindow.xaml`):** a aba SERVIÇOS do tablet abastecia e comprava seguro para a aeronave selecionada na tela do Hangar, que pode não ser a ativa do briefing. Agora seleciona a aeronave ativa antes de agir (sem ativa, não faz nada) e mostra a matrícula no topo da aba.
+- Observação para o MSFS: a detecção de telemetria congelada (`SimPauseDetector`) também vale no solo com motor acima de 100 RPM; conferir se marcha lenta parada não é tomada por pausa.
+- Build 0 erros e 1.356/1.356 testes. Não testado no app nem no MSFS.

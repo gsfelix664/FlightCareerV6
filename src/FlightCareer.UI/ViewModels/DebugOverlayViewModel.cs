@@ -723,7 +723,7 @@ namespace FlightCareer.UI.ViewModels
         [RelayCommand]
         private async Task QuickRefuelFromHudAsync()
         {
-            if (!CanUseGroundServices) return;
+            if (!CanUseGroundServices || !EnsureActiveAircraftSelected()) return;
             await _hangarViewModel.RefuelCommand.ExecuteAsync(null);
             if (_refreshBriefingAsync != null)
             {
@@ -735,8 +735,23 @@ namespace FlightCareer.UI.ViewModels
         [RelayCommand]
         private async Task QuickInsuranceFromHudAsync()
         {
-            if (!CanUseGroundServices) return;
+            if (!CanUseGroundServices || !EnsureActiveAircraftSelected()) return;
             await _hangarViewModel.BuyInsuranceCommand.ExecuteAsync(null);
+        }
+
+        /// <summary>
+        /// Os serviços do tablet agem sobre a aeronave ativa (a do briefing), nunca sobre a que
+        /// estiver só selecionada na tela do Hangar. Devolve false se não houver aeronave ativa.
+        /// </summary>
+        private bool EnsureActiveAircraftSelected()
+        {
+            var active = _hangarViewModel.Fleet.FirstOrDefault(a => a.IsActive);
+            if (active == null) return false;
+            if (!ReferenceEquals(_hangarViewModel.SelectedAircraft, active))
+            {
+                _hangarViewModel.SelectedAircraft = active;
+            }
+            return true;
         }
 
         private async Task RefreshTabletDataAsync()
@@ -747,6 +762,7 @@ namespace FlightCareer.UI.ViewModels
                 {
                     await _hangarViewModel.LoadFleetAsync();
                 }
+                EnsureActiveAircraftSelected();
 
                 if (_refreshBriefingAsync != null)
                 {

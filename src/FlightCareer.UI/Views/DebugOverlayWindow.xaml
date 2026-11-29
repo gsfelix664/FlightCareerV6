@@ -1078,6 +1078,11 @@
                                 <!-- ABA 3: SERVIÇOS (ABASTECIMENTO, SEGURO E PEÇAS) -->
                                 <StackPanel Visibility="{Binding IsTabletServicesTab, Converter={StaticResource BooleanToVisibilityConverter}}">
 
+                                    <TextBlock FontSize="11" Foreground="#94A3B8" Margin="0,0,0,6">
+                                        <Run Text="Aeronave: "/>
+                                        <Run Text="{Binding Hangar.SelectedAircraft.Aircraft.Prefix, Mode=OneWay, FallbackValue='nenhuma ativa'}" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                    </TextBlock>
+
                                     <!-- Abastecimento -->
                                     <Border Background="#0F172A" BorderBrush="#1E293B" BorderThickness="1" CornerRadius="4" Padding="8,6" Margin="0,0,0,6">
                                         <StackPanel>
