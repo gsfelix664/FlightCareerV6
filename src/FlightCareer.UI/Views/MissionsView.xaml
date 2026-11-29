@@ -194,6 +194,31 @@
                                 <Run Text="{Binding SelectedBatchCount, Mode=OneWay}" FontFamily="JetBrains Mono, Consolas, monospace" Foreground="#00E5FF"/>
                                 <Run Text=" no lote"/>
                             </TextBlock>
+                            <Border HorizontalAlignment="Left" Margin="0,5,0,0"
+                                    Background="#2D220D" BorderBrush="#FFB300" BorderThickness="1" CornerRadius="4" Padding="6,2"
+                                    Cursor="Hand" ToolTip="Missões com destino, escala ou bate e volta neste aeródromo">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding MapAirportFilterIcao}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding MapAirportFilterIcao}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Border.InputBindings>
+                                    <MouseBinding MouseAction="LeftClick" Command="{Binding ClearMapAirportFilterCommand}"/>
+                                </Border.InputBindings>
+                                <TextBlock FontSize="11" Foreground="#FFB300" FontFamily="Inter, Segoe UI, sans-serif">
+                                    <Run Text="Filtro do mapa: "/>
+                                    <Run Text="{Binding MapAirportFilterIcao, Mode=OneWay}" FontFamily="JetBrains Mono, Consolas, monospace" FontWeight="Bold"/>
+                                    <Run Text=" ✕"/>
+                                </TextBlock>
+                            </Border>
                             <TextBlock Margin="0,4,0,0"
                                        Text="{Binding ActiveAircraftSpecsDisplay}"
                                        FontFamily="JetBrains Mono, Consolas, monospace"
@@ -626,11 +651,11 @@
                                             DestLat="{Binding DestLat}" DestLon="{Binding DestLon}"
                                             OriginIcao="{Binding CurrentAirportICAO}"
                                             DestIcao="{Binding SelectedMissionItem.DestinationICAO}"
-                                            MissionsSource="{Binding FilteredMissions}"
+                                            MissionsSource="{Binding MapMissions}"
                                             SelectedMission="{Binding SelectedMissionItem, Mode=TwoWay}"
                                             ContractMissions="{Binding SelectedMissionItem}"
-                                            ToggleBatchCommand="{Binding ToggleMissionBatchCommand}"
-                                            OriginWeatherText="{Binding OriginWeatherDisplay}"
+                                            FilterAirportIcao="{Binding MapAirportFilterIcao, Mode=TwoWay}"
+                                            RangeRingNm="{Binding ActiveAircraftRangeNm}"
                                             AutoFrameOnRouteChange="False"/>
 
                     <!-- Camada 1: Barra da Missão Selecionada sobre o mapa -->
@@ -656,7 +681,21 @@
                             <Run Text="{Binding SelectedMissionItem.HeadingDisplay, Mode=OneWay, FallbackValue='--'}" Foreground="#F0F4F8"/>
                             <Run Text=" · ETE "/>
                             <Run Text="{Binding SelectedMissionItem.EteFormatted, Mode=OneWay, FallbackValue='--'}" Foreground="#F0F4F8"/>
+                            <Run Text=" · ELEV DEST "/>
+                            <Run Text="{Binding SelectedMissionItem.DestElevationFt, Mode=OneWay, StringFormat={}{0:N0} FT, FallbackValue='--'}" Foreground="#F0F4F8"/>
                         </TextBlock>
+                    </Border>
+
+                    <!-- Camada 1: Meteorologia da Origem (QNH e Vento) no canto superior direito -->
+                    <Border Panel.ZIndex="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10,46,10,0"
+                            Background="#E60B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="8" Padding="10,6"
+                            IsHitTestVisible="False">
+                        <StackPanel HorizontalAlignment="Right">
+                            <TextBlock Text="QNH ORIGEM" FontSize="9.5" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" HorizontalAlignment="Right"/>
+                            <TextBlock Text="{Binding OriginQnhDisplay}" FontSize="11" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" HorizontalAlignment="Right"/>
+                            <TextBlock Text="VENTO ORIGEM" FontSize="9.5" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" HorizontalAlignment="Right" Margin="0,4,0,0"/>
+                            <TextBlock Text="{Binding OriginWindDisplay}" FontSize="11" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" HorizontalAlignment="Right"/>
+                        </StackPanel>
                     </Border>
                 </Grid>
             </Border>

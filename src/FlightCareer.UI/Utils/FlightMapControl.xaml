@@ -42,65 +42,33 @@
                 </Button>
             </StackPanel>
 
-            <!-- Legenda compacta dos estados dos pinos (exibida apenas no Quadro) -->
+            <!-- Legenda compacta do mapa radar (exibida apenas no Quadro) -->
             <Border x:Name="MissionLegendBorder"
                     Visibility="Collapsed"
                     VerticalAlignment="Bottom" HorizontalAlignment="Right"
                     Background="#CC0F172A" BorderBrush="#334155" BorderThickness="1"
-                    Padding="9,4" Margin="8" CornerRadius="6" IsHitTestVisible="False">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="●" Foreground="#38BDF8" FontSize="10" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBlock Text="Rota" Foreground="#CBD5E1" FontSize="10" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBlock Text="●" Foreground="#F59E0B" FontSize="10" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBlock Text="Local" Foreground="#CBD5E1" FontSize="10" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBlock Text="●" Foreground="#FFB300" FontSize="10" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBlock Text="Selecionada" Foreground="#CBD5E1" FontSize="10" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                    <TextBlock Text="●" Foreground="#10B981" FontSize="10" VerticalAlignment="Center" Margin="0,0,4,0"/>
-                    <TextBlock Text="No voo" Foreground="#CBD5E1" FontSize="10" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
+                    Padding="9,5" Margin="8" CornerRadius="6" IsHitTestVisible="False">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                        <TextBlock Text="●" Foreground="#F59E0B" FontSize="10" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <TextBlock Text="Pátio atual" Foreground="#CBD5E1" FontSize="10" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="●" Foreground="#64748B" FontSize="10" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <TextBlock Text="Destino / escala" Foreground="#CBD5E1" FontSize="10" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="—" Foreground="#00E5FF" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <TextBlock Text="Rota selecionada" Foreground="#CBD5E1" FontSize="10" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="—" Foreground="#10B981" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <TextBlock Text="No voo" Foreground="#CBD5E1" FontSize="10" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="○" Foreground="#10B981" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <TextBlock Text="Alcance" Foreground="#CBD5E1" FontSize="10" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="○" Foreground="#F43F5E" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <TextBlock Text="IFR" Foreground="#CBD5E1" FontSize="10" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock Text="○" Foreground="#38BDF8" FontSize="10" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                        <TextBlock Text="MVFR" Foreground="#CBD5E1" FontSize="10" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
+                    </StackPanel>
                 </StackPanel>
             </Border>
-
-            <!-- Micro-tooltip compacto (hover) -->
-            <Popup x:Name="MissionQuickTooltipPopup"
-                   AllowsTransparency="True"
-                   StaysOpen="True"
-                   Placement="Relative"
-                   IsHitTestVisible="False">
-                <Border x:Name="MissionQuickTooltipBorder"
-                        Background="#F20F172A"
-                        BorderBrush="#334155"
-                        BorderThickness="1"
-                        CornerRadius="8"
-                        Padding="9,6"
-                        MinWidth="170"
-                        MaxWidth="240">
-                    <Border.Effect>
-                        <DropShadowEffect Color="#000000" BlurRadius="10" ShadowDepth="2" Opacity="0.55"/>
-                    </Border.Effect>
-                    <ContentPresenter x:Name="MissionQuickTooltipContent"/>
-                </Border>
-            </Popup>
-
-            <!-- Modal detalhado (abre somente ao clicar no pino) -->
-            <Popup x:Name="MissionDetailPopup"
-                   AllowsTransparency="True"
-                   StaysOpen="True"
-                   Placement="Relative"
-                   PopupAnimation="Fade">
-                <Border x:Name="MissionDetailBorder"
-                        Background="#F70F172A"
-                        BorderBrush="#38BDF8"
-                        BorderThickness="1.2"
-                        CornerRadius="10"
-                        Padding="14,12"
-                        MinWidth="260"
-                        MaxWidth="330">
-                    <Border.Effect>
-                        <DropShadowEffect Color="#000000" BlurRadius="16" ShadowDepth="4" Opacity="0.7"/>
-                    </Border.Effect>
-                    <ContentPresenter x:Name="MissionDetailContent"/>
-                </Border>
-            </Popup>
 
         </Grid>
     </Border>

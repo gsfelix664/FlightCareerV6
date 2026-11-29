@@ -71,6 +71,7 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _searchQuery = string.Empty;
         [ObservableProperty] private double _maxDistanceFilter = 1000.0;
         [ObservableProperty] private bool _filterOnlyCompatiblePayload = false;
+        [ObservableProperty] private string _mapAirportFilterIcao = string.Empty;
         [ObservableProperty] private bool _hasFilteredMissions = true;
         [ObservableProperty] private int _selectedBatchCount = 0;
         [ObservableProperty] private MissionSortOption _selectedSortOption = MissionSortOption.Pagamento;
@@ -78,6 +79,7 @@ namespace FlightCareer.UI.ViewModels
 
         private readonly List<MissionDisplayItem> _allMissionDisplayItems = new();
         public ObservableCollection<MissionDisplayItem> FilteredMissions { get; } = new();
+        public ObservableCollection<MissionDisplayItem> MapMissions { get; } = new();
         public ObservableCollection<MissionDisplayItem> BatchMissions { get; } = new();
         [ObservableProperty] private MissionBatchSummary _batchSummary = MissionBoardText.Batch(Array.Empty<MissionBatchEntry>());
         [ObservableProperty] private string _originWeatherDisplay = "METAR da origem: consultando...";
@@ -114,6 +116,7 @@ namespace FlightCareer.UI.ViewModels
             ApplyMissionFilters();
         }
         partial void OnFilterOnlyCompatiblePayloadChanged(bool value) => ApplyMissionFilters();
+        partial void OnMapAirportFilterIcaoChanged(string value) => ApplyMissionFilters();
         partial void OnSelectedSortOptionChanged(MissionSortOption value) => ApplyMissionFilters();
 
         partial void OnSelectedMissionItemChanged(MissionDisplayItem? value)
@@ -354,6 +357,7 @@ namespace FlightCareer.UI.ViewModels
             AcceptMissionCommand = AcceptSelectedMissionsCommand;
             SetCategoryFilterCommand = new RelayCommand<string>(SetCategoryFilter);
             ResetFiltersCommand = new RelayCommand(ResetFilters);
+            ClearMapAirportFilterCommand = new RelayCommand(() => MapAirportFilterIcao = string.Empty);
             ToggleSelectAllBatchCommand = new RelayCommand(ToggleSelectAllBatch);
             ToggleMissionBatchCommand = new RelayCommand<MissionDisplayItem>(item =>
             {
@@ -479,6 +483,7 @@ namespace FlightCareer.UI.ViewModels
         public IAsyncRelayCommand AcceptSelectedMissionsCommand { get; }
         public IRelayCommand<string> SetCategoryFilterCommand { get; }
         public IRelayCommand ResetFiltersCommand { get; }
+        public IRelayCommand ClearMapAirportFilterCommand { get; }
         public IRelayCommand ToggleSelectAllBatchCommand { get; }
         public IRelayCommand<MissionDisplayItem> ToggleMissionBatchCommand { get; }
         public IRelayCommand<MissionDisplayItem> RemoveMissionFromBatchCommand { get; }
@@ -729,7 +734,23 @@ namespace FlightCareer.UI.ViewModels
                 query = query.Where(m => !m.IsOverweight);
             }
 
-            var list = MissionBoardSort.Apply(query, SelectedSortOption, m => new MissionSortKeys(m.RewardMoney, m.DistanceNM, m.ExperienceGain, m.ExpirationTime));
+            var mapItems = query.ToList();
+            MapMissions.Clear();
+            foreach (var item in mapItems)
+            {
+                MapMissions.Add(item);
+            }
+
+            string mapFilter = MissionRadarLayout.NormalizeIcao(MapAirportFilterIcao);
+            bool Touches(MissionDisplayItem m) => MissionRadarLayout
+                .AirportsOf(m.DestinationICAO, BriefingLegPlanner.ReadStops(m.Mission).Select(s => s.Icao))
+                .Contains(mapFilter);
+            bool mapFilterInvalid = mapFilter.Length > 0 && !mapItems.Any(Touches);
+
+            var list = MissionBoardSort.Apply(
+                mapFilter.Length > 0 && !mapFilterInvalid ? mapItems.Where(Touches) : mapItems,
+                SelectedSortOption,
+                m => new MissionSortKeys(m.RewardMoney, m.DistanceNM, m.ExperienceGain, m.ExpirationTime));
 
             FilteredMissions.Clear();
             foreach (var item in list)
@@ -754,16 +775,17 @@ namespace FlightCareer.UI.ViewModels
             }
 
             UpdateBatchCount();
+            if (mapFilterInvalid) MapAirportFilterIcao = string.Empty;
         }
 
         public void UpdateBatchCount()
         {
-            SelectedBatchCount = FilteredMissions.Count(m => m.IsSelectedForBatch);
+            SelectedBatchCount = MapMissions.Count(m => m.IsSelectedForBatch);
             OnPropertyChanged(nameof(CtaButtonText));
             OnPropertyChanged(nameof(CanAcceptMission));
 
             BatchMissions.Clear();
-            foreach (var missionItem in FilteredMissions.Where(m => m.IsSelectedForBatch))
+            foreach (var missionItem in MapMissions.Where(m => m.IsSelectedForBatch))
             {
                 BatchMissions.Add(missionItem);
             }
@@ -785,6 +807,7 @@ namespace FlightCareer.UI.ViewModels
             SearchQuery = string.Empty;
             MaxDistanceFilter = 1000.0;
             FilterOnlyCompatiblePayload = false;
+            MapAirportFilterIcao = string.Empty;
         }
 
         public void ToggleSelectAllBatch()
@@ -803,7 +826,7 @@ namespace FlightCareer.UI.ViewModels
             var pilot = pilots.FirstOrDefault(p => p.Name == PilotName);
             if (pilot == null) return;
 
-            var itemsToAccept = FilteredMissions.Where(m => m.IsSelectedForBatch).ToList();
+            var itemsToAccept = MapMissions.Where(m => m.IsSelectedForBatch).ToList();
             if (itemsToAccept.Count == 0 && SelectedMissionItem != null)
             {
                 itemsToAccept.Add(SelectedMissionItem);
