@@ -31,3 +31,12 @@ Layout em 3 colunas assimétricas (25 % | 45 % | 30 %) + rodapé fixo. Funções
 - **Perguntar ao usuário:** o rodapé com bruto, despesas, líquido e XP entra? (O pedido só fala do botão.) O topo com perfil e aeronave entra, ou o menu lateral basta?
 - Dados do protótipo que podem não existir (OEW por modelo, alcance pelo combustível a bordo, vento cruzado por pista): usar o que o app tem (`AircraftType`, `AircraftWeightSpecs`, pistas do `Airport`) ou deixar de fora, dizendo isso na spec.
 - Reaproveitar o padrão visual do quadro novo (QUADRO-MAPA-5A a 5D: cores, cartões, barra de rolagem fina, divisores).
+
+## 5. Decisões da sessão da spec (2026-11-29) — spec em `docs/agents/specs/spec-BRIEF-EFB.md`
+1. **Rodapé entra:** bruto, despesas (taxas aeroportuárias; combustível não, pago no Hangar), líquido e XP.
+2. **XP no rodapé:** "≈ N XP" (voo normal, mesma conta do quadro) e, menor, "até ≈ M XP" (pouso suave, realismo máximo e no prazo, `XpCalculator.EstimateBest`), com dica sobre o que muda o valor.
+3. **Sem a faixa do topo** (perfil e aeronave): o menu lateral basta.
+4. **Checagem em 4 itens:** SimConnect, modelo, aeródromo e peso + combustível num só item. O item do peso fica **amarelo quando diverge e bloqueia** o botão.
+5. **Só o aeródromo, sem vaga:** o SDK 2024 só tem `ATC ON PARKING SPOT` (sim/não); o nome da vaga exigiria `TAXI_PARKING` (pendência AIRSIM).
+6. Seguiram a recomendação do Claude (o usuário não se opôs): o cartão "Informação" e as coordenadas ficam dentro do cartão do contrato; o "✕" por perna sai (era o mesmo comando do "Descartar ✕"); o "Novo voo" sai.
+7. **Vento cruzado fica fora:** `Runway` não tem rumo nem designador; a tela mostra o vento do METAR e a pista mais longa.
