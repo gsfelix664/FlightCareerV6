@@ -3542,3 +3542,8 @@
 - Perfil de missão aceita `phase`, que só eleva a fase exigida; perfis de 20.000 lb ou mais de carga expressa, e-commerce, cadeia fria, militar e humanitário exigem a fase 6.
 - Militar 15.000-60.000 e humanitário 10.000-60.000 divididos em 19.999 lb (fase 3) e 20.000+ (fase 6), pesos proporcionais à faixa.
 - Contratos já salvos no quadro mantêm a fase antiga até vencerem. 1.422 testes; não testado na tela.
+
+## 2026-11-29 - Specs do quadro em mapa (QUADRO-MAPA-1 a 3) (Claude)
+- `docs/agents/specs/spec-QUADRO-MAPA-1.md`: layout em mapa, painel da missão e do lote, gaveta LISTA com a tabela atual, missões bloqueadas pela fase ocultas, inventário campo a campo do quadro atual.
+- `spec-QUADRO-MAPA-2.md`: `MissionPinLayout` (grupo, ponto da missão local, leque, agrupamento com o centróide corrigido), pinos por estado, cartão de hover e duplo clique.
+- `spec-QUADRO-MAPA-3.md`: cartão "Informação" no briefing (`MissionInfoCardBuilder`, "n passageiros + piloto").
