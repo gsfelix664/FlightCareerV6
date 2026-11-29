@@ -34,6 +34,7 @@ namespace FlightCareer.UI.Services
         private ActiveListRequest? _activeList;
         private int _nextDetailRequestId = FirstDetailRequestId - 1;
         private int _disposed;
+        private volatile bool _definitionFailed;
 
         private sealed class ActiveListRequest
         {
@@ -131,7 +132,7 @@ namespace FlightCareer.UI.Services
 
                     if (winner == active.CompletionTcs.Task)
                     {
-                        return await active.CompletionTcs.Task;
+                        return ValidList(await active.CompletionTcs.Task);
                     }
 
                     bool gotPacket = active.FirstPacketOrErrorTcs.Task.IsCompletedSuccessfully && active.FirstPacketOrErrorTcs.Task.Result;
@@ -180,7 +181,7 @@ namespace FlightCareer.UI.Services
                     }
                 }
 
-                return await active.CompletionTcs.Task;
+                return ValidList(await active.CompletionTcs.Task);
             }
             finally
             {
@@ -203,9 +204,14 @@ namespace FlightCareer.UI.Services
             }
         }
 
+        // Com um campo recusado, as structs chegam desalinhadas: nada é pedido nem gravado
+        private IReadOnlyList<SimAirportListItem>? ValidList(IReadOnlyList<SimAirportListItem>? list) =>
+            _definitionFailed ? null : list;
+
         public async Task<SimAirportDetail?> RequestDetailAsync(string ident, string region, CancellationToken ct)
         {
             ThrowIfDisposedOrCancelled(ct);
+            if (_definitionFailed) return null;
 
             using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct, _disposeCts.Token);
             var linkedCt = linkedCts.Token;
@@ -393,6 +399,7 @@ namespace FlightCareer.UI.Services
                     var msg = $"Erro de definição de campo '{field}': {(SIMCONNECT_EXCEPTION)data.dwException} (SendID={data.dwSendID}, Index={data.dwIndex})";
                     Debug.WriteLine($"[SimConnectFacilityClient] {msg}");
                     _log?.Invoke(msg);
+                    _definitionFailed = true;
                     return;
                 }
 

@@ -12,7 +12,8 @@ namespace FlightCareer.Infrastructure.Services
         int BatchSize = 200,
         int MaxInFlight = 50,
         int RotationPerSession = 200,
-        int PauseCheckMs = 5000);
+        int PauseCheckMs = 5000,
+        int StallBatchSize = 20);
 
     public sealed record SimImportProgress(int Done, int Pending);
 
@@ -125,6 +126,8 @@ namespace FlightCareer.Infrastructure.Services
             int maxInFlight = Math.Max(1, _options.MaxInFlight);
             int pauseDelayMs = Math.Max(10, _options.PauseCheckMs);
 
+            SimAirportQueueItem? lastGood = null;
+
             while (pending > 0)
             {
                 while (_shouldPause != null && _shouldPause())
@@ -145,16 +148,25 @@ namespace FlightCareer.Infrastructure.Services
 
                 var details = await RequestBatchDetailsAsync(batch, maxInFlight, ct);
 
-                int receivedCount = 0;
-                for (int i = 0; i < details.Length; i++)
+                int firstReceived = Array.FindIndex(details, d => d != null);
+                bool simAlive = true;
+                if (firstReceived >= 0)
                 {
-                    if (details[i] != null)
-                    {
-                        receivedCount++;
-                    }
+                    lastGood = batch[firstReceived];
+                }
+                else if (lastGood != null)
+                {
+                    // Lote inteiro sem resposta: repete um aeroporto que já respondeu para separar
+                    // "o simulador parou" de "estes aeroportos falham" (fim da fila).
+                    simAlive = await _client.RequestDetailAsync(lastGood.Ident, lastGood.Region, ct) != null;
+                }
+                else
+                {
+                    // Sem referência: só um lote grande sem nenhuma resposta indica simulador parado
+                    simAlive = batch.Count < _options.StallBatchSize;
                 }
 
-                if (batch.Count >= 2 && receivedCount == 0)
+                if (!simAlive)
                 {
                     return new SimImportResult(
                         SimImportStatus.Stalled,
@@ -188,7 +200,8 @@ namespace FlightCareer.Infrastructure.Services
                 _progress?.Invoke(new SimImportProgress(done, pending));
             }
 
-            if (pending == 0 && totalInserted > 0 && _resolveCountries != null)
+            // done (e não só inseridos): uma sessão interrompida pode ter deixado aeroportos novos sem país
+            if (pending == 0 && done > 0 && _resolveCountries != null)
             {
                 await _resolveCountries();
             }
@@ -260,6 +273,17 @@ namespace FlightCareer.Infrastructure.Services
             return results;
         }
 
+        /// <summary>
+        /// Um detalhe a mais de 1° da posição da lista indica resposta trocada ou struct desalinhada:
+        /// gravá-lo apagaria as pistas do aeroporto.
+        /// </summary>
+        private static bool IsPlausible(SimAirportQueueItem item, SimAirportDetail detail)
+        {
+            double dLat = Math.Abs(detail.Latitude - item.Latitude);
+            double dLon = Math.Abs(Math.IEEERemainder(detail.Longitude - item.Longitude, 360.0));
+            return dLat <= 1.0 && dLon * Math.Cos(item.Latitude * Math.PI / 180.0) <= 1.0;
+        }
+
         private async Task RequestSingleAsync(
             int index,
             SimAirportQueueItem item,
@@ -271,7 +295,13 @@ namespace FlightCareer.Infrastructure.Services
             try
             {
                 ct.ThrowIfCancellationRequested();
-                results[index] = await _client.RequestDetailAsync(item.Ident, item.Region, ct);
+                var detail = await _client.RequestDetailAsync(item.Ident, item.Region, ct);
+                if (detail != null && !IsPlausible(item, detail))
+                {
+                    Debug.WriteLine($"[SimAirportImportSession] Detalhe de {item.Ident} longe da posição da lista; descartado.");
+                    detail = null;
+                }
+                results[index] = detail;
             }
             finally
             {

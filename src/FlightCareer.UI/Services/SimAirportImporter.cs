@@ -128,8 +128,8 @@ namespace FlightCareer.UI.Services
                 bool ShouldPause()
                 {
                     var d = _simConnectService.CurrentData;
-                    bool hasPos = Math.Abs(d.Latitude) > 1e-6 || Math.Abs(d.Longitude) > 1e-6;
-                    bool airborne = d.OnGround < 0.5 && hasPos;
+                    // A velocidade evita pausar no menu principal, onde "no solo" e posição não são confiáveis
+                    bool airborne = d.OnGround < 0.5 && d.GroundSpeed > 30.0;
                     if (airborne && !isPaused)
                     {
                         isPaused = true;
@@ -146,7 +146,8 @@ namespace FlightCareer.UI.Services
                 (double Lat, double Lon)? GetPosition()
                 {
                     var d = _simConnectService.CurrentData;
-                    if (Math.Abs(d.Latitude) > 1e-6 || Math.Abs(d.Longitude) > 1e-6)
+                    // Perto de 0,0 = menu principal
+                    if (Math.Abs(d.Latitude) > 0.1 || Math.Abs(d.Longitude) > 0.1)
                     {
                         return (d.Latitude, d.Longitude);
                     }

@@ -168,7 +168,8 @@ namespace FlightCareer.Tests.Airports.Sim
             var session = new SimAirportImportSession(
                 store,
                 client,
-                resolveCountries: () => { resolveCalls++; return Task.CompletedTask; });
+                resolveCountries: () => { resolveCalls++; return Task.CompletedTask; },
+                options: new SimImportOptions(StallBatchSize: 2));
 
             var result = await session.RunAsync("1.0.0.0", enqueueRotation: false, CancellationToken.None);
 
@@ -210,6 +211,54 @@ namespace FlightCareer.Tests.Airports.Sim
             Assert.Equal(1, result.Dropped);
             Assert.Equal(0, await store.PendingCountAsync());
             Assert.Equal(1, resolveCalls);
+        }
+
+        [Theory]
+        [InlineData(true, SimImportStatus.Completed, 0)]
+        [InlineData(false, SimImportStatus.Stalled, 2)]
+        public async Task SimAirportImportSession_LoteSemRespostaDepoisDeSucesso_SondaOSimulador(
+            bool simStillAnswers, SimImportStatus expected, int pendingAfter)
+        {
+            var store = new SimAirportSyncStore(_factory);
+            var list = new List<SimAirportListItem>
+            {
+                new("SBSP", "SB", -23.62, -46.65, 802),
+                new("SBX1", "SB", -23.43, -46.47, 750),
+                new("SBX2", "SB", -23.00, -47.13, 661)
+            };
+            int goodCalls = 0;
+            var client = new FakeSimFacilityClient(
+                _ => Task.FromResult<IReadOnlyList<SimAirportListItem>?>(list),
+                (ident, region, _) => Task.FromResult<SimAirportDetail?>(
+                    ident == "SBSP" && (++goodCalls == 1 || simStillAnswers) ? MakeDetail(ident, region) : null));
+
+            // SBSP primeiro, em lotes de 1: depois do sucesso só sobram os que falham
+            await store.ApplyListAsync(list, "1.0.0.0", DateTime.UtcNow);
+            await store.PrioritizeAsync(new[] { "SBSP" }, 5);
+            var session = new SimAirportImportSession(store, client, options: new SimImportOptions(BatchSize: 1));
+
+            var result = await session.RunAsync("1.0.0.0", enqueueRotation: false, CancellationToken.None);
+
+            Assert.Equal(expected, result.Status);
+            Assert.Equal(pendingAfter, await store.PendingCountAsync());
+        }
+
+        [Fact]
+        public async Task SimAirportImportSession_DetalheLongeDaLista_NaoGrava()
+        {
+            var store = new SimAirportSyncStore(_factory);
+            var list = new List<SimAirportListItem> { new("KJFK", "K6", 40.64, -73.78, 4) };
+            var client = new FakeSimFacilityClient(
+                _ => Task.FromResult<IReadOnlyList<SimAirportListItem>?>(list),
+                (ident, region, _) => Task.FromResult<SimAirportDetail?>(MakeDetail(ident, region)));
+
+            var result = await new SimAirportImportSession(store, client)
+                .RunAsync("1.0.0.0", enqueueRotation: false, CancellationToken.None);
+
+            Assert.Equal(0, result.Inserted);
+            Assert.Equal(1, result.Dropped);
+            await using var db = await _factory.CreateDbContextAsync();
+            Assert.Empty(db.Airports);
         }
 
         [Fact]
