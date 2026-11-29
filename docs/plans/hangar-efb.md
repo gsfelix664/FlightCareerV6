@@ -19,7 +19,7 @@
 4. **Sem renovação automática** (o usuário mudou de ideia na mesma conversa): o piloto renova quando quiser. Estratégia esperada: o avião com o seguro vencido fica no chão, e o piloto voa com outro avião da frota para juntar dinheiro e pagar o seguro.
 5. O usuário pediu **recomendação dos valores** (§ 4).
 
-## 3. Decisões da sessão da spec (recomendações do Claude; o usuário não respondeu às perguntas e pode mudar)
+## 3. Decisões da sessão da spec (recomendações do Claude, confirmadas pelo usuário em 2026-11-29: "pode ficar assim")
 1. **3 planos, cobertura só na perda total** (como hoje): Básico (só RETA, 0 % do casco), Padrão (RETA + casco 80 %), Total (RETA + casco 95 %, franquia menor). O "resgate AOG" do protótipo fica fora (não há mecânica de resgate). Dano parcial (pouso duro, excursão de pista) exigiria outra spec.
 2. **Prêmio só mensal** (30 dias de carreira). Sem cobrança por hora voada. O cartão "Custo operacional" mostra combustível/h (consumo do `AircraftType` × preço) + retífica/h (custo da retífica ÷ TBO) e o seguro **por mês** ao lado (não inventa horas de referência).
 3. **Só "Trocar"** por peça, como hoje (sem "Reparar" parcial, que seria regra nova).
@@ -31,7 +31,7 @@
 9. **Carreiras salvas:** aeronave sem apólice ativa recebe RETA de 30 dias a partir do relógio de carreira na 1ª abertura (para ninguém ficar com o avião preso sem aviso). O avião inicial do piloto novo também.
 10. **Trocar de plano** com a apólice ativa começa 30 dias novos agora, pagando o plano novo inteiro, sem reembolso. Renovar o mesmo plano soma 30 dias à validade (regra de hoje).
 
-## 4. Valores recomendados (dólar do jogo; em `insurance_plans.json`)
+## 4. Valores (recomendados pelo Claude e aprovados pelo usuário em 2026-11-29; dólar do jogo, em `insurance_plans.json`)
 - **RETA por mês, pela classe econômica** (`AircraftEconomyClass`, A–J; responsabilidade civil não acompanha o preço do avião): A 35 · B 55 · C 65 · D 55 · E 110 · F 220 · G 600 · H 1.200 · I 6.000 · J 12.000. Ordem de grandeza: seguro de responsabilidade real nos EUA (cerca de US$ 400–700/ano num monomotor leve; dezenas de milhares num jato de linha), dividido por 12.
 - **Casco, somado ao RETA:** Padrão 1,5 %/ano do preço de catálogo (÷ 12), cobre 80 %, franquia 5 %. Total 2,5 %/ano (a taxa de hoje), cobre 95 %, franquia 2 %. Mínimo do casco: 50/mês (o `MIN_PREMIUM` de hoje).
 - Exemplo (C172SP, classe B, US$ 400 mil): Básico 55 · Padrão 55 + 500 = 555 · Total 55 + 833 = 888 por mês.
