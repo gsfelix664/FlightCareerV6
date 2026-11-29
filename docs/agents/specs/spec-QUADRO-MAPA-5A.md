@@ -1,6 +1,6 @@
 # Spec QUADRO-MAPA-5A — Quadro em 3 colunas: lista de contratos em cartões | mapa | missão e lote
 
-> Pedido do usuário (2026-11-29) com o protótipo "AeroDispatch EFB" como referência (não precisa ficar igual). **Substitui a QUADRO-MAPA-4 (abandonada).** Esta é a 1ª de 2 tarefas: aqui só o layout, os cartões e a ordenação; o mapa radar é a QUADRO-MAPA-5B (depende desta). Decisões em `docs/plans/quadro-mapa.md` § 4, itens 10 e 11.
+> Pedido do usuário (2026-11-29) com o protótipo "AeroDispatch EFB" como referência (não precisa ficar igual). **Substitui a QUADRO-MAPA-4 (abandonada).** Esta é a 1ª de 3 tarefas: aqui só o layout, os cartões e a ordenação; os dados de despacho do protótipo são a QUADRO-MAPA-5B e o mapa radar é a 5C (as duas dependem desta). Decisões em `docs/plans/quadro-mapa.md` § 4, itens 10 a 12.
 
 ## 0. Antes de começar
 - Branch `feat/quadro-mapa-5a` saindo do `feat/quadro-mapa-2` (já tem os ajustes da QUADRO-MAPA-2 no commit `d9e9344`). `git status` limpo; alteração que não é sua → **PARE e pergunte**.
@@ -75,7 +75,7 @@ public static class MissionBoardSort
 Renomear `MissionsDataGrid_PreviewKeyDown` para `MissionsList_PreviewKeyDown`, mesma lógica (Enter aceita se `CanAcceptMission`).
 
 ### 4.5 Fora do escopo
-`FlightMapControl` (mapa muda na 5B), `MissionDisplayItem`, `MainWindow`, `App.xaml`, o resto do `MainViewModel`, briefing, HUD, catálogos, `missions_golden.json`, `MissionPinLayout`/`MissionPinFan` e seus testes.
+`FlightMapControl` (mapa muda na 5C), `MissionDisplayItem` (ganha dados na 5B), `MainWindow`, `App.xaml`, o resto do `MainViewModel`, briefing, HUD, catálogos, `missions_golden.json`, `MissionPinLayout`/`MissionPinFan` e seus testes.
 
 ## 5. Testes (`src/FlightCareer.Tests/Missions/MissionBoardSortTests.cs`)
 Use um `record` de teste com as 4 chaves; não use o gerador.

@@ -1,116 +1,131 @@
-# Spec QUADRO-MAPA-5B — Mapa radar no centro do quadro: pontos e linhas, clique no aeródromo filtra a lista
+# Spec QUADRO-MAPA-5B — Dados de despacho do protótipo no quadro: aeródromos, METAR bruto, peso e balanceamento, demonstrativo estimado e avisos
 
-> Pedido do usuário (2026-11-29), protótipo "AeroDispatch EFB" como referência (não precisa ficar igual). 2ª de 2 tarefas: **depende da QUADRO-MAPA-5A** (3 colunas, cartões, ordenação). Substitui no mapa do quadro tudo o que a QUADRO-MAPA-2 desenhava (pinos, bolhas, leque, hover, modal, prévias). Decisões em `docs/plans/quadro-mapa.md` § 4, itens 10 e 11.
+> Pedido do usuário (2026-11-29): manter todas as informações atuais e trazer as que o protótipo "AeroDispatch EFB" tem e o quadro não. 2ª de 3 tarefas: **depende da QUADRO-MAPA-5A** (3 colunas, cartões); a 5C (mapa) usa dados criados aqui. Decisões em `docs/plans/quadro-mapa.md` § 4, itens 10 a 12.
 
 ## 0. Antes de começar
 - Branch `feat/quadro-mapa-5b` saindo do `feat/quadro-mapa-5a` (com a 5A commitada). `git status` limpo; alteração que não é sua → **PARE e pergunte**.
-- `MainViewModel.cs` é arquivo quente: leia inteiro antes de editar e mexa **só** no que a § 4.2 manda. Os números de linha do `FlightMapControl.xaml.cs` abaixo valem para o estado do `feat/quadro-mapa-2` (a 5A não mexe nele).
+- `MainViewModel.cs` é arquivo quente: leia inteiro antes de editar e mexa **só** no que a § 4.3 manda.
 
 ## 1. Objetivo
-O mapa do quadro passa a ser um radar limpo: cada aeródromo de destino é um ponto pequeno com o ICAO (e o número de missões quando houver mais de uma), linhas finas da origem a cada destino, a rota selecionada em destaque (como hoje) e as do lote em verde; clicar num aeródromo filtra a lista (clicar de novo ou no "✕" tira o filtro). Sem hover, sem pinos, sem leque, sem modal.
+O quadro passa a mostrar, com dados reais do app: código do contrato; cartões de origem e destino (ICAO, nome, elevação, pista); METAR bruto da origem e do destino; QNH e vento da origem; a aeronave ativa com capacidade, assentos, alcance e velocidade; peso e balanceamento (carga × máximo, passageiros × assentos, combustível da viagem + reserva); demonstrativo estimado (pagamento − combustível − taxas); avisos de despacho no painel e o primeiro aviso no cartão.
 
 ## 2. Decisões que valem
-**Do usuário (2026-11-29):** mapa limpo, sem poluição visual; layout e estilo do protótipo; sem linha tracejada de missão local; o mapa é a coluna mais larga.
+**Do usuário (2026-11-29):** manter tudo o que o quadro mostra hoje e incluir o que falta e o protótipo tem.
 **Do Claude:**
-1. O mapa mostra as missões com todos os filtros **menos** o do aeródromo (assim os outros aeródromos continuam clicáveis) e o lote é contado sobre esse mesmo conjunto (clicar num aeródromo não tira do lote as missões de outros destinos).
-2. Rótulos que se sobrepõem são escondidos por prioridade (origem > destino da selecionada > aeródromo filtrado > mais missões); os pontos sempre aparecem.
-3. Linha por **destino** (não por missão), para não empilhar linhas iguais. Missão local não tem linha.
-4. Linhas do lote contínuas (sem tracejado); missão local sem escala não tem linha.
-5. Sem círculo de alcance, células de tempo, QNH e METAR bruto (dados que o app não tem; ficam para depois).
+1. Avisos de despacho **não bloqueiam** o aceite: as regras de aceite do jogo não mudam (o protótipo bloqueia; aqui é "Atenção").
+2. Reserva fixa de 45 min (como no protótipo).
+3. Custo do combustível = só o da viagem, ao preço da origem (`FuelPriceService.GetCurrentPrice`, o mesmo do abastecimento).
+4. Taxas = a mesma calculadora do fim de voo (`GroundServiceCalculator`), no destino, sem estacionamento.
+5. Manutenção **não é estimada** (no jogo ela vem do desgaste): a linha diz "conforme desgaste" e o total se chama "Resultado estimado (sem manutenção)".
+6. Código do contrato = "#" + 8 primeiros caracteres hexadecimais do `Id`.
+7. **Ficam de fora** (sem dado ou não se aplica): contratante (não existe no dado; vem com os textos de RP de `missoes-locais-rp.md` § 6); reputação (não existe no jogo); seletor de aeronave no quadro (a troca continua no Hangar; o quadro mostra a ativa); saldo, XP e nível (já estão no menu lateral); manifesto/OFP, "simular pouso" e avisos tipo EICAS (o app tem briefing e voo próprios); "Atualizar quadro" (a renovação é regra do jogo); "Saindo de <base>" (o quadro só tem missões da base); waypoint com nome (rota A→B não tem; escalas já aparecem na rota); células de tempo (viram anel de METAR na 5C).
 
 ## 3. Fatos já levantados (não redescobrir)
-- Só o quadro liga `MissionsSource`. `BriefingView`, `FlightLogsView`, `DebugWindow` e `DebugOverlayWindow` usam o mesmo controle sem missões e **não podem mudar de comportamento**.
-- Todas as missões do quadro saem do aeroporto atual. `OriginIcao` = `CurrentAirportICAO`; o avião (`_aircraftMarker`, `ZIndex` 200) fica em cima do aeroporto atual. Missão local: `DestinationICAO` = origem e `DestLat/DestLon` = origem.
-- `MissionDisplayItem` (não mexer): `DestinationICAO`, `DestLat`, `DestLon`, `IsSelectedForBatch` (notifica), `Mission`.
-- `MainViewModel.cs` (estado depois da 5A): `ApplyMissionFilters` aplica elegibilidade, categoria, busca, raio e carga compatível em `query`, depois ordena (`MissionBoardSort.Apply`) e preenche `FilteredMissions`; `UpdateBatchCount` usa `FilteredMissions` em `SelectedBatchCount = FilteredMissions.Count(...)` e em `foreach (var missionItem in FilteredMissions.Where(m => m.IsSelectedForBatch))`; `AcceptSelectedMissionsAsync` usa `var itemsToAccept = FilteredMissions.Where(m => m.IsSelectedForBatch).ToList();`; `ToggleSelectAllBatch` usa `FilteredMissions` (fica assim: marca os visíveis); `ResetFilters` zera categoria, busca, raio e carga.
-- `FlightMapControl.xaml.cs` (2.755 linhas):
-  - Campos l. 34–42: `_missionClusterMarkers`, `_expandedFanCenter`, `_suppressNextMapClick`, `_cachedPlacements`, `_subscribedMissionItems`, `_rebuildPlacementsPending`, `_detailModalMission`, `_hoverPreviewRoutes`, `_batchMissionRoutes`. DPs do quadro: `ToggleBatchCommand`, `OriginWeatherText`, `AutoFrameOnRouteChange`.
-  - `InitMap` l. 142 (`Unloaded += … HideAllPopupsImmediate` l. 165), `MainMap_OnMapZoomChanged` l. 175, `FrameSelectedMission` l. 195 (usa `_cachedPlacements`), `OnIcaoChanged` l. 266, `OnMissionsSourceChanged` l. 689, `Missions_CollectionChanged` l. 711 (junta alterações num `Dispatcher.BeginInvoke`), `OnSelectedMissionChanged` l. 724, `OnOriginWeatherTextChanged` l. 750.
-  - Região `#region Clustering Dinâmico de Missões no Mapa` l. 1185–2421: `GetActiveOriginPoint`, `RebuildMissionPlacements`, `MissionItem_PropertyChanged`, `UpdateMissionClusters`, `RenderMissionFan`, `GlyphFor`, `ResolvePinVisual`, `GetAnchorTopLeftOnMap`, `ShowQuickTooltip`, `HideQuickTooltip`, `ShowMissionDetailModal`, `RefreshOpenDetailModal`, `PositionPopupNearAnchor`, `HideDetailModalImmediate`, `HideAllPopupsImmediate`, `ClearHoverPreviewRoutes`, `DrawHoverPreviewRoute`, `UpdateBatchRoutes`, `BuildRoutePreviewPoints`, `SmoothArcs`, `GenerateLocalLoopPoints`, `BuildQuickTooltipContent`, `BuildMissionDetailContent`, `MainMap_BackgroundMouseDown`, `SelectMissionFromMap`, `GetMissionCoords`.
-  - `GenerateGreatCircleArc(start, end, segments)` (l. 2429) é público e fica.
-  - **Clique (armadilha já corrigida, não regredir):** o GMap captura o mouse no `MouseLeftButtonDown` para arrastar; clique em marcador é tratado no `MouseLeftButtonDown` com `e.Handled = true` e `_suppressNextMapClick = true` (nunca `MouseLeftButtonUp`, nunca `Button` dentro do mapa).
-- `FlightMapControl.xaml`: `MissionQuickTooltipPopup`, `MissionDetailPopup`, `MissionLegendBorder` (legenda, só no quadro), `BtnFitSelection` (⊡, só no quadro).
-- `BriefingLegPlanner.ReadStops(mission)` dá as escalas.
+- `src/FlightCareer.UI/ViewModels/MissionDisplayItem.cs`:
+  - Construtor l. 296: `MissionDisplayItem(Mission mission, Airport? destAirport, PilotAircraft? activeAircraft, CareerPhase pilotPhase, Airport? originAirport = null)`.
+  - Bloco `if (activeAircraft != null)` (~l. 355–400): `type = activeAircraft.AircraftType`; `speed` (padrão 110), `gph` (padrão 8), `maxPayload` (padrão 500), `maxPax`; `IsOverweight = !CabinConversion.IsMissionCompatible(...)`; `EstimatedHours`, `EteFormatted`, `EstimatedFuelGallons`, `EstimatedFuelLbs` (6 lb/gal). Sem aeronave: `AircraftDisplay = "Sem aeronave ativa"`.
+  - Carga perigosa (~l. 425–447): `var dg = DangerousGoodsRules.Resolve(mission)`; `dg.CargoAircraftOnly`.
+  - `ApplyRealMetar` (~l. 247) já guarda o METAR bruto do destino em `RawMetar`.
+- `Domain/Entities/AircraftType.cs`: `Model`, `FuelType`, `RangeNM`, `MaxPayloadLbs`, `CruiseSpeedKts`, `MaxPax`, `FuelConsumptionGPH`, `MinRunwayLength`.
+- `Domain/Entities/Airport.cs`: `ICAO`, `Name`, `ElevationFt`, `LongestRunwayFt`, `LongestRunwayPaved`, `Tier`.
+- `Mission`: `Id` (Guid), `PayloadLbs`, `PassengerCount`, `DistanceNM`, `RewardMoney`.
+- `Application/Services/FuelPriceService.cs` l. 14: `GetCurrentPrice(string fuelType, int airportTier = 3)` → USD por galão (padrão de tipo como em `CareerProgressionSimulator` l. 417: `FuelType ?? "AVGAS"`).
+- `Domain/Services/AircraftWeightSpecs.cs` l. 160: `GetMtow(string? model, AircraftType? type)`.
+- `Domain/Economy`: `GroundServiceCalculator.Calculate(FeeContext context, AirportFeeCatalog? catalog = null)` (catálogo padrão em cache; tier ≥ 4 não cobra) → `FeeLine(Code, Description, Quantity, UnitPrice, Total)`; `FeeContext(tier, icao, mtowLbs, passengers, hasMission, parkedGameHours)` — uso igual ao `FlightService` l. 380–392.
+- `UI/Services/MetarService.cs`: `MetarInfo` com `RawMetar`, `AltimeterHpa` (double?), `WindDir`, `WindSpeedKt`, `WindGustKt`; `MissionBoardText.Wind(dir, spd, gust)` formata o vento.
+- `MainViewModel.cs`: em `InitializeForPilotAsync` (~l. 1216) `var activeAircraft = pilot.Hangar.FirstOrDefault(a => a.Id == pilot.ActiveAircraftId);`; METAR da origem (~l. 1374): `if (metars.TryGetValue(CurrentAirportICAO, out var originMetar))` → `OriginWeatherDisplay = …`; senão (~l. 1378) "METAR indisponível".
+- `MissionsView.xaml` depois da 5A: coluna 0 com cabeçalho da lista e o cartão (`DataTemplate`); coluna 2 com o painel direito de sempre (`ScrollViewer` com: cabeçalho e rota, selo + título + sobrepeso, destino detalhado, `Description`, cartões ETE/consumo/distância, métricas RUMO/PISTA/EXPIRAÇÃO/XP/PAGAMENTO, prazo, carga, situação operacional, METAR, botão adicionar/remover), pré-despacho do lote e CTA.
 
 ## 4. Arquivos e contrato
 
-### 4.1 Criar `src/FlightCareer.Domain/Missions/MissionRadarLayout.cs` (puro)
+### 4.1 Criar `src/FlightCareer.Domain/Missions/MissionDispatchEstimator.cs` (puro)
 ```csharp
 namespace FlightCareer.Domain.Missions;
 
-public sealed record RadarMissionInput(object Key, string? DestinationIcao, double Lat, double Lon);
-public sealed record RadarAirport(string Icao, double Lat, double Lon, int MissionCount, bool IsOrigin);
-public sealed record LabelBox(int Index, double X, double Y, double Width, double Height, long Priority);
+public sealed record DispatchInput(
+    double DistanceNm, double CruiseKts, double FuelGph, double FuelPricePerGallon,
+    double PayloadLbs, double MaxPayloadLbs, int Passengers, int MaxPax,
+    int RangeNm, int DestRunwayFt, int AircraftMinRunwayFt,
+    bool IsOverweight, bool DangerousCargoWithPassengers,
+    double Reward, double FeesTotal);
 
-public static class MissionRadarLayout
+public sealed record DispatchEstimate(
+    double TripHours, double TripFuelGal, double ReserveFuelGal, double TotalFuelGal,
+    double FuelCost, double Fees, double NetBeforeMaintenance, int PayloadPercent,
+    IReadOnlyList<string> Warnings);
+
+public static class MissionDispatchEstimator
 {
-    public static string NormalizeIcao(string? icao);   // null → ""; Trim + ToUpperInvariant
-    public static IReadOnlyList<RadarAirport> Airports(IReadOnlyList<RadarMissionInput>? inputs, string? originIcao);
-    public static long LabelPriority(bool isOrigin, bool isSelectedDestination, bool isFiltered, int missionCount);
-    public static IReadOnlySet<int> VisibleLabels(IReadOnlyList<LabelBox>? boxes);
+    public const double ReserveHours = 0.75;
+    public const double DefaultCruiseKts = 110.0;
+    public const double DefaultFuelGph = 8.0;
+    public static DispatchEstimate Estimate(DispatchInput input);
+    public static string ContractCode(Guid id);                 // "#" + id.ToString("N")[..8].ToUpperInvariant()
+    public static string RunwayDisplay(int lengthFt, bool paved); // ≤ 0 → "—"; "3.000 ft" (+ " · sem pavimento")
+    public static string ElevationDisplay(int? elevationFt);      // null → "—"; "2.120 ft"
 }
 ```
-- `Airports`: nulo/vazio → vazio; ignora ICAO normalizado vazio ou `Lat == 0 && Lon == 0`; agrupa por ICAO normalizado; posição = 1ª entrada do grupo; `MissionCount` = entradas do grupo; `IsOrigin` = ICAO == `NormalizeIcao(originIcao)` (origem vazia → false); ordem ordinal do ICAO.
-- `LabelPriority` = `(isOrigin ? 3_000_000 : 0) + (isSelectedDestination ? 2_000_000 : 0) + (isFiltered ? 1_000_000 : 0) + missionCount`.
-- `VisibleLabels`: percorre por `Priority` decrescente (empate: menor `Index` primeiro); aceita a caixa se não tiver interseção de área > 0 com nenhuma já aceita (encostar na borda não é colisão); devolve os `Index` aceitos. Nulo → vazio.
+Regras (números com `CultureInfo.GetCultureInfo("pt-BR")`):
+- `cruise` = `CruiseKts > 0 ? CruiseKts : 110`; `gph` = `FuelGph > 0 ? FuelGph : 8`.
+- `TripHours` = `max(0.1, DistanceNm / cruise)`; `TripFuelGal` = `round(TripHours × gph, 1)`; `ReserveFuelGal` = `round(gph × 0.75, 1)`; `TotalFuelGal` = `round(Trip + Reserve, 1)`.
+- `FuelCost` = `round(TripFuelGal × max(0, FuelPricePerGallon), 0)`; `Fees` = `round(max(0, FeesTotal), 0)`; `NetBeforeMaintenance` = `Reward − FuelCost − Fees`.
+- `PayloadPercent` = `MaxPayloadLbs > 0 ? (int)Math.Round(PayloadLbs / MaxPayloadLbs × 100) : 0`.
+- `Warnings`, nesta ordem:
+  1. `IsOverweight` → `$"Acima da capacidade da aeronave: {PayloadLbs:N0} de {MaxPayloadLbs:N0} lb, {Passengers} de {MaxPax} assentos"`;
+  2. `RangeNm > 0 && DistanceNm > RangeNm` → `$"Fora do alcance: {DistanceNm:N0} NM (alcance {RangeNm:N0} NM)"`;
+  3. `DestRunwayFt > 0 && AircraftMinRunwayFt > 0 && DestRunwayFt < AircraftMinRunwayFt` → `$"Pista do destino curta: {DestRunwayFt:N0} ft (a aeronave pede {AircraftMinRunwayFt:N0} ft)"`;
+  4. `DangerousCargoWithPassengers` → `"Carga perigosa só em cargueiro: não pode levar passageiros"`.
 
-### 4.2 `MainViewModel.cs` (arquivo quente; só isto)
-1. `public ObservableCollection<MissionDisplayItem> MapMissions { get; } = new();` junto de `FilteredMissions`.
-2. `[ObservableProperty] private string _mapAirportFilterIcao = string.Empty;` + `partial void OnMapAirportFilterIcaoChanged(string value) => ApplyMissionFilters();` + `ClearMapAirportFilterCommand` (`RelayCommand` que faz `MapAirportFilterIcao = string.Empty`), no padrão dos outros comandos do arquivo.
-3. Em `ApplyMissionFilters`, logo depois do filtro "4. Carga Compatível" e antes da ordenação: `var mapItems = query.ToList();` → preencher `MapMissions` (Clear + Add, ordem de `mapItems`). Depois: `string mapFilter = MissionRadarLayout.NormalizeIcao(MapAirportFilterIcao); bool mapFilterInvalid = mapFilter.Length > 0 && !mapItems.Any(m => MissionRadarLayout.NormalizeIcao(m.DestinationICAO) == mapFilter);` e a ordenação passa a receber `mapFilter.Length > 0 && !mapFilterInvalid ? mapItems.Where(m => MissionRadarLayout.NormalizeIcao(m.DestinationICAO) == mapFilter) : mapItems`. No **fim** do método: `if (mapFilterInvalid) MapAirportFilterIcao = string.Empty;` (filtro de um aeródromo que sumiu do quadro se desfaz sozinho).
-4. Lote sobre o conjunto do mapa: em `UpdateBatchCount`, trocar `FilteredMissions` por `MapMissions` nas duas linhas citadas na § 3; em `AcceptSelectedMissionsAsync`, idem na linha `itemsToAccept`. `ToggleSelectAllBatch` continua com `FilteredMissions`.
-5. `ResetFilters`: acrescentar `MapAirportFilterIcao = string.Empty;`.
+### 4.2 `MissionDisplayItem.cs` (só acrescentar; não mudar o que existe)
+1. Sempre (fora do bloco da aeronave): `ContractCode = MissionDispatchEstimator.ContractCode(mission.Id)`; `OriginName = originAirport?.Name` (vazio → `mission.OriginICAO`); `OriginElevationDisplay = ElevationDisplay(originAirport?.ElevationFt)`; `OriginRunwayDisplay = RunwayDisplay(originAirport?.LongestRunwayFt ?? 0, originAirport?.LongestRunwayPaved ?? true)`; `DestElevationFt = destAirport?.ElevationFt ?? 0`; `DestElevationDisplay` e `DestRunwayDisplay` iguais com `destAirport`.
+2. No fim do bloco `if (activeAircraft != null)`, depois das estimativas de combustível de hoje:
+   - `fuelPrice = FuelPriceService.GetCurrentPrice(type?.FuelType ?? "AVGAS", originAirport?.Tier ?? 3)`;
+   - `fees = destAirport == null ? 0 : GroundServiceCalculator.Calculate(new FeeContext(destAirport.Tier, destAirport.ICAO ?? string.Empty, AircraftWeightSpecs.GetMtow(type?.Model, type), mission.PassengerCount, true, 0.0)).Sum(f => f.Total)`;
+   - `dangerousWithPax = DangerousGoodsRules.Resolve(mission)?.CargoAircraftOnly == true && mission.PassengerCount > 0`;
+   - `estimate = MissionDispatchEstimator.Estimate(new DispatchInput(mission.DistanceNM, speed, gph, fuelPrice, mission.PayloadLbs, maxPayload, mission.PassengerCount, maxPax, type?.RangeNM ?? 0, destAirport?.LongestRunwayFt ?? 0, type?.MinRunwayLength ?? 0, IsOverweight, dangerousWithPax, mission.RewardMoney, fees))`;
+   - `HasDispatchEstimate = true` e as propriedades do item 3.
+3. Propriedades novas (somente leitura, como as vizinhas): `HasDispatchEstimate`; `TripFuelDisplay` (`"{TripFuelGal:N1} gal"`); `ReserveFuelDisplay`; `TotalFuelDisplay` (`"{TotalFuelGal:N1} gal · {TotalFuelGal × 6:N0} lb"`); `FuelCostDisplay`, `FeesDisplay`, `NetEstimateDisplay` (`ToString("C0")`, como `RewardMoney` no XAML); `NetEstimateColor` (≥ 0 `#00E676`, senão `#FF5252`); `PayloadPercent`; `PayloadBarValue` (= `min(100, PayloadPercent)`); `PayloadBarColor` (> 100 `#FF5252`, > 85 `#FFB300`, senão `#00E676`); `PayloadCapacityDisplay` (`"{PayloadLbs:N0} / {maxPayload:N0} lb ({PayloadPercent}%)"`); `PaxCapacityDisplay` (`"{PassengerCount} / {maxPax}"`); `DispatchWarnings` (`IReadOnlyList<string>`); `HasDispatchWarnings`; `FirstDispatchWarning`; `ContractCode`; `OriginName`; `OriginElevationDisplay`; `OriginRunwayDisplay`; `DestElevationFt` (int); `DestElevationDisplay`; `DestRunwayDisplay`. Sem aeronave ativa: textos "—", lista vazia, `HasDispatchEstimate = false`.
 
-### 4.3 `MissionsView.xaml`
-- No `FlightMapControl`: `MissionsSource="{Binding MapMissions}"`; acrescentar `FilterAirportIcao="{Binding MapAirportFilterIcao, Mode=TwoWay}"`; **apagar** `ToggleBatchCommand="…"` e `OriginWeatherText="…"`. O resto igual.
-- No cabeçalho da coluna da lista (5A), abaixo da linha "Base … no lote": chip visível só com `MapAirportFilterIcao` não vazio (`DataTrigger` `Value=""` → `Collapsed`): `Border` Background `#2D220D`, BorderBrush `#FFB300` 1, CornerRadius 4, Padding 6,2, `Cursor` Hand, com "Filtro do mapa: " + `MapAirportFilterIcao` (mono Bold) + " ✕" (Inter 11, `#FFB300`); clique executa `ClearMapAirportFilterCommand` (`InputBindings` com `MouseBinding MouseAction="LeftClick"`).
+### 4.3 `MainViewModel.cs` (arquivo quente; só isto)
+1. `[ObservableProperty]`: `_activeAircraftSpecsDisplay` (string, `"Sem aeronave ativa"`), `_activeAircraftRangeNm` (double), `_originRawMetar` (string, `""`), `_originQnhDisplay` (string, `"—"`), `_originWindDisplay` (string, `"—"`), junto de `_originWeatherDisplay`.
+2. Em `InitializeForPilotAsync`, logo depois de achar `activeAircraft` (~l. 1216): com aeronave, `ActiveAircraftSpecsDisplay = $"{prefix} · {model} · CAP {MaxPayloadLbs:N0} lb / {MaxPax} PAX · ALC {RangeNM:N0} NM · {CruiseSpeedKts} KT"` (prefixo e modelo como `MissionDisplayItem.AircraftDisplay`; campo ausente sai do texto) e `ActiveAircraftRangeNm = type?.RangeNM ?? 0`; sem aeronave, `"Sem aeronave ativa"` e 0.
+3. Junto do `OriginWeatherDisplay` com METAR (~l. 1374): `OriginRawMetar = originMetar.RawMetar ?? ""`; `OriginQnhDisplay = originMetar.AltimeterHpa is double q ? $"{q:F0} hPa" : "—"`; `OriginWindDisplay = MissionBoardText.Wind(originMetar.WindDir, originMetar.WindSpeedKt, originMetar.WindGustKt)`. No ramo "METAR indisponível": `""`, `"—"`, `"—"`.
 
-### 4.4 `FlightMapControl` (só a região do quadro e o que a § 3 lista do quadro)
-1. **DPs:** apagar `ToggleBatchCommand` e `OriginWeatherText` (registro, propriedade, callback). Criar `FilterAirportIcao` (`string`, padrão `""`, `FrameworkPropertyMetadataOptions.BindsTwoWayByDefault`, callback → `UpdateRadarLayer()` se `MissionsSource != null`).
-2. **Campos:** `_missionClusterMarkers` → `_radarMarkers`; `_cachedPlacements` → `private IReadOnlyList<RadarAirport> _radarAirports = Array.Empty<RadarAirport>();`; apagar `_expandedFanCenter`, `_detailModalMission`, `_hoverPreviewRoutes`.
-3. **`RebuildMissionPlacements` → `RebuildRadarAirports`:** mesma troca de assinaturas `PropertyChanged`; entrada `new RadarMissionInput(mdi, mdi.DestinationICAO, mdi.DestLat, mdi.DestLon)`; `_radarAirports = MissionRadarLayout.Airports(inputs, OriginIcao)`; depois `UpdateRadarLayer()` e `UpdateBatchRoutes()`.
-4. **`MissionItem_PropertyChanged`:** só `IsSelectedForBatch` → `UpdateBatchRoutes()`.
-5. **Callbacks:** `OnMissionsSourceChanged` e `Missions_CollectionChanged` chamam `RebuildRadarAirports()` (sem leque nem popups; manter a visibilidade de `BtnFitSelection` e da legenda e o `Dispatcher.BeginInvoke` que junta alterações). `OnSelectedMissionChanged`: parte da rota igual; depois `if (MissionsSource != null) UpdateRadarLayer();` (sem `RefreshOpenDetailModal`). `MainMap_OnMapZoomChanged`: `UpdateRadarLayer();`. `OnIcaoChanged`: acrescentar no fim do `if` `if (map.MissionsSource != null) map.RebuildRadarAirports();`. `InitMap`: apagar a linha do `Unloaded`. `FrameSelectedMission`: usar `GetMissionCoords(SelectedMission)` no lugar de `_cachedPlacements`.
-6. **`UpdateMissionClusters` → `UpdateRadarLayer`** (reescrever):
-   - Remover os `_radarMarkers` do mapa. Sem aeródromos ou sem origem (`GetActiveOriginPoint()` nulo) → sair.
-   - `filter = MissionRadarLayout.NormalizeIcao(FilterAirportIcao)`; `selectedDest` = ICAO normalizado de `(SelectedMission as MissionDisplayItem)?.DestinationICAO`.
-   - **Linhas finas:** para cada aeródromo com `IsOrigin == false`, `GMapRoute(GenerateGreatCircleArc(origem, aeródromo, 16))` com `Path` Stroke `#3394A3B8`, StrokeThickness 1, sem tracejado, `IsHitTestVisible = false`, `ZIndex` 80; se for o filtrado, Stroke `#9922D3EE` e espessura 1,6.
-   - **Rótulos:** para cada aeródromo, texto = ICAO e, se `MissionCount > 1`, um 2º `Run` " " + contagem; medir o `TextBlock` (`Measure(new Size(double.PositiveInfinity, double.PositiveInfinity))`); caixa `LabelBox(i, x + 9, y - 8, largura, 16, LabelPriority(...))` com x/y de `MainMap.FromLatLngToLocal`; `visible = MissionRadarLayout.VisibleLabels(caixas)`.
-   - **Marcador** (um `GMapMarker` por aeródromo, `Offset` (0,0)): `Shape` = `Canvas` 0×0 com:
-     - halo (só origem, destino da selecionada e filtrado): `Ellipse` 22×22 em (−11,−11), Stroke da cor do ponto com 45 % (`#73F59E0B` origem, `#7322D3EE` selecionado/filtrado), espessura 1,2, sem preenchimento;
-     - ponto: origem 11 px `#F59E0B` borda `#FEF3C7`; destino da selecionada ou filtrado 11 px `#22D3EE` borda `#FFFFFF`; demais 8 px `#64748B` borda `#0F172A`; borda 1,5; centralizado em (0,0);
-     - área de clique: `Ellipse` 18×18 em (−9,−9) com `Fill = Brushes.Transparent`;
-     - rótulo (se o índice estiver em `visible`) em (9,−8): ICAO em `JetBrains Mono, Consolas, monospace` — origem Bold 10,5 `#FBBF24`; selecionado/filtrado Bold 10,5 `#22D3EE`; demais 9,5 `#94A3B8` — e a contagem em 9, `#64748B`.
-     - `Cursor = Cursors.Hand`; **sem `ToolTip`, sem `MouseEnter`/`MouseLeave`**.
-     - `MouseLeftButtonDown` no `Canvas`: `e.Handled = true; _suppressNextMapClick = true;` se `e.ClickCount > 1`, sair; senão `FilterAirportIcao = filter == ap.Icao ? "" : ap.Icao;`. **Não mexer em zoom nem posição.**
-     - `ZIndex`: 150; selecionado/filtrado 152; origem 205 (acima do avião, para ser clicável).
-7. **`UpdateBatchRoutes`:** percorrer `MissionsSource.OfType<MissionDisplayItem>().Where(m => m.IsSelectedForBatch)`; pontos de `BuildBatchRoutePoints(mdi)` (substitui `BuildRoutePreviewPoints`): origem = `GetActiveOriginPoint()`; com escalas (`BriefingLegPlanner.ReadStops`) → origem + escalas + (origem se `MissionPinLayout.IsLocal(mdi.Mission)`, senão destino), por `SmoothArcs`; sem escalas e não local com destino ≠ (0,0) → `SmoothArcs([origem, destino])`; local sem escalas → nenhuma linha. Stroke `#8C10B981`, espessura 2, **contínuo**, `IsHitTestVisible = false`, `ZIndex` 88.
-8. **`MainMap_BackgroundMouseDown`:** só a lógica do `_suppressNextMapClick` (clique no fundo não faz mais nada).
-9. **Apagar** (`.cs`): `RenderMissionFan`, `GlyphFor`, `ResolvePinVisual`, `GetAnchorTopLeftOnMap`, `ShowQuickTooltip`, `HideQuickTooltip`, `ShowMissionDetailModal`, `RefreshOpenDetailModal`, `PositionPopupNearAnchor`, `HideDetailModalImmediate`, `HideAllPopupsImmediate`, `ClearHoverPreviewRoutes`, `DrawHoverPreviewRoute`, `BuildRoutePreviewPoints`, `GenerateLocalLoopPoints`, `BuildQuickTooltipContent`, `BuildMissionDetailContent`, `SelectMissionFromMap`, `OnOriginWeatherTextChanged`. Manter `GetActiveOriginPoint`, `SmoothArcs`, `GetMissionCoords`, `GenerateGreatCircleArc`.
-10. **XAML:** apagar `MissionQuickTooltipPopup` e `MissionDetailPopup`. Legenda (`MissionLegendBorder`), 4 itens: `●` `#F59E0B` "Pátio atual"; `●` `#64748B` "Destino com contrato"; `—` `#00E5FF` "Rota selecionada"; `—` `#10B981` "No voo".
+### 4.4 `MissionsView.xaml` (acrescentar; nada existente sai)
+1. **Cabeçalho da lista:** abaixo de "Base … no lote", `ActiveAircraftSpecsDisplay` (mono 10.5, `#00E5FF`, reticências, ToolTip igual ao texto).
+2. **Cartão:** 5ª linha visível com `HasDispatchWarnings`: "⚠ " + `FirstDispatchWarning` (mono 10, `#FF8A80`, reticências, ToolTip igual).
+3. **Painel direito** (dentro do `ScrollViewer`):
+   - a) Na linha do cabeçalho/rota, à direita: selo `ContractCode` (mono Bold 11, `#00E5FF`, fundo `#0B0F14`, borda `#263545`, CornerRadius 4, Padding 6,1).
+   - b) Depois do "destino detalhado": `Grid` de 2 colunas com os cartões **ORIGEM (DEP)** e **DESTINO (ARR)** (fundo `#0B0F14`, borda `#263545`, CornerRadius 6, Padding 8,6): rótulo (mono 9.5, `#8B9BAE`); ICAO (mono Bold 16; origem `#FFB300` = `OriginICAO`; destino `#00E5FF` = `DestinationICAO`); nome (11, `#E2E8F0`, reticências: `OriginName` / `DestinationName`); "ELEV " + `…ElevationDisplay` + " • PISTA " + `…RunwayDisplay` (mono 10, `#8B9BAE`).
+   - c) No cartão de METAR, embaixo do que existe: "ORIGEM  " + `OriginRawMetar` (`#6EE7B7`) e "DESTINO " + `SelectedMissionItem.RawMetar` (`#67E8F9`), mono 10.5, `TextWrapping="Wrap"`, cada linha oculta quando vazia.
+   - d) Depois do METAR, cartão **PESO & BALANCEAMENTO** (visível com `HasDispatchEstimate`): título + `AircraftDisplay` (11, `#8B9BAE`); à direita `PayloadCapacityDisplay` (mono Bold 11, cor `PayloadBarColor`); `ProgressBar` Height 8, Maximum 100, Value `PayloadBarValue`, Foreground `PayloadBarColor`, fundo `#0B0F14`; 3 mini-cartões: PASSAGEIROS `PaxCapacityDisplay`; COMB. TOTAL `TotalFuelDisplay` (ToolTip "Viagem " + `TripFuelDisplay` + " + reserva de 45 min " + `ReserveFuelDisplay`); ETE `EteFormatted`.
+   - e) Cartão **DEMONSTRATIVO ESTIMADO** (visível com `HasDispatchEstimate`), linhas mono 11: "Pagamento" / "+ " + `RewardMoney` C0 (`#00E676`); "Combustível (" + `TripFuelDisplay` + ")" / "− " + `FuelCostDisplay` (`#FF8A80`); "Taxas no destino" / "− " + `FeesDisplay` (`#FF8A80`); "Manutenção" / "conforme desgaste" (`#8B9BAE`, itálico); separador; "RESULTADO ESTIMADO (sem manutenção)" / `NetEstimateDisplay` (Bold 13, `NetEstimateColor`).
+   - f) Cartão de avisos (visível com `HasDispatchWarnings`): fundo `#2E1214`, borda `#FF5252` 1, CornerRadius 6, Padding 10,8; "⚠ ATENÇÃO NO DESPACHO" (mono Bold 11, `#FF5252`) + `ItemsControl` de `DispatchWarnings` ("• " + texto, 11, `#FFCDD2`, `Wrap`).
+   - A ordem fica: … METAR → d → e → f → botão adicionar/remover. Nada do que já existe muda de lugar ou some.
 
 ### 4.5 Fora do escopo
-`UpdateDestinationRoute`, `UpdateContractVisuals`, `UpdateMultiLegRoute`, `ApplyCombinedFraming`, `UpdateAircraftPosition`, `UpdateAirportMarkers`, `UpdateRecordedPath`, os cartões e o painel direito, `MissionDisplayItem`, `MissionPinLayout`/`MissionPinFan` e seus testes (sem uso na UI depois disto; a limpeza é outra tarefa, depois de o visual ser aprovado), briefing, HUD, catálogos, `missions_golden.json`.
+`FlightMapControl` (mapa é a 5C), regras de aceite (`AcceptSelectedMissionsAsync`, `CanAcceptMission`), `FlightService`, `FuelPriceService`, `GroundServiceCalculator`, catálogos, `missions_golden.json`, briefing, HUD.
 
-## 5. Testes (`src/FlightCareer.Tests/Missions/MissionRadarLayoutTests.cs`)
-- `Airports_AgrupaPorDestino_ContaMissoes`: "SBJD", " sbjd", "SBMT" → SBJD com 2, SBMT com 1.
-- `Airports_MarcaOrigem`: origem " sbsj " → SBSJ `IsOrigin` true, SBJD false; origem `null` → todos false.
-- `Airports_IgnoraSemIcaoOuSemCoordenada`: "", `null`, (0,0) fora; nulo/vazio → vazio.
-- `Airports_PosicaoDaPrimeiraEntrada` e `Airports_OrdemPorIcao` (SBSP, SBGR, SBJD → SBGR, SBJD, SBSP).
-- `LabelPriority_OrigemSelecionadoFiltradoContagem`: (origem,1) > (selecionado,50) > (filtrado,50) > (nada,50) > (nada,3).
-- `VisibleLabels_SemColisao_TodosVisiveis`.
-- `VisibleLabels_Colisao_FicaMaiorPrioridade`: duas caixas sobrepostas com prioridade 5 e 10 → só a de 10.
-- `VisibleLabels_EmpatePrioridade_MenorIndice`.
-- `VisibleLabels_EncostarNaBorda_NaoColide`: (0,0,10,10) e (10,0,10,10) → as duas.
-- `VisibleLabels_Nulo_Vazio`.
+## 5. Testes (`src/FlightCareer.Tests/Missions/MissionDispatchEstimatorTests.cs`)
+- `Estimate_CombustivelViagemReservaETotal`: 220 NM, 110 kt, 10 gph → 2,0 h; 20,0 gal; reserva 7,5; total 27,5.
+- `Estimate_PadroesQuandoZero`: cruzeiro 0 e consumo 0 → usa 110 kt e 8 gph (220 NM → 16,0 gal; reserva 6,0).
+- `Estimate_TempoMinimo`: 5 NM a 110 kt → 0,1 h.
+- `Estimate_CustoTaxasEResultado`: 20,0 gal × 7,5 = 150; taxas 80,4 → 80; pagamento 1.000 → 770.
+- `Estimate_PercentualDeCarga`: 900 de 1.200 lb → 75; máximo 0 → 0.
+- `Estimate_AvisosNaOrdemComTextoExato`: as 4 condições → os 4 textos da § 4.1, nesta ordem, com números em pt-BR (ex.: "1.200").
+- `Estimate_SemAvisos`: nada disparado → lista vazia.
+- `Estimate_AlcanceOuPistaDesconhecidos_SemAviso`: alcance 0 e pista 0 → sem os avisos 2 e 3.
+- `ContractCode_OitoHexMaiusculos`: `0f8fad5b-d9cb-469f-a165-70867728950e` → "#0F8FAD5B".
+- `RunwayDisplay_Formatos`: (3000, true) → "3.000 ft"; (2500, false) → "2.500 ft · sem pavimento"; (0, true) → "—".
+- `ElevationDisplay_Formatos`: 2120 → "2.120 ft"; null → "—".
 
 ## 6. Critérios de aceite
 1. `dotnet build src/FlightCareer.slnx` 0 erros; `dotnet test src/FlightCareer.Tests` 100 % (saída filtrada).
 2. `missions_golden.json` igual.
-3. Relatório com `git diff --stat` e a lista de métodos criados, alterados e apagados no `FlightMapControl.xaml.cs`; diff do `MainViewModel.cs` colado (só a § 4.2).
-4. `grep -rn "MissionDetail\|MissionQuickTooltip\|_detailModalMission\|GenerateLocalLoopPoints\|HoverPreview\|OriginWeatherText\|_expandedFanCenter\|_cachedPlacements\|HideAllPopupsImmediate\|GlyphFor\|RenderMissionFan\|ToggleBatchCommand=" src/FlightCareer.UI` sem resultado.
-5. Lista para o usuário conferir na tela: pontos pequenos com ICAO (e número quando > 1), origem em âmbar; rótulos não se sobrepõem ao afastar o zoom; linhas finas da origem a cada destino; rota selecionada em destaque como antes; lote em verde contínuo, sem linha para missão local; passar o mouse não mostra nada; clicar num aeródromo filtra a lista e mostra "Filtro do mapa: XXXX ✕" (clicar de novo ou no ✕ tira); com o filtro ligado, o lote não perde missões de outros destinos; LIMPAR também tira o filtro do mapa; briefing, histórico de voos e janelas de depuração com o mapa igual a antes.
-6. Relatório declara: visual não conferido na tela; nada testado no MSFS.
-7. `docs/CHANGELOG.md`: `## 2026-11-29 - Mapa radar no quadro com filtro por aeródromo (QUADRO-MAPA-5B) (Gemini)`; `docs/sistemas/missoes-quadro.md`: reescrever o parágrafo "Mapa do quadro (2026-11-29)" com o estado novo (radar via `MissionRadarLayout`, filtro por aeródromo no VM, lote sobre `MapMissions`, sem pinos/hover/modal; `MissionPinLayout`/`MissionPinFan` sem uso na UI).
+3. Diff do `MainViewModel.cs` só com a § 4.3 (colar no relatório); `MissionDisplayItem.cs` só com acréscimos (nenhuma linha existente alterada além do fim do bloco da aeronave).
+4. **Inventário:** o relatório confirma que tudo o que o painel e o cartão mostravam antes continua lá, e lista cada item novo e onde aparece.
+5. Lista para o usuário conferir na tela: aeronave ativa com CAP/ALC/KT no topo da lista; aviso no cartão quando houver; código do contrato; cartões ORIGEM/DESTINO com elevação e pista; METAR bruto de origem e destino; peso e balanceamento com barra (verde/âmbar/vermelha); combustível com reserva no tooltip; demonstrativo com resultado verde ou vermelho; avisos de despacho; nada antigo sumiu.
+6. Relatório declara: visual não conferido na tela; nada testado no MSFS; valores do demonstrativo são estimativa (o fim de voo continua calculando o real).
+7. `docs/CHANGELOG.md`: `## 2026-11-29 - Dados de despacho no quadro (QUADRO-MAPA-5B) (Gemini)`; `docs/sistemas/missoes-quadro.md`: acrescentar o que o painel e o cartão passam a mostrar.
 8. Relatório `docs/reviews/QUADRO-MAPA-5B-relatorio.md` com a checklist de `docs/agents/ORQUESTRACAO.md` item a item.
-9. Um commit: `feat(missions): mapa radar no quadro com filtro por aeródromo (QUADRO-MAPA-5B)`. `git add` só dos arquivos da tarefa.
+9. Um commit: `feat(missions): dados de despacho no quadro (QUADRO-MAPA-5B)`. `git add` só dos arquivos da tarefa.
