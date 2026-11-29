@@ -29,6 +29,8 @@ namespace FlightCareer.UI.Utils
         private readonly List<GMapMarker> _multiLegMarkers = new List<GMapMarker>();
         private readonly List<GMapMarker> _airportMarkers = new List<GMapMarker>();
         private readonly List<GMapMarker> _missionClusterMarkers = new List<GMapMarker>();
+        private PointLatLng? _expandedFanCenter;
+        private bool _suppressNextMapClick;
         private readonly List<GMapMarker> _contractMarkers = new List<GMapMarker>();
         private readonly List<GMapRoute> _contractRoutes = new List<GMapRoute>();
         private readonly List<PointLatLng> _routeFramingPoints = new List<PointLatLng>();
@@ -127,6 +129,8 @@ namespace FlightCareer.UI.Utils
 
             // Sincronizar clusters de missões ao alterar o nível de zoom
             MainMap.OnMapZoomChanged += MainMap_OnMapZoomChanged;
+            // handledEventsToo: o GMap trata o botão esquerdo (arrasto) antes dos handlers comuns
+            MainMap.AddHandler(UIElement.MouseLeftButtonDownEvent, new MouseButtonEventHandler(MainMap_BackgroundMouseDown), true);
 
             // Criar marcador da aeronave
             _aircraftMarker = new GMapMarker(new PointLatLng(0, 0))
@@ -608,6 +612,8 @@ namespace FlightCareer.UI.Utils
 
         private void Missions_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
+            // Filtro novo: o leque aberto pode não existir mais (redesenha só uma vez no Reset/fim, como antes)
+            _expandedFanCenter = null;
             UpdateMissionClusters();
         }
 
@@ -1113,6 +1119,14 @@ namespace FlightCareer.UI.Utils
             // Renderizar marcadores dos clusters
             foreach (var cluster in clusters)
             {
+                if (cluster.Missions.Count > 1 && _expandedFanCenter.HasValue &&
+                    Math.Abs(cluster.Center.Lat - _expandedFanCenter.Value.Lat) < 1e-4 &&
+                    Math.Abs(cluster.Center.Lng - _expandedFanCenter.Value.Lng) < 1e-4)
+                {
+                    RenderMissionFan(cluster);
+                    continue;
+                }
+
                 if (cluster.Missions.Count > 1)
                 {
                     // Bolha circular com contagem de missões
@@ -1140,9 +1154,23 @@ namespace FlightCareer.UI.Utils
                     clusterBorder.Child = clusterText;
 
                     var cCenter = cluster.Center;
-                    clusterBorder.MouseLeftButtonUp += (s, e) =>
+                    var clusterMembers = cluster.Missions.ToList();
+                    // MouseLeftButtonDown (não Up): o GMap arrasta com o botão esquerdo e captura o mouse no Down,
+                    // então o Up nunca chegava ao marcador. Handled no Down impede o início do arrasto.
+                    clusterBorder.MouseLeftButtonDown += (s, e) =>
                     {
                         e.Handled = true;
+                        bool samePoint = clusterMembers.All(m =>
+                            Math.Abs(m.Pos.Lat - clusterMembers[0].Pos.Lat) < 1e-4 &&
+                            Math.Abs(m.Pos.Lng - clusterMembers[0].Pos.Lng) < 1e-4);
+                        _suppressNextMapClick = true;
+                        if (samePoint || MainMap.Zoom >= MainMap.MaxZoom - 1)
+                        {
+                            // Missões no mesmo ponto (ex.: locais na origem) não se separam com zoom: abre o leque radial.
+                            _expandedFanCenter = cCenter;
+                            UpdateMissionClusters();
+                            return;
+                        }
                         MainMap.Position = cCenter;
                         MainMap.Zoom += 2;
                     };
@@ -1189,14 +1217,10 @@ namespace FlightCareer.UI.Utils
                     });
                     pinBorder.Child = pinStack;
 
-                    pinBorder.MouseLeftButtonUp += (s, e) =>
+                    pinBorder.MouseLeftButtonDown += (s, e) =>
                     {
-                        e.Handled = true;
-                        SelectedMission = single.Item;
-                        DestLat = single.Pos.Lat;
-                        DestLon = single.Pos.Lng;
-                        DestIcao = single.Icao;
-                        UpdateDestinationRoute();
+                        e.Handled = true; // impede o GMap de capturar o mouse para arrastar (ver bolha acima)
+                        SelectMissionFromMap(single.Item, single.Pos, single.Icao);
                     };
 
                     var pinMarker = new GMapMarker(single.Pos)
@@ -1208,6 +1232,152 @@ namespace FlightCareer.UI.Utils
                     MainMap.Markers.Add(pinMarker);
                 }
             }
+        }
+
+        /// <summary>
+        /// Leque radial ("spiderfy"): as missões de um mesmo ponto em círculo ao redor dele, cada uma com tipo e
+        /// título (todas têm o mesmo ICAO). Geometria em <see cref="MissionPinFan"/>; o centro fecha o leque.
+        /// </summary>
+        private void RenderMissionFan(MissionCluster cluster)
+        {
+            var center = cluster.Center;
+            var centerPx = MainMap.FromLatLngToLocal(center);
+            var offsets = MissionPinFan.Offsets(cluster.Missions.Count);
+            var brushConv = new BrushConverter();
+
+            for (int i = 0; i < cluster.Missions.Count; i++)
+            {
+                var member = cluster.Missions[i];
+                var pinPos = MainMap.FromLocalToLatLng((int)Math.Round(centerPx.X + offsets[i].Dx), (int)Math.Round(centerPx.Y + offsets[i].Dy));
+
+                var spoke = new GMapRoute(new List<PointLatLng> { center, pinPos })
+                {
+                    ZIndex = 113,
+                    Shape = new Path
+                    {
+                        Stroke = (Brush)brushConv.ConvertFromString("#526375")!,
+                        StrokeThickness = 1,
+                        StrokeDashArray = new DoubleCollection { 3, 2 },
+                        IsHitTestVisible = false
+                    }
+                };
+                _missionClusterMarkers.Add(spoke);
+                MainMap.Markers.Add(spoke);
+
+                var mdi = member.Item as MissionDisplayItem;
+                bool isSelected = ReferenceEquals(SelectedMission, member.Item);
+                string accent = isSelected ? "#FFB300" : (mdi?.SemanticTextColor ?? "#00E5FF");
+
+                var pin = new Border
+                {
+                    Width = 104,
+                    Background = (Brush)brushConv.ConvertFromString("#F00B0F14")!,
+                    BorderBrush = (Brush)brushConv.ConvertFromString(accent)!,
+                    BorderThickness = new Thickness(isSelected ? 2 : 1.2),
+                    CornerRadius = new CornerRadius(6),
+                    Padding = new Thickness(6, 3, 6, 3),
+                    Cursor = Cursors.Hand,
+                    ToolTip = mdi != null ? $"{mdi.Title}\n{mdi.PayloadFormatted} · {mdi.RewardMoney:C0}" : member.Icao
+                };
+                var stack = new StackPanel();
+                stack.Children.Add(new TextBlock
+                {
+                    Text = mdi?.CategoryShortTag ?? member.Icao,
+                    Foreground = (Brush)brushConv.ConvertFromString(accent)!,
+                    FontWeight = FontWeights.Bold,
+                    FontSize = 9.5,
+                    FontFamily = new FontFamily("Inter, Segoe UI, sans-serif"),
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                });
+                stack.Children.Add(new TextBlock
+                {
+                    Text = mdi?.Title ?? string.Empty,
+                    Foreground = (Brush)brushConv.ConvertFromString("#E2E8F0")!,
+                    FontSize = 9.5,
+                    FontFamily = new FontFamily("Inter, Segoe UI, sans-serif"),
+                    TextTrimming = TextTrimming.CharacterEllipsis
+                });
+                pin.Child = stack;
+
+                var picked = member;
+                pin.MouseLeftButtonDown += (s, e) =>
+                {
+                    e.Handled = true; // impede o GMap de iniciar o arrasto
+                    _suppressNextMapClick = true;
+                    SelectMissionFromMap(picked.Item, picked.Pos, picked.Icao);
+                    UpdateMissionClusters(); // redesenha o leque com o destaque da seleção
+                };
+
+                var pinMarker = new GMapMarker(pinPos)
+                {
+                    ZIndex = isSelected ? 118 : 116,
+                    Offset = new Point(-52, -17),
+                    Shape = pin
+                };
+                _missionClusterMarkers.Add(pinMarker);
+                MainMap.Markers.Add(pinMarker);
+            }
+
+            // Centro do leque: fecha ao clicar
+            var hub = new Border
+            {
+                Width = 24,
+                Height = 24,
+                Background = (Brush)brushConv.ConvertFromString("#1F2B37")!,
+                BorderBrush = (Brush)brushConv.ConvertFromString("#00E5FF")!,
+                BorderThickness = new Thickness(1.5),
+                CornerRadius = new CornerRadius(12),
+                Cursor = Cursors.Hand,
+                ToolTip = "Fechar leque",
+                Child = new TextBlock
+                {
+                    Text = "×",
+                    Foreground = Brushes.White,
+                    FontWeight = FontWeights.Bold,
+                    FontSize = 13,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            hub.MouseLeftButtonDown += (s, e) =>
+            {
+                e.Handled = true;
+                _suppressNextMapClick = true;
+                _expandedFanCenter = null;
+                UpdateMissionClusters();
+            };
+            var hubMarker = new GMapMarker(center)
+            {
+                ZIndex = 117,
+                Offset = new Point(-12, -12),
+                Shape = hub
+            };
+            _missionClusterMarkers.Add(hubMarker);
+            MainMap.Markers.Add(hubMarker);
+        }
+
+        /// <summary>Clique no fundo do mapa fecha o leque (pinos e bolhas marcam <c>_suppressNextMapClick</c>).</summary>
+        private void MainMap_BackgroundMouseDown(object sender, MouseButtonEventArgs e)
+        {
+            if (_suppressNextMapClick)
+            {
+                _suppressNextMapClick = false;
+                return;
+            }
+            if (_expandedFanCenter.HasValue)
+            {
+                _expandedFanCenter = null;
+                UpdateMissionClusters();
+            }
+        }
+
+        private void SelectMissionFromMap(object item, PointLatLng pos, string icao)
+        {
+            SelectedMission = item;
+            DestLat = pos.Lat;
+            DestLon = pos.Lng;
+            DestIcao = icao;
+            UpdateDestinationRoute();
         }
 
         private class MissionCluster
