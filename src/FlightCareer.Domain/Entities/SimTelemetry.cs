@@ -58,7 +58,7 @@ namespace FlightCareer.Domain.Entities
         public double EngineN1;
         public double EngineFailed; // 1.0 = falha mecânica real reportada pelo MSFS
         public double EngineOnFire; // ENG ON FIRE:1 (1.0 = fogo ativo no motor)
-        public double OilLeakedPercent; // GENERAL ENG OIL LEAKED PERCENT:1 (0 a 100%)
+        public double OilLeakedPercent; // GENERAL ENG OIL LEAKED PERCENT:1: no MSFS 2024 é o óleo RESTANTE (100 = cheio); ver OilLevelSimVar
 
         // Condições Ambientais e Atmosféricas (5 doubles)
         public double SurfaceCondition;      // 0=Normal, 1=Wet, 2=Icy, 3=Snow
