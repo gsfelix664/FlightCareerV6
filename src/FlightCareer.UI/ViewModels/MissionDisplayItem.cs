@@ -119,6 +119,15 @@ namespace FlightCareer.UI.ViewModels
 
         // Tag Curta para Badge da Categoria
         public string CategoryShortTag => MissionBoardCategory.ShortTag(BoardKind);
+        public string AircraftDisplay { get; }
+        public double EstimatedHours { get; }
+        public string FlightTypeDisplay { get; }
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(GameTimeWindowDisplay))]
+        private DateTime? _careerClockUtc;
+
+        public string GameTimeWindowDisplay => MissionBoardText.GameTimeWindow(CareerClockUtc, EstimatedHours);
 
         // Indicadores de Performance & Lucratividade
         public double ProfitPerNM => DistanceNM > 0 ? Math.Round(RewardMoney / DistanceNM, 1) : 0;
@@ -198,6 +207,7 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private bool _isRealMetarLoaded;
         [ObservableProperty] private bool _isNearestStationMetar;
         [ObservableProperty] private string _weatherStationIcao = string.Empty;
+        [ObservableProperty] private string _destWindDisplay = "vento --";
 
         public string WeatherDisplay => $"{WeatherIcon} {WeatherCategory}";
         public string WeatherBadgeBg => WeatherCategory switch
@@ -241,6 +251,7 @@ namespace FlightCareer.UI.ViewModels
             IsRealMetarLoaded = true;
             IsNearestStationMetar = metar.IsNearestStation;
             WeatherStationIcao = metar.IsNearestStation ? (metar.NearestStationIcao ?? metar.Icao) : metar.Icao;
+            DestWindDisplay = MissionBoardText.Wind(metar.WindDir, metar.WindSpeedKt, metar.WindGustKt);
 
             OnPropertyChanged(nameof(WeatherDisplay));
             OnPropertyChanged(nameof(WeatherBadgeBg));
@@ -347,6 +358,17 @@ namespace FlightCareer.UI.ViewModels
             // Cálculos com Aeronave Ativa
             if (activeAircraft != null)
             {
+                var prefix = activeAircraft.Prefix?.Trim();
+                var model = activeAircraft.AircraftType?.Model?.Trim();
+                if (!string.IsNullOrEmpty(prefix) && !string.IsNullOrEmpty(model))
+                    AircraftDisplay = $"{prefix} · {model}";
+                else if (!string.IsNullOrEmpty(prefix))
+                    AircraftDisplay = prefix;
+                else if (!string.IsNullOrEmpty(model))
+                    AircraftDisplay = model;
+                else
+                    AircraftDisplay = "Sem aeronave ativa";
+
                 var type = activeAircraft.AircraftType;
                 double speed = type?.CruiseSpeedKts > 0 ? type.CruiseSpeedKts : 110.0;
                 double gph = type?.FuelConsumptionGPH > 0 ? type.FuelConsumptionGPH : 8.0;
@@ -365,6 +387,7 @@ namespace FlightCareer.UI.ViewModels
                     hasConvertible);
 
                 double hours = Math.Max(0.1, mission.DistanceNM / speed);
+                EstimatedHours = hours;
                 int totalMinutes = (int)Math.Round(hours * 60.0);
                 int h = totalMinutes / 60;
                 int m = totalMinutes % 60;
@@ -373,10 +396,15 @@ namespace FlightCareer.UI.ViewModels
                 EstimatedFuelGallons = Math.Round(hours * gph, 1);
                 EstimatedFuelLbs = Math.Round(EstimatedFuelGallons * 6.0, 0); // 1 gal Avgas ~ 6 lbs
             }
+            else
+            {
+                AircraftDisplay = "Sem aeronave ativa";
+            }
 
             // Estimativa de XP para exibição no quadro (XP-PONTAS)
             double estSpeed = activeAircraft?.AircraftType?.CruiseSpeedKts > 0 ? activeAircraft.AircraftType.CruiseSpeedKts : 110.0;
             var def = MissionCatalog.Shared.Get(mission.SubId);
+            FlightTypeDisplay = !string.IsNullOrWhiteSpace(def?.Name) ? def.Name : CategoryShortTag;
             bool isCircuitOrTgl = (def?.Generator is "local_instruction" or "tgl_circuit") || string.Equals(mission.OriginICAO, mission.DestinationICAO, StringComparison.OrdinalIgnoreCase);
             int legs = isCircuitOrTgl ? 2 : 1;
             EstimatedXp = FlightCareer.Domain.Xp.XpCalculator.Estimate(

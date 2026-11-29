@@ -1,15 +1,15 @@
 <UserControl x:Class="FlightCareer.UI.Views.MissionsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:utils="clr-namespace:FlightCareer.UI.Utils"
-             mc:Ignorable="d" 
+             mc:Ignorable="d"
              d:DesignHeight="900" d:DesignWidth="1400">
     <Grid Margin="24,18,24,18">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- Header e Métricas -->
-            <RowDefinition Height="*"/>    <!-- Split-Screen Assimétrico -->
+            <RowDefinition Height="*"/>    <!-- Mapa + Painel Direito -->
         </Grid.RowDefinitions>
 
         <!-- HEADER SUPERIOR E MÉTRICAS (AVIONICS DARK MODE) -->
@@ -32,7 +32,7 @@
                         <TextBlock Text="{Binding CurrentLocation}" FontSize="13.5" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
                     </StackPanel>
                 </StackPanel>
-                
+
                 <Button Grid.Column="1" Command="{Binding OpenFerryWindowCommand}" Cursor="Hand" Background="#141C24" BorderBrush="#263545" BorderThickness="1" Padding="14,8" HorizontalAlignment="Right" VerticalAlignment="Center" ToolTip="Planejar voo de translado ou reposicionar sua aeronave para outro aeroporto">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
@@ -76,551 +76,867 @@
             </UniformGrid>
         </Grid>
 
-        <!-- LAYOUT SPLIT-SCREEN ASSIMÉTRICO (58% ESQUERDA / 42% DIREITA) -->
+        <!-- ÁREA PRINCIPAL: MAPA (7*) | PAINEL DIREITO (3*, MinWidth 380) -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="58*"/>
-                <ColumnDefinition Width="42*"/>
+                <ColumnDefinition Width="7*"/>
+                <ColumnDefinition Width="3*" MinWidth="380"/>
             </Grid.ColumnDefinitions>
 
-            <!-- COLUNA DA ESQUERDA (58%): FILTROS, BUSCA E TABELA DENSA DE MISSÕES -->
-            <Grid Grid.Column="0" Margin="0,0,10,0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/> <!-- Barra Superior de Filtros e Busca -->
-                    <RowDefinition Height="*"/>    <!-- Tabela Densa & Empty State -->
-                </Grid.RowDefinitions>
-
-                <!-- 1. BARRA SUPERIOR DE FILTROS E BUSCA -->
-                <Border Grid.Row="0" Background="#141C24" CornerRadius="8" Padding="12" Margin="0,0,0,10" BorderBrush="#263545" BorderThickness="1">
-                    <StackPanel>
-                        <!-- Chips de Filtro por Categoria de Operação -->
-                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,10">
-                            <StackPanel Orientation="Horizontal">
-                                <Button Content="TODOS" Command="{Binding SetCategoryFilterCommand}" CommandParameter="TODOS">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource ChipFilterButton}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding SelectedCategoryFilter}" Value="TODOS">
-                                                    <Setter Property="Background" Value="#00E5FF"/>
-                                                    <Setter Property="BorderBrush" Value="#00E5FF"/>
-                                                    <Setter Property="Foreground" Value="#0B0F14"/>
-                                                    <Setter Property="FontWeight" Value="Bold"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                                <Button Content="TÁXI AÉREO" Command="{Binding SetCategoryFilterCommand}" CommandParameter="TÁXI AÉREO">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource ChipFilterButton}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding SelectedCategoryFilter}" Value="TÁXI AÉREO">
-                                                    <Setter Property="Background" Value="#00E676"/>
-                                                    <Setter Property="BorderBrush" Value="#00E676"/>
-                                                    <Setter Property="Foreground" Value="#0B0F14"/>
-                                                    <Setter Property="FontWeight" Value="Bold"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                                <Button Content="LINHA REGIONAL" Command="{Binding SetCategoryFilterCommand}" CommandParameter="LINHA REGIONAL">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource ChipFilterButton}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding SelectedCategoryFilter}" Value="LINHA REGIONAL">
-                                                    <Setter Property="Background" Value="#00E5FF"/>
-                                                    <Setter Property="BorderBrush" Value="#00E5FF"/>
-                                                    <Setter Property="Foreground" Value="#0B0F14"/>
-                                                    <Setter Property="FontWeight" Value="Bold"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                                <Button Content="LINHA REGULAR" Command="{Binding SetCategoryFilterCommand}" CommandParameter="LINHA REGULAR">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource ChipFilterButton}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding SelectedCategoryFilter}" Value="LINHA REGULAR">
-                                                    <Setter Property="Background" Value="#00B0FF"/>
-                                                    <Setter Property="BorderBrush" Value="#00B0FF"/>
-                                                    <Setter Property="Foreground" Value="#0B0F14"/>
-                                                    <Setter Property="FontWeight" Value="Bold"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                                <Button Content="CARGA / SAE" Command="{Binding SetCategoryFilterCommand}" CommandParameter="CARGA / SAE">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource ChipFilterButton}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding SelectedCategoryFilter}" Value="CARGA / SAE">
-                                                    <Setter Property="Background" Value="#FFB300"/>
-                                                    <Setter Property="BorderBrush" Value="#FFB300"/>
-                                                    <Setter Property="Foreground" Value="#0B0F14"/>
-                                                    <Setter Property="FontWeight" Value="Bold"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                                <Button Content="INSTRUÇÃO" Command="{Binding SetCategoryFilterCommand}" CommandParameter="INSTRUÇÃO">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource ChipFilterButton}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding SelectedCategoryFilter}" Value="INSTRUÇÃO">
-                                                    <Setter Property="Background" Value="#E040FB"/>
-                                                    <Setter Property="BorderBrush" Value="#E040FB"/>
-                                                    <Setter Property="Foreground" Value="#0B0F14"/>
-                                                    <Setter Property="FontWeight" Value="Bold"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                                <Button Content="MÉDICA / ESPECIAL" Command="{Binding SetCategoryFilterCommand}" CommandParameter="MÉDICA / ESPECIAL">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource ChipFilterButton}">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding SelectedCategoryFilter}" Value="MÉDICA / ESPECIAL">
-                                                    <Setter Property="Background" Value="#FF5252"/>
-                                                    <Setter Property="BorderBrush" Value="#FF5252"/>
-                                                    <Setter Property="Foreground" Value="#FFFFFF"/>
-                                                    <Setter Property="FontWeight" Value="Bold"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
-                            </StackPanel>
-                        </ScrollViewer>
-
-                        <!-- Linha 2: Busca Rápida + Slider Raio Distância + Checkbox Carga + Reset -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- Input Rápido de Busca -->
-                            <Border Grid.Column="0" Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Width="200" Height="36" Margin="0,0,12,0">
-                                <Grid>
-                                    <TextBlock Text="🔍" FontSize="12" Foreground="#526375" VerticalAlignment="Center" Margin="9,0,0,0" IsHitTestVisible="False"/>
-                                    <TextBox Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}" 
-                                             Background="Transparent" Foreground="#F0F4F8" BorderThickness="0"
-                                             Padding="28,6,6,6" FontSize="12.5" VerticalAlignment="Center"
-                                             FontFamily="Inter, Segoe UI, sans-serif"
-                                             ToolTip="Filtrar por código ICAO ou nome da cidade (ex: SBRJ ou Rio)"/>
-                                </Grid>
-                            </Border>
-
-                            <!-- Controles de Raio de Distância e Carga -->
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="RAIO:" FontSize="11.5" FontWeight="Bold" Foreground="#8B9BAE" VerticalAlignment="Center" Margin="0,0,8,0" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                <Slider Minimum="50" Maximum="1000" Value="{Binding MaxDistanceFilter, UpdateSourceTrigger=PropertyChanged}" 
-                                        Width="115" SmallChange="50" LargeChange="100" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding MaxDistanceDisplay}" FontSize="12.5" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" Margin="8,0,12,0" Width="68"/>
-
-                                <CheckBox IsChecked="{Binding FilterOnlyCompatiblePayload, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Cursor="Hand">
-                                    <CheckBox.Content>
-                                        <TextBlock Text="Carga compatível" FontSize="12.5" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                    </CheckBox.Content>
-                                </CheckBox>
-                            </StackPanel>
-
-                            <!-- Botão Limpar Filtros & Atualizar METAR -->
-                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Content="🔄 METAR" Command="{Binding RefreshMetarsCommand}" ToolTip="Atualizar METARs reais ao vivo da NOAA" Background="#141C24" Foreground="#00E5FF" BorderBrush="#00E5FF" BorderThickness="1" Padding="10,5" FontSize="11.5" FontWeight="Bold" Cursor="Hand" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,0,8,0">
-                                    <Button.Template>
-                                        <ControlTemplate TargetType="Button">
-                                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Border>
-                                        </ControlTemplate>
-                                    </Button.Template>
-                                </Button>
-                                <Button Content="LIMPAR" Command="{Binding ResetFiltersCommand}" Background="#1F2B37" Foreground="#8B9BAE" BorderBrush="#263545" BorderThickness="1" Padding="10,5" FontSize="11.5" FontWeight="Bold" Cursor="Hand" FontFamily="Inter, Segoe UI, sans-serif">
-                                    <Button.Template>
-                                        <ControlTemplate TargetType="Button">
-                                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Border>
-                                        </ControlTemplate>
-                                    </Button.Template>
-                                </Button>
-                            </StackPanel>
-                        </Grid>
-                    </StackPanel>
-                </Border>
-
-                <!-- 2. TABELA DENSA DE MISSÕES & EMPTY STATE -->
-                <Border Grid.Row="1" Background="#141C24" CornerRadius="8" Padding="8" BorderBrush="#263545" BorderThickness="1">
-                    <Grid>
-                        <!-- DataGrid Densa com Tipografia Tabular Monoespaçada e Navegação por ↑ ↓ e Enter -->
-                        <DataGrid ItemsSource="{Binding FilteredMissions}" SelectedItem="{Binding SelectedMissionItem}"
-                                  Style="{StaticResource MissionsTableDataGrid}"
-                                  PreviewKeyDown="MissionsDataGrid_PreviewKeyDown"
-                                  Visibility="{Binding HasFilteredMissions, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <DataGrid.Columns>
-                                <!-- Coluna 1: Checkbox para Aceite em Lote -->
-                                <DataGridTemplateColumn Width="34">
-                                    <DataGridTemplateColumn.Header>
-                                        <Button Command="{Binding ToggleSelectAllBatchCommand}" ToolTip="Marcar / Desmarcar todos" Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="0">
-                                            <TextBlock Text="✓" FontSize="13" FontWeight="Bold" Foreground="#00E5FF"/>
-                                        </Button>
-                                    </DataGridTemplateColumn.Header>
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <CheckBox IsChecked="{Binding IsSelectedForBatch, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" Cursor="Hand"/>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-
-                                <!-- Coluna 2: Destino (ICAO em JetBrains Mono + Cidade + Badge MSFS se divergente) -->
-                                <DataGridTemplateColumn Header="DESTINO" Width="160" SortMemberPath="DestinationICAO">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <StackPanel VerticalAlignment="Center" Margin="6,0" ToolTip="{Binding DestinationTooltip}">
-                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding DestinationICAO}" FontWeight="Bold" FontSize="14" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace"/>
-                                                    <Border Visibility="{Binding HasMsfsAlias, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                            Background="#102A45" BorderBrush="#00E5FF" BorderThickness="1" CornerRadius="3"
-                                                            Padding="5,1.5" Margin="6,0,0,0" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding MsfsBadgeText}" FontSize="11" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
-                                                    </Border>
-                                                </StackPanel>
-                                                <TextBlock Text="{Binding DestinationCity}" FontSize="11.5" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" TextTrimming="CharacterEllipsis"/>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-
-                                <!-- Coluna 3: Tipo de Operação com Badge Semântico -->
-                                <DataGridTemplateColumn Header="OPERAÇÃO" Width="110" SortMemberPath="CategoryShortTag">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0">
-                                                <Border Background="{Binding SemanticBadgeBackground}" BorderBrush="{Binding SemanticBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="6,2.5" Margin="0,0,4,0">
-                                                    <TextBlock Text="{Binding CategoryShortTag}" FontSize="11.5" FontWeight="Bold" Foreground="{Binding SemanticTextColor}" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                                </Border>
-                                                <Border Background="#2E1214" BorderBrush="#FF5252" BorderThickness="1" CornerRadius="3" Padding="4,1.5"
-                                                        Visibility="{Binding IsEligibleForPilot, Converter={StaticResource InverseBooleanToVisibilityConverter}}"
-                                                        ToolTip="{Binding IneligibilityReason}">
-                                                    <TextBlock Text="🔒" FontSize="11" Foreground="#FF5252"/>
-                                                </Border>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-
-                                <!-- Coluna 4: Carga / PAX Formatado (Alinhado à Direita, Largura Ampliada para Não Cortar Textos Longos) -->
-                                <DataGridTemplateColumn HeaderStyle="{StaticResource RightAlignedHeader}" Header="CARGA / PAX" Width="145" SortMemberPath="PayloadLbs">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Grid VerticalAlignment="Center" Margin="4,0,8,0">
-                                                <Grid.RowDefinitions>
-                                                    <RowDefinition Height="Auto"/>
-                                                    <RowDefinition Height="Auto"/>
-                                                </Grid.RowDefinitions>
-                                                <TextBlock Grid.Row="0" Text="{Binding PayloadFormatted}" FontWeight="Bold" FontSize="13.5" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" HorizontalAlignment="Right" TextAlignment="Right"/>
-                                                <Border Grid.Row="1" Background="#2D220D" BorderBrush="#FFB300" BorderThickness="1" CornerRadius="3" Padding="5,1.5" Margin="0,1,0,0" HorizontalAlignment="Right"
-                                                        Visibility="{Binding IsOverweight, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                        ToolTip="Excede a carga útil suportada pela aeronave atual">
-                                                    <TextBlock Text="SOBREPESO" FontSize="10.5" FontWeight="Bold" Foreground="#FFB300" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                                </Border>
-                                            </Grid>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-
-                                <!-- Coluna 5: Distância (NM) Tabular (Alinhado à Direita) -->
-                                <DataGridTemplateColumn HeaderStyle="{StaticResource RightAlignedHeader}" Header="DIST (NM)" Width="85" SortMemberPath="DistanceNM">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding DistanceNM, StringFormat={}{0:N0} NM}" FontWeight="SemiBold" FontSize="13" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#F0F4F8" Margin="4,0,8,0"/>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-
-                                <!-- Coluna 6: Rumo / Proa (Heading Inicial, Centralizado) -->
-                                <DataGridTemplateColumn HeaderStyle="{StaticResource CenterAlignedHeader}" Header="RUMO" Width="80" SortMemberPath="HeadingDegrees">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Border Background="#101722" BorderBrush="#263545" BorderThickness="1" CornerRadius="3" Padding="5,2.5" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding HeadingDisplay}" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" FontFamily="JetBrains Mono, Consolas, monospace"/>
-                                            </Border>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-
-                                <!-- Coluna 7: ETE (Tempo Estimado de Voo, Alinhado à Direita) -->
-                                <DataGridTemplateColumn HeaderStyle="{StaticResource RightAlignedHeader}" Header="ETE" Width="80">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding EteFormatted}" FontWeight="SemiBold" FontSize="13" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#F0F4F8" Margin="4,0,8,0"/>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-
-                                <!-- Coluna 8: Pista Mínima Requerida (Alinhado à Direita) -->
-                                <DataGridTemplateColumn HeaderStyle="{StaticResource RightAlignedHeader}" Header="PISTA MÍN" Width="85" SortMemberPath="DestTier">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding MinRunwayDisplay}" FontWeight="SemiBold" FontSize="12" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#94A3B8" Margin="4,0,8,0"/>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-
-                                <!-- Coluna 9: METAR (Meteorologia no Destino, Centralizado) -->
-                                <DataGridTemplateColumn HeaderStyle="{StaticResource CenterAlignedHeader}" Header="METAR" Width="92" SortMemberPath="WeatherCategory">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{Binding WeatherBadgeBg}" BorderBrush="{Binding WeatherBadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="6,2.5" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding WeatherTooltip}">
-                                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                                    <TextBlock Text="{Binding WeatherIcon}" FontSize="11" Margin="0,0,3,0"/>
-                                                    <TextBlock Text="{Binding WeatherCategory}" FontSize="11" FontWeight="Bold" Foreground="{Binding WeatherColor}" FontFamily="JetBrains Mono, Consolas, monospace"/>
-                                                </StackPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-
-                                <!-- Coluna 10: Expiração do Contrato (Centralizado) -->
-                                <DataGridTemplateColumn HeaderStyle="{StaticResource CenterAlignedHeader}" Header="EXPIRAÇÃO" Width="90" SortMemberPath="ExpirationTime">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{Binding ExpirationBadgeBg}" BorderBrush="{Binding ExpirationBadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="5,2.5" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding ExpirationTooltip}">
-                                                <TextBlock Text="{Binding ExpirationDisplay}" FontSize="11" FontWeight="Bold" Foreground="{Binding ExpirationColor}" FontFamily="JetBrains Mono, Consolas, monospace"/>
-                                            </Border>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-
-                                <!-- Coluna 11: XP (Alinhado à Direita) -->
-                                <DataGridTemplateColumn HeaderStyle="{StaticResource RightAlignedHeader}" Header="XP" Width="78" SortMemberPath="ExperienceGain">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding XpDisplay}" FontWeight="Bold" FontSize="13" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#FFB300" Margin="4,0,8,0"/>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-
-                                <!-- Coluna 12: Pagamento ($) e Lucro/NM (Largura Flexível *, Alinhado à Direita) -->
-                                <DataGridTemplateColumn HeaderStyle="{StaticResource RightAlignedHeader}" Header="PAGAMENTO" Width="*" MinWidth="130" SortMemberPath="RewardMoney">
-                                    <DataGridTemplateColumn.CellTemplate>
-                                        <DataTemplate>
-                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right" Margin="4,0,10,0">
-                                                <TextBlock Text="{Binding RewardMoney, StringFormat=C0}" FontWeight="Bold" FontSize="14.5" Foreground="#00E676" FontFamily="JetBrains Mono, Consolas, monospace" HorizontalAlignment="Right"/>
-                                                <TextBlock Text="{Binding ProfitPerNmDisplay}" FontSize="11" Foreground="#8B9BAE" FontFamily="JetBrains Mono, Consolas, monospace" HorizontalAlignment="Right"/>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </DataGridTemplateColumn.CellTemplate>
-                                </DataGridTemplateColumn>
-                            </DataGrid.Columns>
-                        </DataGrid>
-
-                        <!-- EMPTY STATE (Background Base #0B0F14) -->
-                        <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="8" Padding="30" Margin="10"
-                                Visibility="{Binding HasFilteredMissions, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="380">
-                                <TextBlock Text="🔍" FontSize="36" HorizontalAlignment="Center" Margin="0,0,0,12" Foreground="#526375"/>
-                                <TextBlock Text="Nenhum Contrato Encontrado" FontSize="15" FontWeight="Bold" Foreground="#F0F4F8" HorizontalAlignment="Center" Margin="0,0,0,6" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                <TextBlock Text="Nenhuma missão encontrada para os filtros atuais. Tente expandir o raio de distância ou alternar os tipos de carga." 
-                                           FontSize="11" Foreground="#8B9BAE" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,16" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                <Button Content="RESETAR FILTROS" Command="{Binding ResetFiltersCommand}" HorizontalAlignment="Center" Padding="16,6"
-                                        Background="#1F2B37" Foreground="#00E5FF" BorderBrush="#00E5FF" BorderThickness="1" Cursor="Hand" FontFamily="Inter, Segoe UI, sans-serif" FontWeight="Bold">
-                                    <Button.Template>
-                                        <ControlTemplate TargetType="Button">
-                                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                            </Border>
-                                        </ControlTemplate>
-                                    </Button.Template>
-                                </Button>
-                            </StackPanel>
-                        </Border>
-                    </Grid>
-                </Border>
-            </Grid>
-
-            <!-- COLUNA DA DIREITA (42%): VIEWPORT DO MAPA TÁTICO, PRÉ-DESPACHO E CTA -->
-            <Grid Grid.Column="1" Margin="10,0,0,0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="340"/> <!-- Viewport do Mapa Tático RIGOROSAMENTE FIXO -->
-                    <RowDefinition Height="*"/>   <!-- Card de Pré-Despacho Operacional Flexível -->
-                    <RowDefinition Height="Auto"/>  <!-- CTA Travado no Rodapé -->
-                </Grid.RowDefinitions>
-
-                <!-- 1. VIEWPORT DE MAPA TÁTICO COM SINCRONIZAÇÃO EM TEMPO REAL -->
-                <Border Grid.Row="0" Background="#141C24" CornerRadius="8" ClipToBounds="True" Margin="0,0,0,10" BorderBrush="#263545" BorderThickness="1">
-                    <utils:FlightMapControl AircraftLat="{Binding OriginLat}" AircraftLon="{Binding OriginLon}"
+            <!-- COLUNA ESQUERDA: MAPA EM CAMADAS COM FILTROS SOBREPOSTOS, EMPTY STATE E GAVETA LISTA -->
+            <Border Grid.Column="0" Margin="0,0,10,0" Background="#141C24" CornerRadius="8" ClipToBounds="True" BorderBrush="#263545" BorderThickness="1">
+                <Grid>
+                    <!-- Camada 0: Mapa Tático ocupando toda a área -->
+                    <utils:FlightMapControl Panel.ZIndex="0"
+                                            AircraftLat="{Binding OriginLat}" AircraftLon="{Binding OriginLon}"
                                             DestLat="{Binding DestLat}" DestLon="{Binding DestLon}"
                                             OriginIcao="{Binding CurrentAirportICAO}"
                                             DestIcao="{Binding SelectedMissionItem.DestinationICAO}"
                                             MissionsSource="{Binding FilteredMissions}"
                                             SelectedMission="{Binding SelectedMissionItem, Mode=TwoWay}"
                                             ContractMissions="{Binding SelectedMissionItem}"/>
-                </Border>
 
-                <!-- 2. CARD DE PRÉ-DESPACHO OPERACIONAL & METEOROLOGIA -->
-                <Border Grid.Row="1" Background="#141C24" CornerRadius="8" Padding="14" Margin="0,0,0,10" BorderBrush="#263545" BorderThickness="1">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <StackPanel>
-                        <!-- Header do Card de Despacho com H1 Resumo de Rota -->
-                        <Grid Margin="0,0,0,10">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="📋 " FontSize="14" VerticalAlignment="Center"/>
-                                <TextBlock Text="PRÉ-DESPACHO OPERACIONAL" FontSize="13" FontWeight="Bold" Foreground="#00E5FF" VerticalAlignment="Center" FontFamily="Inter, Segoe UI, sans-serif"/>
-                            </StackPanel>
-                            <!-- H1 Resumo de Rota: 21px Bold Ciano #00E5FF -->
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <TextBlock Text="{Binding CurrentAirportICAO}" FontSize="21" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace"/>
-                                <TextBlock Text=" ➔ " FontSize="18" Foreground="#00E5FF" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding SelectedMissionItem.DestinationIcaoWithMsfsNotice, FallbackValue='---'}" FontSize="21" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
-                            </StackPanel>
-                        </Grid>
+                    <!-- Camada 1: Estado Vazio centralizado sobre o mapa -->
+                    <Border Panel.ZIndex="5"
+                            Background="#E60B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="8" Padding="28"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="400"
+                            Visibility="{Binding HasFilteredMissions, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock Text="🔍" FontSize="36" HorizontalAlignment="Center" Margin="0,0,0,12" Foreground="#526375"/>
+                            <TextBlock Text="Nenhum Contrato Encontrado" FontSize="15" FontWeight="Bold" Foreground="#F0F4F8" HorizontalAlignment="Center" Margin="0,0,0,6" FontFamily="Inter, Segoe UI, sans-serif"/>
+                            <TextBlock Text="Nenhuma missão encontrada para os filtros atuais. Tente expandir o raio de distância ou alternar os tipos de carga."
+                                       FontSize="11" Foreground="#8B9BAE" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,16" FontFamily="Inter, Segoe UI, sans-serif"/>
+                            <Button Content="RESETAR FILTROS" Command="{Binding ResetFiltersCommand}" HorizontalAlignment="Center" Padding="16,6"
+                                    Background="#1F2B37" Foreground="#00E5FF" BorderBrush="#00E5FF" BorderThickness="1" Cursor="Hand" FontFamily="Inter, Segoe UI, sans-serif" FontWeight="Bold">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </StackPanel>
+                    </Border>
 
-                        <!-- Grid de Indicadores: ETE, Consumo e Distância (JetBrains Mono) -->
-                        <UniformGrid Columns="3" Margin="0,0,0,10">
-                            <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,4,0">
-                                <StackPanel>
-                                    <TextBlock Text="TEMPO ESTIMADO (ETE)" FontSize="11" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                    <TextBlock Text="{Binding SelectedMissionItem.EteFormatted, FallbackValue='--'}" FontSize="18" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,3,0,0"/>
-                                </StackPanel>
-                            </Border>
-                            <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="2,0,2,0">
-                                <StackPanel>
-                                    <TextBlock Text="CONSUMO ESTIMADO" FontSize="11" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
-                                        <TextBlock Text="{Binding SelectedMissionItem.EstimatedFuelGallons, StringFormat={}{0:F1} gal, FallbackValue='--'}" FontSize="15" FontWeight="Bold" Foreground="#FFB300" FontFamily="JetBrains Mono, Consolas, monospace"/>
-                                        <TextBlock Text="{Binding SelectedMissionItem.EstimatedFuelLbs, StringFormat={} ({0:N0} lbs), FallbackValue=''}" FontSize="11.5" Foreground="#8B9BAE" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Bottom" Margin="4,0,0,1"/>
+                    <!-- Camada 2: Gaveta LISTA (55% inferiores do mapa) -->
+                    <Grid Panel.ZIndex="10"
+                          Visibility="{Binding IsListDrawerOpen, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="45*"/>
+                            <RowDefinition Height="55*"/>
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="1" Background="#F2141C24" BorderBrush="#263545" BorderThickness="0,1,0,0" CornerRadius="8,8,0,0" Padding="10,8">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+
+                                <!-- Cabeçalho da Gaveta -->
+                                <Grid Grid.Row="0" Margin="2,0,2,8">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="CONTRATOS (" FontSize="12" FontWeight="Bold" Foreground="#00E5FF" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                        <TextBlock Text="{Binding FilteredMissions.Count, Mode=OneWay}" FontSize="12" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                        <TextBlock Text=")" FontSize="12" FontWeight="Bold" Foreground="#00E5FF" FontFamily="Inter, Segoe UI, sans-serif"/>
                                     </StackPanel>
-                                </StackPanel>
-                            </Border>
-                            <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="4,0,0,0">
-                                <StackPanel>
-                                    <TextBlock Text="DISTÂNCIA CORREDOR" FontSize="11" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                    <TextBlock Text="{Binding SelectedMissionItem.DistanceNM, StringFormat={}{0:N0} NM, FallbackValue='0 NM'}" FontSize="18" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,3,0,0"/>
-                                </StackPanel>
-                            </Border>
-                        </UniformGrid>
-
-                        <!-- Linha de Prazo do Bônus de XP (vermelha em missão urgente/médica) -->
-                        <TextBlock Text="{Binding SelectedMissionItem.DeadlineSummary}"
-                                   Visibility="{Binding SelectedMissionItem.HasDeadlineSummary, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                   FontSize="11.5"
-                                   FontWeight="SemiBold"
-                                   FontFamily="Inter, Segoe UI, sans-serif"
-                                   TextWrapping="Wrap"
-                                   Margin="0,0,0,6">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="#8B9BAE"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SelectedMissionItem.IsUrgentDeadline}" Value="True">
-                                            <Setter Property="Foreground" Value="#EF4444"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-
-                        <!-- Linha de Carga Operacional / Carga Perigosa -->
-                        <TextBlock Text="{Binding SelectedMissionItem.CargoSummary}"
-                                   Visibility="{Binding SelectedMissionItem.HasCargoSummary, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                   FontSize="11.5"
-                                   FontWeight="SemiBold"
-                                   FontFamily="Inter, Segoe UI, sans-serif"
-                                   Margin="0,0,0,10">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Foreground" Value="#8B9BAE"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SelectedMissionItem.IsDangerousGoods}" Value="True">
-                                            <Setter Property="Foreground" Value="#FFB300"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-
-                        <!-- Card de Situação Operacional / Roleplay (Logo acima do METAR) -->
-                        <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="12,10" Margin="0,0,0,10">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,8">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="🎯 " FontSize="12" VerticalAlignment="Center"/>
-                                        <TextBlock Text="SITUAÇÃO OPERACIONAL" FontSize="11.5" FontWeight="Bold" Foreground="#00E5FF" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                    <TextBlock Text="{Binding SelectedMissionItem.Title, FallbackValue=''}" HorizontalAlignment="Right" FontSize="11.5" FontWeight="SemiBold" Foreground="#FFB300" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <Button Content="×" Command="{Binding ToggleListDrawerCommand}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                            Width="26" Height="24" Cursor="Hand" Background="#1F2B37" Foreground="#F0F4F8" BorderBrush="#263545" BorderThickness="1"
+                                            FontSize="14" FontWeight="Bold" ToolTip="Fechar lista">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border x:Name="closeBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="closeBorder" Property="BorderBrush" Value="#00E5FF"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
                                 </Grid>
 
-                                <!-- Chips de Metadados Escaneáveis (Carga/Pax, Pista, Categoria, Regra) -->
-                                <WrapPanel Margin="0,0,0,8">
-                                    <Border Background="#161F2A" BorderBrush="#2A3749" BorderThickness="1" CornerRadius="3" Padding="6,3" Margin="0,0,5,5">
-                                        <TextBlock Text="{Binding SelectedMissionItem.CargoPaxDetailChip, FallbackValue='📦 0 lbs'}" FontSize="11" FontWeight="SemiBold" Foreground="#38BDF8" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                    </Border>
-                                    <Border Background="#161F2A" BorderBrush="#2A3749" BorderThickness="1" CornerRadius="3" Padding="6,3" Margin="0,0,5,5">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="🛫 Pista: " FontSize="11" Foreground="#64748B"/>
-                                            <TextBlock Text="{Binding SelectedMissionItem.MinRunwayDisplay, FallbackValue='1.500 ft'}" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" FontFamily="JetBrains Mono, monospace"/>
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Background="#161F2A" BorderBrush="#2A3749" BorderThickness="1" CornerRadius="3" Padding="6,3" Margin="0,0,5,5"
-                                            ToolTip="{Binding SelectedMissionItem.RequiredCategoryTooltip}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="🎖️ " FontSize="11"/>
-                                            <TextBlock Text="{Binding SelectedMissionItem.RequiredCategoryDisplay, FallbackValue='Cat. 1'}" FontSize="11" FontWeight="Bold" Foreground="#A78BFA" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                        </StackPanel>
-                                    </Border>
-                                    <Border Background="#161F2A" BorderBrush="{Binding SelectedMissionItem.FlightRulesColor, FallbackValue='#00E5FF'}" BorderThickness="1" CornerRadius="3" Padding="6,3" Margin="0,0,0,5">
-                                        <TextBlock Text="{Binding SelectedMissionItem.FlightRulesDisplay, FallbackValue='VFR'}" FontSize="11" FontWeight="Bold" Foreground="{Binding SelectedMissionItem.FlightRulesColor, FallbackValue='#00E5FF'}" FontFamily="JetBrains Mono, monospace"/>
-                                    </Border>
-                                </WrapPanel>
+                                <!-- DataGrid Densa Original (movida sem alterar colunas, larguras, SortMemberPath, estilo ou PreviewKeyDown) -->
+                                <DataGrid Grid.Row="1"
+                                          ItemsSource="{Binding FilteredMissions}" SelectedItem="{Binding SelectedMissionItem}"
+                                          Style="{StaticResource MissionsTableDataGrid}"
+                                          PreviewKeyDown="MissionsDataGrid_PreviewKeyDown"
+                                          Visibility="{Binding HasFilteredMissions, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <DataGrid.Columns>
+                                        <!-- Coluna 1: Checkbox para Aceite em Lote -->
+                                        <DataGridTemplateColumn Width="34">
+                                            <DataGridTemplateColumn.Header>
+                                                <Button Command="{Binding ToggleSelectAllBatchCommand}" ToolTip="Marcar / Desmarcar todos" Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="0">
+                                                    <TextBlock Text="✓" FontSize="13" FontWeight="Bold" Foreground="#00E5FF"/>
+                                                </Button>
+                                            </DataGridTemplateColumn.Header>
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox IsChecked="{Binding IsSelectedForBatch, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" VerticalAlignment="Center" Cursor="Hand"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
 
-                                <!-- Descrição em Alto Contraste com Tipografia Calibrada -->
-                                <ScrollViewer MaxHeight="85" VerticalScrollBarVisibility="Auto">
-                                    <TextBlock Text="{Binding SelectedMissionItem.Description, FallbackValue='Selecione um contrato no quadro para analisar o briefing e a situação operacional.'}" 
+                                        <!-- Coluna 2: Destino (ICAO em JetBrains Mono + Cidade + Badge MSFS se divergente) -->
+                                        <DataGridTemplateColumn Header="DESTINO" Width="160" SortMemberPath="DestinationICAO">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel VerticalAlignment="Center" Margin="6,0" ToolTip="{Binding DestinationTooltip}">
+                                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding DestinationICAO}" FontWeight="Bold" FontSize="14" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                                            <Border Visibility="{Binding HasMsfsAlias, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                                    Background="#102A45" BorderBrush="#00E5FF" BorderThickness="1" CornerRadius="3"
+                                                                    Padding="5,1.5" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding MsfsBadgeText}" FontSize="11" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock Text="{Binding DestinationCity}" FontSize="11.5" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" TextTrimming="CharacterEllipsis"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <!-- Coluna 3: Tipo de Operação com Badge Semântico -->
+                                        <DataGridTemplateColumn Header="OPERAÇÃO" Width="110" SortMemberPath="CategoryShortTag">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0">
+                                                        <Border Background="{Binding SemanticBadgeBackground}" BorderBrush="{Binding SemanticBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="6,2.5" Margin="0,0,4,0">
+                                                            <TextBlock Text="{Binding CategoryShortTag}" FontSize="11.5" FontWeight="Bold" Foreground="{Binding SemanticTextColor}" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                                        </Border>
+                                                        <Border Background="#2E1214" BorderBrush="#FF5252" BorderThickness="1" CornerRadius="3" Padding="4,1.5"
+                                                                Visibility="{Binding IsEligibleForPilot, Converter={StaticResource InverseBooleanToVisibilityConverter}}"
+                                                                ToolTip="{Binding IneligibilityReason}">
+                                                            <TextBlock Text="🔒" FontSize="11" Foreground="#FF5252"/>
+                                                        </Border>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <!-- Coluna 4: Carga / PAX Formatado (Alinhado à Direita, Largura Ampliada para Não Cortar Textos Longos) -->
+                                        <DataGridTemplateColumn HeaderStyle="{StaticResource RightAlignedHeader}" Header="CARGA / PAX" Width="145" SortMemberPath="PayloadLbs">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Grid VerticalAlignment="Center" Margin="4,0,8,0">
+                                                        <Grid.RowDefinitions>
+                                                            <RowDefinition Height="Auto"/>
+                                                            <RowDefinition Height="Auto"/>
+                                                        </Grid.RowDefinitions>
+                                                        <TextBlock Grid.Row="0" Text="{Binding PayloadFormatted}" FontWeight="Bold" FontSize="13.5" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" HorizontalAlignment="Right" TextAlignment="Right"/>
+                                                        <Border Grid.Row="1" Background="#2D220D" BorderBrush="#FFB300" BorderThickness="1" CornerRadius="3" Padding="5,1.5" Margin="0,1,0,0" HorizontalAlignment="Right"
+                                                                Visibility="{Binding IsOverweight, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                                ToolTip="Excede a carga útil suportada pela aeronave atual">
+                                                            <TextBlock Text="SOBREPESO" FontSize="10.5" FontWeight="Bold" Foreground="#FFB300" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                                        </Border>
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <!-- Coluna 5: Distância (NM) Tabular (Alinhado à Direita) -->
+                                        <DataGridTemplateColumn HeaderStyle="{StaticResource RightAlignedHeader}" Header="DIST (NM)" Width="85" SortMemberPath="DistanceNM">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding DistanceNM, StringFormat={}{0:N0} NM}" FontWeight="SemiBold" FontSize="13" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#F0F4F8" Margin="4,0,8,0"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <!-- Coluna 6: Rumo / Proa (Heading Inicial, Centralizado) -->
+                                        <DataGridTemplateColumn HeaderStyle="{StaticResource CenterAlignedHeader}" Header="RUMO" Width="80" SortMemberPath="HeadingDegrees">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="#101722" BorderBrush="#263545" BorderThickness="1" CornerRadius="3" Padding="5,2.5" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding HeadingDisplay}" FontSize="11" FontWeight="Bold" Foreground="#38BDF8" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <!-- Coluna 7: ETE (Tempo Estimado de Voo, Alinhado à Direita) -->
+                                        <DataGridTemplateColumn HeaderStyle="{StaticResource RightAlignedHeader}" Header="ETE" Width="80">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding EteFormatted}" FontWeight="SemiBold" FontSize="13" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#F0F4F8" Margin="4,0,8,0"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <!-- Coluna 8: Pista Mínima Requerida (Alinhado à Direita) -->
+                                        <DataGridTemplateColumn HeaderStyle="{StaticResource RightAlignedHeader}" Header="PISTA MÍN" Width="85" SortMemberPath="DestTier">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding MinRunwayDisplay}" FontWeight="SemiBold" FontSize="12" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#94A3B8" Margin="4,0,8,0"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <!-- Coluna 9: METAR (Meteorologia no Destino, Centralizado) -->
+                                        <DataGridTemplateColumn HeaderStyle="{StaticResource CenterAlignedHeader}" Header="METAR" Width="92" SortMemberPath="WeatherCategory">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{Binding WeatherBadgeBg}" BorderBrush="{Binding WeatherBadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="6,2.5" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding WeatherTooltip}">
+                                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                                            <TextBlock Text="{Binding WeatherIcon}" FontSize="11" Margin="0,0,3,0"/>
+                                                            <TextBlock Text="{Binding WeatherCategory}" FontSize="11" FontWeight="Bold" Foreground="{Binding WeatherColor}" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <!-- Coluna 10: Expiração do Contrato (Centralizado) -->
+                                        <DataGridTemplateColumn HeaderStyle="{StaticResource CenterAlignedHeader}" Header="EXPIRAÇÃO" Width="90" SortMemberPath="ExpirationTime">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{Binding ExpirationBadgeBg}" BorderBrush="{Binding ExpirationBadgeBorder}" BorderThickness="1" CornerRadius="3" Padding="5,2.5" HorizontalAlignment="Center" VerticalAlignment="Center" ToolTip="{Binding ExpirationTooltip}">
+                                                        <TextBlock Text="{Binding ExpirationDisplay}" FontSize="11" FontWeight="Bold" Foreground="{Binding ExpirationColor}" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <!-- Coluna 11: XP (Alinhado à Direita) -->
+                                        <DataGridTemplateColumn HeaderStyle="{StaticResource RightAlignedHeader}" Header="XP" Width="78" SortMemberPath="ExperienceGain">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding XpDisplay}" FontWeight="Bold" FontSize="13" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="#FFB300" Margin="4,0,8,0"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+
+                                        <!-- Coluna 12: Pagamento ($) e Lucro/NM (Largura Flexível *, Alinhado à Direita) -->
+                                        <DataGridTemplateColumn HeaderStyle="{StaticResource RightAlignedHeader}" Header="PAGAMENTO" Width="*" MinWidth="130" SortMemberPath="RewardMoney">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right" Margin="4,0,10,0">
+                                                        <TextBlock Text="{Binding RewardMoney, StringFormat=C0}" FontWeight="Bold" FontSize="14.5" Foreground="#00E676" FontFamily="JetBrains Mono, Consolas, monospace" HorizontalAlignment="Right"/>
+                                                        <TextBlock Text="{Binding ProfitPerNmDisplay}" FontSize="11" Foreground="#8B9BAE" FontFamily="JetBrains Mono, Consolas, monospace" HorizontalAlignment="Right"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- Camada 3: Barra de Filtros Sobreposta no Topo do Mapa -->
+                    <Border Panel.ZIndex="20" VerticalAlignment="Top" Margin="10"
+                            Background="#E6141C24" BorderBrush="#263545" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                        <StackPanel>
+                            <!-- Linha de controle: Toggle FILTROS, METAR, LIMPAR, LISTA -->
+                            <Grid>
+                                <ToggleButton x:Name="FiltersToggleButton" IsChecked="True" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                              Cursor="Hand" Padding="10,5" FontSize="11.5" FontWeight="Bold" FontFamily="Inter, Segoe UI, sans-serif">
+                                    <ToggleButton.Style>
+                                        <Style TargetType="ToggleButton">
+                                            <Setter Property="Content" Value="FILTROS ▸"/>
+                                            <Setter Property="Background" Value="#1F2B37"/>
+                                            <Setter Property="Foreground" Value="#F0F4F8"/>
+                                            <Setter Property="BorderBrush" Value="#263545"/>
+                                            <Setter Property="BorderThickness" Value="1"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ToggleButton">
+                                                        <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="border" Property="BorderBrush" Value="#00E5FF"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter Property="Content" Value="FILTROS ▾"/>
+                                                    <Setter Property="BorderBrush" Value="#00E5FF"/>
+                                                    <Setter Property="Foreground" Value="#00E5FF"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ToggleButton.Style>
+                                </ToggleButton>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <Button Content="🔄 METAR" Command="{Binding RefreshMetarsCommand}" ToolTip="Atualizar METARs reais ao vivo da NOAA" Background="#141C24" Foreground="#00E5FF" BorderBrush="#00E5FF" BorderThickness="1" Padding="10,5" FontSize="11.5" FontWeight="Bold" Cursor="Hand" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,0,8,0">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                    <Button Content="LIMPAR" Command="{Binding ResetFiltersCommand}" Background="#1F2B37" Foreground="#8B9BAE" BorderBrush="#263545" BorderThickness="1" Padding="10,5" FontSize="11.5" FontWeight="Bold" Cursor="Hand" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,0,8,0">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                    <Button Content="☰ LISTA" Command="{Binding ToggleListDrawerCommand}" Padding="10,5" FontSize="11.5" FontWeight="Bold" Cursor="Hand" FontFamily="Inter, Segoe UI, sans-serif" ToolTip="Abrir ou fechar tabela completa de contratos">
+                                        <Button.Style>
+                                            <Style TargetType="Button">
+                                                <Setter Property="Background" Value="#1F2B37"/>
+                                                <Setter Property="Foreground" Value="#F0F4F8"/>
+                                                <Setter Property="BorderBrush" Value="#263545"/>
+                                                <Setter Property="BorderThickness" Value="1"/>
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                            </Border>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsListDrawerOpen}" Value="True">
+                                                        <Setter Property="Background" Value="#00E5FF"/>
+                                                        <Setter Property="BorderBrush" Value="#00E5FF"/>
+                                                        <Setter Property="Foreground" Value="#0B0F14"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Button.Style>
+                                    </Button>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Área recolhível dos filtros -->
+                            <StackPanel Margin="0,8,0,0" Visibility="{Binding IsChecked, ElementName=FiltersToggleButton, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <!-- Chips de Filtro por Categoria de Operação -->
+                                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Content="TODOS" Command="{Binding SetCategoryFilterCommand}" CommandParameter="TODOS">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource ChipFilterButton}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedCategoryFilter}" Value="TODOS">
+                                                            <Setter Property="Background" Value="#00E5FF"/>
+                                                            <Setter Property="BorderBrush" Value="#00E5FF"/>
+                                                            <Setter Property="Foreground" Value="#0B0F14"/>
+                                                            <Setter Property="FontWeight" Value="Bold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="TÁXI AÉREO" Command="{Binding SetCategoryFilterCommand}" CommandParameter="TÁXI AÉREO">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource ChipFilterButton}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedCategoryFilter}" Value="TÁXI AÉREO">
+                                                            <Setter Property="Background" Value="#00E676"/>
+                                                            <Setter Property="BorderBrush" Value="#00E676"/>
+                                                            <Setter Property="Foreground" Value="#0B0F14"/>
+                                                            <Setter Property="FontWeight" Value="Bold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="LINHA REGIONAL" Command="{Binding SetCategoryFilterCommand}" CommandParameter="LINHA REGIONAL">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource ChipFilterButton}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedCategoryFilter}" Value="LINHA REGIONAL">
+                                                            <Setter Property="Background" Value="#00E5FF"/>
+                                                            <Setter Property="BorderBrush" Value="#00E5FF"/>
+                                                            <Setter Property="Foreground" Value="#0B0F14"/>
+                                                            <Setter Property="FontWeight" Value="Bold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="LINHA REGULAR" Command="{Binding SetCategoryFilterCommand}" CommandParameter="LINHA REGULAR">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource ChipFilterButton}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedCategoryFilter}" Value="LINHA REGULAR">
+                                                            <Setter Property="Background" Value="#00B0FF"/>
+                                                            <Setter Property="BorderBrush" Value="#00B0FF"/>
+                                                            <Setter Property="Foreground" Value="#0B0F14"/>
+                                                            <Setter Property="FontWeight" Value="Bold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="CARGA / SAE" Command="{Binding SetCategoryFilterCommand}" CommandParameter="CARGA / SAE">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource ChipFilterButton}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedCategoryFilter}" Value="CARGA / SAE">
+                                                            <Setter Property="Background" Value="#FFB300"/>
+                                                            <Setter Property="BorderBrush" Value="#FFB300"/>
+                                                            <Setter Property="Foreground" Value="#0B0F14"/>
+                                                            <Setter Property="FontWeight" Value="Bold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="INSTRUÇÃO" Command="{Binding SetCategoryFilterCommand}" CommandParameter="INSTRUÇÃO">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource ChipFilterButton}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedCategoryFilter}" Value="INSTRUÇÃO">
+                                                            <Setter Property="Background" Value="#E040FB"/>
+                                                            <Setter Property="BorderBrush" Value="#E040FB"/>
+                                                            <Setter Property="Foreground" Value="#0B0F14"/>
+                                                            <Setter Property="FontWeight" Value="Bold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                        <Button Content="MÉDICA / ESPECIAL" Command="{Binding SetCategoryFilterCommand}" CommandParameter="MÉDICA / ESPECIAL">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource ChipFilterButton}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding SelectedCategoryFilter}" Value="MÉDICA / ESPECIAL">
+                                                            <Setter Property="Background" Value="#FF5252"/>
+                                                            <Setter Property="BorderBrush" Value="#FF5252"/>
+                                                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                                                            <Setter Property="FontWeight" Value="Bold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </StackPanel>
+                                </ScrollViewer>
+
+                                <!-- Busca Rápida + Slider Raio + Carga Compatível -->
+                                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Width="200" Height="34" Margin="0,0,12,0">
+                                        <Grid>
+                                            <TextBlock Text="🔍" FontSize="12" Foreground="#526375" VerticalAlignment="Center" Margin="9,0,0,0" IsHitTestVisible="False"/>
+                                            <TextBox Text="{Binding SearchQuery, UpdateSourceTrigger=PropertyChanged}"
+                                                     Background="Transparent" Foreground="#F0F4F8" BorderThickness="0"
+                                                     Padding="28,6,6,6" FontSize="12.5" VerticalAlignment="Center"
+                                                     FontFamily="Inter, Segoe UI, sans-serif"
+                                                     ToolTip="Filtrar por código ICAO ou nome da cidade (ex: SBRJ ou Rio)"/>
+                                        </Grid>
+                                    </Border>
+
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,12,2">
+                                        <TextBlock Text="RAIO:" FontSize="11.5" FontWeight="Bold" Foreground="#8B9BAE" VerticalAlignment="Center" Margin="0,0,8,0" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                        <Slider Minimum="50" Maximum="1000" Value="{Binding MaxDistanceFilter, UpdateSourceTrigger=PropertyChanged}"
+                                                Width="115" SmallChange="50" LargeChange="100" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding MaxDistanceDisplay}" FontSize="12.5" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" Margin="8,0,0,0" Width="68"/>
+                                    </StackPanel>
+
+                                    <CheckBox IsChecked="{Binding FilterOnlyCompatiblePayload, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Cursor="Hand" Margin="0,2,0,2">
+                                        <CheckBox.Content>
+                                            <TextBlock Text="Carga compatível" FontSize="12.5" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                        </CheckBox.Content>
+                                    </CheckBox>
+                                </WrapPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- COLUNA DIREITA (3*, MinWidth 380): MISSÃO SELECIONADA + PRÉ-DESPACHO DO VOO + CTA -->
+            <Grid Grid.Column="1" Margin="10,0,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10">
+                    <StackPanel>
+                        <!-- (a) MISSÃO SELECIONADA -->
+                        <Border Background="#141C24" CornerRadius="8" Padding="14" Margin="0,0,0,10" BorderBrush="#263545" BorderThickness="1">
+                            <StackPanel>
+                                <!-- Cabeçalho e Rota Origem -> Destino -->
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="🎯 " FontSize="13" VerticalAlignment="Center"/>
+                                        <TextBlock Text="MISSÃO SELECIONADA" FontSize="12.5" FontWeight="Bold" Foreground="#00E5FF" VerticalAlignment="Center" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding CurrentAirportICAO}" FontSize="17" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                        <TextBlock Text=" ➔ " FontSize="15" Foreground="#00E5FF" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding SelectedMissionItem.DestinationIcaoWithMsfsNotice, FallbackValue='---'}" FontSize="17" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Selo Categoria + Título + Selo Sobrepeso -->
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0"
+                                            Background="{Binding SelectedMissionItem.SemanticBadgeBackground, FallbackValue='#161F2A'}"
+                                            BorderBrush="{Binding SelectedMissionItem.SemanticBorderBrush, FallbackValue='#2A3749'}"
+                                            BorderThickness="1" CornerRadius="3" Padding="6,2.5" Margin="0,0,8,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding SelectedMissionItem.CategoryShortTag, FallbackValue='CONTRATO'}" FontSize="11" FontWeight="Bold"
+                                                   Foreground="{Binding SelectedMissionItem.SemanticTextColor, FallbackValue='#94A3B8'}" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="1" Text="{Binding SelectedMissionItem.Title, FallbackValue='Nenhum contrato selecionado'}"
+                                               FontSize="13.5" FontWeight="Bold" Foreground="#FFB300" FontFamily="Inter, Segoe UI, sans-serif"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <Border Grid.Column="2" Background="#2D220D" BorderBrush="#FFB300" BorderThickness="1" CornerRadius="3" Padding="5,1.5" Margin="6,0,0,0" VerticalAlignment="Center"
+                                            Visibility="{Binding SelectedMissionItem.IsOverweight, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"
+                                            ToolTip="Excede a carga útil suportada pela aeronave atual">
+                                        <TextBlock Text="SOBREPESO" FontSize="10.5" FontWeight="Bold" Foreground="#FFB300" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                    </Border>
+                                </Grid>
+
+                                <!-- Destino Detalhado (ICAO + Selo MSFS + Cidade + Tooltip) -->
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8" ToolTip="{Binding SelectedMissionItem.DestinationTooltip}">
+                                    <TextBlock Text="{Binding SelectedMissionItem.DestinationIcaoWithMsfsNotice, FallbackValue='---'}" FontSize="12.5" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center"/>
+                                    <Border Visibility="{Binding SelectedMissionItem.HasMsfsAlias, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"
+                                            Background="#102A45" BorderBrush="#00E5FF" BorderThickness="1" CornerRadius="3"
+                                            Padding="5,1.5" Margin="6,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding SelectedMissionItem.MsfsBadgeText, FallbackValue=''}" FontSize="10.5" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                    </Border>
+                                    <TextBlock Text=" · " FontSize="12" Foreground="#526375" VerticalAlignment="Center"/>
+                                    <TextBlock Text="{Binding SelectedMissionItem.DestinationCity, FallbackValue='--'}" FontSize="12" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+
+                                <!-- Texto de RP (Description) -->
+                                <ScrollViewer MaxHeight="85" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10">
+                                    <TextBlock Text="{Binding SelectedMissionItem.Description, FallbackValue='Selecione um contrato no quadro para analisar o briefing e a situação operacional.'}"
                                                FontSize="13" Foreground="#E2E8F0" FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap" LineHeight="19"/>
                                 </ScrollViewer>
-                            </StackPanel>
-                        </Border>
 
-                        <!-- Card de Meteorologia Simplificada (METAR) -->
-                        <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="12,10">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                
-                                <!-- Badge Categoria VFR / MVFR / IFR -->
-                                <Border Grid.Column="0" Background="{Binding SelectedMissionItem.WeatherColor, FallbackValue='#00E676'}" CornerRadius="3" Padding="8,3" VerticalAlignment="Center" Margin="0,0,10,0">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding SelectedMissionItem.WeatherIcon, FallbackValue='☀️'}" FontSize="12" Margin="0,0,4,0"/>
-                                        <TextBlock Text="{Binding SelectedMissionItem.WeatherCategory, FallbackValue='VFR'}" FontSize="11" FontWeight="Bold" Foreground="#0B0F14" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                <!-- 3 Cartões: ETE, Consumo e Distância -->
+                                <UniformGrid Columns="3" Margin="0,0,0,8">
+                                    <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,4,0">
+                                        <StackPanel>
+                                            <TextBlock Text="TEMPO ESTIMADO (ETE)" FontSize="10" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            <TextBlock Text="{Binding SelectedMissionItem.EteFormatted, FallbackValue='--'}" FontSize="16" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="2,0,2,0">
+                                        <StackPanel>
+                                            <TextBlock Text="CONSUMO ESTIMADO" FontSize="10" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                <TextBlock Text="{Binding SelectedMissionItem.EstimatedFuelGallons, StringFormat={}{0:F1} gal, FallbackValue='--'}" FontSize="14" FontWeight="Bold" Foreground="#FFB300" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                                <TextBlock Text="{Binding SelectedMissionItem.EstimatedFuelLbs, StringFormat={} ({0:N0} lbs), FallbackValue=''}" FontSize="10.5" Foreground="#8B9BAE" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Bottom" Margin="3,0,0,1"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="4,0,0,0">
+                                        <StackPanel>
+                                            <TextBlock Text="DISTÂNCIA CORREDOR" FontSize="10" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            <TextBlock Text="{Binding SelectedMissionItem.DistanceNM, StringFormat={}{0:N0} NM, FallbackValue='0 NM'}" FontSize="16" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+                                </UniformGrid>
+
+                                <!-- Métricas Complementares: RUMO, PISTA MÍN, EXPIRAÇÃO, XP, PAGAMENTO -->
+                                <Grid Margin="0,0,0,8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+
+                                    <Border Grid.Row="0" Grid.Column="0" Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,4,4">
+                                        <StackPanel>
+                                            <TextBlock Text="RUMO" FontSize="10" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            <TextBlock Text="{Binding SelectedMissionItem.HeadingDisplay, FallbackValue='---'}" FontSize="12.5" FontWeight="Bold" Foreground="#38BDF8" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Grid.Row="0" Grid.Column="1" Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="2,0,2,4">
+                                        <StackPanel>
+                                            <TextBlock Text="PISTA MÍN" FontSize="10" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            <TextBlock Text="{Binding SelectedMissionItem.MinRunwayDisplay, FallbackValue='--'}" FontSize="12.5" FontWeight="Bold" Foreground="#94A3B8" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Grid.Row="0" Grid.Column="2" Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="4,0,0,4">
+                                        <StackPanel>
+                                            <TextBlock Text="EXPIRAÇÃO" FontSize="10" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            <Border Background="{Binding SelectedMissionItem.ExpirationBadgeBg, FallbackValue='#161F2A'}"
+                                                    BorderBrush="{Binding SelectedMissionItem.ExpirationBadgeBorder, FallbackValue='#263545'}"
+                                                    BorderThickness="1" CornerRadius="3" Padding="5,2" Margin="0,2,0,0" HorizontalAlignment="Left"
+                                                    ToolTip="{Binding SelectedMissionItem.ExpirationTooltip}">
+                                                <TextBlock Text="{Binding SelectedMissionItem.ExpirationDisplay, FallbackValue='--'}" FontSize="11" FontWeight="Bold"
+                                                           Foreground="{Binding SelectedMissionItem.ExpirationColor, FallbackValue='#94A3B8'}" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Grid.Row="1" Grid.Column="0" Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,4,0">
+                                        <StackPanel>
+                                            <TextBlock Text="XP ESTIMADO" FontSize="10" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            <TextBlock Text="{Binding SelectedMissionItem.XpDisplay, FallbackValue='--'}" FontSize="13" FontWeight="Bold" Foreground="#FFB300" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="2,0,0,0">
+                                        <Grid>
+                                            <StackPanel>
+                                                <TextBlock Text="PAGAMENTO" FontSize="10" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                                <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                                                    <TextBlock Text="{Binding SelectedMissionItem.RewardMoney, StringFormat=C0, FallbackValue='$0'}" FontSize="14" FontWeight="Bold" Foreground="#00E676" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                                    <TextBlock Text="{Binding SelectedMissionItem.ProfitPerNmDisplay, StringFormat={} · {0}, FallbackValue=''}" FontSize="11" Foreground="#8B9BAE" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Bottom" Margin="4,0,0,1"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </Grid>
+
+                                <!-- Linha de Prazo do Bônus de XP (vermelha em missão urgente/médica) -->
+                                <TextBlock Text="{Binding SelectedMissionItem.DeadlineSummary, FallbackValue=''}"
+                                           Visibility="{Binding SelectedMissionItem.HasDeadlineSummary, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"
+                                           FontSize="11.5" FontWeight="SemiBold" FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap" Margin="0,0,0,6">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="#8B9BAE"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMissionItem.IsUrgentDeadline}" Value="True">
+                                                    <Setter Property="Foreground" Value="#EF4444"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+
+                                <!-- Linha de Carga Operacional / Carga Perigosa -->
+                                <TextBlock Text="{Binding SelectedMissionItem.CargoSummary, FallbackValue=''}"
+                                           Visibility="{Binding SelectedMissionItem.HasCargoSummary, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"
+                                           FontSize="11.5" FontWeight="SemiBold" FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap" Margin="0,0,0,8">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="#8B9BAE"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMissionItem.IsDangerousGoods}" Value="True">
+                                                    <Setter Property="Foreground" Value="#FFB300"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+
+                                <!-- SITUAÇÃO OPERACIONAL (4 chips) -->
+                                <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <TextBlock Text="SITUAÇÃO OPERACIONAL" FontSize="11" FontWeight="Bold" Foreground="#00E5FF" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,0,0,6"/>
+                                        <WrapPanel>
+                                            <Border Background="#161F2A" BorderBrush="#2A3749" BorderThickness="1" CornerRadius="3" Padding="6,3" Margin="0,0,5,5">
+                                                <TextBlock Text="{Binding SelectedMissionItem.CargoPaxDetailChip, FallbackValue='📦 0 lbs'}" FontSize="11" FontWeight="SemiBold" Foreground="#38BDF8" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            </Border>
+                                            <Border Background="#161F2A" BorderBrush="#2A3749" BorderThickness="1" CornerRadius="3" Padding="6,3" Margin="0,0,5,5">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="🛫 Pista: " FontSize="11" Foreground="#64748B"/>
+                                                    <TextBlock Text="{Binding SelectedMissionItem.MinRunwayDisplay, FallbackValue='1.500 ft'}" FontSize="11" FontWeight="Bold" Foreground="#94A3B8" FontFamily="JetBrains Mono, monospace"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Background="#161F2A" BorderBrush="#2A3749" BorderThickness="1" CornerRadius="3" Padding="6,3" Margin="0,0,5,5"
+                                                    ToolTip="{Binding SelectedMissionItem.RequiredCategoryTooltip}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="🎖️ " FontSize="11"/>
+                                                    <TextBlock Text="{Binding SelectedMissionItem.RequiredCategoryDisplay, FallbackValue='Cat. 1'}" FontSize="11" FontWeight="Bold" Foreground="#A78BFA" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border Background="#161F2A" BorderBrush="{Binding SelectedMissionItem.FlightRulesColor, FallbackValue='#00E5FF'}" BorderThickness="1" CornerRadius="3" Padding="6,3" Margin="0,0,0,5">
+                                                <TextBlock Text="{Binding SelectedMissionItem.FlightRulesDisplay, FallbackValue='VFR'}" FontSize="11" FontWeight="Bold" Foreground="{Binding SelectedMissionItem.FlightRulesColor, FallbackValue='#00E5FF'}" FontFamily="JetBrains Mono, monospace"/>
+                                            </Border>
+                                        </WrapPanel>
                                     </StackPanel>
                                 </Border>
 
-                                <!-- Resumo das Condições Meteorológicas -->
-                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="METAR DESTINO (TRANSMISSÃO REAL NOAA)" FontSize="11" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                        <TextBlock Text=" • AO VIVO" FontSize="11" FontWeight="Bold" Foreground="#00E676" FontFamily="Inter, Segoe UI, sans-serif" Margin="4,0,0,0"/>
+                                <!-- Card de Meteorologia (METAR Destino + Origem) -->
+                                <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border Grid.Column="0" Background="{Binding SelectedMissionItem.WeatherColor, FallbackValue='#00E676'}" CornerRadius="3" Padding="8,3" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding SelectedMissionItem.WeatherIcon, FallbackValue='☀️'}" FontSize="12" Margin="0,0,4,0"/>
+                                                    <TextBlock Text="{Binding SelectedMissionItem.WeatherCategory, FallbackValue='VFR'}" FontSize="11" FontWeight="Bold" Foreground="#0B0F14" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="METAR DESTINO (TRANSMISSÃO REAL NOAA)" FontSize="10.5" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                                    <TextBlock Text=" • AO VIVO" FontSize="10.5" FontWeight="Bold" Foreground="#00E676" FontFamily="Inter, Segoe UI, sans-serif" Margin="4,0,0,0"/>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding SelectedMissionItem.WeatherSummary, FallbackValue='Consultando NOAA...'}" FontSize="11.5" FontWeight="SemiBold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedMissionItem.WeatherTooltip}"/>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                            <TextBlock Text="ORIGEM: " FontSize="10.5" FontWeight="Bold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            <TextBlock Text="{Binding OriginWeatherDisplay}" FontSize="11" FontWeight="SemiBold" Foreground="#E2E8F0" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
                                     </StackPanel>
-                                    <TextBlock Text="{Binding SelectedMissionItem.WeatherSummary, FallbackValue='Consultando NOAA...'}" FontSize="12" FontWeight="SemiBold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedMissionItem.WeatherTooltip}"/>
-                                </StackPanel>
-                            </Grid>
+                                </Border>
+
+                                <!-- Botão Adicionar / Remover do Voo -->
+                                <Button Content="{Binding SelectedMissionBatchButtonText}"
+                                        Command="{Binding ToggleMissionBatchCommand}"
+                                        CommandParameter="{Binding SelectedMissionItem}"
+                                        Height="38" Cursor="Hand" FontSize="12" FontWeight="Bold" FontFamily="Inter, Segoe UI, sans-serif">
+                                    <Button.Style>
+                                        <Style TargetType="Button">
+                                            <Setter Property="Background" Value="#1F2B37"/>
+                                            <Setter Property="Foreground" Value="#00E5FF"/>
+                                            <Setter Property="BorderBrush" Value="#00E5FF"/>
+                                            <Setter Property="BorderThickness" Value="1"/>
+                                            <Setter Property="IsEnabled" Value="True"/>
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="btnBorder" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="12,0">
+                                                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="btnBorder" Property="Background" Value="#263545"/>
+                                                            </Trigger>
+                                                            <Trigger Property="IsEnabled" Value="False">
+                                                                <Setter TargetName="btnBorder" Property="Background" Value="#101722"/>
+                                                                <Setter TargetName="btnBorder" Property="BorderBrush" Value="#263545"/>
+                                                                <Setter Property="Foreground" Value="#526375"/>
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedMissionItem}" Value="{x:Null}">
+                                                    <Setter Property="IsEnabled" Value="False"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- (b) PRÉ-DESPACHO DO VOO (LOTE) -->
+                        <Border Background="#141C24" CornerRadius="8" Padding="14" BorderBrush="#263545" BorderThickness="1">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="📋 " FontSize="13" VerticalAlignment="Center"/>
+                                        <TextBlock Text="PRÉ-DESPACHO DO VOO" FontSize="12.5" FontWeight="Bold" Foreground="#00E5FF" VerticalAlignment="Center" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding BatchSummary.Headline}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                               FontSize="12" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                </Grid>
+
+                                <!-- Lista de missões no lote -->
+                                <ItemsControl ItemsSource="{Binding BatchMissions}" Margin="0,0,0,8">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="5" Padding="8,6" Margin="0,0,0,5">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <TextBlock Grid.Column="0" Text="{Binding DestinationICAO}" FontSize="12.5" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" Margin="0,0,6,0"/>
+
+                                                    <Border Grid.Column="1" Background="{Binding SemanticBadgeBackground}" BorderBrush="{Binding SemanticBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="5,1.5" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding CategoryShortTag}" FontSize="10" FontWeight="Bold" Foreground="{Binding SemanticTextColor}" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                                    </Border>
+
+                                                    <TextBlock Grid.Column="2" Text="{Binding PayloadFormatted}" FontSize="11.5" Foreground="#8B9BAE" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+
+                                                    <TextBlock Grid.Column="3" Text="{Binding RewardMoney, StringFormat=C0}" FontSize="12.5" FontWeight="Bold" Foreground="#00E676" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" Margin="8,0,8,0"/>
+
+                                                    <Button Grid.Column="4" Content="×"
+                                                            Command="{Binding DataContext.RemoveMissionFromBatchCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"
+                                                            Width="22" Height="22" Cursor="Hand" Background="#1F2B37" Foreground="#FF5252" BorderBrush="#263545" BorderThickness="1"
+                                                            FontSize="13" FontWeight="Bold" ToolTip="Remover contrato do voo">
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4">
+                                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                            </ControlTemplate>
+                                                        </Button.Template>
+                                                    </Button>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <!-- Totais do lote (ocultos quando Count == 0) -->
+                                <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="10,8" Margin="0,0,0,8">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding BatchSummary.Count}" Value="0">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <UniformGrid Columns="3">
+                                        <StackPanel Margin="0,0,4,4">
+                                            <TextBlock Text="PAX" FontSize="10" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            <TextBlock Text="{Binding BatchSummary.TotalPax}" FontSize="13" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="2,0,2,4">
+                                            <TextBlock Text="CARGA" FontSize="10" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            <TextBlock Text="{Binding BatchSummary.TotalCargoLbs, StringFormat={}{0:N0} lbs}" FontSize="13" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="4,0,0,4">
+                                            <TextBlock Text="BAGAGEM" FontSize="10" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            <TextBlock Text="{Binding BatchSummary.TotalLuggageLbs, StringFormat={}{0:N0} lbs}" FontSize="13" FontWeight="Bold" Foreground="#94A3B8" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,2,4,0">
+                                            <TextBlock Text="PAGAMENTO" FontSize="10" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            <TextBlock Text="{Binding BatchSummary.TotalReward, StringFormat=C0}" FontSize="13" FontWeight="Bold" Foreground="#00E676" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="2,2,2,0">
+                                            <TextBlock Text="XP TOTAL" FontSize="10" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            <TextBlock Text="{Binding BatchSummary.TotalXp, StringFormat={}{0:N0} XP}" FontSize="13" FontWeight="Bold" Foreground="#FFB300" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                        </StackPanel>
+                                    </UniformGrid>
+                                </Border>
+
+                                <TextBlock Text="As pernas e o combustível do voo são montados no briefing."
+                                           FontSize="11.5" Foreground="#8B9BAE" FontStyle="Italic" FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap"/>
+                            </StackPanel>
                         </Border>
                     </StackPanel>
-                    </ScrollViewer>
-                </Border>
+                </ScrollViewer>
 
-                <!-- 3. CALL TO ACTION (CTA) TRAVADO NO RODAPÉ (#00E5FF Ciano Aviônica, Altura 50px) -->
-                <Border Grid.Row="2" Background="#141C24" CornerRadius="8" Padding="10" BorderBrush="#263545" BorderThickness="1">
+                <!-- CTA TRAVADO NO RODAPÉ (#00E5FF Ciano Aviônica, Altura 50px) -->
+                <Border Grid.Row="1" Background="#141C24" CornerRadius="8" Padding="10" BorderBrush="#263545" BorderThickness="1">
                     <Button Command="{Binding AcceptSelectedMissionsCommand}" IsEnabled="{Binding CanAcceptMission}" Height="50" Cursor="Hand" Background="#00E5FF" Foreground="#0B0F14" FontWeight="Bold">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
