@@ -181,7 +181,8 @@ namespace FlightCareer.UI.Utils
             if ((bool)e.NewValue && MissionsSource != null)
             {
                 _initialBoardFramePending = true;
-                TryApplyInitialBoardFrame();
+                // Revisão (Claude): espera o layout; ao ficar visível o mapa ainda pode ter tamanho 0 e o SetZoomToFitRect erraria o zoom
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(TryApplyInitialBoardFrame));
             }
             else
             {
