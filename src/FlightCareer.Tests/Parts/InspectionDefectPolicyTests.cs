@@ -39,11 +39,49 @@ namespace FlightCareer.Tests.Parts
         }
 
         [Fact]
-        public void Title_WithEmptyDescription_FallsBackToDefectCode()
+        public void Title_WithEmptyDescription_FallsBackToGenericPhraseWithoutCode()
         {
             var e = new PartWearInspectionEvent("HARD_LANDING_INSPECTION", "touchdown_hard_landing", "gear", true, "");
 
-            Assert.Equal("Inspeção: HARD_LANDING_INSPECTION", InspectionDefectPolicy.Title(e));
+            Assert.Equal("Inspeção pendente após uma ocorrência", InspectionDefectPolicy.Title(e));
+        }
+
+        [Fact]
+        public void InspectionDefectPolicy_Title_SemRepetirNemCodigo()
+        {
+            var withPrefix = new PartWearInspectionEvent(
+                "HARD_LANDING_INSPECTION",
+                "touchdown_hard_landing",
+                "gear",
+                true,
+                "Inspeção de trem após pouso duro");
+            Assert.Equal("Inspeção de trem após pouso duro", InspectionDefectPolicy.Title(withPrefix));
+
+            var withLowerPrefix = new PartWearInspectionEvent(
+                "HARD_LANDING_INSPECTION",
+                "touchdown_hard_landing",
+                "gear",
+                true,
+                "inspeção estrutural pós-ocorrência");
+            Assert.Equal("inspeção estrutural pós-ocorrência", InspectionDefectPolicy.Title(withLowerPrefix));
+
+            var withoutPrefix = new PartWearInspectionEvent(
+                "ENGINE_OVERSPEED_INSPECTION",
+                "piston_rpm_overspeed",
+                "engine",
+                true,
+                "Sobrevelocidade de motor");
+            Assert.Equal("Inspeção: Sobrevelocidade de motor", InspectionDefectPolicy.Title(withoutPrefix));
+
+            var emptyDesc = new PartWearInspectionEvent(
+                "HIGH_ENERGY_BRAKING_INSPECTION",
+                "brake_high_energy_antiskid",
+                "brakes",
+                false,
+                "   ");
+            var title = InspectionDefectPolicy.Title(emptyDesc);
+            Assert.Equal("Inspeção pendente após uma ocorrência", title);
+            Assert.DoesNotContain("HIGH_ENERGY_BRAKING_INSPECTION", title);
         }
 
         [Fact]

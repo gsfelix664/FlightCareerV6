@@ -15,16 +15,16 @@
   ],
   "circuito_tgl": [
     {
-      "title": "Sessão de Circuito de Tráfego: {tgl} TGLs em {origin}",
-      "description": "Treinamento intensivo de decolagens, aproximações e toques na pista de {origin}. Execute {tgl} toques e arremetidas no circuito padrão, seguido de pouso completo final."
+      "title": "Sessão de Circuito de Tráfego: {tgl} TGL em {origin}",
+      "description": "Treinamento intensivo de decolagens, aproximações e toques na pista de {origin}. Execute {tgl} toque(s) e arremetida(s) no circuito padrão, seguido de pouso completo final."
     },
     {
       "title": "Prática de Pousos e Arremetidas ({tgl} TGL) em {origin}",
-      "description": "Sessão focada em proficiência de pouso em {origin}. Realize {tgl} TGLs cumprindo pernas contra o vento, através, do vento, base e final com pouso na cabeceira."
+      "description": "Sessão focada em proficiência de pouso em {origin}. Realize {tgl} TGL cumprindo pernas contra o vento, através, do vento, base e final com pouso na cabeceira."
     },
     {
       "title": "Treinamento em Circuito Padrão: {origin} ({tgl} TGL)",
-      "description": "Padronização de aproximação e pouso com {tgl} TGLs seguidos de corte em {origin}. Mantenha coordenação de comandos e controle rigoroso de velocidade na final."
+      "description": "Padronização de aproximação e pouso com {tgl} TGL seguidos de corte em {origin}. Mantenha coordenação de comandos e controle rigoroso de velocidade na final."
     }
   ],
   "navegacao_vfr": [

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Services;
@@ -14,12 +15,13 @@ namespace FlightCareer.UI.ViewModels
         public string TechnicalText { get; }
         public string RepairButtonText { get; }
 
-        public DefectRowViewModel(AircraftDefect defect, DifficultyEconomy economy)
+        public DefectRowViewModel(AircraftDefect defect, DifficultyEconomy economy, IEnumerable<AircraftPart>? installedParts = null)
         {
             Defect = defect;
             FriendlyText = DefectText.Friendly(defect);
             TechnicalText = DefectText.Technical(defect);
-            RepairButtonText = $"Reparar · {economy.ApplyCost(defect.RepairCost):C0}";
+            string action = DefectText.ActionButtonLabel(defect, installedParts);
+            RepairButtonText = $"{action} · {economy.ApplyCost(defect.RepairCost):C0}";
         }
     }
 }

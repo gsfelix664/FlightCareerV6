@@ -23,7 +23,12 @@ namespace FlightCareer.Domain.Entities
         public string Code { get; set; } = string.Empty;
         public DefectOrigin Origin { get; set; }
 
-        public string Title { get; set; } = string.Empty;
+        private string _title = string.Empty;
+        public string Title
+        {
+            get => Services.DefectText.CleanTitle(_title, Code);
+            set => _title = value ?? string.Empty;
+        }
         public string Description { get; set; } = string.Empty;
         public string Cause { get; set; } = string.Empty;
         public string FlightPhase { get; set; } = string.Empty;

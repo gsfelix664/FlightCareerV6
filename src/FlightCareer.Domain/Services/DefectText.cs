@@ -1,11 +1,89 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.Parts;
 
 namespace FlightCareer.Domain.Services
 {
     public static class DefectText
     {
+        public const string DefaultInspectionTitle = "Inspeção pendente após uma ocorrência";
+        public const string HighEnergyBrakingInspectionTitle = "Inspeção de freios, rodas e pneus após frenagem de alta energia";
+
+        public static string CleanTitle(string? title, string? code)
+        {
+            if (string.IsNullOrWhiteSpace(title))
+            {
+                if (!string.IsNullOrWhiteSpace(code) && DefectCatalog.IsInspection(code))
+                {
+                    return string.Equals(code, "HIGH_ENERGY_BRAKING_INSPECTION", StringComparison.OrdinalIgnoreCase)
+                        ? HighEnergyBrakingInspectionTitle
+                        : DefaultInspectionTitle;
+                }
+                return title ?? string.Empty;
+            }
+
+            string trimmed = title.Trim();
+            const string prefix = "Inspeção:";
+            while (trimmed.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                string rest = trimmed.Substring(prefix.Length).TrimStart();
+                if (rest.StartsWith("Inspeção", StringComparison.OrdinalIgnoreCase))
+                {
+                    trimmed = rest;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            if (trimmed.Contains("_INSPECTION", StringComparison.Ordinal))
+            {
+                if (trimmed.Contains("HIGH_ENERGY_BRAKING_INSPECTION", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(code, "HIGH_ENERGY_BRAKING_INSPECTION", StringComparison.OrdinalIgnoreCase))
+                {
+                    return HighEnergyBrakingInspectionTitle;
+                }
+                return DefaultInspectionTitle;
+            }
+
+            return trimmed;
+        }
+
+        public static bool IsInspectionOnly(AircraftDefect? defect, IEnumerable<AircraftPart>? installedParts = null)
+        {
+            if (defect == null || string.IsNullOrWhiteSpace(defect.Code)) return false;
+            if (!DefectCatalog.IsInspection(defect.Code)) return false;
+            if (installedParts == null) return true;
+            return DefectPartLink.LinkedBrokenParts(defect, installedParts).Count == 0;
+        }
+
+        public static bool AllInspectionOnly(IEnumerable<AircraftDefect>? defects, IEnumerable<AircraftPart>? installedParts = null)
+        {
+            if (defects == null) return false;
+            var list = defects.ToList();
+            if (list.Count == 0) return false;
+            var parts = installedParts?.ToList();
+            return list.All(d => IsInspectionOnly(d, parts));
+        }
+
+        public static string ActionButtonLabel(AircraftDefect? defect, IEnumerable<AircraftPart>? installedParts = null) =>
+            IsInspectionOnly(defect, installedParts) ? "Inspecionar" : "Reparar";
+
+        public static string AllActionButtonLabel(IEnumerable<AircraftDefect>? defects, IEnumerable<AircraftPart>? installedParts = null)
+        {
+            if (defects == null) return "Reparar todas as panes";
+            var list = defects.ToList();
+            if (list.Count == 0) return "Reparar todas as panes";
+
+            var parts = installedParts?.ToList();
+            int inspCount = list.Count(d => IsInspectionOnly(d, parts));
+            if (inspCount == list.Count) return "Fazer todas as inspeções";
+            if (inspCount == 0) return "Reparar todas as panes";
+            return "Reparar panes e inspecionar";
+        }
         private static readonly Dictionary<string, string> Bases = new(StringComparer.OrdinalIgnoreCase)
         {
             [DefectCatalog.EngineFailure] = "O motor parou de funcionar",

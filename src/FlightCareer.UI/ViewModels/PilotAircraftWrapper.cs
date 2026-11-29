@@ -26,6 +26,7 @@ namespace FlightCareer.UI.ViewModels
         private readonly string? _classKey;
         private readonly IRelayCommand<PartRowViewModel>? _replacePartCommand;
         private readonly DifficultyEconomy _economy;
+        private readonly List<AircraftComponent> _allApplicableComponents = new();
 
         public PilotAircraft Aircraft { get; }
         public EngineClass EngineClass { get; }
@@ -74,11 +75,54 @@ namespace FlightCareer.UI.ViewModels
             _economy = DifficultyEconomy.For(difficulty);
 
             var order = catalog.Components.Select(d => d.Kind).ToList();
+            var applicable = new List<(AircraftComponent Comp, ComponentDefinition Def)>();
             foreach (var c in aircraft.Components.OrderBy(c => order.IndexOf(c.Kind)))
             {
                 var def = catalog.Components.FirstOrDefault(d => d.Kind == c.Kind);
                 if (def == null || !def.AppliesTo.Contains(EngineClass)) continue;
-                Components.Add(new ComponentRowViewModel(c, def, catalog, EngineClass, PurchasePrice, aircraft.CurrentAirframeHours, repairCommand, aircraft, _economy));
+                applicable.Add((c, def));
+                _allApplicableComponents.Add(c);
+            }
+
+            if (PartComponentBridge.HasParts(aircraft))
+            {
+                var byKind = applicable.ToDictionary(x => x.Comp.Kind);
+                foreach (var group in HangarComponentGroups.All)
+                {
+                    var present = new List<(AircraftComponent Comp, ComponentDefinition Def)>();
+                    foreach (var kind in group.Kinds)
+                    {
+                        if (byKind.TryGetValue(kind, out var item))
+                            present.Add(item);
+                    }
+                    if (present.Count == 0) continue;
+
+                    var primary = byKind.TryGetValue(group.Primary, out var p) ? p : present[0];
+                    string name = group.Name ?? primary.Def.Name;
+                    string serviceName = !string.IsNullOrEmpty(group.ServiceName) ? group.ServiceName : primary.Def.ServiceName;
+
+                    Components.Add(new ComponentRowViewModel(
+                        primary.Comp,
+                        primary.Def,
+                        catalog,
+                        EngineClass,
+                        PurchasePrice,
+                        aircraft.CurrentAirframeHours,
+                        repairCommand,
+                        aircraft,
+                        _economy,
+                        groupComponents: present.Select(x => x.Comp).ToList(),
+                        groupDefinitions: present.Select(x => x.Def).ToList(),
+                        nameOverride: name,
+                        serviceNameOverride: serviceName));
+                }
+            }
+            else
+            {
+                foreach (var (c, def) in applicable)
+                {
+                    Components.Add(new ComponentRowViewModel(c, def, catalog, EngineClass, PurchasePrice, aircraft.CurrentAirframeHours, repairCommand, aircraft, _economy));
+                }
             }
 
             _targetFuel = aircraft.FuelAmount;
@@ -122,12 +166,18 @@ namespace FlightCareer.UI.ViewModels
         public bool HasPartsDriven => PartComponentBridge.HasParts(Aircraft);
 
         private AircraftHealthSummary Summary =>
-            AircraftHealthSummary.Compute(Components.Select(r => r.Component), _catalog, EngineClass, Aircraft.CurrentAirframeHours);
+            AircraftHealthSummary.Compute(_allApplicableComponents, _catalog, EngineClass, Aircraft.CurrentAirframeHours);
+
+        private bool IsAirworthinessInterdicted =>
+            HasGroundingDefects || Status.Level is AircraftStatusLevel.Interdicted or AircraftStatusLevel.Destroyed;
 
         public string AirworthinessText
         {
             get
             {
+                if (IsAirworthinessInterdicted)
+                    return "Interditada";
+
                 if (HasPartsDriven)
                 {
                     return PartsAirworthinessState switch
@@ -163,6 +213,9 @@ namespace FlightCareer.UI.ViewModels
         {
             get
             {
+                if (IsAirworthinessInterdicted)
+                    return HangarPalette.Red;
+
                 if (HasPartsDriven)
                 {
                     return PartsAirworthinessBrush;
@@ -178,9 +231,11 @@ namespace FlightCareer.UI.ViewModels
         private PartDisplayState _partsAirworthinessState = PartDisplayState.Green;
         public PartDisplayState PartsAirworthinessState => _partsAirworthinessState;
 
-        public Geometry PartsAirworthinessIconGeometry => HangarIcons.ForDisplayState(_partsAirworthinessState);
+        public Geometry PartsAirworthinessIconGeometry =>
+            IsAirworthinessInterdicted ? HangarIcons.Broken : HangarIcons.ForDisplayState(_partsAirworthinessState);
 
-        public SolidColorBrush PartsAirworthinessBrush => HangarPalette.ForDisplayState(_partsAirworthinessState);
+        public SolidColorBrush PartsAirworthinessBrush =>
+            IsAirworthinessInterdicted ? HangarPalette.Red : HangarPalette.ForDisplayState(_partsAirworthinessState);
 
         private string _partsConditionSummaryText = string.Empty;
         public string PartsConditionSummaryText => _partsConditionSummaryText;
@@ -289,9 +344,14 @@ namespace FlightCareer.UI.ViewModels
             FilterAttentionCount = allPartDisplays.Count(d => PartHangarView.MatchesFilter(d, HangarPartFilter.AttentionCritical));
             FilterUninspectedCount = allPartDisplays.Count(d => PartHangarView.MatchesFilter(d, HangarPartFilter.Uninspected));
 
+            var criticalKinds = _catalog.Components
+                .Where(d => d.Critical)
+                .Select(d => d.Kind)
+                .ToHashSet();
+
             var criticalDisplays = Components
-                .Where(c => c.IsCritical)
                 .SelectMany(c => c.Parts)
+                .Where(p => p.ComponentKind.HasValue && criticalKinds.Contains(p.ComponentKind.Value))
                 .Select(p => p.Row.Display)
                 .ToList();
 
@@ -313,7 +373,7 @@ namespace FlightCareer.UI.ViewModels
         {
             get
             {
-                var status = AircraftStatusEvaluator.Evaluate(Aircraft, Components.Select(r => r.Component).ToList(), _catalog, EngineClass);
+                var status = AircraftStatusEvaluator.Evaluate(Aircraft, _allApplicableComponents, _catalog, EngineClass);
                 if (status.Level is AircraftStatusLevel.Destroyed or AircraftStatusLevel.Interdicted) return status;
 
                 // Peças quebradas que bloqueiam voo: interdita antes da checagem de panes
@@ -336,8 +396,12 @@ namespace FlightCareer.UI.ViewModels
                 // Panes persistentes abertas: NO-GO interdita; diferida rebaixa "pronta" para atenção
                 var grounding = OpenDefects.Where(d => d.IsGrounding).ToList();
                 if (grounding.Count > 0)
+                {
+                    bool allGroundingInspection = DefectText.AllInspectionOnly(grounding, Aircraft.Parts);
+                    string action = allGroundingInspection ? "Faça a inspeção na oficina." : "Repare a pane na oficina.";
                     return new AircraftStatus(AircraftStatusLevel.Interdicted, "GROUNDED (PANE)",
-                        "Item inoperante: " + string.Join(", ", grounding.Select(d => d.Title)) + ". Repare a pane na oficina.");
+                        "Item inoperante: " + string.Join(", ", grounding.Select(d => d.Title)) + ". " + action);
+                }
 
                 if (OpenDefects.Count > 0 && status.Level is AircraftStatusLevel.Ready or AircraftStatusLevel.MaintenanceDue)
                     return new AircraftStatus(AircraftStatusLevel.Attention, "PANE DIFERIDA",
@@ -371,7 +435,7 @@ namespace FlightCareer.UI.ViewModels
                 return Math.Round(partsCost + quote.DefectsCost, 2);
             }
         }
-        public string RepairAllDefectsText => $"Reparar todas as panes · {_economy.ApplyCost(DefectsRepairTotal):C0}";
+        public string RepairAllDefectsText => $"{DefectText.AllActionButtonLabel(OpenDefects, Aircraft.Parts)} · {_economy.ApplyCost(DefectsRepairTotal):C0}";
 
         public void SetOpenDefects(IEnumerable<AircraftDefect> defects)
         {
@@ -380,7 +444,7 @@ namespace FlightCareer.UI.ViewModels
             foreach (var d in defects)
             {
                 OpenDefects.Add(d);
-                DefectRows.Add(new DefectRowViewModel(d, _economy));
+                DefectRows.Add(new DefectRowViewModel(d, _economy, Aircraft.Parts));
             }
             OnPropertyChanged(nameof(HasOpenDefects));
             OnPropertyChanged(nameof(HasGroundingDefects));
@@ -393,6 +457,10 @@ namespace FlightCareer.UI.ViewModels
             OnPropertyChanged(nameof(StatusText));
             OnPropertyChanged(nameof(StatusDetail));
             OnPropertyChanged(nameof(StatusBrush));
+            OnPropertyChanged(nameof(AirworthinessText));
+            OnPropertyChanged(nameof(AirworthinessBrush));
+            OnPropertyChanged(nameof(PartsAirworthinessBrush));
+            OnPropertyChanged(nameof(PartsAirworthinessIconGeometry));
         }
 
         public AircraftStatusLevel StatusLevel => Status.Level;
@@ -544,14 +612,15 @@ namespace FlightCareer.UI.ViewModels
 
             foreach (var row in Components)
             {
-                if (flaggedByKind.TryGetValue(row.Kind, out var list))
+                var groupFlagged = new List<FlaggedPartViewModel>();
+                foreach (var kind in row.Kinds)
                 {
-                    row.SetFlaggedParts(list);
+                    if (flaggedByKind.TryGetValue(kind, out var list))
+                    {
+                        groupFlagged.AddRange(list);
+                    }
                 }
-                else
-                {
-                    row.SetFlaggedParts(Array.Empty<FlaggedPartViewModel>());
-                }
+                row.SetFlaggedParts(groupFlagged);
             }
 
             UpdateReplacementPlans();
@@ -576,6 +645,7 @@ namespace FlightCareer.UI.ViewModels
 
             var mapping = PartComponentMapping.CreateDefault();
             var partsByKind = new Dictionary<ComponentKind, List<AircraftPart>>();
+            var kindByPartId = new Dictionary<Guid, ComponentKind>();
             foreach (var part in Aircraft.Parts)
             {
                 var def = _partCatalog.Get(part.PartId);
@@ -583,6 +653,7 @@ namespace FlightCareer.UI.ViewModels
                 var kind = mapping.ResolveComponentKind(def.Group);
                 if (kind.HasValue)
                 {
+                    kindByPartId[part.Id] = kind.Value;
                     if (!partsByKind.TryGetValue(kind.Value, out var list))
                     {
                         list = new List<AircraftPart>();
@@ -597,7 +668,16 @@ namespace FlightCareer.UI.ViewModels
 
             foreach (var row in Components)
             {
-                if (partsByKind.TryGetValue(row.Kind, out var groupParts))
+                var groupParts = new List<AircraftPart>();
+                foreach (var kind in row.Kinds)
+                {
+                    if (partsByKind.TryGetValue(kind, out var kindParts))
+                    {
+                        groupParts.AddRange(kindParts);
+                    }
+                }
+
+                if (groupParts.Count > 0)
                 {
                     var recommended = PartReplacementPlanner.SelectRecommendedKnown(groupParts, _catalog.PartBands);
                     var plan = PartReplacementPlanner.Plan(recommended, _partCatalog, _classKey, CareerClock, bands: _catalog.PartBands);
@@ -609,7 +689,8 @@ namespace FlightCareer.UI.ViewModels
                     {
                         var singlePlan = PartReplacementPlanner.Plan(new[] { hRow.Part }, _partCatalog, _classKey, CareerClock, bands: _catalog.PartBands);
                         string replaceText = $"Trocar · {_economy.ApplyCost(singlePlan.TotalCost):C0}";
-                        partRowViewModels.Add(new PartRowViewModel(hRow, replaceText, _replacePartCommand, row.Kind));
+                        var partKind = kindByPartId.TryGetValue(hRow.Part.Id, out var k) ? k : row.Kind;
+                        partRowViewModels.Add(new PartRowViewModel(hRow, replaceText, _replacePartCommand, partKind));
                     }
                     row.SetParts(partRowViewModels);
                 }

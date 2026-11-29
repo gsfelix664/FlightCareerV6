@@ -405,5 +405,45 @@ namespace FlightCareer.Tests.Missions
             Assert.True(weightComCurado > weightSemCurado, $"Peso com curado ({weightComCurado}) deve ser maior que sem curado ({weightSemCurado})");
             Assert.Equal(weightSemCurado * 8.0, weightComCurado);
         }
+
+        [Fact]
+        public void MissionBoard_CircuitoTgl_Entre1e3()
+        {
+            var origin = CreateOriginAirport("SBSJ", -23.2289, -45.8625);
+            var def = GetSubConfig("circuito_tgl");
+            var candidates = Array.Empty<AirportCandidate>();
+            var originTags = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "aeroclube" };
+            var runway = new Runway { AirportIdent = "SBSJ", LengthFt = 8779, WidthFt = 148, Surface = "Asphalt" };
+            var seenCounts = new HashSet<int>();
+
+            for (int seed = 1; seed <= 60; seed++)
+            {
+                var rng = new Random(seed);
+                var mission = MissionBoardCore.CreateSingleMission(
+                    origin,
+                    def,
+                    candidates,
+                    originTags,
+                    _ => new HashSet<string>(),
+                    rng,
+                    new DateTime(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc),
+                    originRunway: runway);
+
+                Assert.NotNull(mission);
+                Assert.InRange(mission!.RequiredTouchAndGoes, 1, 3);
+                seenCounts.Add(mission.RequiredTouchAndGoes);
+                Assert.Equal($"Circuito de Tráfego ({mission.RequiredTouchAndGoes} TGL)", mission.Title);
+                if (mission.RequiredTouchAndGoes == 1)
+                {
+                    Assert.Contains("1 toque e arremetida (TGL) seguido", mission.Description);
+                }
+                else
+                {
+                    Assert.Contains($"{mission.RequiredTouchAndGoes} toques e arremetidas (TGL) seguidos", mission.Description);
+                }
+            }
+
+            Assert.Equal(new[] { 1, 2, 3 }, seenCounts.OrderBy(x => x).ToArray());
+        }
     }
 }

@@ -3517,3 +3517,14 @@
 ## 2026-11-29 - Vazamento de óleo grava o óleo restante (Claude)
 - (OLEO-RESTANTE) Correção (b) do voo SBMT→SDAI. O SDK descreve `GENERAL ENG OIL LEAKED PERCENT:1` como "percentual vazado", mas no MSFS 2024 ela é o óleo restante: o C152 leu 99,84 (= `ENG OIL QUANTITY` 0,9984, `matriz-C152.csv`) e o C172 leu 100 caindo devagar, sempre sem pane. Novo `Domain/Components/OilLevelSimVar` (`ToSimValue`, `LeakedFromSim`) com teste; `SimFailureActuator` passa a gravar 100 − vazado (início da pane = 95, limpeza = 100) e a ler 100 − valor. Antes a pane adotaria ~99 % vazado na hora e a limpeza gravava 0 (motor vazio).
 - Não testado no MSFS: se gravar 95 faz a pressão cair e a temperatura subir como um vazamento real.
+
+## 2026-11-29 - Oficina agrupada, TGL 1–3 e textos de inspeção (VOO-CORR2) (Gemini)
+- **Oficina agrupada (`HangarComponentGroups`, `ComponentRowViewModel`, `PilotAircraftWrapper`, `HangarView.xaml`):** aeronaves com peças passam a exibir até 5 cards agrupados (`Motor e lubrificação`, `HotSection`, `Elétrica, ignição e instrumentos`, `Trem de pouso, pneus e freios` e `Airframe`), mantendo todos os componentes e kinds aplicáveis para `Summary`/`Status`, unindo peças e planos de troca por grupo, preservando o `ComponentKind` individual de cada peça no escopo de inspeção e na aeronavegabilidade, exibindo `LifeText` multilinhas (`\n`) e preservando intacto o modo clássico (`!HasPartsDriven`).
+- **TGL 1–3 (`MissionBoardCore`, `mission_texts.json`, `missions_golden.json`):** reduzido o gerador `tgl_circuit` de 3–6 para 1–3 TGL com singular/plural correto em código e textos de `circuito_tgl`; atualizado `missions_golden.json` somente nos 10 contratos `circuito_tgl`.
+- **Textos de inspeção e ação Inspecionar/Reparar (`InspectionDefectPolicy`, `DefectText`, `AircraftDefect`, `wear_rules.json`, `DefectRowViewModel`, `PilotAircraftWrapper`, `HangarViewModel`):** removida duplicação de `"Inspeção: "` e exposição de códigos `*_INSPECTION` (inclusive para registros antigos via `DefectText.CleanTitle` no getter de `AircraftDefect.Title`), adicionada descrição nas duas inspeções de `brake_high_energy_antiskid`, corrigido `AirworthinessText` para `"Interditada"` (vermelho, ícone quebrado) com panes bloqueantes/interdição, e diferenciados botões/diálogos entre `"Inspecionar"` e `"Reparar"`.
+- **Validação:** `dotnet build src/FlightCareer.slnx` com 0 erros e 0 avisos; `dotnet test src/FlightCareer.Tests` com 1.396/1.396 aprovados. **Não testado visualmente na tela nem no MSFS.**
+
+## 2026-11-29 - Inspeção de pane revela as peças (VOO-CORR2) (Claude)
+- Pagar a inspeção de uma pane atualiza barras e avisos das peças ligadas à ocorrência, sem mostrar %.
+- Revisão do VOO-CORR2: aprovado. Calibração do dano de flap mantida por decisão do usuário.
+- Não testado na tela nem no MSFS.
