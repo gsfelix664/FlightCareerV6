@@ -22,7 +22,6 @@
 4. **Conferir (usuário):** oficina agrupada, "Inspecionar", HUD tablet, destino no HUD, oficina em tempo de jogo, coordenadas no briefing, táxi lento; no MSFS, pouso final no HUD e óleo restante.
 5. **PC do escritório:** `git push origin fix/brief-linha feat/e2c-3`; integrar depois de conferidos.
 6. **Fila:** AIRSIM-3 (missões só com aeroporto do simulador, plano § 4.4), E2C-4 (SimVars), W&B/detecção (`docs/plans/simconnect-wb-deteccao-aeronave.md`), textos de RP (`docs/plans/missoes-locais-rp.md` § 6). Estas precisam de spec; sem spec, pergunte ao usuário antes.
-7. **Limpeza (usuário decide):** apagar a sobra local `feat/barra-xp` (commits duplicados; **nunca** fazer merge dela) e branches já integradas (`feat/quadro-mapa-1`, `-3`, `fix/mapa-clique-pino`, `feat/xp-barra-lateral`).
 
 ## Pendências
 - AIRSIM, depois: prioridade da frota/missões na fila, `TAXI_PARKING`, militar pelo nome, excluídos voltando à fila.
