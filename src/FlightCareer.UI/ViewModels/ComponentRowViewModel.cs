@@ -108,10 +108,16 @@ namespace FlightCareer.UI.ViewModels
         private double _airframeHours;
         private PilotAircraft? _aircraft;
         private readonly DifficultyEconomy _economy;
+        private readonly string? _nameOverride;
+        private readonly string? _serviceNameOverride;
 
         public ComponentRowViewModel(AircraftComponent component, ComponentDefinition definition, ComponentCatalog catalog,
             EngineClass engineClass, double purchasePrice, double airframeHours, IRelayCommand<ComponentRowViewModel> repairCommand,
-            PilotAircraft? aircraft = null, DifficultyEconomy? economy = null)
+            PilotAircraft? aircraft = null, DifficultyEconomy? economy = null,
+            IReadOnlyList<AircraftComponent>? groupComponents = null,
+            IReadOnlyList<ComponentDefinition>? groupDefinitions = null,
+            string? nameOverride = null,
+            string? serviceNameOverride = null)
         {
             Component = component;
             Definition = definition;
@@ -122,16 +128,26 @@ namespace FlightCareer.UI.ViewModels
             RepairCommand = repairCommand;
             _aircraft = aircraft;
             _economy = economy ?? DifficultyEconomy.For(DifficultyMode.Medium);
+            Components = groupComponents != null && groupComponents.Count > 0 ? groupComponents : new[] { component };
+            Definitions = groupDefinitions != null && groupDefinitions.Count > 0 ? groupDefinitions : new[] { definition };
+            Kinds = Components.Select(c => c.Kind).Distinct().ToList();
+            _nameOverride = nameOverride;
+            _serviceNameOverride = serviceNameOverride;
         }
 
         public AircraftComponent Component { get; }
         public ComponentDefinition Definition { get; }
+        public IReadOnlyList<AircraftComponent> Components { get; }
+        public IReadOnlyList<ComponentDefinition> Definitions { get; }
+        public IReadOnlyList<ComponentKind> Kinds { get; }
         public IRelayCommand<ComponentRowViewModel> RepairCommand { get; }
 
         public ComponentKind Kind => Component.Kind;
-        public string Name => Definition.Name;
-        public string ServiceName => string.IsNullOrEmpty(Definition.ServiceName) ? "Reparo" : Definition.ServiceName;
-        public bool IsCritical => Definition.Critical;
+        public string Name => !string.IsNullOrEmpty(_nameOverride) ? _nameOverride : Definition.Name;
+        public string ServiceName => !string.IsNullOrEmpty(_serviceNameOverride)
+            ? _serviceNameOverride
+            : (string.IsNullOrEmpty(Definition.ServiceName) ? "Reparo" : Definition.ServiceName);
+        public bool IsCritical => Definitions.Any(d => d.Critical);
 
         public HealthRange Range => HealthVisibility.GetDisplayedRange(Component, _airframeHours, _catalog.Visibility);
         public bool IsExact => Range.IsExact;
@@ -154,13 +170,29 @@ namespace FlightCareer.UI.ViewModels
             }
         }
 
+        private (string Text, bool IsOverdue) ResolveGroupLifeInfo()
+        {
+            var texts = new List<string>();
+            bool anyOverdue = false;
+            foreach (var kind in Kinds)
+            {
+                var (text, isOverdue) = PartHangarView.GroupLifeInfo(kind, _aircraft, _engineClass);
+                if (!string.IsNullOrEmpty(text))
+                {
+                    texts.Add(text);
+                    if (isOverdue) anyOverdue = true;
+                }
+            }
+            return (string.Join("\n", texts), anyOverdue);
+        }
+
         public string LifeText
         {
             get
             {
                 if (IsGroupPartsDriven)
                 {
-                    return PartHangarView.GroupLifeText(Kind, _aircraft, _engineClass);
+                    return ResolveGroupLifeInfo().Text;
                 }
 
                 var (remaining, life, isCycles) = ComponentMaintenance.RemainingLife(Definition, Component, _engineClass);
@@ -180,8 +212,7 @@ namespace FlightCareer.UI.ViewModels
             {
                 if (IsGroupPartsDriven)
                 {
-                    var (_, isOverdue) = PartHangarView.GroupLifeInfo(Kind, _aircraft, _engineClass);
-                    return isOverdue ? HangarPalette.Red : HangarPalette.Secondary;
+                    return ResolveGroupLifeInfo().IsOverdue ? HangarPalette.Red : HangarPalette.Secondary;
                 }
 
                 var (remaining, life, _) = ComponentMaintenance.RemainingLife(Definition, Component, _engineClass);
@@ -352,6 +383,8 @@ namespace FlightCareer.UI.ViewModels
     {
         private static readonly SolidColorBrush EmptyBlockBrush = FreezeBrush(0x1E, 0x2A, 0x36);
         private readonly ComponentKind? _componentKind;
+
+        public ComponentKind? ComponentKind => _componentKind;
 
         public PartHangarRow Row { get; }
         public AircraftPart Part => Row.Part;

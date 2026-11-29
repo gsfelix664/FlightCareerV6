@@ -3158,7 +3158,8 @@
           "inspection": {
             "defectCode": "HIGH_ENERGY_BRAKING_INSPECTION",
             "isGrounding": false,
-            "minSeconds": 0.0
+            "minSeconds": 0.0,
+            "description": "Inspeção de freios, rodas e pneus após frenagem de alta energia"
           }
         },
         {
@@ -3185,7 +3186,8 @@
           "inspection": {
             "defectCode": "HIGH_ENERGY_BRAKING_INSPECTION",
             "isGrounding": true,
-            "minSeconds": 0.0
+            "minSeconds": 0.0,
+            "description": "Inspeção de freios, rodas e pneus após frenagem de alta energia"
           }
         }
       ]

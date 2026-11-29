@@ -10,7 +10,17 @@ namespace FlightCareer.Domain.Parts
 
         public static string Title(PartWearInspectionEvent e)
         {
-            string desc = !string.IsNullOrWhiteSpace(e.Description) ? e.Description : e.DefectCode;
+            if (string.IsNullOrWhiteSpace(e.Description))
+            {
+                return Services.DefectText.DefaultInspectionTitle;
+            }
+
+            string desc = e.Description.Trim();
+            if (desc.StartsWith("Inspeção", StringComparison.OrdinalIgnoreCase))
+            {
+                return desc;
+            }
+
             return $"Inspeção: {desc}";
         }
     }

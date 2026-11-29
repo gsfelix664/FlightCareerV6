@@ -100,7 +100,32 @@ namespace FlightCareer.Tests.Components
                 var open = await db.AircraftDefects.Where(d => d.PilotAircraftId == aircraftId && !d.IsResolved).ToListAsync();
                 Assert.Single(open);
                 Assert.Equal("PITOT", open[0].Code);
+                Assert.Equal("Tubo de pitot obstruído", open[0].Title);
                 Assert.Null(open[0].ResolvedAtUtc);
+            }
+
+            // Garante que registros antigos com Title sujo continuam sendo lidos/gravados pelo EF Core e retornam título limpo
+            await using (var db = new AppDbContext(options))
+            {
+                var legacyId = Guid.NewGuid();
+                await db.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO AircraftDefects (Id, PilotAircraftId, Code, Origin, Title, Description, Cause, FlightPhase, IsGrounding, RepairCost, Parameter, DetectedAtUtc, IsResolved) " +
+                    "VALUES ({0}, {1}, 'HIGH_ENERGY_BRAKING_INSPECTION', 0, 'Inspeção: HIGH_ENERGY_BRAKING_INSPECTION', '', 'Frenagem', 'POUSO', 1, 400, 0, '2026-11-28T12:00:00Z', 0)",
+                    legacyId, aircraftId);
+
+                var loaded = await db.AircraftDefects.SingleAsync(d => d.Id == legacyId);
+                Assert.Equal("Inspeção de freios, rodas e pneus após frenagem de alta energia", loaded.Title);
+
+                loaded.IsResolved = true;
+                loaded.ResolvedAtUtc = DateTime.UtcNow;
+                await db.SaveChangesAsync();
+            }
+
+            await using (var db = new AppDbContext(options))
+            {
+                var resolved = await db.AircraftDefects.Where(d => d.PilotAircraftId == aircraftId && d.IsResolved).ToListAsync();
+                Assert.Single(resolved);
+                Assert.Equal("Inspeção de freios, rodas e pneus após frenagem de alta energia", resolved[0].Title);
             }
         }
 

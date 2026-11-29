@@ -523,9 +523,8 @@
 
                                                     <Border Height="4"/>
                                                     <!-- Subtítulo de horas em aeronave com peças (quando houver texto de vida) -->
-                                                    <StackPanel Orientation="Horizontal"
-                                                                Visibility="{Binding IsGroupPartsDriven, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                        <TextBlock Text="{Binding LifeText}" Foreground="{Binding LifeBrush}" FontSize="11.5"
+                                                    <StackPanel Visibility="{Binding IsGroupPartsDriven, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                        <TextBlock Text="{Binding LifeText}" Foreground="{Binding LifeBrush}" FontSize="11.5" TextWrapping="Wrap"
                                                                    Visibility="{Binding HasLifeText, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                                                     </StackPanel>
 

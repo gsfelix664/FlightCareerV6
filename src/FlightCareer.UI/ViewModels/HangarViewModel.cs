@@ -633,12 +633,22 @@ namespace FlightCareer.UI.ViewModels
             }
 
             string list = string.Join("\n", listItems);
+            bool allInspection = DefectText.AllInspectionOnly(defects, SelectedAircraft.Aircraft.Parts);
+            string dialogTitle = allInspection
+                ? (defects.Count == 1 ? "Fazer inspeção" : "Fazer inspeções")
+                : (defects.Count == 1 ? "Reparar pane" : "Reparar panes");
+            string txDescription = allInspection
+                ? (defects.Count == 1 ? $"INSPEÇÃO: {defects[0].Title}" : $"INSPEÇÃO: {defects.Count} itens")
+                : (defects.Count == 1 ? $"REPARO DE PANE: {defects[0].Title}" : $"REPARO DE {defects.Count} PANES");
+            string successMessage = allInspection
+                ? (defects.Count == 1 ? "Inspeção concluída." : "Inspeções concluídas.")
+                : (defects.Count == 1 ? $"{defects[0].Title}: reparada." : "Panes reparadas.");
 
             await RunPaidServiceAsync(
-                defects.Count == 1 ? "Reparar pane" : "Reparar panes",
+                dialogTitle,
                 $"Oficina em {SelectedAircraft.Prefix}:\n{list}",
                 total,
-                defects.Count == 1 ? $"REPARO DE PANE: {defects[0].Title}" : $"REPARO DE {defects.Count} PANES",
+                txDescription,
                 (aircraft, components) =>
                 {
                     if (plan.Items.Count > 0)
@@ -651,7 +661,7 @@ namespace FlightCareer.UI.ViewModels
                     }
                 },
                 kind: DialogKind.Warning,
-                successMessage: defects.Count == 1 ? $"{defects[0].Title}: reparada." : "Panes reparadas.",
+                successMessage: successMessage,
                 applyInContext: async context =>
                 {
                     var rows = await context.AircraftDefects.Where(d => ids.Contains(d.Id)).ToListAsync();

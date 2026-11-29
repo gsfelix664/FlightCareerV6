@@ -302,10 +302,13 @@ namespace FlightCareer.Application.Services
 
             if (def.Generator == "tgl_circuit")
             {
-                int tglCount = random.Next(3, 7);
+                int tglCount = random.Next(1, 4);
                 double tglDist = tglCount * 4.0;
-                string title = $"Circuito de Tráfego ({tglCount} TGLs)";
-                string desc = $"Treinamento em circuito de tráfego padrão em {origin.ICAO}. Exige {tglCount} toques e arremetidas (TGL) seguidos de pouso final completo.";
+                string title = $"Circuito de Tráfego ({tglCount} TGL)";
+                string tglPhrase = tglCount == 1
+                    ? "1 toque e arremetida (TGL) seguido"
+                    : $"{tglCount} toques e arremetidas (TGL) seguidos";
+                string desc = $"Treinamento em circuito de tráfego padrão em {origin.ICAO}. Exige {tglPhrase} de pouso final completo.";
 
                 return MissionGenerator.CreateMissionObjectSync(
                     origin, origin, tglDist, def, paxCount, luggageLbs, cargoLbs,
