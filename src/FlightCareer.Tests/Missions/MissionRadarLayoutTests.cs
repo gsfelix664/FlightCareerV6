@@ -275,4 +275,91 @@ public class MissionRadarLayoutTests
         Assert.Empty(MissionRadarLayout.VisibleLabels(null));
         Assert.Empty(MissionRadarLayout.VisibleLabels(Array.Empty<LabelBox>()));
     }
+
+    [Fact]
+    public void FrameAroundOrigin_CentradoNaOrigem()
+    {
+        var airports = new[]
+        {
+            new RadarAirport("DEST1", -22.0, -44.0, 1, IsOrigin: false, "VFR"),
+            new RadarAirport("DEST2", -24.5, -46.0, 1, IsOrigin: false, "VFR")
+        };
+
+        var frame = MissionRadarLayout.FrameAroundOrigin(-23.0, -45.0, airports);
+
+        Assert.Equal(-21.275, frame.North, 6);
+        Assert.Equal(-24.725, frame.South, 6);
+        Assert.Equal(-46.15, frame.West, 6);
+        Assert.Equal(-43.85, frame.East, 6);
+    }
+
+    [Fact]
+    public void FrameAroundOrigin_SoOrigem_UsaMinimo()
+    {
+        var onlyOrigin = new[]
+        {
+            new RadarAirport("SBSJ", -23.22, -45.86, 1, IsOrigin: true, "VFR")
+        };
+
+        var frameOrigin = MissionRadarLayout.FrameAroundOrigin(-23.22, -45.86, onlyOrigin);
+        Assert.Equal(-22.97, frameOrigin.North, 6);
+        Assert.Equal(-23.47, frameOrigin.South, 6);
+        Assert.Equal(-46.11, frameOrigin.West, 6);
+        Assert.Equal(-45.61, frameOrigin.East, 6);
+
+        var frameNull = MissionRadarLayout.FrameAroundOrigin(-23.22, -45.86, null);
+        Assert.Equal(-22.97, frameNull.North, 6);
+        Assert.Equal(-23.47, frameNull.South, 6);
+        Assert.Equal(-46.11, frameNull.West, 6);
+        Assert.Equal(-45.61, frameNull.East, 6);
+    }
+
+    [Fact]
+    public void FrameAroundOrigin_IgnoraOrigemNaLista()
+    {
+        var airports = new[]
+        {
+            new RadarAirport("ORIG", -10.0, -30.0, 1, IsOrigin: true, "VFR"),
+            new RadarAirport("DEST", -23.1, -45.1, 1, IsOrigin: false, "VFR")
+        };
+
+        var frame = MissionRadarLayout.FrameAroundOrigin(-23.0, -45.0, airports);
+
+        Assert.Equal(-22.75, frame.North, 6);
+        Assert.Equal(-23.25, frame.South, 6);
+        Assert.Equal(-45.25, frame.West, 6);
+        Assert.Equal(-44.75, frame.East, 6);
+    }
+
+    [Fact]
+    public void FrameAroundOrigin_LimitaLatitude()
+    {
+        var airports = new[]
+        {
+            new RadarAirport("POLAR", 89.0, 0.0, 1, IsOrigin: false, "VFR")
+        };
+
+        var frame = MissionRadarLayout.FrameAroundOrigin(84.0, 0.0, airports);
+
+        Assert.Equal(85.0, frame.North, 6);
+        Assert.Equal(78.25, frame.South, 6);
+        Assert.Equal(-0.25, frame.West, 6);
+        Assert.Equal(0.25, frame.East, 6);
+    }
+
+    [Fact]
+    public void FrameAroundOrigin_AtravessaAntimeridiano()
+    {
+        var airports = new[]
+        {
+            new RadarAirport("ANTIM", 0.0, -179.0, 1, IsOrigin: false, "VFR")
+        };
+
+        var frame = MissionRadarLayout.FrameAroundOrigin(0.0, 179.0, airports);
+
+        Assert.Equal(0.25, frame.North, 6);
+        Assert.Equal(-0.25, frame.South, 6);
+        Assert.Equal(176.7, frame.West, 6);
+        Assert.Equal(181.3, frame.East, 6);
+    }
 }

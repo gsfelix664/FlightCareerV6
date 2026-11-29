@@ -36,6 +36,7 @@ namespace FlightCareer.UI.Utils
         private IReadOnlyList<RadarAirport> _radarAirports = Array.Empty<RadarAirport>();
         private readonly List<INotifyPropertyChanged> _subscribedMissionItems = new List<INotifyPropertyChanged>();
         private bool _rebuildPlacementsPending;
+        private bool _initialBoardFramePending;
         private readonly List<GMapRoute> _batchMissionRoutes = new List<GMapRoute>();
         private readonly List<GMapMarker> _contractMarkers = new List<GMapMarker>();
         private readonly List<GMapRoute> _contractRoutes = new List<GMapRoute>();
@@ -158,6 +159,9 @@ namespace FlightCareer.UI.Utils
             MainMap.OnMapZoomChanged += MainMap_OnMapZoomChanged;
             // handledEventsToo: o GMap trata o botão esquerdo (arrasto) antes dos handlers comuns
             MainMap.AddHandler(UIElement.MouseLeftButtonDownEvent, new MouseButtonEventHandler(MainMap_BackgroundMouseDown), true);
+            IsVisibleChanged += FlightMapControl_IsVisibleChanged;
+            MainMap.AddHandler(UIElement.PreviewMouseDownEvent, new MouseButtonEventHandler((_, _) => _initialBoardFramePending = false), true);
+            MainMap.PreviewMouseWheel += (_, _) => _initialBoardFramePending = false;
 
             // Criar marcador da aeronave
             _aircraftMarker = new GMapMarker(new PointLatLng(0, 0))
@@ -170,6 +174,19 @@ namespace FlightCareer.UI.Utils
         private void MainMap_OnMapZoomChanged()
         {
             UpdateRadarLayer();
+        }
+
+        private void FlightMapControl_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if ((bool)e.NewValue && MissionsSource != null)
+            {
+                _initialBoardFramePending = true;
+                TryApplyInitialBoardFrame();
+            }
+            else
+            {
+                _initialBoardFramePending = false;
+            }
         }
 
         private void BtnRecenter_Click(object sender, RoutedEventArgs e)
@@ -1244,6 +1261,28 @@ namespace FlightCareer.UI.Utils
             _radarAirports = MissionRadarLayout.Airports(inputs, OriginIcao);
             UpdateRadarLayer();
             UpdateBatchRoutes();
+            TryApplyInitialBoardFrame();
+        }
+
+        private void TryApplyInitialBoardFrame()
+        {
+            if (!_initialBoardFramePending || MissionsSource == null) return;
+
+            var origin = GetActiveOriginPoint();
+            if (!origin.HasValue) return;
+
+            if (!_radarAirports.Any(ap => !ap.IsOrigin))
+            {
+                MainMap.Position = origin.Value;
+                MainMap.Zoom = 9;
+                return;
+            }
+
+            var f = MissionRadarLayout.FrameAroundOrigin(origin.Value.Lat, origin.Value.Lng, _radarAirports);
+            MainMap.SetZoomToFitRect(RectLatLng.FromLTRB(f.West, f.North, f.East, f.South));
+            MainMap.Position = origin.Value;
+            if (MainMap.Zoom > 11) MainMap.Zoom = 11;
+            _initialBoardFramePending = false;
         }
 
         private void MissionItem_PropertyChanged(object? sender, PropertyChangedEventArgs e)

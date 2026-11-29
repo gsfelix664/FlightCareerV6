@@ -30,11 +30,49 @@ public sealed record LabelBox(
     double Height,
     long Priority);
 
+public sealed record RadarFrame(double North, double West, double South, double East);
+
 /// <summary>
 /// Regras puras do mapa radar do quadro de missões (agrupamento de aeródromos tocados e ocultação de rótulos sobrepostos).
 /// </summary>
 public static class MissionRadarLayout
 {
+    public const double FrameMarginFactor = 1.15;
+    public const double FrameMinHalfSpanDeg = 0.25;
+
+    public static RadarFrame FrameAroundOrigin(
+        double originLat,
+        double originLon,
+        IReadOnlyList<RadarAirport>? airports)
+    {
+        double maxHalfLat = 0.0;
+        double maxHalfLon = 0.0;
+
+        if (airports != null)
+        {
+            foreach (var ap in airports)
+            {
+                if (ap == null || ap.IsOrigin) continue;
+
+                double dLat = Math.Abs(ap.Lat - originLat);
+                double dLon = ((ap.Lon - originLon + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
+                double absLon = Math.Abs(dLon);
+
+                if (dLat > maxHalfLat) maxHalfLat = dLat;
+                if (absLon > maxHalfLon) maxHalfLon = absLon;
+            }
+        }
+
+        double halfLat = Math.Max(FrameMinHalfSpanDeg, maxHalfLat * FrameMarginFactor);
+        double halfLon = Math.Max(FrameMinHalfSpanDeg, maxHalfLon * FrameMarginFactor);
+
+        double north = Math.Min(85.0, originLat + halfLat);
+        double south = Math.Max(-85.0, originLat - halfLat);
+        double west = originLon - halfLon;
+        double east = originLon + halfLon;
+
+        return new RadarFrame(north, west, south, east);
+    }
     public static string NormalizeIcao(string? icao)
     {
         return string.IsNullOrWhiteSpace(icao)
