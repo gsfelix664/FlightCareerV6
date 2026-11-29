@@ -282,12 +282,13 @@ namespace FlightCareer.UI.ViewModels
                 return;
             }
 
-            var top3 = lines.Take(3).ToList();
+            // O limite de linhas de tracker já foi aplicado em ObjectiveCardBuilder.BuildHudLines.
+            var visible = lines.ToList();
             var sb = new StringBuilder();
-            for (int i = 0; i < top3.Count; i++)
+            for (int i = 0; i < visible.Count; i++)
             {
                 if (i > 0) sb.Append('|');
-                sb.Append((int)top3[i].State).Append(':').Append(top3[i].Text);
+                sb.Append((int)visible[i].State).Append(':').Append(visible[i].Text);
             }
             string key = sb.ToString();
 
@@ -298,9 +299,9 @@ namespace FlightCareer.UI.ViewModels
 
             _lastContractItemsKey = key;
             ContractItems.Clear();
-            for (int i = 0; i < top3.Count; i++)
+            for (int i = 0; i < visible.Count; i++)
             {
-                ContractItems.Add(HudContractItem.From(top3[i]));
+                ContractItems.Add(HudContractItem.From(visible[i]));
             }
         }
 
@@ -383,7 +384,11 @@ namespace FlightCareer.UI.ViewModels
                 if (_flightMonitor.IsMonitoring)
                 {
                     ContractProgressText = _flightMonitor.ContractProgressText;
-                    UpdateContractItems(_flightMonitor.ContractObjectiveLines);
+                    UpdateContractItems(ObjectiveCardBuilder.BuildHudLines(
+                        _flightMonitor.ActiveMissions,
+                        _flightMonitor.ContractObjectiveLines,
+                        _flightMonitor.CurrentLandedIcao,
+                        _flightMonitor.CurrentTrackerResults));
                 }
                 else
                 {
