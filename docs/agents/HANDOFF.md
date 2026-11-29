@@ -2,22 +2,27 @@
 
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-11-29 (38ª sessão), Claude (PC de casa). Base `feat/component-health-system`.
+**Última atualização:** 2026-11-29 (39ª sessão), Claude (PC de casa). Base `feat/component-health-system`.
 
 ## Estado
-- **Integrado nesta sessão: SENSORES-REC** (revisão APROVADO, 1383 testes): "no solo" e slew chegam ao vivo; chaves ignoradas do `wear_rules.json` corrigidas (carregador agora rejeita chave desconhecida); regras de Va, spoiler, trem e arrefecimento só disparam na condição certa. **Não testado no MSFS.**
-- Da 37ª sessão (EXCEDENCIAS, HANGAR-REDESENHO, HUD-TABLET, HUD-POUSO): integrados, **sem teste no app nem no MSFS.**
+- **Voo no MSFS SBMT→SDAI (C152) analisado:** concluído, 146 fpm. Confirmados: pausa (várias), aceleração até 16x, slew, "no solo", flap > 85 kt, toque igual ao REC, ponto de reporte, pouso final no cartão de objetivos. Pane de freio: **usuário considera a calibração OK**.
+- SENSORES-REC e 37ª sessão (EXCEDENCIAS, HANGAR-REDESENHO, HUD-TABLET, HUD-POUSO) integrados; teste no app/MSFS só parcial.
 - **BRIEF-LINHA (`f87ea59`, `fix/brief-linha`) e E2C-3 (`c12aa74`, `feat/e2c-3`) não estão no GitHub:** ficaram no PC do escritório sem push.
 
 ## Próximo passo
-1. **No PC do escritório:** `git push origin fix/brief-linha feat/e2c-3` (se os commits existirem lá). Depois, numa sessão do Claude: revisar os dois e fazer merge na base.
-2. **Conferência no app e no MSFS (usuário):** HUD tablet (modos, abas, abastecimento/seguro/iniciar voo, matrícula na aba SERVIÇOS), Hangar novo (E5, blocos, filtros), pausa (`Pause_EX1`), slew, táxi lento, C152 flap 10° > 85 kt, pouso final no cartão, destino no HUD, oficina em tempo de jogo, coordenadas no briefing.
-3. **Fila:** `AIRSIM-2` (depende do MSFS), E2C-4 (depende de SimVars), W&B/detecção de aeronave (`docs/plans/simconnect-wb-deteccao-aeronave.md`, dá para fazer sem simulador).
+1. **Correções do voo (nenhuma feita):**
+   - a) "Pouso final em X" no HUD/tablet: só o `ObjectiveCardBuilder` cria a linha; HUD usa `ContractObjectiveLines` e mostra só 3 (`DebugOverlayViewModel.UpdateContractItems`).
+   - b) Óleo: `OIL LEAKED PERCENT` leu 98,8–100 com motor são (≈ quantidade); em pane de vazamento `SimFailureActuator.ProcessOilLeak` assumiria ~99% vazado. Conferir SDK antes.
+   - c) `HIGH_ENERGY_BRAKING_INSPECTION` sem título/descrição (aparece o código).
+   - d) Hangar: "Inspeção: Inspeção…" repetido; "Aeronavegabilidade: Em ordem" com avião GROUNDED.
+2. **PC do escritório:** `git push origin fix/brief-linha feat/e2c-3`; depois revisar e fazer merge.
+3. **Conferir (usuário):** HUD tablet, Hangar novo, destino no HUD, oficina em tempo de jogo, coordenadas no briefing, táxi lento.
+4. **Fila:** `AIRSIM-2` (MSFS), E2C-4 (SimVars), W&B/detecção de aeronave (`docs/plans/simconnect-wb-deteccao-aeronave.md`, sem simulador).
 
 ## Pendências
-- **Sensores (precisam do MSFS):** C152 com óleo 17–29 °C (conferir `engine_high_power_cold_oil`) e alternador 62,2 A (a sobrecarga exige queda de tensão); conferir no voo `SIM ON GROUND`/slew e o limiar 0,75 de deflexão acima de Va (estimativa).
-- `SimPauseDetector`: telemetria congelada também vale no solo com motor > 100 RPM; conferir se marcha lenta parada vira pausa.
-- Precisam do MSFS: óleo (`GENERAL ENG OIL LEAKED PERCENT`), desempenho no amarelo, toque (`TOQUE-NORMAL`) contra o REC.
+- **Sensores:** óleo do C152 ficou em 18–28 °C o voo todo (baixo demais; `engine_high_power_cold_oil` não disparou); tensão do barramento principal leu sempre 0 (alternador pico 62,8 A, sem sobrecarga); limiar 0,75 de deflexão acima de Va sem teste.
+- `SimPauseDetector`: conferir se marcha lenta parada no solo (> 100 RPM) vira pausa.
+- Precisam do MSFS: desempenho no amarelo.
 - Teste de XP do pouso forçado só confere `XP > 0`. Mercado: textos fixos de pneus e aviônicos podem contradizer o estado.
 - RBAC 61.81 conferido só pela orientação da ANAC (150 NM, dois pousos completos), não pelo texto vigente.
 
