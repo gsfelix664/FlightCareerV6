@@ -2,8 +2,11 @@ using FlightCareer.Domain.Missions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.Services;
 using FlightCareer.Infrastructure.Services;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 
 namespace FlightCareer.UI.ViewModels
 {
@@ -195,6 +198,31 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private double _estimatedFuelGallons;
         [ObservableProperty] private double _estimatedFuelLbs;
 
+        // Dados de Despacho (QUADRO-MAPA-5B)
+        public string ContractCode { get; }
+        public string OriginName { get; }
+        public string OriginElevationDisplay { get; }
+        public string OriginRunwayDisplay { get; }
+        public int DestElevationFt { get; }
+        public string DestElevationDisplay { get; }
+        public string DestRunwayDisplay { get; }
+        public bool HasDispatchEstimate { get; }
+        public string TripFuelDisplay { get; } = "—";
+        public string ReserveFuelDisplay { get; } = "—";
+        public string TotalFuelDisplay { get; } = "—";
+        public string FuelCostDisplay { get; } = "—";
+        public string FeesDisplay { get; } = "—";
+        public string NetEstimateDisplay { get; } = "—";
+        public string NetEstimateColor { get; } = "#8B9BAE";
+        public int PayloadPercent { get; }
+        public int PayloadBarValue { get; }
+        public string PayloadBarColor { get; } = "#00E676";
+        public string PayloadCapacityDisplay { get; } = "—";
+        public string PaxCapacityDisplay { get; } = "—";
+        public IReadOnlyList<string> DispatchWarnings { get; } = Array.Empty<string>();
+        public bool HasDispatchWarnings => DispatchWarnings.Count > 0;
+        public string FirstDispatchWarning => DispatchWarnings.Count > 0 ? DispatchWarnings[0] : string.Empty;
+
         // Proa / Rumo Geográfico (Initial Bearing)
         [ObservableProperty] private double _headingDegrees;
         [ObservableProperty] private string _headingCardinal = string.Empty;
@@ -296,6 +324,13 @@ namespace FlightCareer.UI.ViewModels
         public MissionDisplayItem(Mission mission, Airport? destAirport, PilotAircraft? activeAircraft, CareerPhase pilotPhase, Airport? originAirport = null)
         {
             Mission = mission;
+            ContractCode = MissionDispatchEstimator.ContractCode(mission.Id);
+            OriginName = !string.IsNullOrWhiteSpace(originAirport?.Name) ? originAirport.Name : mission.OriginICAO;
+            OriginElevationDisplay = MissionDispatchEstimator.ElevationDisplay(originAirport?.ElevationFt);
+            OriginRunwayDisplay = MissionDispatchEstimator.RunwayDisplay(originAirport?.LongestRunwayFt ?? 0, originAirport?.LongestRunwayPaved ?? true);
+            DestElevationFt = destAirport?.ElevationFt ?? 0;
+            DestElevationDisplay = MissionDispatchEstimator.ElevationDisplay(destAirport?.ElevationFt);
+            DestRunwayDisplay = MissionDispatchEstimator.RunwayDisplay(destAirport?.LongestRunwayFt ?? 0, destAirport?.LongestRunwayPaved ?? true);
 
             if (destAirport != null)
             {
@@ -397,6 +432,38 @@ namespace FlightCareer.UI.ViewModels
 
                 EstimatedFuelGallons = Math.Round(hours * gph, 1);
                 EstimatedFuelLbs = Math.Round(EstimatedFuelGallons * 6.0, 0); // 1 gal Avgas ~ 6 lbs
+
+                double fuelPrice = FlightCareer.Application.Services.FuelPriceService.GetCurrentPrice(type?.FuelType ?? "AVGAS", originAirport?.Tier ?? 3);
+                double fees = destAirport == null
+                    ? 0.0
+                    : GroundServiceCalculator.Calculate(new FeeContext(
+                        destAirport.Tier,
+                        destAirport.ICAO ?? string.Empty,
+                        AircraftWeightSpecs.GetMtow(type?.Model, type),
+                        mission.PassengerCount,
+                        true,
+                        0.0)).Sum(f => f.Total);
+                bool dangerousWithPax = DangerousGoodsRules.Resolve(mission)?.CargoAircraftOnly == true && mission.PassengerCount > 0;
+                var estimate = MissionDispatchEstimator.Estimate(new DispatchInput(
+                    mission.DistanceNM, speed, gph, fuelPrice,
+                    mission.PayloadLbs, maxPayload, mission.PassengerCount, maxPax,
+                    type?.RangeNM ?? 0, destAirport?.LongestRunwayFt ?? 0, type?.MinRunwayLength ?? 0,
+                    IsOverweight, dangerousWithPax, mission.RewardMoney, fees));
+
+                HasDispatchEstimate = true;
+                TripFuelDisplay = $"{estimate.TripFuelGal:N1} gal";
+                ReserveFuelDisplay = $"{estimate.ReserveFuelGal:N1} gal";
+                TotalFuelDisplay = $"{estimate.TotalFuelGal:N1} gal · {estimate.TotalFuelGal * 6.0:N0} lb";
+                FuelCostDisplay = estimate.FuelCost.ToString("C0");
+                FeesDisplay = estimate.Fees.ToString("C0");
+                NetEstimateDisplay = estimate.NetBeforeMaintenance.ToString("C0");
+                NetEstimateColor = estimate.NetBeforeMaintenance >= 0 ? "#00E676" : "#FF5252";
+                PayloadPercent = estimate.PayloadPercent;
+                PayloadBarValue = Math.Min(100, estimate.PayloadPercent);
+                PayloadBarColor = estimate.PayloadPercent > 100 ? "#FF5252" : (estimate.PayloadPercent > 85 ? "#FFB300" : "#00E676");
+                PayloadCapacityDisplay = $"{mission.PayloadLbs:N0} / {maxPayload:N0} lb ({estimate.PayloadPercent}%)";
+                PaxCapacityDisplay = $"{mission.PassengerCount} / {maxPax}";
+                DispatchWarnings = estimate.Warnings;
             }
             else
             {

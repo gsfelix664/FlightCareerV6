@@ -81,6 +81,11 @@ namespace FlightCareer.UI.ViewModels
         public ObservableCollection<MissionDisplayItem> BatchMissions { get; } = new();
         [ObservableProperty] private MissionBatchSummary _batchSummary = MissionBoardText.Batch(Array.Empty<MissionBatchEntry>());
         [ObservableProperty] private string _originWeatherDisplay = "METAR da origem: consultando...";
+        [ObservableProperty] private string _activeAircraftSpecsDisplay = "Sem aeronave ativa";
+        [ObservableProperty] private double _activeAircraftRangeNm;
+        [ObservableProperty] private string _originRawMetar = string.Empty;
+        [ObservableProperty] private string _originQnhDisplay = "—";
+        [ObservableProperty] private string _originWindDisplay = "—";
 
         public string MaxDistanceDisplay => MaxDistanceFilter >= 990 ? "ILIMITADO" : $"{MaxDistanceFilter:N0} NM";
 
@@ -1216,6 +1221,29 @@ namespace FlightCareer.UI.ViewModels
             var activeAircraft = pilot.Hangar.FirstOrDefault(a => a.Id == pilot.ActiveAircraftId);
             if (activeAircraft != null)
             {
+                var activeType = activeAircraft.AircraftType;
+                var specParts = new List<string>();
+                var prefix = activeAircraft.Prefix?.Trim();
+                var model = activeType?.Model?.Trim();
+                if (!string.IsNullOrEmpty(prefix)) specParts.Add(prefix);
+                if (!string.IsNullOrEmpty(model)) specParts.Add(model);
+                if (activeType != null)
+                {
+                    if (activeType.MaxPayloadLbs > 0 && activeType.MaxPax > 0)
+                        specParts.Add($"CAP {activeType.MaxPayloadLbs:N0} lb / {activeType.MaxPax} PAX");
+                    else if (activeType.MaxPayloadLbs > 0)
+                        specParts.Add($"CAP {activeType.MaxPayloadLbs:N0} lb");
+                    else if (activeType.MaxPax > 0)
+                        specParts.Add($"{activeType.MaxPax} PAX");
+
+                    if (activeType.RangeNM > 0)
+                        specParts.Add($"ALC {activeType.RangeNM:N0} NM");
+                    if (activeType.CruiseSpeedKts > 0)
+                        specParts.Add($"{activeType.CruiseSpeedKts} KT");
+                }
+                ActiveAircraftSpecsDisplay = specParts.Count > 0 ? string.Join(" · ", specParts) : "Sem aeronave ativa";
+                ActiveAircraftRangeNm = activeType?.RangeNM ?? 0;
+
                 CurrentAirportICAO = activeAircraft.CurrentLocationICAO;
                 if (pilot.CurrentAirportICAO != CurrentAirportICAO)
                 {
@@ -1225,6 +1253,8 @@ namespace FlightCareer.UI.ViewModels
             }
             else
             {
+                ActiveAircraftSpecsDisplay = "Sem aeronave ativa";
+                ActiveAircraftRangeNm = 0;
                 CurrentAirportICAO = pilot.CurrentAirportICAO;
             }
 
@@ -1372,10 +1402,16 @@ namespace FlightCareer.UI.ViewModels
                         if (metars.TryGetValue(CurrentAirportICAO, out var originMetar))
                         {
                             OriginWeatherDisplay = $"{CurrentAirportICAO} {originMetar.FlightCategory} · {MissionBoardText.Wind(originMetar.WindDir, originMetar.WindSpeedKt, originMetar.WindGustKt)}";
+                            OriginRawMetar = originMetar.RawMetar ?? string.Empty;
+                            OriginQnhDisplay = originMetar.AltimeterHpa is double q ? $"{q:F0} hPa" : "—";
+                            OriginWindDisplay = MissionBoardText.Wind(originMetar.WindDir, originMetar.WindSpeedKt, originMetar.WindGustKt);
                         }
                         else
                         {
                             OriginWeatherDisplay = $"{CurrentAirportICAO}: METAR indisponível";
+                            OriginRawMetar = string.Empty;
+                            OriginQnhDisplay = "—";
+                            OriginWindDisplay = "—";
                         }
                     }
                 });
