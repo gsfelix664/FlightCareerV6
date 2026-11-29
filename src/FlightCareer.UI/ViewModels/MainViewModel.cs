@@ -70,6 +70,10 @@ namespace FlightCareer.UI.ViewModels
 
         private readonly List<MissionDisplayItem> _allMissionDisplayItems = new();
         public ObservableCollection<MissionDisplayItem> FilteredMissions { get; } = new();
+        public ObservableCollection<MissionDisplayItem> BatchMissions { get; } = new();
+        [ObservableProperty] private MissionBatchSummary _batchSummary = MissionBoardText.Batch(Array.Empty<MissionBatchEntry>());
+        [ObservableProperty] private bool _isListDrawerOpen;
+        [ObservableProperty] private string _originWeatherDisplay = "METAR da origem: consultando...";
 
         public string MaxDistanceDisplay => MaxDistanceFilter >= 990 ? "ILIMITADO" : $"{MaxDistanceFilter:N0} NM";
 
@@ -88,6 +92,7 @@ namespace FlightCareer.UI.ViewModels
         }
 
         public bool CanAcceptMission => SelectedBatchCount > 0 || SelectedMissionItem != null;
+        public string SelectedMissionBatchButtonText => SelectedMissionItem?.IsSelectedForBatch == true ? "− REMOVER DO VOO" : "+ ADICIONAR AO VOO";
 
         partial void OnSelectedCategoryFilterChanged(string value) => ApplyMissionFilters();
         partial void OnSearchQueryChanged(string value) => ApplyMissionFilters();
@@ -129,6 +134,7 @@ namespace FlightCareer.UI.ViewModels
             OnPropertyChanged(nameof(TotalFlightWeight));
             OnPropertyChanged(nameof(CtaButtonText));
             OnPropertyChanged(nameof(CanAcceptMission));
+            OnPropertyChanged(nameof(SelectedMissionBatchButtonText));
         }
 
         public CompanyTier CompanyTier
@@ -333,6 +339,17 @@ namespace FlightCareer.UI.ViewModels
             SetCategoryFilterCommand = new RelayCommand<string>(SetCategoryFilter);
             ResetFiltersCommand = new RelayCommand(ResetFilters);
             ToggleSelectAllBatchCommand = new RelayCommand(ToggleSelectAllBatch);
+            ToggleMissionBatchCommand = new RelayCommand<MissionDisplayItem>(item =>
+            {
+                if (item != null)
+                    item.IsSelectedForBatch = !item.IsSelectedForBatch;
+            });
+            RemoveMissionFromBatchCommand = new RelayCommand<MissionDisplayItem>(item =>
+            {
+                if (item != null)
+                    item.IsSelectedForBatch = false;
+            });
+            ToggleListDrawerCommand = new RelayCommand(() => IsListDrawerOpen = !IsListDrawerOpen);
 
             RemoveMissionCommand = new RelayCommand<Mission>(RemoveMission);
             StartFlightCommand = new AsyncRelayCommand(async () => {
@@ -448,6 +465,9 @@ namespace FlightCareer.UI.ViewModels
         public IRelayCommand<string> SetCategoryFilterCommand { get; }
         public IRelayCommand ResetFiltersCommand { get; }
         public IRelayCommand ToggleSelectAllBatchCommand { get; }
+        public IRelayCommand<MissionDisplayItem> ToggleMissionBatchCommand { get; }
+        public IRelayCommand<MissionDisplayItem> RemoveMissionFromBatchCommand { get; }
+        public IRelayCommand ToggleListDrawerCommand { get; }
         public IRelayCommand RemoveMissionCommand { get; }
         public IAsyncRelayCommand StartFlightCommand { get; }
         public IRelayCommand ShowDebugCommand { get; }
@@ -649,6 +669,8 @@ namespace FlightCareer.UI.ViewModels
                     var originAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == mission.OriginICAO);
                     var destAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == mission.DestinationICAO);
                     var item = new MissionDisplayItem(mission, destAirport, activeAircraft, pPhase, originAirport);
+                    if (p != null)
+                        item.CareerClockUtc = p.CareerClockUtc;
                     item.BatchSelectionChanged += (s, sel) => UpdateBatchCount();
                     _allMissionDisplayItems.Add(item);
                     ApplyMissionFilters();
@@ -662,6 +684,8 @@ namespace FlightCareer.UI.ViewModels
         public void ApplyMissionFilters()
         {
             var query = _allMissionDisplayItems.AsEnumerable();
+            // QUADRO-MAPA-1: missão bloqueada pela fase não aparece (decisão do usuário 2026-11-29)
+            query = query.Where(m => m.IsEligibleForPilot);
 
             // 1. Categoria
             if (!string.IsNullOrWhiteSpace(SelectedCategoryFilter) && SelectedCategoryFilter != "TODOS")
@@ -714,6 +738,17 @@ namespace FlightCareer.UI.ViewModels
             SelectedBatchCount = FilteredMissions.Count(m => m.IsSelectedForBatch);
             OnPropertyChanged(nameof(CtaButtonText));
             OnPropertyChanged(nameof(CanAcceptMission));
+
+            BatchMissions.Clear();
+            foreach (var missionItem in FilteredMissions.Where(m => m.IsSelectedForBatch))
+            {
+                BatchMissions.Add(missionItem);
+            }
+
+            BatchSummary = MissionBoardText.Batch(BatchMissions.Select(m =>
+                new MissionBatchEntry(m.PassengerCount, m.CargoWeightLbs, m.LuggageWeightLbs, m.RewardMoney, m.EstimatedXp)));
+
+            OnPropertyChanged(nameof(SelectedMissionBatchButtonText));
         }
 
         public void SetCategoryFilter(string? category)
@@ -1224,6 +1259,7 @@ namespace FlightCareer.UI.ViewModels
                 {
                     destAirports.TryGetValue(m.DestinationICAO, out var dest);
                     var item = new MissionDisplayItem(m, dest, activeAircraft, pilotPhase, airport);
+                    item.CareerClockUtc = pilot.CareerClockUtc;
                     item.BatchSelectionChanged += (s, sel) => UpdateBatchCount();
                     displayItems.Add(item);
                 }
@@ -1272,9 +1308,24 @@ namespace FlightCareer.UI.ViewModels
                             item.ApplyRealMetar(metar);
                         }
                     }
+
+                    if (!string.IsNullOrEmpty(CurrentAirportICAO))
+                    {
+                        if (metars.TryGetValue(CurrentAirportICAO, out var originMetar))
+                        {
+                            OriginWeatherDisplay = $"{CurrentAirportICAO} {originMetar.FlightCategory} · {MissionBoardText.Wind(originMetar.WindDir, originMetar.WindSpeedKt, originMetar.WindGustKt)}";
+                        }
+                        else
+                        {
+                            OriginWeatherDisplay = $"{CurrentAirportICAO}: METAR indisponível";
+                        }
+                    }
                 });
             }
-            catch { }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[METAR] Falha ao buscar METARs do quadro: {ex.Message}");
+            }
         }
     }
 }
