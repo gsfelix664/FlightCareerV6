@@ -143,15 +143,15 @@
             </Button>
         </Grid>
 
-        <!-- ÁREA PRINCIPAL EM 3 COLUNAS: LISTA (320) | MAPA (*) | PAINEL DIREITO (380) -->
+        <!-- ÁREA PRINCIPAL EM 3 COLUNAS: LISTA (380) | MAPA (*) | PAINEL DIREITO (440) -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="320"/>
-                <ColumnDefinition Width="*" MinWidth="360"/>
                 <ColumnDefinition Width="380"/>
+                <ColumnDefinition Width="*" MinWidth="260"/>
+                <ColumnDefinition Width="440"/>
             </Grid.ColumnDefinitions>
 
-            <!-- COLUNA 0 (320 px): LISTA DE CONTRATOS EM CARTÕES -->
+            <!-- COLUNA 0 (380 px): LISTA DE CONTRATOS EM CARTÕES -->
             <Border Grid.Column="0" Margin="0,0,10,0" Background="#141C24" BorderBrush="#263545" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -642,7 +642,7 @@
                 </Grid>
             </Border>
 
-            <!-- COLUNA 1 (*, MinWidth 360): MAPA TÁTICO COM BARRA DA MISSÃO SELECIONADA -->
+            <!-- COLUNA 1 (*, MinWidth 260): MAPA TÁTICO COM BARRA DA MISSÃO SELECIONADA -->
             <Border Grid.Column="1" Background="#141C24" CornerRadius="8" ClipToBounds="True" BorderBrush="#263545" BorderThickness="1">
                 <Grid>
                     <!-- Camada 0: Mapa Tático ocupando toda a área -->
@@ -700,7 +700,7 @@
                 </Grid>
             </Border>
 
-            <!-- COLUNA 2 (380 px): MISSÃO SELECIONADA + PRÉ-DESPACHO DO VOO + CTA -->
+            <!-- COLUNA 2 (440 px): MISSÃO SELECIONADA + PRÉ-DESPACHO DO VOO + CTA -->
             <Grid Grid.Column="2" Margin="10,0,0,0">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
