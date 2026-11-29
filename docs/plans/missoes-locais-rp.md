@@ -78,3 +78,15 @@ Na implementação o arquivo não guarda lista de aeródromos: o gerador busca a
 1. ~~Usar os dados do DECEA sem licença explícita?~~ **Decidido (2026-11-25): sim**, usar o DECEA citando a fonte (DECEA/AIP Brasil e data da extração no `ATTRIBUTION.md`).
 2. openAIP descartado (2026-11-25): licença não comercial e quase nada além do DECEA; o usuário não se opôs.
 3. **Decidido (2026-11-25): as áreas de acrobacia entram** no `training_areas.json` (`kind: "acrobacia"`), para um futuro contrato de acrobacia; a instrução local e o cheque leem só `kind == instrucao`.
+
+## 6. Plano futuro (usuário, 2026-11-29) — textos de roleplay como os da carreira do MSFS
+**Pedido:** cada missão com uma história, como no MSFS 2024 (ex.: "Descobrindo as paisagens de São Simão com convidados. Rafael Sisenando em breve se aposentará e seus colegas quiseram agradecê-lo com um voo panorâmico ao redor de São Simão."): **pessoa, motivo e lugar**. Guardado para depois; nada implementado.
+
+**Hoje:** `mission_texts.json` cobre todas as missões ativas (sorteio entre variantes), mas 30 ativas têm menos de 3 variantes e várias são genéricas ("<Tipo>: voo de {origin} para {dest} com {pax} passageiros."). Não há marcador de nome de pessoa nem de cidade; `{client}` só é preenchido no aerolevantamento.
+
+**Proposta do Claude (não decidida):**
+1. Marcadores novos `{pessoa}`, `{cidade_origem}`, `{cidade_destino}` (nomes de marcador sem acento).
+2. Lista de nomes por país em dado (o addon é mundial).
+3. Variante que depende de cidade precisa de alternativa: a cidade pode estar vazia no cadastro (aeroportos novos do simulador).
+4. Começar por instrução, turístico e táxi aéreo, 5 histórias por tipo; o usuário aprova o tom numa amostra antes do restante.
+5. Conferir se o snapshot `missions_golden.json` muda com os textos novos.
