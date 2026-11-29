@@ -195,6 +195,7 @@ namespace FlightCareer.UI.Services
 
             _reconnectTimer = new System.Timers.Timer(5000);
             _reconnectTimer.Elapsed += (s, e) => {
+                if (_shuttingDown) return;
                 if (!IsConnected) Connect();
                 else if (_simConnect != null) CheckLinkAlive();
             };
@@ -207,9 +208,30 @@ namespace FlightCareer.UI.Services
             Initialize(helper.Handle);
         }
 
+        // Encerramento do app: o timer de reconexão não pode reabrir a ligação depois da saída.
+        private volatile bool _shuttingDown;
+
+        /// <summary>
+        /// Chamado na saída do app: para o timer de reconexão, solta o hook da janela e fecha a ligação
+        /// com o simulador, para o processo não ficar vivo depois que a janela fecha.
+        /// </summary>
+        public void Shutdown()
+        {
+            _shuttingDown = true;
+            if (_reconnectTimer != null)
+            {
+                _reconnectTimer.Stop();
+                _reconnectTimer.Dispose();
+                _reconnectTimer = null;
+            }
+            _hwndSource?.RemoveHook(WndProc);
+            _hwndSource = null;
+            Disconnect();
+        }
+
         public void Connect()
         {
-            if (_simConnect != null) return;
+            if (_simConnect != null || _shuttingDown) return;
 
             try
             {
@@ -481,7 +503,7 @@ namespace FlightCareer.UI.Services
 
                 _simConnect.OnRecvQuit += (s, e) => {
                     Disconnect();
-                    _reconnectTimer?.Start();
+                    if (!_shuttingDown) _reconnectTimer?.Start();
                 };
 
                 _simConnect.OnRecvEvent += (s, e) => {
