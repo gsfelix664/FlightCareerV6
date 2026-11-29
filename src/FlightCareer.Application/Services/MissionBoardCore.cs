@@ -333,12 +333,26 @@ namespace FlightCareer.Application.Services
 
             bool isRealRoute = MissionWeighting.RealRouteMultiplier(def, routes ?? AirlineRouteCatalog.Default, origin.ICAO, selectedCandidate.Airport.ICAO) > 1.0;
 
-            return MissionGenerator.CreateMissionObjectSync(
+            var mission = MissionGenerator.CreateMissionObjectSync(
                 origin, selectedCandidate.Airport, actualDist, def, paxCount, luggageLbs, cargoLbs,
                 random, referenceTime, payMultiplier, payTable,
                 destRunway: selectedCandidate.BestRunway, textCatalog: textCatalog,
                 originTags: originTags, destTags: DestinationTags(selectedCandidate, getAirportTags),
                 realRoute: isRealRoute);
+            ApplyProfilePhase(mission, profile);
+            return mission;
+        }
+
+        /// <summary>Eleva a fase exigida quando o perfil sorteado pede uma maior que a da missão.</summary>
+        private static void ApplyProfilePhase(Mission mission, MissionProfileDefinition profile)
+        {
+            if (profile.Phase is not int phase || phase <= (int)mission.RequiredPhase) return;
+
+            var required = (CareerPhase)phase;
+            mission.RequiredPhase = required;
+            mission.RequiredCategory = (PilotCategory)phase;
+            mission.RequiredTier = (CompanyTier)phase;
+            mission.MissionCategoryType = required.GetDisplayName();
         }
 
         internal static (List<(MissionDefinition Mission, double Weight)> Missions, double TotalWeight) ComputeEligibleMissions(

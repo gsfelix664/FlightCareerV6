@@ -35,6 +35,8 @@ namespace FlightCareer.Domain.Missions
         public int? MinPilotLevel { get; set; }
         public int[]? LegNm { get; set; }
         public int? RepeatPool { get; set; }
+        /// <summary>Fase de carreira exigida por este perfil quando maior que a da missão (ex.: carga pesada).</summary>
+        public int? Phase { get; set; }
     }
 
     public sealed class MissionCrewDefinition
