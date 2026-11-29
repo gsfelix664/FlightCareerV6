@@ -16,8 +16,8 @@
 - **BRIEF-LINHA (`fix/brief-linha`) e E2C-3 (`feat/e2c-3`)** só no PC do escritório, sem push.
 
 ## Tarefas restantes (em ordem)
-1. **QUADRO-MAPA-2 → QUADRO-MAPA-4 (Gemini):** os ajustes pós-conferência da 2 estão no `feat/quadro-mapa-2` (`d9e9344`, sem push). Próxima: a **QUADRO-MAPA-4** (spec `docs/agents/specs/spec-QUADRO-MAPA-4.md`, branch `feat/quadro-mapa-4` saindo do `feat/quadro-mapa-2`): mapa limpo, um marcador por aeródromo de destino, anel paginado de 6, hover curto, sem modal; substitui o visual da 2 (decisões em `docs/plans/quadro-mapa.md` § 4, itens 8 e 9). Integrar na base só a 4 (que contém a 2), após a conferência na tela.
-2. **Conferir na tela (usuário):** quadro (filtros, gaveta, adicionar/remover do lote, METAR da origem), cartão no briefing, barra lateral de XP; depois a QUADRO-MAPA-4 (checklist do relatório dela).
+1. **Quadro em 3 colunas (Gemini), em ordem:** **QUADRO-MAPA-5A** (spec `docs/agents/specs/spec-QUADRO-MAPA-5A.md`, branch `feat/quadro-mapa-5a` saindo do `feat/quadro-mapa-2`, que tem os ajustes da 2 em `d9e9344`) e depois **QUADRO-MAPA-5B** (spec `-5B.md`, branch `feat/quadro-mapa-5b` saindo do `feat/quadro-mapa-5a`). Decisões em `docs/plans/quadro-mapa.md` § 4, itens 10 e 11. A QUADRO-MAPA-4 foi abandonada. Integrar na base só a 5B (contém a 2 e a 5A), após a conferência na tela.
+2. **Conferir na tela (usuário):** cartão no briefing, barra lateral de XP; depois as 5A e 5B (checklists dos relatórios).
 3. **Teste da AIRSIM-2 (usuário, MSFS 2024 no menu):** copiar `flightcareer.db` antes; acompanhar o cabeçalho e `logs/airport-sync.log`: campos recusados, tamanho da lista, tempo, SBOK = Amontada, pistas de 10 aeroportos contra o Little Navmap; 2ª abertura sem pedir detalhes.
 4. **Conferir (usuário):** oficina agrupada, "Inspecionar", HUD tablet, destino no HUD, oficina em tempo de jogo, coordenadas no briefing, táxi lento; no MSFS, pouso final no HUD e óleo restante.
 5. **PC do escritório:** `git push origin fix/brief-linha feat/e2c-3`; integrar depois de conferidos.

@@ -1,5 +1,7 @@
 # Spec QUADRO-MAPA-4 — Mapa do quadro limpo: um marcador por aeródromo de destino e anel radial paginado no clique
 
+> **ABANDONADA em 2026-11-29 (decisão do usuário). Não executar.** Substituída pelas QUADRO-MAPA-5A e 5B (`docs/plans/quadro-mapa.md` § 4, itens 10 e 11).
+
 > Pedido do usuário (2026-11-29), com um protótipo HTML como referência visual (não precisa ficar igual). **Substitui o visual de pinos, leque, hover e modal da QUADRO-MAPA-2.** Dados do quadro, painel direito, gaveta LISTA, rota e contrato da missão selecionada não mudam. Decisões registradas em `docs/plans/quadro-mapa.md` § 4 (itens 8 e 9).
 
 ## 0. Antes de começar
