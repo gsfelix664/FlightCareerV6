@@ -15,7 +15,7 @@
 1. **Teste da AIRSIM-2 (usuário):** fechar o app, recompilar, abrir com o MSFS 2024 no menu; acompanhar o texto no cabeçalho e `logs/airport-sync.log` (pasta do app): campos recusados, tamanho da lista, tempo, SBOK = Amontada, pistas de 10 aeroportos contra o Little Navmap, tela fluida; 2ª abertura sem pedir detalhes. Copiar `flightcareer.db` antes (a importação reescreve aeroportos e pistas).
 2. **Conferir (usuário):** oficina agrupada, botões "Inspecionar", HUD tablet, destino no HUD, oficina em tempo de jogo, coordenadas no briefing, táxi lento; no MSFS, pouso final no HUD/tablet e óleo restante (gravar 95 aquece o óleo e baixa a pressão?).
 3. **PC do escritório:** `git push origin fix/brief-linha feat/e2c-3`; depois revisar e fazer merge.
-4. **Fila:** AIRSIM-3 (missões só com aeroporto do simulador, plano § 4.4), E2C-4 (SimVars), W&B/detecção (`docs/plans/simconnect-wb-deteccao-aeronave.md`).
+4. **Fila:** AIRSIM-3 (missões só com aeroporto do simulador, plano § 4.4), E2C-4 (SimVars), W&B/detecção (`docs/plans/simconnect-wb-deteccao-aeronave.md`), textos de roleplay (`docs/plans/missoes-locais-rp.md` § 6, plano futuro).
 
 ## Pendências
 - AIRSIM, para depois: prioridade da frota/missões na fila, `TAXI_PARKING`, militar pelo nome, excluídos voltando à fila.
