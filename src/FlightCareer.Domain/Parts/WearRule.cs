@@ -50,6 +50,15 @@ namespace FlightCareer.Domain.Parts
         double Threshold);
 
     /// <summary>
+    /// Condição opcional de ativação para regras contínuas: a regra só avalia o limite quando
+    /// qualquer sensor listado satisfaz minAbs &lt;= |valor| (&lt;= maxAbs, quando definido).
+    /// </summary>
+    public sealed record WearRuleActivation(
+        IReadOnlyList<string> Sensors,
+        double MinAbs,
+        double? MaxAbs = null);
+
+    /// <summary>
     /// Faixa de severidade da regra (ex.: caution, warning, severe).
     /// Threshold: valor relativo ao limite (ex.: 0.97 = 97%, 1.00 = 100%, 1.08 = 108%) para regras contínuas,
     /// ou valor escalar da métrica (ex.: 600 fpm) para regras de evento.
@@ -85,6 +94,7 @@ namespace FlightCareer.Domain.Parts
         public double EngineRunningDelaySeconds { get; init; } = 0.0;
         public bool RequiresAirborne { get; init; } = false;
         public double Hysteresis { get; init; } = 0.0;
+        public WearRuleActivation? Activation { get; init; }
 
         public WearRule() { }
 
@@ -104,7 +114,8 @@ namespace FlightCareer.Domain.Parts
             bool requiresEngineRunning = false,
             double engineRunningDelaySeconds = 0.0,
             bool requiresAirborne = false,
-            double hysteresis = 0.0)
+            double hysteresis = 0.0,
+            WearRuleActivation? activation = null)
         {
             Id = id;
             Description = description;
@@ -122,6 +133,7 @@ namespace FlightCareer.Domain.Parts
             EngineRunningDelaySeconds = engineRunningDelaySeconds;
             RequiresAirborne = requiresAirborne;
             Hysteresis = hysteresis;
+            Activation = activation;
         }
     }
 }

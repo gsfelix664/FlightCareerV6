@@ -1145,6 +1145,12 @@
         "gear-position",
         "gear-total-pct-extended"
       ],
+      "activation": {
+        "sensors": [
+          "gear-total-pct-extended"
+        ],
+        "minAbs": 50
+      },
       "nativeOverstress": {
         "componentId": 35,
         "threshold": 0.0001
@@ -1238,8 +1244,16 @@
       "sensors": [
         "af-airspeed-indicated",
         "gear-handle-position",
-        "gear-position"
+        "gear-position",
+        "gear-total-pct-extended"
       ],
+      "activation": {
+        "sensors": [
+          "gear-total-pct-extended"
+        ],
+        "minAbs": 5,
+        "maxAbs": 95
+      },
       "nativeOverstress": {
         "componentId": 35,
         "threshold": 0.0001
@@ -2058,8 +2072,8 @@
         ]
       },
       "sensors": [
-        "eng-coolant-reservoir-percent",
-        "eng-cht"
+        "eng-cht",
+        "eng-coolant-reservoir-percent"
       ],
       "bands": [
         {
@@ -2218,7 +2232,7 @@
       "description": "Comandos bruscos de superfícies de voo acima da velocidade de manobra (Va)",
       "kind": "Continuous",
       "limitKey": "va",
-      "limitDirection": "Above",
+      "direction": "Above",
       "requiresAirborne": true,
       "metric": null,
       "sensors": [
@@ -2227,9 +2241,17 @@
         "af-aileron-position",
         "af-rudder-position"
       ],
+      "activation": {
+        "sensors": [
+          "af-elevator-position",
+          "af-aileron-position",
+          "af-rudder-position"
+        ],
+        "minAbs": 0.75
+      },
       "nativeOverstress": null,
       "appliesTo": {},
-      "source": "estimativa — revisar (referência usual: FAR 23 Maneuvering Envelope & Control Surface Structural Placards)",
+      "source": "estimativa — revisar (referência usual: FAR 23 Maneuvering Envelope & Control Surface Structural Placards; limiar de deflexão 0,75: estimativa)",
       "bands": [
         {
           "name": "Cautela (Va excedida)",
@@ -2238,22 +2260,22 @@
             {
               "partId": "empennage.elevator",
               "multiplier": 2.0,
-              "lossPctPerHour": 0.5
+              "lossPerHourPct": 0.5
             },
             {
               "partId": "wing.ailerons",
               "multiplier": 2.0,
-              "lossPctPerHour": 0.5
+              "lossPerHourPct": 0.5
             },
             {
               "partId": "empennage.rudder",
               "multiplier": 2.0,
-              "lossPctPerHour": 0.5
+              "lossPerHourPct": 0.5
             },
             {
               "partId": "empennage.control_cables",
               "multiplier": 1.5,
-              "lossPctPerHour": 0.3
+              "lossPerHourPct": 0.3
             }
           ],
           "inspection": null
@@ -2265,22 +2287,22 @@
             {
               "partId": "empennage.elevator",
               "multiplier": 6.0,
-              "lossPctPerHour": 3.0
+              "lossPerHourPct": 3.0
             },
             {
               "partId": "wing.ailerons",
               "multiplier": 6.0,
-              "lossPctPerHour": 3.0
+              "lossPerHourPct": 3.0
             },
             {
               "partId": "empennage.rudder",
               "multiplier": 6.0,
-              "lossPctPerHour": 3.0
+              "lossPerHourPct": 3.0
             },
             {
               "partId": "empennage.control_cables",
               "multiplier": 4.0,
-              "lossPctPerHour": 1.5
+              "lossPerHourPct": 1.5
             }
           ],
           "inspection": null
@@ -2292,28 +2314,28 @@
             {
               "partId": "empennage.elevator",
               "multiplier": 18.0,
-              "lossPctPerHour": 12.0
+              "lossPerHourPct": 12.0
             },
             {
               "partId": "wing.ailerons",
               "multiplier": 18.0,
-              "lossPctPerHour": 12.0
+              "lossPerHourPct": 12.0
             },
             {
               "partId": "empennage.rudder",
               "multiplier": 18.0,
-              "lossPctPerHour": 12.0
+              "lossPerHourPct": 12.0
             },
             {
               "partId": "empennage.control_cables",
               "multiplier": 12.0,
-              "lossPctPerHour": 6.0
+              "lossPerHourPct": 6.0
             }
           ],
           "inspection": {
             "defectCode": "FLIGHT_CONTROLS_OVERSTRESS_INSPECTION",
             "isGrounding": true,
-            "minDurationSeconds": 3.0
+            "minSeconds": 3.0
           }
         }
       ]
@@ -2323,7 +2345,7 @@
       "description": "Ciclos de compensação e esforço do fuso atuador de trim",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "trimCycles",
       "sensors": [
         "af-elevator-trim-position",
@@ -2374,7 +2396,7 @@
       "description": "Acúmulo de gelo estrutural em voo sem proteção ativa de degelo",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "icingExposureMinutes",
       "sensors": [
         "inst-structural-ice-pct",
@@ -2439,7 +2461,7 @@
           "inspection": {
             "defectCode": "STRUCTURAL_ICING_INSPECTION",
             "isGrounding": false,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -2449,7 +2471,7 @@
       "description": "Ciclos de acionamento pneumático das botas de degelo alar",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "deiceCycles",
       "sensors": [
         "inst-structural-deice-switch",
@@ -2503,7 +2525,7 @@
       "description": "Impacto de cauda no toque de pouso (tailstrike por atitude anormal de nariz elevado)",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "touchdownPitchDegrees",
       "sensors": [
         "gear-plane-touchdown-pitch-degrees",
@@ -2533,7 +2555,7 @@
           "inspection": {
             "defectCode": "TAILSTRIKE_INSPECTION",
             "isGrounding": false,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         },
         {
@@ -2556,7 +2578,7 @@
           "inspection": {
             "defectCode": "TAILSTRIKE_INSPECTION",
             "isGrounding": true,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         },
         {
@@ -2579,7 +2601,7 @@
           "inspection": {
             "defectCode": "TAILSTRIKE_INSPECTION",
             "isGrounding": true,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -2589,7 +2611,7 @@
       "description": "Impacto da ponta da asa no toque (wingtip strike por inclinação lateral excessiva)",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "touchdownBankDegrees",
       "sensors": [
         "gear-plane-touchdown-bank-degrees",
@@ -2615,7 +2637,7 @@
           "inspection": {
             "defectCode": "WINGTIP_STRIKE_INSPECTION",
             "isGrounding": false,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         },
         {
@@ -2638,7 +2660,7 @@
           "inspection": {
             "defectCode": "WINGTIP_STRIKE_INSPECTION",
             "isGrounding": true,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         },
         {
@@ -2661,7 +2683,7 @@
           "inspection": {
             "defectCode": "WINGTIP_STRIKE_INSPECTION",
             "isGrounding": true,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -2671,7 +2693,7 @@
       "description": "Pouso com vento cruzado e carga lateral excessiva (crab / deriva na pista)",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "touchdownLateralFps",
       "sensors": [
         "af-acceleration-body-x",
@@ -2725,7 +2747,7 @@
           "inspection": {
             "defectCode": "CROSSWIND_LANDING_LOAD_INSPECTION",
             "isGrounding": false,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         },
         {
@@ -2752,7 +2774,7 @@
           "inspection": {
             "defectCode": "CROSSWIND_LANDING_LOAD_INSPECTION",
             "isGrounding": true,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -2762,7 +2784,7 @@
       "description": "Curva rápida em táxi com deflexão acentuada da direção dianteira",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "taxiTurnSpeedKnots",
       "sensors": [
         "gear-steer-angle-pct",
@@ -2811,7 +2833,7 @@
           "inspection": {
             "defectCode": "NOSEWHEEL_STEERING_INSPECTION",
             "isGrounding": false,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         },
         {
@@ -2834,7 +2856,7 @@
           "inspection": {
             "defectCode": "NOSEWHEEL_STEERING_INSPECTION",
             "isGrounding": true,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -2845,12 +2867,18 @@
       "kind": "Continuous",
       "limitKey": "vno",
       "requiresAirborne": true,
-      "limitDirection": "Above",
+      "direction": "Above",
       "metric": null,
       "sensors": [
-        "af-spoilers-handle-position",
-        "af-airspeed-indicated"
+        "af-airspeed-indicated",
+        "af-spoilers-handle-position"
       ],
+      "activation": {
+        "sensors": [
+          "af-spoilers-handle-position"
+        ],
+        "minAbs": 5
+      },
       "nativeOverstress": null,
       "appliesTo": {
         "all": [
@@ -2866,7 +2894,7 @@
             {
               "partId": "wing.spoilers",
               "multiplier": 2.5,
-              "lossPctPerHour": 0.8
+              "lossPerHourPct": 0.8
             }
           ],
           "inspection": null
@@ -2878,7 +2906,7 @@
             {
               "partId": "wing.spoilers",
               "multiplier": 6.0,
-              "lossPctPerHour": 3.0
+              "lossPerHourPct": 3.0
             }
           ],
           "inspection": null
@@ -2890,13 +2918,13 @@
             {
               "partId": "wing.spoilers",
               "multiplier": 15.0,
-              "lossPctPerHour": 10.0
+              "lossPerHourPct": 10.0
             }
           ],
           "inspection": {
             "defectCode": "SPEEDBRAKE_OVERSTRESS_INSPECTION",
             "isGrounding": false,
-            "minDurationSeconds": 10.0
+            "minSeconds": 10.0
           }
         }
       ]
@@ -2906,7 +2934,7 @@
       "description": "Ciclos de pressurização diferencial de cabine nas anteparas e vedações de fuselagem",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "flightCycles",
       "sensors": [
         "af-pressurization-pressure-differential",
@@ -2978,7 +3006,7 @@
           "inspection": {
             "defectCode": "PRESSURIZATION_BULKHEAD_INSPECTION",
             "isGrounding": false,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -2988,7 +3016,7 @@
       "description": "Ciclos de pouso e absorção de esforço nas cavernas, ferragens de raiz e trem de pouso",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "landingCycles",
       "sensors": [
         "gear-plane-touchdown-normal-velocity",
@@ -3075,7 +3103,7 @@
       "description": "Frenagem de alta energia e atuação intensa do antiskid (aquecimento dos freios)",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "brakeEnergyPctRef",
       "sensors": [
         "brake-left-position",
@@ -3130,7 +3158,7 @@
           "inspection": {
             "defectCode": "HIGH_ENERGY_BRAKING_INSPECTION",
             "isGrounding": false,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         },
         {
@@ -3157,7 +3185,7 @@
           "inspection": {
             "defectCode": "HIGH_ENERGY_BRAKING_INSPECTION",
             "isGrounding": true,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -3167,7 +3195,7 @@
       "description": "Partida do motor realizada com chave de aviônicos ligada (picos de tensão de partida)",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "avionicsMasterStartSpikes",
       "sensors": [
         "eng-starter",
@@ -3252,7 +3280,7 @@
           "inspection": {
             "defectCode": "AVIONICS_VOLTAGE_SPIKE_INSPECTION",
             "isGrounding": false,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -3262,7 +3290,7 @@
       "description": "Descarga profunda da bateria sob carga elétrica sem geradores ou GPU",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "batteryDeepDischargeMinutes",
       "sensors": [
         "elec-master-battery",
@@ -3318,7 +3346,7 @@
           "inspection": {
             "defectCode": "BATTERY_CAPACITY_INSPECTION",
             "isGrounding": true,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -3328,7 +3356,7 @@
       "description": "Sobrecarga elétrica contínua de amperagem além da capacidade nominal dos geradores",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "electricalOverloadMinutes",
       "sensors": [
         "elec-total-load-amps",
@@ -3409,7 +3437,7 @@
           "inspection": {
             "defectCode": "GENERATOR_OVERHEAT_INSPECTION",
             "isGrounding": false,
-            "minDurationSeconds": 0.0,
+            "minSeconds": 0.0,
             "description": "Inspeção de alternador/gerador e fiação por sobreaquecimento após sobrecarga elétrica prolongada"
           }
         }
@@ -3420,7 +3448,7 @@
       "description": "Piloto automático engajado sob turbulência severa e acelerações verticais anormais",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "turbulenceGExceedanceCycles",
       "sensors": [
         "af-autopilot-master",
@@ -3465,7 +3493,7 @@
           "inspection": {
             "defectCode": "AUTOPILOT_SERVO_OVERLOAD_INSPECTION",
             "isGrounding": false,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -3475,7 +3503,7 @@
       "description": "Operação da bomba auxiliar de combustível a seco com tanques vazios",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "dryRunPumpMinutes",
       "sensors": [
         "fuel-pump-on",
@@ -3520,7 +3548,7 @@
           "inspection": {
             "defectCode": "FUEL_PUMP_DRY_RUN_INSPECTION",
             "isGrounding": true,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -3530,7 +3558,7 @@
       "description": "Operação com pressão hidráulica severamente deprimida sob demanda de atuadores",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "lowHydraulicPressureMinutes",
       "sensors": [
         "hyd-pressure",
@@ -3599,7 +3627,7 @@
           "inspection": {
             "defectCode": "HYDRAULIC_LOW_PRESSURE_INSPECTION",
             "isGrounding": false,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -3609,7 +3637,7 @@
       "description": "Operação em alta potência com temperatura de óleo abaixo do mínimo operacional",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "highPowerColdOilMinutes",
       "sensors": [
         "oil-temperature",
@@ -3691,7 +3719,7 @@
           "inspection": {
             "defectCode": "COLD_OIL_OVERSTRESS_INSPECTION",
             "isGrounding": false,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -3701,7 +3729,7 @@
       "description": "Ciclos de acionamento do degelo elétrico de pás da hélice",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "propDeiceCycles",
       "sensors": [
         "inst-prop-deice-switch"
@@ -3750,7 +3778,7 @@
       "description": "Transientes rápidos de manete de potência e reversão súbita de torque",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "rapidPowerTransientCycles",
       "sensors": [
         "turb-eng-torque",
@@ -3823,7 +3851,7 @@
           "inspection": {
             "defectCode": "GEARBOX_TORQUE_SPIKE_INSPECTION",
             "isGrounding": false,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -3833,7 +3861,7 @@
       "description": "Variação súbita da altitude de cabine e descompressão rápida sob alto diferencial de pressão",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "rapidDecompressionDeltaPsf",
       "sensors": [
         "af-pressurization-pressure-differential",
@@ -3917,7 +3945,7 @@
           "inspection": {
             "defectCode": "RAPID_DECOMPRESSION_INSPECTION",
             "isGrounding": true,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -3927,7 +3955,7 @@
       "description": "Derrapagem e travamento de pneus no solo em velocidade",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "skidSeconds",
       "sensors": [
         "gear-is-skidding"
@@ -3982,7 +4010,7 @@
           "inspection": {
             "defectCode": "TIRE_FLAT_SPOT_INSPECTION",
             "isGrounding": false,
-            "minDurationSeconds": 0.0
+            "minSeconds": 0.0
           }
         }
       ]
@@ -3992,7 +4020,7 @@
       "description": "Partida do motor realizada com faróis e luzes de alta carga elétrica acesas",
       "kind": "Event",
       "limitKey": null,
-      "limitDirection": null,
+      "direction": null,
       "metric": "startLightsOnCount",
       "sensors": [
         "light-landing-on",

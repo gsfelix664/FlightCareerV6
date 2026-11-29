@@ -31,30 +31,30 @@ namespace FlightCareer.Tests.Sensors
         public void Build_OneEngine_HasOneSlotPerSensor()
         {
             var registry = LoadRealRegistry();
-            Assert.Equal(443, registry.Sensors.Count); // +4: vento e proas para REC (2026-11-25)
+            Assert.Equal(445, registry.Sensors.Count); // +2: solo e slew para REC/ao vivo (SENSORES-REC)
 
-            // Sem calibração: 1 reservado + 423 sensores regulares (20 de varredura são calibrationOnly) = 424 slots
+            // Sem calibração: 1 reservado + 425 sensores regulares (20 de varredura são calibrationOnly) = 426 slots
             var layout = SensorLayout.Build(registry.Sensors, engineCount: 1, includeCalibration: false);
 
             Assert.Equal(2, layout.Blocks.Count);
-            Assert.Equal(424, layout.Blocks.Sum(b => b.Slots.Count));
+            Assert.Equal(426, layout.Blocks.Sum(b => b.Slots.Count));
             Assert.Equal(256, layout.Blocks[0].Slots.Count);
-            Assert.Equal(168, layout.Blocks[1].Slots.Count);
+            Assert.Equal(170, layout.Blocks[1].Slots.Count);
         }
 
         [Fact]
         public void Build_OneEngine_WithCalibration_IncludesAllSensors()
         {
             var registry = LoadRealRegistry();
-            Assert.Equal(443, registry.Sensors.Count); // +4: vento e proas para REC (2026-11-25)
+            Assert.Equal(445, registry.Sensors.Count); // +2: solo e slew para REC/ao vivo (SENSORES-REC)
 
-            // Com calibração: 1 reservado + todos os 443 sensores = 444 slots
+            // Com calibração: 1 reservado + todos os 445 sensores = 446 slots
             var layout = SensorLayout.Build(registry.Sensors, engineCount: 1, includeCalibration: true);
 
             Assert.Equal(2, layout.Blocks.Count);
-            Assert.Equal(444, layout.Blocks.Sum(b => b.Slots.Count));
+            Assert.Equal(446, layout.Blocks.Sum(b => b.Slots.Count));
             Assert.Equal(256, layout.Blocks[0].Slots.Count);
-            Assert.Equal(188, layout.Blocks[1].Slots.Count);
+            Assert.Equal(190, layout.Blocks[1].Slots.Count);
         }
 
         [Fact]
@@ -63,8 +63,8 @@ namespace FlightCareer.Tests.Sensors
             var registry = LoadRealRegistry();
             var layout = SensorLayout.Build(registry.Sensors, engineCount: 4, blockSize: 256, includeCalibration: false);
 
-            // 1 reservado (SIMULATION RATE) + 343 sensores globais regulares + 80 sensores PerEngine * 4 = 1 + 343 + 320 = 664 slots
-            Assert.Equal(664, layout.Blocks.Sum(b => b.Slots.Count));
+            // 1 reservado (SIMULATION RATE) + 345 sensores globais regulares + 80 sensores PerEngine * 4 = 1 + 345 + 320 = 666 slots
+            Assert.Equal(666, layout.Blocks.Sum(b => b.Slots.Count));
             Assert.Equal(3, layout.Blocks.Count);
 
             Assert.Equal(0, layout.Blocks[0].Index);
@@ -74,7 +74,7 @@ namespace FlightCareer.Tests.Sensors
             Assert.Equal(256, layout.Blocks[1].Slots.Count);
 
             Assert.Equal(2, layout.Blocks[2].Index);
-            Assert.Equal(152, layout.Blocks[2].Slots.Count);
+            Assert.Equal(154, layout.Blocks[2].Slots.Count);
         }
 
         [Fact]

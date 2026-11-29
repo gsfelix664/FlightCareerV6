@@ -611,6 +611,10 @@ namespace FlightCareer.Domain.Replay.Synthetic
                     {
                         val = onGround ? 1.0 : 0.0;
                     }
+                    else if (key.Equals("ctx-sim-on-ground", StringComparison.OrdinalIgnoreCase))
+                    {
+                        val = onGround ? 1.0 : 0.0;
+                    }
                     else if (key.StartsWith("gear-contact-point-is-skidding", StringComparison.OrdinalIgnoreCase))
                     {
                         val = 0.0;

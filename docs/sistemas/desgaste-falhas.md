@@ -7,6 +7,7 @@
 - **Regras e integridade:**
   - O addon é a fonte da verdade da saúde; SimVars nativas de desgaste do MSFS 2024 são tratadas apenas como sensores ou atuadores de degradação de turbina (`TurbineDegradationActuator`).
   - Calibração de limites, vidas úteis e taxas em `Infrastructure/Data/component_catalog.json`.
+  - Regras de peças (`wear_rules.json`) são carregadas por `WearRuleCatalog` com desserialização estrita (`JsonUnmappedMemberHandling.Disallow`); regras contínuas suportam gate opcional `activation` (`sensors`, `minAbs`, `maxAbs`) avaliado por `PartWearEngine` apenas no caminho do sensor do addon (sem bloquear `nativeOverstress`).
   - Em aeronaves sem peças físicas (`PartComponentBridge.HasParts == false`), `WearEngine` e `FailureEngine` continuam operando diretamente.
   - Colunas legadas em `PilotAircraft` recebem o menor valor do grupo durante o voo e aplicam reconciliação fora de voo (`ReconcileFromLegacy`).
   - Novos efeitos no simulador exigem novo enum em `FailureEffect` e tratamento correspondente em `SimFailureActuator`.

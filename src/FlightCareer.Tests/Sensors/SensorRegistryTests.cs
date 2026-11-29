@@ -29,18 +29,24 @@ namespace FlightCareer.Tests.Sensors
             var context = SensorRegistry.LoadDefault("context_registry.json");
             var sensors = SensorRegistry.LoadDefault("sensor_registry.json");
 
-            var allKeys = context.Sensors
-                .Concat(sensors.Sensors)
-                .Select(s => s.Key)
-                .ToList();
+            var allowedSharedKeys = new HashSet<string>(StringComparer.Ordinal)
+            {
+                "ctx-sim-on-ground"
+            };
 
-            var duplicates = allKeys
-                .GroupBy(k => k, StringComparer.Ordinal)
-                .Where(g => g.Count() > 1)
-                .Select(g => g.Key)
-                .ToList();
+            var contextByKey = context.Sensors.ToDictionary(s => s.Key, StringComparer.Ordinal);
+            var sensorsByKey = sensors.Sensors.ToDictionary(s => s.Key, StringComparer.Ordinal);
 
-            Assert.True(duplicates.Count == 0, $"Chaves duplicadas entre context e sensors: {string.Join(", ", duplicates)}");
+            var sharedKeys = contextByKey.Keys.Intersect(sensorsByKey.Keys, StringComparer.Ordinal).ToList();
+            var unexpectedDuplicates = sharedKeys.Where(k => !allowedSharedKeys.Contains(k)).ToList();
+
+            Assert.True(unexpectedDuplicates.Count == 0, $"Chaves duplicadas entre context e sensors: {string.Join(", ", unexpectedDuplicates)}");
+
+            foreach (var key in sharedKeys)
+            {
+                Assert.Equal(contextByKey[key].SimVar, sensorsByKey[key].SimVar);
+                Assert.Equal(contextByKey[key].Unit, sensorsByKey[key].Unit);
+            }
         }
 
         [Fact]
