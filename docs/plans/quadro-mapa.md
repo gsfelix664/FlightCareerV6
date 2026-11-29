@@ -63,4 +63,6 @@ No topo de cada missão do briefing (ou num cartão fixo quando houver uma miss�
 | QUADRO-MAPA-3 | Briefing: cartão "Informação" (`BriefingView`/`BriefingViewModel`, arquivo quente) | Gemini |
 | — | Textos de RP no estilo MSFS | `missoes-locais-rp.md` § 6 (independente) |
 
+**Specs escritas (Claude, 2026-11-29):** `docs/agents/specs/spec-QUADRO-MAPA-1.md`, `-2.md`, `-3.md`. Ordem: 1 antes de 2 (a 2 usa dados e o comando de lote que a 1 cria); a 3 é independente. Escolhas do Claude nas specs: "bloqueada" = fase exigida acima da do piloto (único critério do quadro hoje; sobrepeso e carga perigosa continuam visíveis); lote continua sendo o marcado dentro dos filtros; grupos de pino por `SubId`/`board` (médica conta como passageiros); o cartão mostra o METAR da origem (já buscado, não era guardado) e a hora da carreira.
+
 Critério comum: build e testes passando; nada de regra de negócio no code-behind; teste da posição de missão local e do texto "n passageiros + piloto". Visual só se confere na tela (usuário).
