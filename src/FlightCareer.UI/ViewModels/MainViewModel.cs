@@ -73,12 +73,13 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private bool _filterOnlyCompatiblePayload = false;
         [ObservableProperty] private bool _hasFilteredMissions = true;
         [ObservableProperty] private int _selectedBatchCount = 0;
+        [ObservableProperty] private MissionSortOption _selectedSortOption = MissionSortOption.Pagamento;
+        public IReadOnlyList<MissionSortOptionItem> SortOptions => MissionBoardSort.Options;
 
         private readonly List<MissionDisplayItem> _allMissionDisplayItems = new();
         public ObservableCollection<MissionDisplayItem> FilteredMissions { get; } = new();
         public ObservableCollection<MissionDisplayItem> BatchMissions { get; } = new();
         [ObservableProperty] private MissionBatchSummary _batchSummary = MissionBoardText.Batch(Array.Empty<MissionBatchEntry>());
-        [ObservableProperty] private bool _isListDrawerOpen;
         [ObservableProperty] private string _originWeatherDisplay = "METAR da origem: consultando...";
 
         public string MaxDistanceDisplay => MaxDistanceFilter >= 990 ? "ILIMITADO" : $"{MaxDistanceFilter:N0} NM";
@@ -108,6 +109,7 @@ namespace FlightCareer.UI.ViewModels
             ApplyMissionFilters();
         }
         partial void OnFilterOnlyCompatiblePayloadChanged(bool value) => ApplyMissionFilters();
+        partial void OnSelectedSortOptionChanged(MissionSortOption value) => ApplyMissionFilters();
 
         partial void OnSelectedMissionItemChanged(MissionDisplayItem? value)
         {
@@ -358,7 +360,6 @@ namespace FlightCareer.UI.ViewModels
                 if (item != null)
                     item.IsSelectedForBatch = false;
             });
-            ToggleListDrawerCommand = new RelayCommand(() => IsListDrawerOpen = !IsListDrawerOpen);
 
             RemoveMissionCommand = new RelayCommand<Mission>(RemoveMission);
             StartFlightCommand = new AsyncRelayCommand(async () => {
@@ -476,7 +477,6 @@ namespace FlightCareer.UI.ViewModels
         public IRelayCommand ToggleSelectAllBatchCommand { get; }
         public IRelayCommand<MissionDisplayItem> ToggleMissionBatchCommand { get; }
         public IRelayCommand<MissionDisplayItem> RemoveMissionFromBatchCommand { get; }
-        public IRelayCommand ToggleListDrawerCommand { get; }
         public IRelayCommand RemoveMissionCommand { get; }
         public IAsyncRelayCommand StartFlightCommand { get; }
         public IRelayCommand ShowDebugCommand { get; }
@@ -724,7 +724,7 @@ namespace FlightCareer.UI.ViewModels
                 query = query.Where(m => !m.IsOverweight);
             }
 
-            var list = query.ToList();
+            var list = MissionBoardSort.Apply(query, SelectedSortOption, m => new MissionSortKeys(m.RewardMoney, m.DistanceNM, m.ExperienceGain, m.ExpirationTime));
 
             FilteredMissions.Clear();
             foreach (var item in list)
