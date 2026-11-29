@@ -538,6 +538,7 @@ namespace FlightCareer.UI.ViewModels
             {
                 overlayViewModel.AcceptedMissions = ActiveMissions;
                 overlayViewModel.AttachMainContext(_briefingViewModel, StartFlightCommand, RefreshBriefingAircraftAsync);
+                overlayViewModel.RefreshRouteFromCurrentState();
             }
             overlayWindow.Show();
             overlayWindow.Activate();
