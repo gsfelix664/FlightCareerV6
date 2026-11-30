@@ -433,7 +433,7 @@
                                     <TextBlock Text="{Binding Model}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgSans}" FontSize="15.5" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
 
-                                <TextBlock FontFamily="{StaticResource HgMono}" FontSize="10.5" Foreground="{StaticResource HgText2}" Margin="0,5,0,0" TextTrimming="CharacterEllipsis">
+                                <TextBlock FontFamily="{StaticResource HgMono}" FontSize="10.5" Foreground="{StaticResource HgText2}" Margin="0,5,0,0" TextWrapping="Wrap">
                                     <Run Text="Pátio "/><Run Text="{Binding Location, Mode=OneWay}" Foreground="{StaticResource HgAmber}" FontWeight="Bold"/>
                                     <Run Text=" · Célula "/><Run Text="{Binding AirframeHours, StringFormat={}{0:N1} h, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="SemiBold"/>
                                     <Run Text=" · "/><Run Text="{Binding EngineClassText, Mode=OneWay}"/>
@@ -441,7 +441,7 @@
                                 </TextBlock>
 
                                 <WrapPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                    <TextBlock FontFamily="{StaticResource HgMono}" FontSize="10" Foreground="{StaticResource HgText2}" TextTrimming="CharacterEllipsis">
+                                    <TextBlock FontFamily="{StaticResource HgMono}" FontSize="10" Foreground="{StaticResource HgText2}" TextWrapping="Wrap">
                                         <Run Text="PAX "/><Run Text="{Binding MaxPax, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
                                         <Run Text=" · Cruzeiro "/><Run Text="{Binding CruiseSpeedKts, StringFormat={}{0} kt, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
                                         <Run Text=" · Alcance "/><Run Text="{Binding RangeNM, StringFormat={}{0} nm, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
@@ -603,7 +603,7 @@
                                             ToolTip="Troca de óleo e filtro; revela a saúde exata do motor e do óleo">
                                         <StackPanel>
                                             <TextBlock Text="TROCA DE ÓLEO" FontFamily="{StaticResource HgMono}" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource HgAmber}"/>
-                                            <TextBlock Text="{Binding Text50h}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource HgText}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Text50h}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource HgText}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                             <TextBlock Text="Zera ciclo · revela motor" FontSize="9.5" Foreground="{StaticResource HgText2}" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Button>
@@ -616,7 +616,7 @@
                                             ToolTip="Inspeção completa: revela a saúde exata de todos os componentes">
                                         <StackPanel>
                                             <TextBlock Text="INSPEÇÃO ANUAL" FontFamily="{StaticResource HgMono}" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource HgCyan}"/>
-                                            <TextBlock Text="{Binding Text100h}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource HgAmber}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Text100h}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource HgAmber}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                             <TextBlock Text="Diagnostica 100% + renova CA" FontSize="9.5" Foreground="{StaticResource HgText2}" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Button>
@@ -629,7 +629,7 @@
                                             ToolTip="Revisão de magnetos, cabos e velas">
                                         <StackPanel>
                                             <TextBlock Text="IGNIÇÃO (PISTÃO)" FontFamily="{StaticResource HgMono}" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource HgText2}"/>
-                                            <TextBlock Text="{Binding Text500h}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource HgText}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding Text500h}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource HgText}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                             <TextBlock Text="Magnetos e velas" FontSize="9.5" Foreground="{StaticResource HgText2}" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Button>
@@ -641,7 +641,7 @@
                                             ToolTip="{Binding OverhaulTooltip}">
                                         <StackPanel>
                                             <TextBlock Text="RETÍFICA (TBO)" FontFamily="{StaticResource HgMono}" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource HgText2}"/>
-                                            <TextBlock Text="{Binding TextOverhaul}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource HgText}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding TextOverhaul}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource HgText}" Margin="0,2,0,0" TextWrapping="Wrap"/>
                                             <TextBlock Text="Zera TBO do motor" FontSize="9.5" Foreground="{StaticResource HgText2}" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Button>
