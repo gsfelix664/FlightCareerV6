@@ -3,7 +3,7 @@
 
 **Última atualização:** 2026-11-30 (54ª sessão: merge das branches aprovadas na base), Claude, PC de casa. Base `feat/component-health-system`.
 **Estado:** escalas, cadeia do Hangar (até `feat/hangar-blueprint`) e quadro-limpeza **integrados**; build 0 erros, **1.614 testes**. Falta conferir no app real e no MSFS (escalas).
-**Próxima tarefa:** delegar **MERCADO-EFB** ao Gemini (`docs/agents/specs/spec-MERCADO-EFB.md`, plano `docs/plans/mercado-efb.md`; só visual, nada some) e revisar. BLUEPRINT-MODELO **adiado** (2026-11-30).
+**Próxima tarefa:** revisar **MERCADO-EFB** (Gemini terminou; branch `feat/mercado-efb`); depois delegar **PESO-SIM** (`docs/agents/specs/spec-PESO-SIM.md`). Antes: integrar `fix/brief-aeronave-ativa` (cartão da aeronave no briefing, aguarda OK do usuário). Spec do mercado: (`docs/agents/specs/spec-MERCADO-EFB.md`, plano `docs/plans/mercado-efb.md`; só visual, nada some) e revisar. BLUEPRINT-MODELO **adiado** (2026-11-30).
 
 ## BLUEPRINT-MODELO (adiado; quando voltar: spec/arquitetura → Opus)
 - Um desenho vetorial exclusivo para cada modelo do catálogo, o mais fiel possível às referências; desenhos próprios, sem copiar/vetorizar imagem de terceiros.
