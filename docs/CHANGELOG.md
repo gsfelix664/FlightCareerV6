@@ -3685,3 +3685,9 @@
 - `Tests/Missions/MissionPinLayoutTests.cs`: removidos 19 testes dos membros apagados e reescritos 2 testes (6 casos) contra `RouteDisplay` para preservar a cobertura de `StripIcao` (STOL) e `ResolveLocalOperationLabel`.
 - Removido o handler morto `MissionsDataGrid_PreviewKeyDown` e `using System.Windows.Input;` em `UI/MainWindow.xaml.cs`.
 - Build 0 erros; testes 1.530/1.530 (27 removidos, de 1.557 para 1.530). Não testado no MSFS.
+
+## 2026-11-30 - Payload pelas estações e combustível EX1 (PESO-SIM) (Gemini)
+- `Domain/Fuel/SimWeightState.cs` e `Domain/Fuel/SimLoadMath.cs`: struct de leitura separada (`PAYLOAD STATION WEIGHT:1..15`, `FUEL TOTAL QUANTITY EX1`, `FUEL TOTAL QUANTITY WEIGHT EX1`) e cálculo puro de combustível total (`EX1` com fallback para `total + unusable`) e payload por estações (com fallback para `max(0, totalWeight - emptyWeight - fuelLbs)`).
+- `Application/Interfaces/ISimConnectService.cs`, `UI/Services/SimConnectService.cs` e `Tests/Components/TurbineDegradationTests.cs`: definição `DEFINITIONS.WeightStateRead` / `DATA_REQUESTS.RequestWeightState` (1 s, sem `PAYLOAD STATION COUNT`), evento `OnWeightStateReceived` e propriedades `CurrentWeightState` / `HasWeightState` (falsa em Debug ou desconectado).
+- `UI/ViewModels/BriefingViewModel.cs` e `UI/Services/FlightMonitor.cs`: leitura de combustível total e payload do despacho/voo via `SimLoadMath` nos pontos previstos, sem alterar `SimTelemetry.cs` nem textos/tolerâncias do checklist.
+- `Tests/Fuel/SimLoadMathTests.cs`, `AGENTS.md`, `docs/sistemas/combustivel.md` e `docs/sistemas/simconnect.md`: 10 novos testes unitários e documentação atualizada. Build 0 erros; 1.624/1.624 testes aprovados. Não testado no MSFS.

@@ -530,10 +530,19 @@ namespace FlightCareer.UI.Services
                 var aircraftId = WatchedAircraftId;
                 if (aircraftId.HasValue)
                 {
-                    ProcessFuelTruckDelivery(aircraftId.Value, _fuelTruck.MaxGallons + data.UnusableFuelGallons);
+                    ProcessFuelTruckDelivery(aircraftId.Value, TotalFuelGallons(_fuelTruck.MaxGallons, data.UnusableFuelGallons));
                 }
             }
         }
+
+        private double TotalFuelGallons(SimTelemetry data) =>
+            TotalFuelGallons(data.FuelTotalGallons, data.UnusableFuelGallons);
+
+        private double TotalFuelGallons(double totalGallons, double unusableGallons) =>
+            SimLoadMath.TotalFuelGallons(
+                _simConnect.HasWeightState ? _simConnect.CurrentWeightState.FuelTotalGallonsEx1 : 0.0,
+                totalGallons,
+                unusableGallons);
 
         /// <returns>Novo combustível da aeronave gravado no banco, ou null se nada foi cobrado.</returns>
         /// <param name="simFinalGallons">Combustível no sim depois do caminhão: vira o valor do app ("cobra e aceita").</param>
@@ -677,7 +686,7 @@ namespace FlightCareer.UI.Services
                 {
                     // A aeronave recebida aqui é a do contexto longo do MainViewModel: atualizar em memória evita que a
                     // sincronização devolva o valor antigo e que um SaveChanges posterior regrave o combustível velho
-                    if (ProcessFuelTruckDelivery(aircraft.Id, _fuelTruck.MaxGallons + _simConnect.CurrentData.UnusableFuelGallons) is double newFuel)
+                    if (ProcessFuelTruckDelivery(aircraft.Id, TotalFuelGallons(_fuelTruck.MaxGallons, _simConnect.CurrentData.UnusableFuelGallons)) is double newFuel)
                     {
                         aircraft.FuelAmount = newFuel;
                     }
@@ -694,7 +703,7 @@ namespace FlightCareer.UI.Services
             }
             double fuelCapacity = aircraft.AircraftType?.FuelTankGallons ?? startData.FuelTotalCapacity;
             double fuelTolerance = Math.Max(0.5, fuelCapacity * 0.01);
-            double simOnBoard = Math.Round(startData.FuelTotalGallons + startData.UnusableFuelGallons, 1);
+            double simOnBoard = Math.Round(TotalFuelGallons(startData), 1);
             double startTolerance = Math.Max(1.0, aircraft.FuelAmount * 0.02); // mesma tolerância do briefing
             if (Math.Abs(simOnBoard - aircraft.FuelAmount) > startTolerance)
             {
@@ -961,7 +970,7 @@ namespace FlightCareer.UI.Services
                     var dbAircraft = await context.PilotAircrafts.FindAsync(_aircraft.Id);
                     if (dbAircraft != null)
                     {
-                        dbAircraft.FuelAmount = Math.Round(lastData.Value.FuelTotalGallons + lastData.Value.UnusableFuelGallons, 1);
+                        dbAircraft.FuelAmount = Math.Round(TotalFuelGallons(lastData.Value), 1);
                         dbAircraft.EngineCondition = _aircraft.EngineCondition;
                         dbAircraft.AirframeCondition = _aircraft.AirframeCondition;
                         dbAircraft.TiresCondition = _aircraft.TiresCondition;
@@ -1265,7 +1274,7 @@ namespace FlightCareer.UI.Services
                 // Combustível colocado depois de iniciar o monitoramento (antes de ativar o voo) não foi pago no Hangar
                 if (_aircraft != null && !_flightInvalidated)
                 {
-                    double onBoard = Math.Round(data.FuelTotalGallons + data.UnusableFuelGallons, 1);
+                    double onBoard = Math.Round(TotalFuelGallons(data), 1);
                     if (onBoard > _aircraft.FuelAmount + Math.Max(1.0, _aircraft.FuelAmount * 0.02))
                     {
                         InvalidateFlight($"combustível abastecido depois de iniciar o monitoramento ({onBoard:F1} gal a bordo, {_aircraft.FuelAmount:F1} gal pagos)");
@@ -1765,7 +1774,7 @@ namespace FlightCareer.UI.Services
 
                 if (dbAircraft != null)
                 {
-                    dbAircraft.FuelAmount = Math.Round(data.FuelTotalGallons + data.UnusableFuelGallons, 1);
+                    dbAircraft.FuelAmount = Math.Round(TotalFuelGallons(data), 1);
                     dbAircraft.EngineCondition = _aircraft.EngineCondition;
                     dbAircraft.AirframeCondition = _aircraft.AirframeCondition;
                     dbAircraft.TiresCondition = _aircraft.TiresCondition;
@@ -1840,7 +1849,7 @@ namespace FlightCareer.UI.Services
             _startTime = DateTime.Now;
             _lastTick = DateTime.Now;
             _simulatedFlightTimeSeconds = 0;
-            _initialFuel = data.FuelTotalGallons + data.UnusableFuelGallons;
+            _initialFuel = TotalFuelGallons(data);
             _distanceTraveled = 0;
             _lastLat = data.Latitude;
             _lastLon = data.Longitude;
@@ -1931,7 +1940,7 @@ namespace FlightCareer.UI.Services
             }
 
             double flightDurationMinutes = _simulatedFlightTimeSeconds / 60.0;
-            double finalFuel = Math.Round(data.FuelTotalGallons + data.UnusableFuelGallons, 1);
+            double finalFuel = Math.Round(TotalFuelGallons(data), 1);
             double realFuelUsed = _fuelAccumulator.TotalGallons(data.FuelWeightPerGallon);
 
             // Componentes primeiro: o FlightService grava as colunas antigas (já sincronizadas) e as horas

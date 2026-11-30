@@ -5,6 +5,7 @@ using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Enums;
+using FlightCareer.Domain.Fuel;
 using FlightCareer.Domain.Missions;
 using FlightCareer.Domain.Services;
 using FlightCareer.Domain.Xp;
@@ -273,10 +274,19 @@ namespace FlightCareer.UI.ViewModels
                 System.Windows.Application.Current?.Dispatcher?.Invoke(() =>
                 {
                     AircraftTitle = data.Title;
+                    var weight = _simConnect.CurrentWeightState;
+                    bool hasWeight = _simConnect.HasWeightState;
                     double fuelWeightPerGal = data.FuelWeightPerGallon > 0 ? data.FuelWeightPerGallon : 6.0;
                     UnusableFuelWeightLbs = Math.Round(data.UnusableFuelGallons * fuelWeightPerGal, 1);
-                    FuelQuantity = Math.Round(data.FuelTotalGallons + data.UnusableFuelGallons, 1);
-                    FuelWeightLbs = Math.Round(data.FuelWeightLbs + UnusableFuelWeightLbs, 1);
+                    FuelQuantity = Math.Round(SimLoadMath.TotalFuelGallons(
+                        hasWeight ? weight.FuelTotalGallonsEx1 : 0.0,
+                        data.FuelTotalGallons,
+                        data.UnusableFuelGallons), 1);
+                    FuelWeightLbs = Math.Round(SimLoadMath.TotalFuelLbs(
+                        hasWeight ? weight.FuelTotalWeightEx1 : 0.0,
+                        data.FuelWeightLbs,
+                        data.UnusableFuelGallons,
+                        fuelWeightPerGal), 1);
                     TotalWeight = data.TotalWeightLbs;
                     EmptyWeight = data.EmptyWeightLbs;
                     Latitude = data.Latitude;
@@ -857,7 +867,16 @@ namespace FlightCareer.UI.ViewModels
                 CanStartFlight = true;
                 IsGatekeeperAllOk = true;
 
-                double currentPayload = Math.Max(0, TotalWeight - EmptyWeight - (FuelQuantity * fuelWeightPerGal));
+                double fuelWeightInFlight = FuelWeightLbs > 0 ? FuelWeightLbs : (FuelQuantity * fuelWeightPerGal);
+                double stationsSumInFlight = _simConnect.HasWeightState
+                    ? SimLoadMath.StationsPayloadLbs(_simConnect.CurrentWeightState.GetPayloadStations())
+                    : 0.0;
+                double currentPayload = SimLoadMath.PayloadLbs(
+                    stationsSumInFlight,
+                    _simConnect.HasWeightState,
+                    TotalWeight,
+                    EmptyWeight,
+                    fuelWeightInFlight);
 
                 UpdateChecklistItem(0, "✈", "AERONAVE EM OPERAÇÃO",
                     HangarAircraftModel,
@@ -919,7 +938,15 @@ namespace FlightCareer.UI.ViewModels
 
             double plannedPayload = TotalManifestWeight;
             double fuelWeight = FuelWeightLbs > 0 ? FuelWeightLbs : (FuelQuantity * fuelWeightPerGal);
-            double reportedSimPayload = Math.Max(0, TotalWeight - EmptyWeight - fuelWeight);
+            double stationsSum = _simConnect.HasWeightState
+                ? SimLoadMath.StationsPayloadLbs(_simConnect.CurrentWeightState.GetPayloadStations())
+                : 0.0;
+            double reportedSimPayload = SimLoadMath.PayloadLbs(
+                stationsSum,
+                _simConnect.HasWeightState,
+                TotalWeight,
+                EmptyWeight,
+                fuelWeight);
             double payloadDiff = reportedSimPayload - plannedPayload;
             bool payloadOk = connectionOk && (Math.Abs(payloadDiff) <= Math.Max(15.0, plannedPayload * 0.02));
 

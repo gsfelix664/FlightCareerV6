@@ -14,6 +14,7 @@ namespace FlightCareer.Application.Interfaces
         event EventHandler? OnCrashEvent;
         event Action? OnAircraftReloaded;
         event Action<SimFuelState>? OnFuelStateReceived;
+        event Action<SimWeightState>? OnWeightStateReceived;
         event Action<SimIntegrityState>? OnIntegrityStateReceived;
 
         bool IsCrashed { get; set; }
@@ -21,6 +22,8 @@ namespace FlightCareer.Application.Interfaces
         bool IsConnected { get; }
         SimTelemetry CurrentData { get; }
         SimFuelState CurrentFuelState { get; }
+        SimWeightState CurrentWeightState { get; }
+        bool HasWeightState { get; }
         SimIntegrityState CurrentIntegrityState { get; }
         int TurbineEngineCount { get; }
 
