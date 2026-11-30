@@ -36,14 +36,14 @@ Refazer o briefing no layout do protótipo `flightcareer_efb_briefing_despacho_p
    - `record GateItem(string Key, string Title, string Detail, GateStatus Status)`
    - `record GateResult(IReadOnlyList<GateItem> Items, int PassedCount, bool CanStart, string BlockReason)`
    - `static GateResult Evaluate(GateInput i)`, com `GateInput`: `Connected`, `AircraftOk`, `HangarModel`, `SimTitle`, `AirportOk`, `ExpectedAirport`, `SimAirportText`, `PayloadOk`, `FuelOk`, `PlannedPayloadLbs`, `SimPayloadLbs`, `PlannedFuelGal`, `SimFuelGal`.
-   - Itens, nesta ordem:
-     - `simconnect` ("SimConnect"): Ok se conectado, senão Fail.
+   - **4 itens**, nesta ordem. O SimConnect **não** é item (plano § 6.7): fica só no status do topo da tela principal.
      - `aircraft` ("Aeronave carregada no simulador"): Ok (verde) quando bate com o Hangar, **Fail (vermelho) quando diverge**, Pending sem dados. O detalhe é o `SimTitle`.
      - `airport` ("Posição no pátio"): o detalhe é **só o ICAO** atual (`SimAirportText` passa a ser o ident, ex.: "SBMT"; "Fora de aeródromo" quando não há). Ok, Fail ou Pending.
-     - `weight` ("Pesos"): o detalhe tem 2 linhas. Linha 1, o planejado separado: "PAX 340 · Piloto 170 · Carga/bag. 120 = 630 lbs (sim 630)". Linha 2, o combustível: "Comb. 112 gal (sim 110,5)". **Warning** (amarelo) quando peso ou combustível divergem, com a diferença no fim da linha que diverge ("+40 lbs", "−3,0 gal"). Ok quando os dois batem. `GateInput` ganha `PlannedPaxLbs`, `PilotLbs` e `PlannedCargoLbs`.
-   - Desconectado: itens 2 a 4 = Pending, com o detalhe "Aguardando simulador".
-   - `CanStart` só com os 4 Ok (**peso e combustível amarelos bloqueiam**, decisão do usuário). `PassedCount` = número de Ok.
-   - `BlockReason`: a primeira falha, nesta prioridade: desconectado › modelo › aeródromo › combustível › peso. Use textos equivalentes aos de hoje (`GatekeeperBlockedReason`).
+     - `payload` ("Payload e PAX"): detalhe com o planejado separado e o lido do sim: "PAX 2 (340) · Piloto 170 · Carga/bag. 120 = 630 lbs · sim 630". **Warning** (amarelo) quando diverge, com a diferença no fim ("+40 lbs"). `GateInput` ganha `PlannedPax`, `PlannedPaxLbs`, `PilotLbs` e `PlannedCargoLbs`.
+     - `fuel` ("Combustível"): detalhe "Plano 112 gal · sim 110,5 gal". **Warning** (amarelo) quando diverge, com a diferença no fim ("−3,0 gal").
+   - Desconectado: os 4 itens = Pending, com o detalhe "Aguardando simulador".
+   - `CanStart` só conectado e com os 4 Ok (**payload e combustível amarelos bloqueiam**, decisão do usuário). `PassedCount` = número de Ok.
+   - `BlockReason`: a primeira falha, nesta prioridade: desconectado › modelo › aeródromo › combustível › payload. Use textos equivalentes aos de hoje (`GatekeeperBlockedReason`).
    - As tolerâncias continuam no VM (não mude os valores).
 2. `Domain/Missions/BriefingEconomy.cs`: `static BriefingEstimate Estimate(IEnumerable<BriefingContractInput> contracts, IEnumerable<BriefingLandingInput> landings, double costMultiplier)`.
    - `BriefingContractInput(double RewardMoney, int XpNormal, int XpBest)`; `BriefingLandingInput(int Tier, string Icao, double MtowLbs, int PaxDelivered, bool DeliversMission)`.
@@ -54,7 +54,7 @@ Refazer o briefing no layout do protótipo `flightcareer_efb_briefing_despacho_p
 4. `Domain/Missions/FuelEndurance.cs` (plano § 6.5): `static FuelEnduranceResult Compute(double fuelGal, double tankGal, double gph, double cruiseKts, double legNm, double pricePerGal)`.
    - Sem consumo ou cruzeiro, use `MissionDispatchEstimator.DefaultFuelGph` / `DefaultCruiseKts`.
    - `EnduranceHours = fuelGal / gph`; `RangeNm = EnduranceHours × cruiseKts`; `TankPercent = fuelGal / tankGal` (0 sem tanque).
-   - `LegFuelGal = (legNm / cruiseKts) × gph`; `FuelCost = LegFuelGal × pricePerGal` (plano § 6.9; se o usuário escolher o valor a bordo, troque por `fuelGal × pricePerGal`).
+   - `LegFuelGal = (legNm / cruiseKts) × gph`; `FuelCost = LegFuelGal × pricePerGal` (custo do combustível gasto na perna; decisão do usuário, plano § 6.9).
    - `LegFitsWithReserve = fuelGal ≥ LegFuelGal + gph × MissionDispatchEstimator.ReserveHours`.
 
 ### 3.2 `BriefingViewModel.cs` (quente)
@@ -79,18 +79,18 @@ Refazer o briefing no layout do protótipo `flightcareer_efb_briefing_despacho_p
    - `WbEnvelopeOk` (TOW ≤ MTOW) e `WbEnvelopeText` ("DENTRO DO ENVELOPE" / "ACIMA DO MTOW"). **Não entra no `CanStartFlight`.**
    - Combustível: `FuelOnboardText` ("750 lbs (112 gal)"), `FuelTypeText` ("Jet-A1"/"Avgas"), `FuelTankFraction`, `EnduranceText` ("02h 02m"), `RangeText` ("355 NM"), `FuelCostText` (formato de dinheiro do quadro) e `FuelRangeWarning` (texto quando `!LegFitsWithReserve`, senão vazio).
    - Fontes: `HangarAircraftFuel`, o `AircraftType` da aeronave ativa (`FuelTankGallons`, `FuelConsumptionGPH`, `CruiseSpeedKts`, `FuelType`), o preço por `FuelPriceService.GetCurrentPrice(fuelType, tier da origem)`.
-   - Para o item `weight` da checagem: os pesos separados da perna 1 (PAX × 170, piloto 170, carga + bagagem), os mesmos números de hoje.
+   - Para o item `payload` da checagem: os pesos separados da perna 1 (PAX × 170, piloto 170, carga + bagagem), os mesmos números de hoje.
 8. Remova `CopyPreFlightWeightsCommand` e as propriedades `CopyWandB*` / `IsWandBAlreadySynced` **só na parte 2**, junto com o botão.
 
 ### 3.3 Testes (parte 1)
 - `PreFlightGateTests`:
-  - `Evaluate_Desconectado_SimconnectFailDemaisPending`
+  - `Evaluate_Desconectado_QuatroPendingNaoPodeIniciar` (motivo "desconectado"; nenhum item de SimConnect)
   - `Evaluate_TudoOk_QuatroOkPodeIniciar`
-  - `Evaluate_PesoDivergente_WarningBloqueia` (com `CanStart == false` e o motivo do peso)
+  - `Evaluate_PayloadDivergente_WarningBloqueia` (com `CanStart == false` e o motivo do payload)
   - `Evaluate_CombustivelDivergente_WarningComDiferenca`
   - `Evaluate_ModeloErrado_FailComPrioridadeSobreAeródromo`
   - `Evaluate_ContagemPassed`
-  - `Evaluate_PesosSeparadosNoDetalhe` e `Evaluate_AeroportoSoIcao`
+  - `Evaluate_PayloadSeparadoNoDetalhe` e `Evaluate_AeroportoSoIcao`
 - `FuelEnduranceTests`:
   - `Compute_AutonomiaEAlcance` (112 gal, 55 GPH, 175 kt → 2,04 h e ≈ 356 NM)
   - `Compute_SemConsumo_UsaPadrao`

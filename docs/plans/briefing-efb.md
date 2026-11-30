@@ -49,11 +49,11 @@ Layout em 3 colunas assimétricas (25 % | 45 % | 30 %) + rodapé fixo. Funções
 4. **Barra segmentada** OEW (cinza) | Payload (ciano) | Combustível (âmbar), com a legenda em lbs embaixo.
 5. **Bloco de combustível só leitura** (sem slider e sem os botões "Mínimo + 45m / 50 % / Full"; o abastecimento continua no Hangar, § 2.5): combustível **da aeronave ativa no Hangar** em lbs e gal, barra do nível do tanque e 3 números: **autonomia** (galões a bordo ÷ consumo), **alcance estimado** (autonomia × cruzeiro) e **custo do combustível** (ver item 9). Aviso âmbar quando a perna não cabe no alcance com a reserva de 45 min.
 6. **Botão de atalho "Hangar"** no bloco de combustível ("Abastecer ou trocar aeronave"), que abre a tela do Hangar (`ShowHangarCommand`).
-7. **Checagem em 4 itens** no estilo da imagem (✓ verde, ! âmbar, ✕ vermelho; borda tingida; contador "n / 4 OK"):
-   - **SimConnect:** simulador aberto e conectado (mesma informação do topo).
+7. **Checagem em 4 itens** no estilo da imagem (✓ verde, ! âmbar, ✕ vermelho; borda tingida; contador "n / 4 OK"). **O SimConnect não é item** (correção do usuário, 2026-11-29): fica só no status do topo da tela principal; desconectado, os 4 itens ficam pendentes.
    - **Aeronave carregada:** verde quando o modelo do sim bate com o do Hangar, **vermelho** quando diverge; detalhe com o título do sim.
    - **Posição no pátio:** detalhe **só com o ICAO** atual (sem nome do aeródromo).
-   - **Pesos:** detalhe separado em **PAX + piloto + carga/bagagem** (planejado) e o total lido do sim; amarelo quando diverge. O combustível continua conferido neste item (2ª linha do detalhe), como decidido na § 5.4.
-8. **Os 4 itens verdes liberam "Iniciar monitoramento"** (sem mudança na regra da § 5.4).
-9. **A confirmar com o usuário:** "custo comb." = galões consumidos na perna selecionada × preço do combustível na origem (recomendação do Claude: o combustível a bordo já foi pago no Hangar). Alternativa: valor do combustível a bordo, como na imagem.
+   - **Payload e PAX:** detalhe separado em **PAX + piloto + carga/bagagem** (planejado) e o total lido do sim; amarelo quando diverge.
+   - **Combustível:** item próprio (substitui a junção peso + combustível da § 5.4), planejado × sim; amarelo quando diverge.
+8. **Os 4 itens verdes liberam "Iniciar monitoramento"** (payload e combustível amarelos bloqueiam, como na § 5.4).
+9. **"Custo comb." = combustível gasto na perna selecionada** × preço na origem (decisão do usuário, 2026-11-29; o combustível a bordo já foi pago no Hangar).
 10. Observação: o peso do combustível usa 6,0 lbs/gal fixo (`BriefingViewModel`, ~linha 459), também para Jet-A (≈ 6,7). Fica fora desta tarefa; anotado como pendência.
