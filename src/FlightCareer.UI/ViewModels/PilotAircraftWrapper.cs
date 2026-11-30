@@ -26,6 +26,7 @@ namespace FlightCareer.UI.ViewModels
         private readonly string? _classKey;
         private readonly IRelayCommand<PartRowViewModel>? _replacePartCommand;
         private readonly DifficultyEconomy _economy;
+        private readonly InsuranceRules _insuranceRules;
         private readonly List<AircraftComponent> _allApplicableComponents = new();
 
         public PilotAircraft Aircraft { get; }
@@ -43,11 +44,15 @@ namespace FlightCareer.UI.ViewModels
                     _careerClock = value;
                     OnPropertyChanged();
                     OnPropertyChanged(nameof(IsInsured));
+                    OnPropertyChanged(nameof(InsurancePlanBadge));
+                    OnPropertyChanged(nameof(InsuranceDaysLeft));
                     OnPropertyChanged(nameof(InsuranceStatusText));
                     OnPropertyChanged(nameof(InsuranceBrush));
                     OnPropertyChanged(nameof(InsuranceExpiryText));
                     OnPropertyChanged(nameof(InsuranceButtonText));
                     OnPropertyChanged(nameof(InsurancePremiumPrice));
+                    OnPropertyChanged(nameof(DocInsuranceMonthlyText));
+                    UpdateInsurancePlanStates();
                     UpdateReplacementPlans();
                 }
             }
@@ -62,7 +67,8 @@ namespace FlightCareer.UI.ViewModels
             string? classKey = null,
             bool hasConvertibleCabin = false,
             IRelayCommand<PartRowViewModel>? replacePartCommand = null,
-            DifficultyMode difficulty = DifficultyMode.Medium)
+            DifficultyMode difficulty = DifficultyMode.Medium,
+            InsuranceRules? insuranceRules = null)
         {
             Aircraft = aircraft;
             _catalog = catalog;
@@ -73,6 +79,7 @@ namespace FlightCareer.UI.ViewModels
             HasConvertibleCabin = (aircraft.AircraftType?.HasConvertibleCabin == true) || hasConvertibleCabin;
             EngineClass = catalog.ResolveEngineClass(aircraft.AircraftType);
             _economy = DifficultyEconomy.For(difficulty);
+            _insuranceRules = insuranceRules ?? InsuranceRules.Default;
 
             var order = catalog.Components.Select(d => d.Kind).ToList();
             var applicable = new List<(AircraftComponent Comp, ComponentDefinition Def)>();
@@ -126,6 +133,8 @@ namespace FlightCareer.UI.ViewModels
             }
 
             _targetFuel = aircraft.FuelAmount;
+            _selectedPlanId = CurrentInsurancePlan.Id;
+            BuildInsurancePlans();
             UpdateReplacementPlans();
         }
 
@@ -560,18 +569,132 @@ namespace FlightCareer.UI.ViewModels
             OnPropertyChanged(nameof(RefuelButtonText));
         }
 
-        // --- Seguro ---
-        public double InsurancePremium => InsuranceService.CalculateMonthlyPremium(PurchasePrice);
+        // --- Seguro e custo operacional ---
+        public double HullValue => PurchasePrice;
+        public InsurancePlan CurrentInsurancePlan => InsurancePolicy.ResolvePlan(_insuranceRules, Aircraft.InsurancePlanId);
+        public InsurancePlan SelectedInsurancePlan => InsurancePolicy.ResolvePlan(_insuranceRules, SelectedPlanId);
+        public double InsurancePremium => InsurancePolicy.MonthlyPremium(_insuranceRules, CurrentInsurancePlan.Id, _classKey, HullValue);
         public double InsurancePremiumPrice => _economy.ApplyCost(InsurancePremium);
-        public double InsuranceDeductible => InsuranceService.CalculateDeductible(PurchasePrice);
-        public double InsurancePayout => InsuranceService.CalculatePayout(PurchasePrice);
-        public bool IsInsured => InsuranceService.IsInsured(Aircraft, CareerClock);
-        public string InsuranceStatusText => IsInsured ? "ATIVO" : "INATIVO";
+        public double InsuranceDeductible => InsurancePolicy.Deductible(_insuranceRules, CurrentInsurancePlan.Id, HullValue);
+        public double InsurancePayout => InsurancePolicy.Payout(_insuranceRules, CurrentInsurancePlan.Id, HullValue);
+        public bool IsInsured => InsurancePolicy.IsActive(Aircraft.InsuranceExpirationDate, CareerClock);
+        public int InsuranceDaysLeft => InsurancePolicy.DaysLeft(Aircraft.InsuranceExpirationDate, CareerClock);
+        public string InsurancePlanBadge => IsInsured ? CurrentInsurancePlan.Badge : "SEG. VENCIDO";
+        public string InsuranceStatusText => IsInsured ? $"ATIVA ({InsuranceDaysLeft} DIAS)" : "SEM COBERTURA / VENCIDO";
         public SolidColorBrush InsuranceBrush => IsInsured ? HangarPalette.Green : HangarPalette.Red;
         public string InsuranceExpiryText => IsInsured
-            ? $"vence em {Aircraft.InsuranceExpirationDate:dd/MM/yyyy} ({(Aircraft.InsuranceExpirationDate!.Value - CareerClock).TotalDays:F0} dias)"
+            ? $"vence em {Aircraft.InsuranceExpirationDate:dd/MM/yyyy} ({InsuranceDaysLeft} dias) · {CurrentInsurancePlan.Name}"
             : "sem cobertura";
-        public string InsuranceButtonText => IsInsured ? $"Renovar +30 dias · {_economy.ApplyCost(InsurancePremium):C0}" : $"Contratar 30 dias · {_economy.ApplyCost(InsurancePremium):C0}";
+
+        public ObservableCollection<InsurancePlanOptionViewModel> InsurancePlans { get; } = new();
+
+        [ObservableProperty] private string _selectedPlanId = InsurancePolicy.BasicPlanId;
+
+        partial void OnSelectedPlanIdChanged(string value)
+        {
+            UpdateInsurancePlanStates();
+            OnPropertyChanged(nameof(SelectedInsurancePlan));
+            OnPropertyChanged(nameof(SelectedPlanPremium));
+            OnPropertyChanged(nameof(SelectedPlanPremiumPrice));
+            OnPropertyChanged(nameof(SelectedPlanPayout));
+            OnPropertyChanged(nameof(SelectedPlanDeductible));
+            OnPropertyChanged(nameof(InsuranceButtonText));
+        }
+
+        [RelayCommand]
+        private void SelectInsurancePlan(string? id)
+        {
+            SelectedPlanId = InsurancePolicy.NormalizePlanId(_insuranceRules, id);
+        }
+
+        public double SelectedPlanPremium => InsurancePolicy.MonthlyPremium(_insuranceRules, SelectedInsurancePlan.Id, _classKey, HullValue);
+        public double SelectedPlanPremiumPrice => _economy.ApplyCost(SelectedPlanPremium);
+        public double SelectedPlanPayout => InsurancePolicy.Payout(_insuranceRules, SelectedInsurancePlan.Id, HullValue);
+        public double SelectedPlanDeductible => InsurancePolicy.Deductible(_insuranceRules, SelectedInsurancePlan.Id, HullValue);
+
+        public string InsuranceButtonText
+        {
+            get
+            {
+                var plan = SelectedInsurancePlan;
+                string shortName = ShortPlanName(plan);
+                if (!IsInsured)
+                    return $"Ativar {shortName} · {SelectedPlanPremiumPrice:C0}";
+
+                if (string.Equals(plan.Id, CurrentInsurancePlan.Id, StringComparison.OrdinalIgnoreCase))
+                    return $"Renovar {_insuranceRules.TermDays} dias · {SelectedPlanPremiumPrice:C0}";
+
+                return $"Trocar para {shortName} · {SelectedPlanPremiumPrice:C0} ({_insuranceRules.TermDays} dias a partir de hoje)";
+            }
+        }
+
+        private static string ShortPlanName(InsurancePlan plan)
+        {
+            int idx = plan.Name.IndexOf('(');
+            return (idx > 0 ? plan.Name[..idx] : plan.Name).Trim();
+        }
+
+        private void BuildInsurancePlans()
+        {
+            InsurancePlans.Clear();
+            string currentId = CurrentInsurancePlan.Id;
+            bool active = IsInsured;
+            foreach (var plan in _insuranceRules.Plans)
+            {
+                double price = _economy.ApplyCost(InsurancePolicy.MonthlyPremium(_insuranceRules, plan.Id, _classKey, HullValue));
+                bool isCurrent = active && string.Equals(plan.Id, currentId, StringComparison.OrdinalIgnoreCase);
+                bool isSelected = string.Equals(plan.Id, SelectedPlanId, StringComparison.OrdinalIgnoreCase);
+                InsurancePlans.Add(new InsurancePlanOptionViewModel(plan, price, isCurrent, isSelected));
+            }
+        }
+
+        private void UpdateInsurancePlanStates()
+        {
+            string currentId = CurrentInsurancePlan.Id;
+            bool active = IsInsured;
+            foreach (var item in InsurancePlans)
+            {
+                item.IsCurrent = active && string.Equals(item.Id, currentId, StringComparison.OrdinalIgnoreCase);
+                item.IsSelected = string.Equals(item.Id, SelectedPlanId, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        // --- Custo operacional estimado / hora (DOC) ---
+        public string DocFuelPerHourText
+        {
+            get
+            {
+                double gph = Aircraft.AircraftType?.FuelConsumptionGPH ?? 0.0;
+                if (gph <= 0) return "—";
+                double cost = _economy.ApplyCost(gph * FuelPricePerGallon);
+                return $"{cost:C0}/h";
+            }
+        }
+
+        public string DocOverhaulPerHourText
+        {
+            get
+            {
+                double tbo = MaintenancePricing.TboHoursFor(EngineClass);
+                double cost = tbo > 0 ? _economy.ApplyCost(CostOverhaul / tbo) : 0.0;
+                return $"{cost:C0}/h";
+            }
+        }
+
+        public string DocTotalPerHourText
+        {
+            get
+            {
+                double gph = Aircraft.AircraftType?.FuelConsumptionGPH ?? 0.0;
+                if (gph <= 0) return "—";
+                double fuel = _economy.ApplyCost(gph * FuelPricePerGallon);
+                double tbo = MaintenancePricing.TboHoursFor(EngineClass);
+                double overhaul = tbo > 0 ? _economy.ApplyCost(CostOverhaul / tbo) : 0.0;
+                return $"{(fuel + overhaul):C0}/h";
+            }
+        }
+
+        public string DocInsuranceMonthlyText => $"+ seguro {InsurancePremiumPrice:C0}/mês";
 
         /// <summary>Atualiza as peças com atenção visíveis em cada card de componente.</summary>
         public void SetFlaggedParts(IEnumerable<AircraftPart> parts, PartCatalog partCatalog)
@@ -715,6 +838,7 @@ namespace FlightCareer.UI.ViewModels
             foreach (var row in Components) row.Refresh(Aircraft.CurrentAirframeHours, Aircraft);
             if (TargetFuel < Aircraft.FuelAmount) TargetFuel = Aircraft.FuelAmount;
             RecalculateTopBoxes();
+            UpdateInsurancePlanStates();
             OnPropertyChanged(string.Empty);
         }
     }

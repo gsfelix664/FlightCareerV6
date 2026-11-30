@@ -341,7 +341,9 @@ namespace FlightCareer.Infrastructure.Services
                     LandingsCount = (int)Math.Round(listing.AirframeHours),
                     FuelAmount = listing.FuelAmount,
                     CurrentLocationICAO = pilot.CurrentAirportICAO,
-                    EngineTboRemainingHours = Math.Max(25.0, listing.TboHours - listing.TsmoHours)
+                    EngineTboRemainingHours = Math.Max(25.0, listing.TboHours - listing.TsmoHours),
+                    InsurancePlanId = FlightCareer.Domain.Economy.InsurancePolicy.BasicPlanId,
+                    InsuranceExpirationDate = pilot.CareerClockUtc.AddDays(FlightCareer.Domain.Economy.InsuranceRules.Default.TermDays)
                 };
 
                 // Provisiona peças coerentes com o estado da aeronave comprada (F2.3 - Decisão 3)

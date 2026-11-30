@@ -3641,3 +3641,11 @@
 ## 2026-11-30 - Navegação VFR de ida a partir de 30 NM (VFR-IDA-30) (Claude)
 - `navegacao_vfr_ida`: mínimo de 30 NM nas duas variantes; a lista do iniciante passa de 3 para 6 destinos (decisão do usuário).
 - Snapshot dos geradores: 2 registros de VFR de ida mudaram. Build 0 erros, 1.557 testes. Não conferido na tela.
+
+
+## 2026-11-30 - Hangar EFB parte 1 (HANGAR-EFB-1) (Gemini)
+- `Infrastructure/Data/insurance_plans.json` e `Domain/Economy/InsurancePlans.cs` (`InsuranceRules`, `InsurancePolicy`): 3 planos (`basic` RETA por classe A–J, `standard` 80 % casco, `total` 95 % casco), renovação, troca de plano e bloqueio por RETA vencido.
+- `PilotAircraft.InsurancePlanId` e `AppDbContext` (`HasDefaultValue("basic")` + `ALTER TABLE PilotAircrafts ADD COLUMN InsurancePlanId TEXT DEFAULT 'basic'`).
+- `CreatePilotViewModel` e `MarketSimulationService.BuyMarketListingAsync`: aeronave inicial e comprada nascem com RETA básico de 30 dias; `HangarViewModel.LoadFleetAsync` e `MainViewModel.StartFlight` concedem 30 dias de RETA básico para carreiras salvas sem data (`null`) e bloqueiam voo com seguro vencido (`BlockReason`).
+- `PilotAircraftWrapper`, `InsurancePlanOptionViewModel`, `HangarViewModel` e card "Seguro" de `HangarView.xaml`: seleção de planos, custo operacional estimado/h (`Doc*`) e contadores do cabeçalho da frota (`ReadyCountText`, `MaintenanceCountText`, `BalanceText`).
+- Build 0 erros, 1.573/1.573 testes aprovados (16 novos em `InsurancePolicyTests`, incluindo prova em banco SQLite temporário). Não conferido na tela do app nem no MSFS.

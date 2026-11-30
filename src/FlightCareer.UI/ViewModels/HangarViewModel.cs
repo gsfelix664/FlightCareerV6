@@ -41,6 +41,9 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private PilotAircraftWrapper? _selectedAircraft;
         [ObservableProperty] private bool _isMonitoring;
         [ObservableProperty] private string _careerDateText = string.Empty;
+        [ObservableProperty] private string _readyCountText = "0";
+        [ObservableProperty] private string _maintenanceCountText = "0";
+        [ObservableProperty] private string _balanceText = "$0";
         private DateTime _careerClock = DateTime.UtcNow;
 
         public string FleetCountText => Fleet.Count == 1 ? "1 aeronave" : $"{Fleet.Count} aeronaves";
@@ -52,7 +55,8 @@ namespace FlightCareer.UI.ViewModels
             Services.FlightMonitor? flightMonitor = null,
             PartCatalog? partCatalog = null,
             AircraftLimitResolver? limitResolver = null,
-            WearRuleCatalog? wearRules = null)
+            WearRuleCatalog? wearRules = null,
+            InsuranceRules? insuranceRules = null)
         {
             _contextFactory = contextFactory;
             _catalog = catalog;
@@ -61,9 +65,11 @@ namespace FlightCareer.UI.ViewModels
             _partCatalog = partCatalog ?? PartCatalog.LoadDefault();
             _limitResolver = limitResolver;
             _wearRules = wearRules ?? WearRuleCatalog.LoadDefault();
+            _insuranceRules = insuranceRules ?? InsuranceRules.LoadDefault();
         }
 
         private readonly WearRuleCatalog _wearRules;
+        private readonly InsuranceRules _insuranceRules;
 
         public async Task InitializeAsync(Guid pilotId)
         {
@@ -110,6 +116,11 @@ namespace FlightCareer.UI.ViewModels
                     aircraft.InterdictionReason = string.Empty;
                     changed = true;
                 }
+
+                if (InsurancePolicy.EnsureInitialRetaIfUnset(aircraft, pilot.CareerClockUtc, _insuranceRules.TermDays))
+                {
+                    changed = true;
+                }
             }
             if (changed || context.ChangeTracker.HasChanges()) await context.SaveChangesAsync();
 
@@ -117,7 +128,7 @@ namespace FlightCareer.UI.ViewModels
             var replace = ReplacePartCommand;
             var wrapped = pilot.Hangar
                 .OrderBy(a => a.Prefix)
-                .Select(a => new PilotAircraftWrapper(a, _catalog, repair, _careerClock, _partCatalog, ResolveClassKey(a), HasConvertibleCabin(a), replace, _pilotDifficulty) { IsActive = a.Id == pilot.ActiveAircraftId })
+                .Select(a => new PilotAircraftWrapper(a, _catalog, repair, _careerClock, _partCatalog, ResolveClassKey(a), HasConvertibleCabin(a), replace, _pilotDifficulty, _insuranceRules) { IsActive = a.Id == pilot.ActiveAircraftId })
                 .ToList();
 
             // Panes persistentes abertas (gravadas pelo voo/vigia em outros contextos)
@@ -127,6 +138,11 @@ namespace FlightCareer.UI.ViewModels
                 .ToListAsync();
             foreach (var w in wrapped)
                 w.SetOpenDefects(openDefects.Where(d => d.PilotAircraftId == w.Aircraft.Id).OrderBy(d => d.DetectedAtUtc));
+
+            int readyCount = wrapped.Count(w => w.StatusLevel == AircraftStatusLevel.Ready && w.IsInsured && !w.HasGroundingDefects);
+            ReadyCountText = readyCount.ToString();
+            MaintenanceCountText = (wrapped.Count - readyCount).ToString();
+            BalanceText = $"{pilot.Balance:C0}";
 
             Fleet = new ObservableCollection<PilotAircraftWrapper>(wrapped);
             OnPropertyChanged(nameof(FleetCountText));
@@ -1091,18 +1107,43 @@ namespace FlightCareer.UI.ViewModels
         private async Task BuyInsurance()
         {
             if (!CanOperate() || SelectedAircraft == null) return;
+
+            string planId = InsurancePolicy.NormalizePlanId(_insuranceRules, SelectedAircraft.SelectedPlanId);
+            var plan = InsurancePolicy.ResolvePlan(_insuranceRules, planId);
+            string classKey = ResolveClassKey(SelectedAircraft.Aircraft);
+            double hullValue = SelectedAircraft.HullValue;
+            double basePremium = InsurancePolicy.MonthlyPremium(_insuranceRules, planId, classKey, hullValue);
+            double payout = InsurancePolicy.Payout(_insuranceRules, planId, hullValue);
+            double deductible = InsurancePolicy.Deductible(_insuranceRules, planId, hullValue);
+
+            bool switchingActive = SelectedAircraft.IsInsured &&
+                !string.Equals(planId, SelectedAircraft.CurrentInsurancePlan.Id, StringComparison.OrdinalIgnoreCase);
+
+            string coverageLine = payout > 0
+                ? $"Cobertura (casco): {payout:C2}\nFranquia: {deductible:C2}"
+                : "Cobertura: somente RETA (danos a terceiros; sem cobertura do casco).";
+            string validityNote = switchingActive
+                ? $"\n\nTroca de plano: os {_insuranceRules.TermDays} dias começam hoje no relógio de carreira (sem reembolso do plano anterior)."
+                : string.Empty;
+
             await RunPaidServiceAsync(
                 "Seguro aeronáutico",
-                $"Cobertura de 30 dias para {SelectedAircraft.Prefix}.\nFranquia: {SelectedAircraft.InsuranceDeductible:C2}\nCobertura (casco): {SelectedAircraft.InsurancePayout:C2}",
-                SelectedAircraft.InsurancePremium,
-                "CONTRATAÇÃO SEGURO",
+                $"Plano {plan.Name} — {_insuranceRules.TermDays} dias para {SelectedAircraft.Prefix}.\n{coverageLine}{validityNote}",
+                basePremium,
+                $"SEGURO ({plan.Badge})",
                 (aircraft, _) =>
                 {
                     var clock = aircraft.Pilot?.CareerClockUtc ?? _careerClock;
-                    aircraft.InsuranceExpirationDate = FlightCareer.Application.Services.InsuranceService.CalculateNewExpirationDate(aircraft.InsuranceExpirationDate, clock);
+                    aircraft.InsuranceExpirationDate = InsurancePolicy.NewExpiration(
+                        aircraft.InsuranceExpirationDate,
+                        aircraft.InsurancePlanId,
+                        planId,
+                        clock,
+                        _insuranceRules.TermDays);
+                    aircraft.InsurancePlanId = planId;
                 },
                 category: "Seguro",
-                successMessage: "Seguro contratado por 30 dias de carreira.");
+                successMessage: $"Plano {plan.Name} ativo por {_insuranceRules.TermDays} dias de carreira.");
         }
 
         [RelayCommand]
@@ -1112,6 +1153,12 @@ namespace FlightCareer.UI.ViewModels
             if (!SelectedAircraft.IsInsured)
             {
                 ThemedDialog.Info("Sem cobertura", "Esta aeronave não estava segurada no momento do acidente.", DialogKind.Danger);
+                return;
+            }
+
+            if (SelectedAircraft.InsurancePayout <= 0)
+            {
+                ThemedDialog.Info("Sem cobertura de casco", "O RETA não cobre o casco. Descarte a aeronave.", DialogKind.Warning);
                 return;
             }
 

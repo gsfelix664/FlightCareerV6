@@ -771,16 +771,52 @@
                         <!-- Seguro -->
                         <Border Style="{StaticResource HgCard}">
                             <StackPanel>
-                                <Grid Margin="0,0,0,14">
+                                <Grid Margin="0,0,0,10">
                                     <TextBlock Text="SEGURO" Style="{StaticResource HgCardTitle}" Margin="0"/>
                                     <Border HorizontalAlignment="Right" Background="{Binding InsuranceBrush}" CornerRadius="3" Padding="7,1">
                                         <TextBlock Text="{Binding InsuranceStatusText}" Foreground="{StaticResource HgBase}" FontSize="10.5" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
                                     </Border>
                                 </Grid>
-                                <TextBlock Text="{Binding InsuranceExpiryText}" Style="{StaticResource HgLabel}" Margin="0,0,0,10"/>
-                                <Grid Margin="0,0,0,4"><TextBlock Text="Prêmio (30 dias)" Style="{StaticResource HgLabel}"/><TextBlock Text="{Binding InsurancePremiumPrice, StringFormat={}{0:C2}}" HorizontalAlignment="Right" Style="{StaticResource HgValue}"/></Grid>
-                                <Grid Margin="0,0,0,4"><TextBlock Text="Cobertura (casco)" Style="{StaticResource HgLabel}"/><TextBlock Text="{Binding InsurancePayout, StringFormat={}{0:C2}}" HorizontalAlignment="Right" Style="{StaticResource HgValue}"/></Grid>
-                                <Grid Margin="0,0,0,12"><TextBlock Text="Franquia" Style="{StaticResource HgLabel}"/><TextBlock Text="{Binding InsuranceDeductible, StringFormat={}{0:C2}}" HorizontalAlignment="Right" Style="{StaticResource HgValue}"/></Grid>
+                                <Grid Margin="0,0,0,4">
+                                    <TextBlock Text="Valor do casco" Style="{StaticResource HgLabel}"/>
+                                    <TextBlock Text="{Binding HullValue, StringFormat={}{0:C0}}" HorizontalAlignment="Right" Style="{StaticResource HgValue}"/>
+                                </Grid>
+                                <TextBlock Text="{Binding InsuranceExpiryText}" Style="{StaticResource HgLabel}" Margin="0,0,0,10" TextWrapping="Wrap"/>
+
+                                <ItemsControl ItemsSource="{Binding InsurancePlans}" Margin="0,0,0,10">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{StaticResource HgBase}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,0,0,6">
+                                                <RadioButton GroupName="InsurancePlans"
+                                                             IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                             Command="{Binding DataContext.SelectedAircraft.SelectInsurancePlanCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                             CommandParameter="{Binding Id}"
+                                                             Foreground="{StaticResource HgText}"
+                                                             HorizontalContentAlignment="Stretch"
+                                                             Cursor="Hand">
+                                                    <StackPanel Margin="4,0,0,0">
+                                                        <Grid>
+                                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}" Foreground="{StaticResource HgText}" FontSize="11.5" FontWeight="SemiBold" FontFamily="{StaticResource HgSans}"/>
+                                                                <Border Background="{StaticResource HgHover}" BorderBrush="{StaticResource HgCyan}" BorderThickness="1" CornerRadius="3" Padding="4,0" Margin="6,0,0,0"
+                                                                        Visibility="{Binding IsCurrent, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                                    <TextBlock Text="ATUAL" Foreground="{StaticResource HgCyan}" FontSize="9.5" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
+                                                                </Border>
+                                                            </StackPanel>
+                                                            <TextBlock Text="{Binding MonthlyText}" HorizontalAlignment="Right" Foreground="{StaticResource HgAmber}" FontSize="11.5" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
+                                                        </Grid>
+                                                        <TextBlock Text="{Binding CoverageText}" Foreground="{StaticResource HgCyan}" FontSize="10.5" FontFamily="{StaticResource HgMono}" Margin="0,2,0,0"/>
+                                                        <TextBlock Text="{Binding Description}" Foreground="{StaticResource HgText2}" FontSize="10.5" FontFamily="{StaticResource HgSans}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </RadioButton>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
+                                <Grid Margin="0,0,0,4"><TextBlock Text="Prêmio selecionado (30 dias)" Style="{StaticResource HgLabel}"/><TextBlock Text="{Binding SelectedPlanPremiumPrice, StringFormat={}{0:C2}}" HorizontalAlignment="Right" Style="{StaticResource HgValue}"/></Grid>
+                                <Grid Margin="0,0,0,4"><TextBlock Text="Cobertura (casco)" Style="{StaticResource HgLabel}"/><TextBlock Text="{Binding SelectedPlanPayout, StringFormat={}{0:C2}}" HorizontalAlignment="Right" Style="{StaticResource HgValue}"/></Grid>
+                                <Grid Margin="0,0,0,12"><TextBlock Text="Franquia" Style="{StaticResource HgLabel}"/><TextBlock Text="{Binding SelectedPlanDeductible, StringFormat={}{0:C2}}" HorizontalAlignment="Right" Style="{StaticResource HgValue}"/></Grid>
                                 <Button Style="{StaticResource HgSecondary}" HorizontalAlignment="Stretch" Content="{Binding InsuranceButtonText}" IsEnabled="{Binding CanService}"
                                         Command="{Binding DataContext.BuyInsuranceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
                             </StackPanel>
