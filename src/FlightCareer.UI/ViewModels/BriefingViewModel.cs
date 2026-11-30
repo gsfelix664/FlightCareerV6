@@ -37,6 +37,7 @@ namespace FlightCareer.UI.ViewModels
         private AircraftType? _activeAircraftType;
         private DifficultyMode _pilotDifficulty = DifficultyMode.Medium;
         private readonly Dictionary<string, int> _airportTiers = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Runway> _longestRunways = new(StringComparer.OrdinalIgnoreCase);
 
         // Status de Conexão com Simulador / Debug (Exibição Superior)
         [ObservableProperty] private string _connectionModeText = "SIMULADOR DESCONECTADO";
@@ -405,6 +406,7 @@ namespace FlightCareer.UI.ViewModels
                     FooterNetText = "$0";
                     FooterXpText = "≈ 0 XP";
                     FooterXpBestText = "até ≈ 0 XP";
+                    _longestRunways.Clear();
                     SelectedLeg = null;
                     UpdateSelectedLegWbAndFuel();
                     OriginWeather = null;
@@ -638,6 +640,29 @@ namespace FlightCareer.UI.ViewModels
                 {
                     var nonTglLeg = RouteLegs.FirstOrDefault(l => !l.IsTglOrLocal && !l.IsLocal) ?? RouteLegs.First();
                     await UpdateDestinationCoordinatesAsync(nonTglLeg.DestinationICAO);
+                }
+
+                var legIcaos = RouteLegs
+                    .SelectMany(l => new[] { l.OriginICAO, l.DestinationICAO })
+                    .Where(s => !string.IsNullOrWhiteSpace(s))
+                    .Select(s => s.Trim().ToUpperInvariant())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                var legRunways = legIcaos.Count > 0
+                    ? await _context.Runways.AsNoTracking()
+                        .Where(r => legIcaos.Contains(r.AirportIdent))
+                        .ToListAsync()
+                    : new List<Runway>();
+
+                _longestRunways.Clear();
+                foreach (var group in legRunways.GroupBy(r => r.AirportIdent, StringComparer.OrdinalIgnoreCase))
+                {
+                    var longest = group.OrderByDescending(r => r.LengthFt).FirstOrDefault();
+                    if (longest != null)
+                    {
+                        _longestRunways[group.Key] = longest;
+                    }
                 }
 
                 // Economia e XP (rodapé EFB)
@@ -1328,16 +1353,14 @@ Localização: {HangarAircraftLocation}
             {
                 string originIcao = (leg.OriginICAO ?? string.Empty).Trim().ToUpperInvariant();
                 string destIcao = (leg.DestinationICAO ?? string.Empty).Trim().ToUpperInvariant();
-                var icaos = new[] { originIcao, destIcao }
-                    .Where(s => !string.IsNullOrWhiteSpace(s))
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .ToList();
 
-                var runways = icaos.Count > 0
-                    ? await _context.Runways.AsNoTracking()
-                        .Where(r => icaos.Contains(r.AirportIdent))
-                        .ToListAsync(ct)
-                    : new List<Runway>();
+                var cachedRunways = new List<Runway>(2);
+                if (!string.IsNullOrWhiteSpace(originIcao) && _longestRunways.TryGetValue(originIcao, out var originRunway))
+                    cachedRunways.Add(originRunway);
+                if (!string.IsNullOrWhiteSpace(destIcao)
+                    && !string.Equals(originIcao, destIcao, StringComparison.OrdinalIgnoreCase)
+                    && _longestRunways.TryGetValue(destIcao, out var destRunway))
+                    cachedRunways.Add(destRunway);
 
                 var originMetar = string.IsNullOrWhiteSpace(originIcao)
                     ? null
@@ -1351,8 +1374,8 @@ Localização: {HangarAircraftLocation}
                 if (ct.IsCancellationRequested)
                     return;
 
-                OriginWeather = BuildWeatherView(originIcao, originMetar, runways);
-                DestWeather = BuildWeatherView(destIcao, destMetar, runways);
+                OriginWeather = BuildWeatherView(originIcao, originMetar, cachedRunways);
+                DestWeather = BuildWeatherView(destIcao, destMetar, cachedRunways);
             }
             catch (OperationCanceledException)
             {

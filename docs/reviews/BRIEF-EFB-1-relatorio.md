@@ -47,3 +47,15 @@
 
 ## Dúvidas e decisões para o revisor
 - Nenhuma dúvida bloqueante. Nota de implementação: para o item `payload` no `GateInput`, manteve-se o total do manifesto (`TotalManifestWeight`, `TotalPaxCount * 170`, piloto `170` e `TotalCargoWeight`) em consonância com a tolerância já usada em `ValidatePreFlightConditions()` ("sem mudar as contas", § 3.2.2), enquanto `Wb*` usa `SelectedLeg.LegPayloadLbs` e `SelectedLeg.TakeoffWeightLbs`. Nota: na entrada de `FuelEnduranceTests` (`112 gal`, `55 GPH`, `175 kt`), o resultado exato de `112 / 55` é `2,036... h` e `(112 / 55) * 175 = 356,36... NM`.
+
+## Rodada 1
+- **O que mudou (`src/FlightCareer.UI/ViewModels/BriefingViewModel.cs`):**
+  - Adicionado o campo `_longestRunways` (`Dictionary<string, Runway>` com `StringComparer.OrdinalIgnoreCase`) para guardar em memória a pista mais longa de cada aeródromo da rota.
+  - Em `RebuildItineraryAndValidateAsync`: limpa `_longestRunways` quando não há missões aceitas e, após montar `RouteLegs` (e atualizar coordenadas de destino), consulta `_context.Runways.AsNoTracking()` de forma sequencial para todos os ICAOs de origem e destino de `RouteLegs`, armazenando em `_longestRunways` apenas a pista de maior `LengthFt` por `AirportIdent`.
+  - Em `LoadLegWeatherAsync`: removida a consulta a `_context.Runways`; o método agora lê apenas de `_longestRunways`, mantendo `_metarService.GetMetarAsync` como única operação assíncrona.
+- **Como foi conferido:**
+  - Inspeção do `git diff` confirmando alteração restrita ao campo `_longestRunways`, `RebuildItineraryAndValidateAsync` e `LoadLegWeatherAsync` (sem nenhuma referência a `_context` em `LoadLegWeatherAsync`, preservando `BuildWeatherView` sem alterações).
+  - Não testado em tempo de execução na tela nem no MSFS (o `BriefingViewModel` não possui testes unitários de VM).
+- **Build e testes:**
+  - `dotnet build src/FlightCareer.slnx -v q -nologo`: 0 erros (apenas os 10 avisos pré-existentes em `MainViewModel.cs` e `FlightMonitor.cs`, 0 avisos em `BriefingViewModel.cs`).
+  - `dotnet test src/FlightCareer.Tests --no-build`: 1.553 aprovados, 0 falhas, 0 ignorados.
