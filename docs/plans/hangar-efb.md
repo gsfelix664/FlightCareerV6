@@ -36,3 +36,35 @@
 - **Casco, somado ao RETA:** Padrão 1,5 %/ano do preço de catálogo (÷ 12), cobre 80 %, franquia 5 %. Total 2,5 %/ano (a taxa de hoje), cobre 95 %, franquia 2 %. Mínimo do casco: 50/mês (o `MIN_PREMIUM` de hoje).
 - Exemplo (C172SP, classe B, US$ 400 mil): Básico 55 · Padrão 55 + 500 = 555 · Total 55 + 833 = 888 por mês.
 - **Rever depois:** `career-stab` / simulador de carreira (o revisor roda) para ver se o custo fixo mensal não quebra a classe A no início.
+
+## 5. Decisões do usuário (2026-11-30) — HANGAR-EFB-3
+1. **Cartão da frota com uma barra só:** removida a barra fina de aeronavegabilidade; permanece apenas a barra de combustível (como no protótipo).
+2. **Barras de revisão clicáveis (substituindo "Serviços no pátio"):** coluna à direita do diagrama traz o botão Walkaround (grátis), o aviso de peças não inspecionadas e as 4 barras clicáveis (`ÓLEO & FILTROS (CICLO 12H)` com barra crescente de uso em ciano, `INSPEÇÃO ANUAL (CICLO 25H)`, `IGNIÇÃO (CICLO 125H)` só para pistão e `RETÍFICA / TBO ({tbo}H)`), com título + selo (`OK`/`EM DIA`/`ATENÇÃO`/`VENCIDO`), valor + preço em âmbar, barra arredondada e os rótulos longos no ToolTip.
+3. **Slider de abastecimento amarelo:** estilo próprio em `HangarView.xaml` com trilho escuro arredondado, preenchimento âmbar (`HgAmber`) e polegar redondo âmbar, mantendo binding, `IsEnabled`, clique no trilho e teclado.
+4. **Categorias detalhadas na exibição da oficina (17 categorias, `hangar_categories.json`):** agrupamento apenas visual no Hangar (sem alterar `ComponentKind`, catálogo de peças, desgaste, inspeções nem preços), com exceções por `partId` vencendo o grupo e etiqueta `ATA` quando houver. *(Nota: a destinação de hidráulico, pneumático, pressurização, oxigênio, emergência, fogo, hélice e antenas foi proposta do revisor, a confirmar com o usuário.)*
+
+| id | nome | ata | icon | grupos | partIds (exceções) |
+|---|---|---|---|---|---|
+| oil | Óleo e filtros | | Oil | Óleo | |
+| fuel | Combustível e indução | | Engine | Combustível | engine.carburetor, engine.fuel_injectors, engine.turbocharger, engine.air_intake_filter |
+| core | Grupo motopropulsor / núcleo do motor | | Engine | Motor, Hélice | |
+| hotsection | Seção quente | | HotSection | Seção quente | |
+| ignition | Sistema de ignição | ATA 74 | Ignition | Ignição | hotsection.igniters, hotsection.ignition_exciters |
+| electrical | Geração e distribuição elétrica | ATA 24 | Electrical | Elétrico | |
+| lights | Iluminação interna e externa | ATA 33 | Electrical | Iluminação | |
+| instruments | Instrumentos de voo e pitot-estático / vácuo | | Instruments | Instrumentos | avionics.analog_flight_instruments, avionics.ahrs_irs, avionics.adc, avionics.standby_instruments, emergency.ice_detector |
+| avionics | Aviônicos, comunicação e navegação | | Electrical | Aviônicos | fuselage.antennas |
+| tires | Pneus e rodas | | Tires | Pneus | gear.wheels_bearings |
+| brakes | Sistema de freios | | Brakes | Freios | gear.antiskid_system |
+| gear | Amortecedores, direção e estrutura do trem | | LandingGear | Trem | |
+| fuselage | Estrutura da fuselagem | ATA 53 | Airframe | Fuselagem | |
+| wings | Estrutura das asas e empenagem | ATA 55 / 57 | Airframe | Asa | empennage.stabilizers, empennage.hinges_counterweights |
+| controls | Superfícies de comando e acionamento | ATA 27 | Airframe | Empenagem, Hidráulico | airframe.flaps, wing.ailerons, wing.slats, wing.spoilers |
+| doors | Portas, janelas e transparências | ATA 52 / 56 | Airframe | | fuselage.doors_seals, fuselage.windshield_windows, fuselage.cargo_doors_latches, emergency.windshield_wipers |
+| equipment | Equipamentos de cabine e segurança | ATA 25 / 26 | Airframe | Cabine, Proteção contra Fogo, Emergência, Oxigênio, Pressurização, Pneumático | |
+
+## 6. Decisões do usuário (2026-11-30) — HANGAR-BLUEPRINT
+- **Blueprints vetoriais próprios por silhueta:** o diagrama MRO deixa a silhueta única genérica e passa a exibir **20 silhuetas vetoriais próprias** geradas para o repositório (`Infrastructure/Data/blueprints.json`, canvas 360×300 em fundo blueprint azul com grade 10/50 e âncoras por categoria para cada aeronave); **imagens de terceiros não entram no repositório**.
+- **Fallback por classe do motor:** modelos fora do mapa `models` caem na silhueta padrão da classe (`mono_asa_alta` para pistão, `turbo_mono_alta` para turboélice e `jato_corredor_unico` para jato).
+
+- **2026-11-30:** um desenho vetorial exclusivo para cada modelo do catálogo, o mais fiel possível às referências do usuário (próxima tarefa, sessão nova). Referências em `referencias/blueprints/` (local, fora do git).

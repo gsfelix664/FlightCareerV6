@@ -27,6 +27,7 @@ namespace FlightCareer.UI.ViewModels
         private readonly FinanceViewModel _financeViewModel;
         private readonly FlightLogsViewModel _flightLogsViewModel;
         private readonly Infrastructure.Persistence.AppDbContext _context;
+        private readonly IDbContextFactory<Infrastructure.Persistence.AppDbContext> _contextFactory;
         private readonly Services.SimConnectService _simConnect;
         private readonly Services.FlightMonitor _flightMonitor;
         private readonly Services.MetarService _metarService;
@@ -273,6 +274,7 @@ namespace FlightCareer.UI.ViewModels
             HangarViewModel hangarViewModel,
             FlightLogsViewModel flightLogsViewModel,
             Infrastructure.Persistence.AppDbContext context,
+            IDbContextFactory<Infrastructure.Persistence.AppDbContext> contextFactory,
             Services.SimConnectService simConnect,
             Services.FlightMonitor flightMonitor,
             Services.MetarService metarService,
@@ -284,6 +286,7 @@ namespace FlightCareer.UI.ViewModels
             _hangarViewModel = hangarViewModel;
             _flightLogsViewModel = flightLogsViewModel;
             _context = context;
+            _contextFactory = contextFactory;
             _simConnect = simConnect;
             _flightMonitor = flightMonitor;
             _metarService = metarService;
@@ -1022,6 +1025,24 @@ namespace FlightCareer.UI.ViewModels
             {
                 var lista = string.Join("\n", groundingDefects.Select(d => $"• {d.Title} ({d.DetectedAtUtc.ToLocalTime():dd/MM HH:mm})"));
                 System.Windows.MessageBox.Show($"Voo não autorizado! A aeronave {aircraft.Prefix} tem itens inoperantes:\n\n{lista}\n\nRepare as panes na oficina do Hangar antes de iniciar ou receber por missões.", "Pane em Aberto (NO-GO)", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                return;
+            }
+
+            if (aircraft.InsuranceExpirationDate == null)
+            {
+                await using var insContext = await _contextFactory.CreateDbContextAsync();
+                var dbAircraft = await insContext.PilotAircrafts.FindAsync(aircraft.Id);
+                if (dbAircraft != null && InsurancePolicy.EnsureInitialRetaIfUnset(dbAircraft, pilot.CareerClockUtc, InsuranceRules.Default.TermDays))
+                {
+                    await insContext.SaveChangesAsync();
+                }
+                InsurancePolicy.EnsureInitialRetaIfUnset(aircraft, pilot.CareerClockUtc, InsuranceRules.Default.TermDays);
+            }
+
+            var insuranceBlock = InsurancePolicy.BlockReason(aircraft.InsuranceExpirationDate, pilot.CareerClockUtc, aircraft.Prefix);
+            if (insuranceBlock != null)
+            {
+                System.Windows.MessageBox.Show(insuranceBlock, "Seguro vencido (NO-GO)", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
                 return;
             }
 

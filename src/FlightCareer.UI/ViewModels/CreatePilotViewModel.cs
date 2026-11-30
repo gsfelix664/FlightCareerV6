@@ -103,7 +103,9 @@ namespace FlightCareer.UI.ViewModels
                     HoursUntilNext500hInspection = CareerStart.DefaultStarting500hHours,
                     IsInterdicted = false,
                     InterdictionReason = string.Empty,
-                    Configuration = "Passageiro"
+                    Configuration = "Passageiro",
+                    InsurancePlanId = FlightCareer.Domain.Economy.InsurancePolicy.BasicPlanId,
+                    InsuranceExpirationDate = pilot.CareerClockUtc.AddDays(FlightCareer.Domain.Economy.InsuranceRules.Default.TermDays)
                 };
                 // Peças já na criação (como na compra): sem elas o 1º voo usa o desgaste antigo e o Hangar mostra %
                 await ProvisionStartingPartsAsync(startingAircraft, c152.Model);

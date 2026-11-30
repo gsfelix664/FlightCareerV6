@@ -24,6 +24,7 @@ namespace FlightCareer.UI.ViewModels
         public static readonly SolidColorBrush Red = Freeze(0xFF, 0x52, 0x52);
         public static readonly SolidColorBrush Cyan = Freeze(0x00, 0xE5, 0xFF);
         public static readonly SolidColorBrush Muted = Freeze(0x52, 0x63, 0x75);
+        public static readonly SolidColorBrush DiagramGray = Freeze(0x9F, 0xB3, 0xC8);
         public static readonly SolidColorBrush Secondary = Freeze(0x8B, 0x9B, 0xAE);
 
         /// <summary>Cor por saúde: vermelho &lt; 20, âmbar &lt; 40, senão verde.</summary>
@@ -75,6 +76,16 @@ namespace FlightCareer.UI.ViewModels
             _ => Muted
         };
 
+        public static SolidColorBrush ForDiagramTone(PartDiagramTone tone) => tone switch
+        {
+            PartDiagramTone.Red => Red,
+            PartDiagramTone.Amber => Amber,
+            PartDiagramTone.Lime => Lime,
+            PartDiagramTone.Green => Green,
+            PartDiagramTone.Gray => DiagramGray,
+            _ => DiagramGray
+        };
+
         /// <summary>Contagem compacta por estado (só os presentes), do pior para o melhor. Vermelho e quebrado contam juntos.</summary>
         public static string CountsText(IReadOnlyDictionary<PartDisplayState, int> counts)
         {
@@ -108,16 +119,16 @@ namespace FlightCareer.UI.ViewModels
         private double _airframeHours;
         private PilotAircraft? _aircraft;
         private readonly DifficultyEconomy _economy;
-        private readonly string? _nameOverride;
-        private readonly string? _serviceNameOverride;
+        private readonly HangarCategory? _category;
+        private readonly BlueprintPoint _diagramAnchor;
 
         public ComponentRowViewModel(AircraftComponent component, ComponentDefinition definition, ComponentCatalog catalog,
             EngineClass engineClass, double purchasePrice, double airframeHours, IRelayCommand<ComponentRowViewModel> repairCommand,
             PilotAircraft? aircraft = null, DifficultyEconomy? economy = null,
             IReadOnlyList<AircraftComponent>? groupComponents = null,
             IReadOnlyList<ComponentDefinition>? groupDefinitions = null,
-            string? nameOverride = null,
-            string? serviceNameOverride = null)
+            HangarCategory? category = null,
+            BlueprintPoint? diagramAnchor = null)
         {
             Component = component;
             Definition = definition;
@@ -131,8 +142,8 @@ namespace FlightCareer.UI.ViewModels
             Components = groupComponents != null && groupComponents.Count > 0 ? groupComponents : new[] { component };
             Definitions = groupDefinitions != null && groupDefinitions.Count > 0 ? groupDefinitions : new[] { definition };
             Kinds = Components.Select(c => c.Kind).Distinct().ToList();
-            _nameOverride = nameOverride;
-            _serviceNameOverride = serviceNameOverride;
+            _category = category;
+            _diagramAnchor = diagramAnchor ?? new BlueprintPoint(180.0, 150.0);
         }
 
         public AircraftComponent Component { get; }
@@ -142,10 +153,15 @@ namespace FlightCareer.UI.ViewModels
         public IReadOnlyList<ComponentKind> Kinds { get; }
         public IRelayCommand<ComponentRowViewModel> RepairCommand { get; }
 
+        public string? CategoryId => _category?.Id;
+        public string? AtaBadge => _category?.Ata;
+        public bool HasAtaBadge => !string.IsNullOrEmpty(_category?.Ata);
+        public ComponentKind IconKind => _category?.Icon ?? Component.Kind;
+
         public ComponentKind Kind => Component.Kind;
-        public string Name => !string.IsNullOrEmpty(_nameOverride) ? _nameOverride : Definition.Name;
-        public string ServiceName => !string.IsNullOrEmpty(_serviceNameOverride)
-            ? _serviceNameOverride
+        public string Name => _category?.Name ?? Definition.Name;
+        public string ServiceName => _category != null
+            ? $"Serviço — {_category.Name}"
             : (string.IsNullOrEmpty(Definition.ServiceName) ? "Reparo" : Definition.ServiceName);
         public bool IsCritical => Definitions.Any(d => d.Critical);
 
@@ -153,7 +169,7 @@ namespace FlightCareer.UI.ViewModels
         public bool IsExact => Range.IsExact;
         public string RangeText => Range.ToString();
         public SolidColorBrush Brush => IsGroupPartsDriven ? GroupStateBrush : HangarPalette.ForHealth(Range.Mid);
-        public Geometry IconGeometry => HangarIcons.For(Kind);
+        public Geometry IconGeometry => HangarIcons.For(IconKind);
 
         // Barra: [preenchido 0..Min][faixa Min..Max][vazio Max..100]
         public GridLength FillWidth => new(Math.Max(0, Range.Min), GridUnitType.Star);
@@ -172,6 +188,16 @@ namespace FlightCareer.UI.ViewModels
 
         private (string Text, bool IsOverdue) ResolveGroupLifeInfo()
         {
+            if (_category != null)
+            {
+                return _category.Id switch
+                {
+                    "core" => PartHangarView.GroupLifeInfo(ComponentKind.Engine, _aircraft, _engineClass),
+                    "oil" => PartHangarView.GroupLifeInfo(ComponentKind.Oil, _aircraft, _engineClass),
+                    _ => (string.Empty, false)
+                };
+            }
+
             var texts = new List<string>();
             bool anyOverdue = false;
             foreach (var kind in Kinds)
@@ -231,6 +257,25 @@ namespace FlightCareer.UI.ViewModels
 
         public SolidColorBrush GroupStateBrush => HangarPalette.ForDisplayState(_groupWorstState);
 
+        public PartDiagramTone DiagramTone => PartHangarView.DiagramTone(_groupWorstState);
+
+        public SolidColorBrush DiagramBrush => IsGroupPartsDriven
+            ? HangarPalette.ForDiagramTone(DiagramTone)
+            : Brush;
+
+        public bool IsDiagramCritical => IsGroupPartsDriven
+            ? DiagramTone == PartDiagramTone.Red
+            : Range.Mid < 20.0;
+
+        public double DiagramX => _diagramAnchor.X;
+        public double DiagramY => _diagramAnchor.Y;
+        public double DiagramLeft => DiagramX - 9.0;
+        public double DiagramTop => DiagramY - 9.0;
+
+        public string DiagramTooltip => IsGroupPartsDriven && !string.IsNullOrEmpty(GroupCountsSummary)
+            ? $"{Name} · {GroupCountsSummary}"
+            : $"{Name} · {RangeText}";
+
         private string _groupCountsSummary = string.Empty;
         public string GroupCountsSummary => _groupCountsSummary;
 
@@ -264,6 +309,10 @@ namespace FlightCareer.UI.ViewModels
             OnPropertyChanged(nameof(GroupWorstState));
             OnPropertyChanged(nameof(GroupStateIconGeometry));
             OnPropertyChanged(nameof(GroupStateBrush));
+            OnPropertyChanged(nameof(DiagramTone));
+            OnPropertyChanged(nameof(DiagramBrush));
+            OnPropertyChanged(nameof(IsDiagramCritical));
+            OnPropertyChanged(nameof(DiagramTooltip));
             OnPropertyChanged(nameof(GroupCountsSummary));
             OnPropertyChanged(nameof(Brush));
         }
@@ -324,6 +373,9 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private bool _hasHighlightedParts;
         public bool HasParts => Parts.Count > 0;
         public string PartsHeader => $"Peças ({Parts.Count})";
+
+        [RelayCommand]
+        private void ToggleExpanded() => IsExpanded = !IsExpanded;
 
         public void SetParts(IEnumerable<PartRowViewModel> parts)
         {

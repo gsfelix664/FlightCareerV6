@@ -3648,3 +3648,33 @@
 - **Monitoramento (`FlightMonitor.cs`):** `StartMonitoring` restaura `_multiStopTracker` e `_overflyTracker` a partir de `Mission.ProgressData` após `Configure`/`ConfigureWaypoints`; `FinalizeFlightAsync` envia `finalFuelGal: data.FuelTotalGallons`.
 - **Validação:** `dotnet build src/FlightCareer.slnx` com 0 erros; `dotnet test src/FlightCareer.Tests` com 1.574/1.574 aprovados (novos testes em `MissionProgressCodecTests`, `MultiStopTrackerTests`, `OverflyTrackerTests`, `VfrTriangleTests` e `UndeliveredMissionTests`); `missions_golden.json` inalterado. **Não testado no MSFS** (voo real em partes e retomada em sessão seguinte).
 - **Correções (Rodada 1):** `MissionProgress` e `MissionProgressCodec.Merge` passaram a persistir `RefuelViolation`, `OrderViolation` e o primeiro `FailureReason` (somente quando há violação e apenas para contratos multi-escala no `FlightService`), com restauração no `MultiStopTracker.RestoreProgress` e `FlightMonitor.StartMonitoring`; `dotnet build` com 0 erros e `dotnet test` com 1.577/1.577 aprovados.
+
+
+## 2026-11-30 - Hangar EFB parte 1 (HANGAR-EFB-1) (Gemini)
+- `Infrastructure/Data/insurance_plans.json` e `Domain/Economy/InsurancePlans.cs` (`InsuranceRules`, `InsurancePolicy`): 3 planos (`basic` RETA por classe A–J, `standard` 80 % casco, `total` 95 % casco), renovação, troca de plano e bloqueio por RETA vencido.
+- `PilotAircraft.InsurancePlanId` e `AppDbContext` (`HasDefaultValue("basic")` + `ALTER TABLE PilotAircrafts ADD COLUMN InsurancePlanId TEXT DEFAULT 'basic'`).
+- `CreatePilotViewModel` e `MarketSimulationService.BuyMarketListingAsync`: aeronave inicial e comprada nascem com RETA básico de 30 dias; `HangarViewModel.LoadFleetAsync` e `MainViewModel.StartFlight` concedem 30 dias de RETA básico para carreiras salvas sem data (`null`) e bloqueiam voo com seguro vencido (`BlockReason`).
+- `PilotAircraftWrapper`, `InsurancePlanOptionViewModel`, `HangarViewModel` e card "Seguro" de `HangarView.xaml`: seleção de planos, custo operacional estimado/h (`Doc*`) e contadores do cabeçalho da frota (`ReadyCountText`, `MaintenanceCountText`, `BalanceText`).
+- Build 0 erros, 1.573/1.573 testes aprovados (16 novos em `InsurancePolicyTests`, incluindo prova em banco SQLite temporário). Não conferido na tela do app nem no MSFS.
+
+
+## 2026-11-30 - Hangar EFB parte 2 (HANGAR-EFB-2) (Gemini)
+- `Domain/Parts/PartHangarView` (`PartDiagramTone`, `DiagramTone`): mapeia estados do grupo para o diagrama MRO (`Uncertain` em cinza).
+- `UI/ViewModels/HangarIcons` e `ComponentRowViewModel`: posições dos nós do diagrama por grupo, `DiagramBrush`, `IsDiagramCritical`, `DiagramTooltip`, `DiagramLeft`/`DiagramTop` e `ToggleExpandedCommand`.
+- `UI/ViewModels/PilotAircraftWrapper`: expansão inicial da sanfona, `ExpandAllGroupsCommand`/`CollapseAllGroupsCommand`, `UninspectedPartsHint`, frações das barras de revisão (`*RemainingFill`/`Empty`), atalhos de combustível (`SetFuelTargetCommand` sem drenagem) e propriedades para os cards da frota/abastecimento.
+- `UI/Views/Controls/AircraftDiagram` e `UI/Views/HangarView`: layout EFB em 3 colunas `26* | 44* | 30*` com `GridSplitter`, diagrama MRO clicável com `BringIntoView`, serviços no pátio em 3 colunas, sanfona de subsistemas em 1 coluna (e modo clássico preservado), abastecimento, seguro em 3 planos + DOC e cabine conversível.
+- Build 0 erros, 1.580/1.580 testes aprovados (7 novos em `HangarDiagramTests`). Conferência visual na tela do app e MSFS ficaram para o usuário.
+
+
+## 2026-11-30 - Hangar EFB parte 3: barras clicáveis e categorias detalhadas (HANGAR-EFB-3) (Gemini)
+- `Infrastructure/Data/hangar_categories.json` e `Domain/Parts/HangarCategories`: 17 categorias detalhadas da oficina com etiqueta `ATA`, coordenadas no diagrama MRO, ícone por categoria e exceções por `partId` vencendo o grupo; `HangarComponentGroups` removido.
+- `Domain/Components/MaintenanceBar`: cálculo puro de título, valor, selo (`OK`/`EM DIA`/`ATENÇÃO`/`VENCIDO`), estado e fração das 4 barras de revisão (intervalos de `MaintenancePricing`, barra de óleo crescente em uso).
+- `UI/ViewModels/ComponentRowViewModel`, `PilotAircraftWrapper`, `HangarViewModel`, `Views/Controls/AircraftDiagram` e `Views/HangarView.xaml`: cartão da frota só com barra de combustível; coluna ao lado do diagrama com Walkaround + `UninspectedPartsHint` + 4 barras clicáveis com preço/ToolTip/hover (removida a seção "Serviços no pátio"); slider de abastecimento âmbar (`HgFuelSlider`); anéis do diagrama ajustados (16 px) e etiqueta `ATA` na sanfona.
+- Build 0 erros, 1.610/1.610 testes aprovados (32 novos em `HangarCategoriesTests` e `MaintenanceBarTests`). Conferência visual na tela do app e MSFS ficaram para o usuário.
+
+
+## 2026-11-30 - Blueprint por silhueta no diagrama MRO do Hangar (HANGAR-BLUEPRINT) (Gemini)
+- `Domain/Parts/HangarBlueprints`: leitor de `Infrastructure/Data/blueprints.json` com `Resolve(model, engineClass)` (lookup case-insensitive, fallback `mono_asa_alta`/`turbo_mono_alta`/`jato_corredor_unico`, e blueprint vazio sem exceção se o arquivo faltar) e `ClassicCategoryId` para modo clássico.
+- `Infrastructure/Data/hangar_categories.json`, `Domain/Parts/HangarCategories`, `UI/ViewModels/HangarIcons` e `HangarCategoriesTests`: removidas as coordenadas antigas do diagrama único (`diagram`, `HangarDiagramPoint`, `DiagramPositions` e `DiagramaDistanciaMinima`).
+- `UI/ViewModels/ComponentRowViewModel`, `PilotAircraftWrapper`, `HangarViewModel`, `UI/Views/Controls/AircraftDiagram` e `UI/Views/HangarView.xaml`: diagrama MRO em canvas 360×300 (`Viewbox` proporcional alinhado ao topo com as 4 barras), gradiente blueprint `#0D3478` → `#1854A0` a 45° com grade branca 10/50, geometrias congeladas `#E1EEFF` por `kind` (`body`/`thin`/`prop`/`dim`), nome do blueprint no canto superior esquerdo e nós 18×18 com preenchimento `#99081A33` e cinza `#9FB3C8` para não inspecionado.
+- `Tests/Parts/HangarBlueprintsTests`: 12 casos validando cobertura completa de `aircrafts.csv`, âncoras das 17 categorias dentro do canvas com distância mínima 20, `shapes` válidas, fallback por classe e ausência de arquivo. Build 0 erros (`OutDir` temporário), 1.621/1.621 testes aprovados. Conferência visual na tela e MSFS ficaram para o usuário.
