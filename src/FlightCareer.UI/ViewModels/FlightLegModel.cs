@@ -15,6 +15,7 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private double _destLon;
         [ObservableProperty] private bool _isTglOrLocal;
         [ObservableProperty] private bool _isLocal;
+        [ObservableProperty] [NotifyPropertyChangedFor(nameof(RouteDisplay))] private bool _hasOverflyArea;
         [ObservableProperty] private string _originMsfsIdent = string.Empty;
         [ObservableProperty] private string _destinationMsfsIdent = string.Empty;
         [ObservableProperty] private double _distanceNM;
@@ -59,7 +60,7 @@ namespace FlightCareer.UI.ViewModels
             }
         }
         public string RouteDisplay => IsTglOrLocal
-            ? $"{OriginICAO} ➔ {DestinationDisplay} (TGL)"
+            ? $"{OriginICAO} ➔ {DestinationDisplay} ({(HasOverflyArea ? "ÁREA + TGL" : "TGL")})"
             : (IsLocal ? $"{OriginICAO} ➔ {DestinationDisplay} (LOCAL)" : $"{OriginICAO} ➔ {DestinationDisplay}");
         public string DistanceDisplay => $"{DistanceNM:N0} NM";
         public string PayloadDisplay => $"{LegPayloadLbs:N0} LBS";

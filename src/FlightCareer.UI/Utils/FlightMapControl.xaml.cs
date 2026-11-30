@@ -1112,7 +1112,9 @@ namespace FlightCareer.UI.Utils
                     var tglMarker = CreateRoutePointCircle(
                         new PointLatLng(lat0 + (dLat * 0.4), lon0 + dLon),
                         "#FFB300",
-                        $"CIRCUITO DE TRÁFEGO • {leg.OriginICAO} (TGL) • {leg.DistanceNM:N0} NM");
+                        leg.HasOverflyArea
+                            ? $"ÁREA + TGL • {leg.OriginICAO} • {leg.DistanceNM:N0} NM"
+                            : $"CIRCUITO DE TRÁFEGO • {leg.OriginICAO} (TGL) • {leg.DistanceNM:N0} NM");
                     _multiLegMarkers.Add(tglMarker);
                     MainMap.Markers.Add(tglMarker);
 

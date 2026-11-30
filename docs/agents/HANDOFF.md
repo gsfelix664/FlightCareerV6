@@ -26,6 +26,9 @@
 7. **Fila:** AIRSIM-3, E2C-4, W&B/detecção, textos de RP. Precisam de spec; sem spec, pergunte ao usuário.
 
 ## Pendências
+- **CHEQUE-BRIEF** (`fix/cheque-briefing`, commit local, sem push): conferir o roteiro na tela e aprovar o merge.
+- **Decisão aberta (pax):** `PaxMax` do `aircrafts.csv` conta o assento do piloto na aviação geral (C152 = 2, C172 = 4) e só passageiros nas aeronaves de linha. O quadro mostra "0 / 2" e a barra de carga não soma o piloto.
+- METAR: sem estação própria, usa a mais próxima **já em cache** (SBSJ mostrou o de SBGL) e o briefing não avisa (`MetarService.ResolveNearestReportingStationsAsync`).
 - Sincronização de aeroportos: `DbUpdateConcurrencyException` uma vez (2026-11-29 23:41) no app de teste com cópia do banco; não vista no principal. Se voltar, investigar a fila em `SimAirportSyncStore` (~linhas 330-400).
 - Peso do combustível fixo em 6,0 lbs/gal no briefing (Jet-A ≈ 6,7). `DistanceNM` da missão com escalas vira reta até o destino depois de uma parada.
 - Inspeções de `wear_rules.json` sem `description`; inspeção diferida pode ficar aberta sem pagar. Sensores do C152 (óleo, barramento), `SimPauseDetector` no solo.
