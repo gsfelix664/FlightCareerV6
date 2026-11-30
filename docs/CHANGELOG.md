@@ -3685,3 +3685,8 @@
 - `Tests/Missions/MissionPinLayoutTests.cs`: removidos 19 testes dos membros apagados e reescritos 2 testes (6 casos) contra `RouteDisplay` para preservar a cobertura de `StripIcao` (STOL) e `ResolveLocalOperationLabel`.
 - Removido o handler morto `MissionsDataGrid_PreviewKeyDown` e `using System.Windows.Input;` em `UI/MainWindow.xaml.cs`.
 - Build 0 erros; testes 1.530/1.530 (27 removidos, de 1.557 para 1.530). Não testado no MSFS.
+
+## 2026-11-30 - Briefing mostra a aeronave ativa acima do W&B (Claude)
+- Pedido do usuário: o briefing não dizia qual avião estava ativo. Novo cartão no topo da coluna direita (`BriefingView.xaml`), no padrão do protótipo `flightcareer_efb_briefing_despacho_pr_voo.html`: ícone, modelo, selo da matrícula e a linha "OEW · MTOW · MAX FUEL · CRZ (lbs/h)".
+- `BriefingViewModel`: `ActiveSpecOewText`, `ActiveSpecMtowText`, `ActiveSpecMaxFuelText` e `ActiveSpecCruiseText`, preenchidos em `UpdateSelectedLegWbAndFuel` (mesmo OEW/MTOW do W&B; tanque e consumo do `AircraftType` × 6,0 lbs/gal, a densidade fixa já usada no W&B).
+- Build 0 erros, 1.614 testes. Não conferido no app aberto.

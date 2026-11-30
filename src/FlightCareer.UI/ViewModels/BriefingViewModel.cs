@@ -233,6 +233,12 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _fuelCostText = "$0";
         [ObservableProperty] private string _fuelRangeWarning = string.Empty;
 
+        // Cabeçalho da aeronave ativa (acima do W&B).
+        [ObservableProperty] private string _activeSpecOewText = "—";
+        [ObservableProperty] private string _activeSpecMtowText = "—";
+        [ObservableProperty] private string _activeSpecMaxFuelText = "—";
+        [ObservableProperty] private string _activeSpecCruiseText = "—";
+
         public double WbRemainderFraction => Math.Max(0.0, 1.0 - (WbOewFraction + WbPayloadFraction + WbFuelFraction));
         public double FuelTankRemainderFraction => Math.Max(0.0, 1.0 - FuelTankFraction);
         public bool HasFuelRangeWarning => !string.IsNullOrWhiteSpace(FuelRangeWarning);
@@ -1350,6 +1356,14 @@ Localização: {HangarAircraftLocation}
             string tierIcao = SelectedLeg?.OriginICAO ?? HangarAircraftLocation;
             int originTier = (!string.IsNullOrWhiteSpace(tierIcao) && _airportTiers.TryGetValue(tierIcao, out int t)) ? t : 3;
             double pricePerGal = FuelPriceService.GetCurrentPrice(fuelTypeRaw, originTier);
+
+            // Mesma densidade de 6,0 lbs/gal usada no W&B acima.
+            ActiveSpecOewText = string.Create(PtBr, $"{oew:N0} lbs");
+            ActiveSpecMtowText = string.Create(PtBr, $"{mtow:N0} lbs");
+            ActiveSpecMaxFuelText = tankGal > 0 ? string.Create(PtBr, $"{tankGal * 6.0:N0} lbs") : "—";
+            ActiveSpecCruiseText = gph > 0
+                ? string.Create(PtBr, $"{cruiseKts:N0} KTS ({gph * 6.0:N0} lbs/h)")
+                : string.Create(PtBr, $"{cruiseKts:N0} KTS");
 
             var endurance = FuelEndurance.Compute(fuelGal, tankGal, gph, cruiseKts, legNm, pricePerGal);
             FuelOnboardText = string.Create(PtBr, $"{fuelLbs:N0} lbs ({fuelGal:0.#} gal)");
