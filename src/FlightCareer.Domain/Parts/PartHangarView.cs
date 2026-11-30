@@ -25,6 +25,15 @@ namespace FlightCareer.Domain.Parts
         Uncertain
     }
 
+    public enum PartDiagramTone
+    {
+        Green,
+        Lime,
+        Amber,
+        Red,
+        Gray
+    }
+
     public enum HangarPartFilter
     {
         All = 0,
@@ -437,5 +446,17 @@ namespace FlightCareer.Domain.Parts
                 _ => true
             };
         }
+
+        /// <summary>Cor semântica para o nó no diagrama MRO (Uncertain aparece cinza).</summary>
+        public static PartDiagramTone DiagramTone(PartDisplayState state) => state switch
+        {
+            PartDisplayState.Broken => PartDiagramTone.Red,
+            PartDisplayState.Red => PartDiagramTone.Red,
+            PartDisplayState.Yellow => PartDiagramTone.Amber,
+            PartDisplayState.Uncertain => PartDiagramTone.Gray,
+            PartDisplayState.Worn => PartDiagramTone.Lime,
+            PartDisplayState.Green => PartDiagramTone.Green,
+            _ => PartDiagramTone.Gray
+        };
     }
 }

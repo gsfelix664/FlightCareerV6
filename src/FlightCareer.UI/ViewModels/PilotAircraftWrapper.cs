@@ -5,6 +5,7 @@ using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Parts;
 using FlightCareer.Domain.Services;
+using FlightCareer.Domain.ValueObjects;
 using FlightCareer.Infrastructure.Services;
 using System;
 using System.Collections.Generic;
@@ -136,6 +137,7 @@ namespace FlightCareer.UI.ViewModels
             _selectedPlanId = CurrentInsurancePlan.Id;
             BuildInsurancePlans();
             UpdateReplacementPlans();
+            ApplyDefaultGroupExpansion();
         }
 
         // --- Identificação ---
@@ -268,11 +270,52 @@ namespace FlightCareer.UI.ViewModels
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(FilterUninspectedText))]
+        [NotifyPropertyChangedFor(nameof(UninspectedPartsHint))]
+        [NotifyPropertyChangedFor(nameof(UninspectedPartsHintBrush))]
         private int _filterUninspectedCount;
 
         public string FilterAllText => $"Todos ({FilterAllCount})";
         public string FilterAttentionText => $"Atenção / Crítico ({FilterAttentionCount})";
         public string FilterUninspectedText => $"Não inspecionados ({FilterUninspectedCount})";
+
+        public string UninspectedPartsHint => !HasPartsDriven
+            ? string.Empty
+            : FilterUninspectedCount > 0
+                ? (FilterUninspectedCount == 1 ? "1 componente não inspecionado" : $"{FilterUninspectedCount} componentes não inspecionados")
+                : "Todas as peças inspecionadas";
+
+        public SolidColorBrush UninspectedPartsHintBrush => FilterUninspectedCount > 0 ? HangarPalette.Amber : HangarPalette.Green;
+
+        private void ApplyDefaultGroupExpansion()
+        {
+            bool anyExpanded = false;
+            bool hasParts = HasPartsDriven;
+            foreach (var row in Components)
+            {
+                bool expand = hasParts
+                    ? row.GroupWorstState is PartDisplayState.Broken or PartDisplayState.Red or PartDisplayState.Yellow
+                    : row.Range.Mid < 40.0;
+                row.IsExpanded = expand;
+                if (expand) anyExpanded = true;
+            }
+
+            if (!anyExpanded && Components.Count > 0)
+            {
+                Components[0].IsExpanded = true;
+            }
+        }
+
+        [RelayCommand]
+        private void ExpandAllGroups()
+        {
+            foreach (var row in Components) row.IsExpanded = true;
+        }
+
+        [RelayCommand]
+        private void CollapseAllGroups()
+        {
+            foreach (var row in Components) row.IsExpanded = false;
+        }
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(IsFilterAll))]
@@ -530,6 +573,21 @@ namespace FlightCareer.UI.ViewModels
         public SolidColorBrush Brush500h => DueBrush(HoursUntilNext500hInspection, 12.5);
         public SolidColorBrush BrushTbo => DueBrush(EngineTboRemainingHours, 12.5);
 
+        public GridLength OilRemainingFill => RemainingBar(HoursUntilNext50hInspection, MaintenancePricing.OilChangeIntervalHours).Fill;
+        public GridLength OilRemainingEmpty => RemainingBar(HoursUntilNext50hInspection, MaintenancePricing.OilChangeIntervalHours).Empty;
+        public GridLength AnnualRemainingFill => RemainingBar(HoursUntilNext100hInspection, MaintenancePricing.AnnualInspectionIntervalHours).Fill;
+        public GridLength AnnualRemainingEmpty => RemainingBar(HoursUntilNext100hInspection, MaintenancePricing.AnnualInspectionIntervalHours).Empty;
+        public GridLength IgnitionRemainingFill => RemainingBar(HoursUntilNext500hInspection, MaintenancePricing.IgnitionRevisionIntervalHours).Fill;
+        public GridLength IgnitionRemainingEmpty => RemainingBar(HoursUntilNext500hInspection, MaintenancePricing.IgnitionRevisionIntervalHours).Empty;
+        public GridLength TboRemainingFill => RemainingBar(EngineTboRemainingHours, MaintenancePricing.TboHoursFor(EngineClass)).Fill;
+        public GridLength TboRemainingEmpty => RemainingBar(EngineTboRemainingHours, MaintenancePricing.TboHoursFor(EngineClass)).Empty;
+
+        private static (GridLength Fill, GridLength Empty) RemainingBar(double remaining, double interval)
+        {
+            double pct = Math.Clamp(interval > 0 ? remaining / interval : 0.0, 0.0, 1.0) * 100.0;
+            return (new GridLength(pct, GridUnitType.Star), new GridLength(Math.Max(0.0, 100.0 - pct), GridUnitType.Star));
+        }
+
         private static SolidColorBrush DueBrush(double remaining, double warn) =>
             remaining <= 0 ? HangarPalette.Red : remaining <= warn ? HangarPalette.Amber : HangarPalette.Green;
 
@@ -552,21 +610,70 @@ namespace FlightCareer.UI.ViewModels
         public string OverhaulTooltip => $"Restaura o motor como novo e o TBO para {EngineLifeHours:N0} h";
 
         // --- Abastecimento ---
+        private static readonly SolidColorBrush AvgasBadgeBrush = FreezeSolid(0x38, 0xBD, 0xF8);
+
         [ObservableProperty] private double _targetFuel;
         public double FuelAmount => Aircraft.FuelAmount;
         public double FuelPricePerGallon => FuelPriceService.GetCurrentPrice(FuelType);
         public double RefuelGallons => Math.Max(0, TargetFuel - Aircraft.FuelAmount);
         public double RefuelCost => RefuelGallons * FuelPricePerGallon;
+        public double RefuelCostPrice => _economy.ApplyCost(RefuelCost);
         public bool CanRefuel => RefuelCost > 0.01 && !IsCrashed;
-        public string RefuelButtonText => CanRefuel ? $"Abastecer {RefuelGallons:F1} gal · {_economy.ApplyCost(RefuelCost):C0}" : "Ajuste o volume para abastecer";
+        public string RefuelButtonText => CanRefuel ? $"Abastecer {RefuelGallons:F1} gal · {RefuelCostPrice:C0}" : "Ajuste o volume para abastecer";
+
+        public bool IsJetFuel => FuelType.Contains("JET", StringComparison.OrdinalIgnoreCase);
+        public SolidColorBrush FuelTypeBadgeBrush => IsJetFuel ? HangarPalette.Amber : AvgasBadgeBrush;
+        public double FuelFraction => FuelCapacity > 0 ? Math.Clamp(FuelAmount / FuelCapacity, 0.0, 1.0) : 0.0;
+        public bool IsLowFuel => FuelCapacity > 0 && FuelFraction < 0.25;
+        public SolidColorBrush FuelBarBrush => IsLowFuel ? HangarPalette.Red : HangarPalette.Amber;
+        public GridLength FuelFillWidth => new(FuelFraction * 100.0, GridUnitType.Star);
+        public GridLength FuelEmptyWidth => new(Math.Max(0.0, 100.0 - FuelFraction * 100.0), GridUnitType.Star);
+        public SolidColorBrush InsuranceBadgeBrush => IsInsured ? HangarPalette.Secondary : HangarPalette.Red;
+
+        public double FuelAmountLbs => Math.Round(new FuelGallons(FuelAmount).ToWeightLbs(FuelType), 0);
+        public double FuelCapacityLbs => Math.Round(new FuelGallons(FuelCapacity).ToWeightLbs(FuelType), 0);
+        public double TargetFuelLbs => Math.Round(new FuelGallons(TargetFuel).ToWeightLbs(FuelType), 0);
+        public double TargetFuelFraction => FuelCapacity > 0 ? Math.Clamp(TargetFuel / FuelCapacity, 0.0, 1.0) : 0.0;
+        public GridLength TargetFuelFillWidth => new(TargetFuelFraction * 100.0, GridUnitType.Star);
+        public GridLength TargetFuelEmptyWidth => new(Math.Max(0.0, 100.0 - TargetFuelFraction * 100.0), GridUnitType.Star);
+        public string RefuelDeltaLabel => CanRefuel
+            ? $"ABASTECER +{RefuelGallons:F1} GAL (+{Math.Round(new FuelGallons(RefuelGallons).ToWeightLbs(FuelType), 0):N0} LBS)"
+            : "TANQUE SINCRONIZADO";
 
         partial void OnTargetFuelChanged(double value)
         {
             if (value < Aircraft.FuelAmount) { TargetFuel = Aircraft.FuelAmount; return; }
             OnPropertyChanged(nameof(RefuelGallons));
             OnPropertyChanged(nameof(RefuelCost));
+            OnPropertyChanged(nameof(RefuelCostPrice));
             OnPropertyChanged(nameof(CanRefuel));
             OnPropertyChanged(nameof(RefuelButtonText));
+            OnPropertyChanged(nameof(TargetFuelLbs));
+            OnPropertyChanged(nameof(TargetFuelFraction));
+            OnPropertyChanged(nameof(TargetFuelFillWidth));
+            OnPropertyChanged(nameof(TargetFuelEmptyWidth));
+            OnPropertyChanged(nameof(RefuelDeltaLabel));
+        }
+
+        [RelayCommand]
+        private void SetFuelTarget(string? preset)
+        {
+            if (FuelCapacity <= 0) return;
+            double desired = preset switch
+            {
+                "+10%" => TargetFuel + FuelCapacity * 0.10,
+                "50%" => FuelCapacity * 0.50,
+                "100%" or "full" => FuelCapacity,
+                _ => TargetFuel
+            };
+            TargetFuel = Math.Clamp(Math.Round(desired, 1), Aircraft.FuelAmount, FuelCapacity);
+        }
+
+        private static SolidColorBrush FreezeSolid(byte r, byte g, byte b)
+        {
+            var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+            brush.Freeze();
+            return brush;
         }
 
         // --- Seguro e custo operacional ---

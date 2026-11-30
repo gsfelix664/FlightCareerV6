@@ -3649,3 +3649,11 @@
 - `CreatePilotViewModel` e `MarketSimulationService.BuyMarketListingAsync`: aeronave inicial e comprada nascem com RETA básico de 30 dias; `HangarViewModel.LoadFleetAsync` e `MainViewModel.StartFlight` concedem 30 dias de RETA básico para carreiras salvas sem data (`null`) e bloqueiam voo com seguro vencido (`BlockReason`).
 - `PilotAircraftWrapper`, `InsurancePlanOptionViewModel`, `HangarViewModel` e card "Seguro" de `HangarView.xaml`: seleção de planos, custo operacional estimado/h (`Doc*`) e contadores do cabeçalho da frota (`ReadyCountText`, `MaintenanceCountText`, `BalanceText`).
 - Build 0 erros, 1.573/1.573 testes aprovados (16 novos em `InsurancePolicyTests`, incluindo prova em banco SQLite temporário). Não conferido na tela do app nem no MSFS.
+
+
+## 2026-11-30 - Hangar EFB parte 2 (HANGAR-EFB-2) (Gemini)
+- `Domain/Parts/PartHangarView` (`PartDiagramTone`, `DiagramTone`): mapeia estados do grupo para o diagrama MRO (`Uncertain` em cinza).
+- `UI/ViewModels/HangarIcons` e `ComponentRowViewModel`: posições dos nós do diagrama por grupo, `DiagramBrush`, `IsDiagramCritical`, `DiagramTooltip`, `DiagramLeft`/`DiagramTop` e `ToggleExpandedCommand`.
+- `UI/ViewModels/PilotAircraftWrapper`: expansão inicial da sanfona, `ExpandAllGroupsCommand`/`CollapseAllGroupsCommand`, `UninspectedPartsHint`, frações das barras de revisão (`*RemainingFill`/`Empty`), atalhos de combustível (`SetFuelTargetCommand` sem drenagem) e propriedades para os cards da frota/abastecimento.
+- `UI/Views/Controls/AircraftDiagram` e `UI/Views/HangarView`: layout EFB em 3 colunas `26* | 44* | 30*` com `GridSplitter`, diagrama MRO clicável com `BringIntoView`, serviços no pátio em 3 colunas, sanfona de subsistemas em 1 coluna (e modo clássico preservado), abastecimento, seguro em 3 planos + DOC e cabine conversível.
+- Build 0 erros, 1.580/1.580 testes aprovados (7 novos em `HangarDiagramTests`). Conferência visual na tela do app e MSFS ficaram para o usuário.

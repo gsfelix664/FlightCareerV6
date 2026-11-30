@@ -1,0 +1,114 @@
+<UserControl x:Class="FlightCareer.UI.Views.Controls.AircraftDiagram"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="170" d:DesignWidth="320">
+    <Border Background="#080C15" BorderBrush="#263545" BorderThickness="1" CornerRadius="10" Padding="8">
+        <Grid>
+            <TextBlock Text="DIAGRAMA MRO · CLIQUE NOS NÓS"
+                       FontFamily="JetBrains Mono, Consolas, monospace"
+                       FontSize="9" Foreground="#526375"
+                       HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,0,0,0"
+                       Panel.ZIndex="1"/>
+            <Viewbox Stretch="Uniform" Margin="0,8,0,0">
+                <Canvas Width="320" Height="170">
+                    <!-- Grade tática de 20 px -->
+                    <Rectangle Width="320" Height="170">
+                        <Rectangle.Fill>
+                            <DrawingBrush Viewport="0,0,20,20" ViewportUnits="Absolute" TileMode="Tile">
+                                <DrawingBrush.Drawing>
+                                    <GeometryDrawing Geometry="M 20,0 L 0,0 0,20">
+                                        <GeometryDrawing.Pen>
+                                            <Pen Brush="#1438BDF8" Thickness="1"/>
+                                        </GeometryDrawing.Pen>
+                                    </GeometryDrawing>
+                                </DrawingBrush.Drawing>
+                            </DrawingBrush>
+                        </Rectangle.Fill>
+                    </Rectangle>
+
+                    <!-- Linha de eixo central tracejada -->
+                    <Line X1="20" Y1="85" X2="300" Y2="85"
+                          Stroke="#2694A3B8" StrokeDashArray="4 4" StrokeThickness="1"/>
+
+                    <!-- Silhueta técnica vista superior (protótipo) -->
+                    <Path Data="M 135 20 L 165 20 L 175 150 L 135 150 Z"
+                          Stroke="#7338BDF8" StrokeThickness="1.4" Fill="#D90F172A"/>
+                    <Line X1="162" Y1="22" X2="168" Y2="148"
+                          Stroke="#4038BDF8" StrokeThickness="1"/>
+                    <Path Data="M 55 85 C 55 72, 85 69, 125 69 L 250 75 L 278 82 L 278 88 L 250 95 L 125 101 C 85 101, 55 98, 55 85 Z"
+                          Stroke="#7338BDF8" StrokeThickness="1.4" Fill="#D90F172A"/>
+                    <Path Data="M 248 56 L 268 56 L 274 114 L 248 114 Z"
+                          Stroke="#7338BDF8" StrokeThickness="1.4" Fill="#D90F172A"/>
+                    <Ellipse Canvas.Left="42" Canvas.Top="80" Width="12" Height="10"
+                             Fill="#4D22D3EE" Stroke="#7338BDF8" StrokeThickness="1.4"/>
+                    <Line X1="45" Y1="62" X2="45" Y2="108"
+                          Stroke="#38BDF8" StrokeThickness="2"/>
+
+                    <!-- Nós dinâmicos por grupo da oficina -->
+                    <ItemsControl ItemsSource="{Binding Groups, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <Canvas Width="320" Height="170"/>
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemContainerStyle>
+                            <Style TargetType="ContentPresenter">
+                                <Setter Property="Canvas.Left" Value="{Binding DiagramLeft}"/>
+                                <Setter Property="Canvas.Top" Value="{Binding DiagramTop}"/>
+                            </Style>
+                        </ItemsControl.ItemContainerStyle>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Width="22" Height="22" Cursor="Hand"
+                                        ToolTip="{Binding DiagramTooltip}"
+                                        Click="Hotspot_Click">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Grid Background="Transparent">
+                                                <Ellipse x:Name="Ring" Width="18" Height="18"
+                                                         Stroke="{Binding DiagramBrush}" StrokeThickness="1.5"
+                                                         Fill="Transparent" Opacity="0.85">
+                                                    <Ellipse.Style>
+                                                        <Style TargetType="Ellipse">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsDiagramCritical}" Value="True">
+                                                                    <DataTrigger.EnterActions>
+                                                                        <BeginStoryboard x:Name="PulseCritical">
+                                                                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                                                <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                                                 From="0.95" To="0.2" Duration="0:0:0.9"/>
+                                                                            </Storyboard>
+                                                                        </BeginStoryboard>
+                                                                    </DataTrigger.EnterActions>
+                                                                    <DataTrigger.ExitActions>
+                                                                        <StopStoryboard BeginStoryboardName="PulseCritical"/>
+                                                                    </DataTrigger.ExitActions>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Ellipse.Style>
+                                                </Ellipse>
+                                                <Ellipse x:Name="Dot" Width="11" Height="11"
+                                                         Fill="{Binding DiagramBrush}" Stroke="#0B0F14" StrokeThickness="1.5"/>
+                                            </Grid>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Ring" Property="StrokeThickness" Value="2.2"/>
+                                                    <Setter TargetName="Dot" Property="Width" Value="13"/>
+                                                    <Setter TargetName="Dot" Property="Height" Value="13"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </Canvas>
+            </Viewbox>
+        </Grid>
+    </Border>
+</UserControl>

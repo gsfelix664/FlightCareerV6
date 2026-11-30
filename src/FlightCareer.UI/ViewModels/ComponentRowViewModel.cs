@@ -75,6 +75,16 @@ namespace FlightCareer.UI.ViewModels
             _ => Muted
         };
 
+        public static SolidColorBrush ForDiagramTone(PartDiagramTone tone) => tone switch
+        {
+            PartDiagramTone.Red => Red,
+            PartDiagramTone.Amber => Amber,
+            PartDiagramTone.Lime => Lime,
+            PartDiagramTone.Green => Green,
+            PartDiagramTone.Gray => Muted,
+            _ => Muted
+        };
+
         /// <summary>Contagem compacta por estado (só os presentes), do pior para o melhor. Vermelho e quebrado contam juntos.</summary>
         public static string CountsText(IReadOnlyDictionary<PartDisplayState, int> counts)
         {
@@ -231,6 +241,25 @@ namespace FlightCareer.UI.ViewModels
 
         public SolidColorBrush GroupStateBrush => HangarPalette.ForDisplayState(_groupWorstState);
 
+        public PartDiagramTone DiagramTone => PartHangarView.DiagramTone(_groupWorstState);
+
+        public SolidColorBrush DiagramBrush => IsGroupPartsDriven
+            ? HangarPalette.ForDiagramTone(DiagramTone)
+            : Brush;
+
+        public bool IsDiagramCritical => IsGroupPartsDriven
+            ? DiagramTone == PartDiagramTone.Red
+            : Range.Mid < 20.0;
+
+        public double DiagramX => HangarIcons.DiagramPositionFor(Kind).X;
+        public double DiagramY => HangarIcons.DiagramPositionFor(Kind).Y;
+        public double DiagramLeft => DiagramX - 11.0;
+        public double DiagramTop => DiagramY - 11.0;
+
+        public string DiagramTooltip => IsGroupPartsDriven && !string.IsNullOrEmpty(GroupCountsSummary)
+            ? $"{Name} · {GroupCountsSummary}"
+            : $"{Name} · {RangeText}";
+
         private string _groupCountsSummary = string.Empty;
         public string GroupCountsSummary => _groupCountsSummary;
 
@@ -264,6 +293,10 @@ namespace FlightCareer.UI.ViewModels
             OnPropertyChanged(nameof(GroupWorstState));
             OnPropertyChanged(nameof(GroupStateIconGeometry));
             OnPropertyChanged(nameof(GroupStateBrush));
+            OnPropertyChanged(nameof(DiagramTone));
+            OnPropertyChanged(nameof(DiagramBrush));
+            OnPropertyChanged(nameof(IsDiagramCritical));
+            OnPropertyChanged(nameof(DiagramTooltip));
             OnPropertyChanged(nameof(GroupCountsSummary));
             OnPropertyChanged(nameof(Brush));
         }
@@ -324,6 +357,9 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private bool _hasHighlightedParts;
         public bool HasParts => Parts.Count > 0;
         public string PartsHeader => $"Peças ({Parts.Count})";
+
+        [RelayCommand]
+        private void ToggleExpanded() => IsExpanded = !IsExpanded;
 
         public void SetParts(IEnumerable<PartRowViewModel> parts)
         {
