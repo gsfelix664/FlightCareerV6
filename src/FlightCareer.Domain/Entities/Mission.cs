@@ -61,5 +61,8 @@ namespace FlightCareer.Domain.Entities
 
         public string? CargoKind { get; set; }
         public string? CargoName { get; set; }
+
+        /// <summary>Progresso parcial persistido entre voos (escalas cumpridas, pontos visitados e combustível ao fim da perna) em JSON.</summary>
+        public string? ProgressData { get; set; }
     }
 }

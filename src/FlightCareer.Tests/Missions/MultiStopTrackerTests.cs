@@ -231,5 +231,80 @@ namespace FlightCareer.Tests.Missions
 
             Assert.Equal(1, tracker.CompletedStopsCount); // Parada completa aceita no modo TGL!
         }
+
+        [Fact]
+        public void RestoreProgress_ContinuaDaSegundaEscala()
+        {
+            var tracker = new MultiStopTracker();
+            var data = new MultiStopContractData
+            {
+                Stops = new List<StopPoint>
+                {
+                    new() { Icao = "SBST", Lat = -23.9250, Lon = -46.2981, ElevationFt = 10 },
+                    new() { Icao = "SDWL", Lat = -23.7500, Lon = -45.4000, ElevationFt = 15 }
+                },
+                RequireNoRefuel = false,
+                StopMode = "full_stop"
+            };
+
+            tracker.Configure(data, initialIsOnGround: true);
+            tracker.RestoreProgress(completedStops: 1, lastSegmentFuelGal: 30.0);
+
+            Assert.Equal(1, tracker.CompletedStopsCount);
+            Assert.Equal("SDWL", tracker.NextStopIcao);
+            Assert.False(tracker.AllStopsCompleted);
+
+            // Decola de SBST e para na 2ª escala (SDWL)
+            tracker.Update(isOnGround: false, -23.9250, -46.2981, groundSpeedKt: 85.0, fuelTotalGallons: 29.0, simDtSeconds: 10.0);
+            tracker.Update(isOnGround: true, -23.7500, -45.4000, groundSpeedKt: 1.0, fuelTotalGallons: 24.0, simDtSeconds: 5.5);
+
+            Assert.Equal(2, tracker.CompletedStopsCount);
+            Assert.True(tracker.AllStopsCompleted);
+            Assert.Null(tracker.FailureReason);
+        }
+
+        [Fact]
+        public void RestoreProgress_NaoPassaDoTotal()
+        {
+            var tracker = new MultiStopTracker();
+            var data = CreateTestData();
+            tracker.Configure(data, initialIsOnGround: true);
+
+            tracker.RestoreProgress(completedStops: 5, lastSegmentFuelGal: null);
+
+            Assert.Equal(2, tracker.CompletedStopsCount);
+            Assert.True(tracker.AllStopsCompleted);
+        }
+
+        [Fact]
+        public void RestoreProgress_ReabasteceuEntreVoos_ComRequireNoRefuel_Viola()
+        {
+            var tracker = new MultiStopTracker();
+            var data = CreateTestData();
+            data.RequireNoRefuel = true;
+            tracker.Configure(data, initialIsOnGround: true);
+            tracker.RestoreProgress(completedStops: 1, lastSegmentFuelGal: 30.0);
+
+            // Primeira leitura no solo com 40 gal (acima de 30 + max(1, 2% de 30) = 31)
+            tracker.Update(isOnGround: true, -22.1969, -49.9261, groundSpeedKt: 0.0, fuelTotalGallons: 40.0, simDtSeconds: 1.0);
+
+            Assert.True(tracker.RefuelViolationDetected);
+            Assert.Equal("Reabasteceu entre escalas (entre voos).", tracker.FailureReason);
+        }
+
+        [Fact]
+        public void RestoreProgress_ReabasteceuEntreVoos_SemRequireNoRefuel_NaoViola()
+        {
+            var tracker = new MultiStopTracker();
+            var data = CreateTestData();
+            data.RequireNoRefuel = false;
+            tracker.Configure(data, initialIsOnGround: true);
+            tracker.RestoreProgress(completedStops: 1, lastSegmentFuelGal: 30.0);
+
+            // Primeira leitura no solo com 50 gal (triângulo VFR permite reabastecer entre voos)
+            tracker.Update(isOnGround: true, -22.1969, -49.9261, groundSpeedKt: 0.0, fuelTotalGallons: 50.0, simDtSeconds: 1.0);
+
+            Assert.False(tracker.RefuelViolationDetected);
+        }
     }
 }

@@ -17,6 +17,7 @@ namespace FlightCareer.Domain.Missions
         private bool _hasTakenOffOnce;
         private bool _wasOnGround = true;
         private double _minFuelSinceTakeoff = -1.0;
+        private double? _restoredLastSegmentFuelGal;
         private bool _refuelViolation;
         private bool _orderViolation;
         private string? _failureReason;
@@ -55,6 +56,7 @@ namespace FlightCareer.Domain.Missions
             _wasOnGround = initialIsOnGround;
             _hasTakenOffOnce = !initialIsOnGround;
             _minFuelSinceTakeoff = -1.0;
+            _restoredLastSegmentFuelGal = null;
             _refuelViolation = false;
             _orderViolation = false;
             _failureReason = null;
@@ -65,12 +67,44 @@ namespace FlightCareer.Domain.Missions
             _futureStopVisitedDuringRoll = null;
         }
 
+        /// <summary>
+        /// Restaura o índice de escalas cumpridas e o combustível do fim da perna anterior (deve ser chamado após <see cref="Configure"/>).
+        /// </summary>
+        public void RestoreProgress(int completedStops, double? lastSegmentFuelGal)
+        {
+            if (_data == null) return;
+            _currentStopIndex = Math.Clamp(completedStops, 0, TotalStopsCount);
+            _waitingAirborne = false;
+            _groundStopSeconds = 0.0;
+            _airborneSeconds = 0.0;
+            _restoredLastSegmentFuelGal = (_data.RequireNoRefuel && lastSegmentFuelGal.HasValue && lastSegmentFuelGal.Value >= 0)
+                ? lastSegmentFuelGal.Value
+                : null;
+        }
+
         public void Update(bool isOnGround, double lat, double lon, double groundSpeedKt, double fuelTotalGallons, double simDtSeconds)
         {
             if (_data == null || _data.Stops.Count == 0 || simDtSeconds <= 0)
             {
                 _wasOnGround = isOnGround;
                 return;
+            }
+
+            // 0. Verificação de reabastecimento entre voos (primeira leitura válida de combustível)
+            if (_data.RequireNoRefuel && _restoredLastSegmentFuelGal.HasValue && fuelTotalGallons > 0)
+            {
+                double lastFuel = _restoredLastSegmentFuelGal.Value;
+                _restoredLastSegmentFuelGal = null;
+                double allowedIncrease = Math.Max(1.0, 0.02 * lastFuel);
+                if (fuelTotalGallons > lastFuel + allowedIncrease)
+                {
+                    _refuelViolation = true;
+                    _failureReason ??= "Reabasteceu entre escalas (entre voos).";
+                }
+                else
+                {
+                    _minFuelSinceTakeoff = Math.Min(lastFuel, fuelTotalGallons);
+                }
             }
 
             // 1. Rastreio de toque, rolagem e decolagem

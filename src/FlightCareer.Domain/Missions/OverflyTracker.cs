@@ -63,6 +63,28 @@ namespace FlightCareer.Domain.Missions
             LastAltitudeFt = null;
         }
 
+        /// <summary>
+        /// Restaura pontos visitados de voos anteriores, aceitando apenas identificadores presentes nos alvos configurados.
+        /// </summary>
+        public void RestoreVisited(IEnumerable<string>? idents)
+        {
+            if (idents == null || _targets.Count == 0) return;
+
+            foreach (var raw in idents)
+            {
+                if (string.IsNullOrWhiteSpace(raw)) continue;
+                string trimmed = raw.Trim();
+                for (int i = 0; i < _targets.Count; i++)
+                {
+                    if (string.Equals(_targets[i].Ident, trimmed, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _visited.Add(_targets[i].Ident);
+                        break;
+                    }
+                }
+            }
+        }
+
         public bool IsPointVisited(string ident)
         {
             if (string.IsNullOrWhiteSpace(ident)) return false;
