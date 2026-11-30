@@ -3693,3 +3693,8 @@
 - `UI/Models/MarketOffer`, `PlayerAircraftSaleItem` e `UI/ViewModels/MarketViewModel`: propriedades de exibição (`*Level`, `BluebookMarginText`/`Color`, `SoldAtLocalText`, `BalanceAfterPurchase*`, `FleetTotalValue`, `ActiveListingsCount`, `SelectedOfferBlueprint` via `HangarBlueprints.Default` + `ComponentCatalog`), além de carregar `LoadPlayerAircraftsForSaleAsync()` no `InitializeAsync` sem alterar regras ou fluxos existentes.
 - `UI/Views/MarketView.xaml(.cs)`: reescrita visual no estilo EFB com recursos locais `Mk*` (aba Comprar em 3 colunas `26* | 44* | 30*` com `AircraftDiagram` e `GridSplitter`; aba Vender em grade responsiva 1/2/3 colunas via `SizeChanged`), preservando todas as funções, comandos, filtros e confirmações.
 - Build 0 erros; 1.626/1.626 testes aprovados (12 novos); renderização validada em carreira de teste (SQLite temporário) com 0 erros de binding e capturas em 1280 px e 1920 px. Compra, venda e anúncio reais no app não foram executados; nada depende do MSFS.
+
+## 2026-11-30 - Briefing mostra a aeronave ativa acima do W&B (Claude)
+- Pedido do usuário: o briefing não dizia qual avião estava ativo. Novo cartão no topo da coluna direita (`BriefingView.xaml`), no padrão do protótipo `flightcareer_efb_briefing_despacho_pr_voo.html`: ícone, modelo, selo da matrícula e a linha "OEW · MTOW · MAX FUEL · CRZ (lbs/h)".
+- `BriefingViewModel`: `ActiveSpecOewText`, `ActiveSpecMtowText`, `ActiveSpecMaxFuelText` e `ActiveSpecCruiseText`, preenchidos em `UpdateSelectedLegWbAndFuel` (mesmo OEW/MTOW do W&B; tanque e consumo do `AircraftType` × 6,0 lbs/gal, a densidade fixa já usada no W&B).
+- Build 0 erros, 1.614 testes. Não conferido no app aberto.
