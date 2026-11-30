@@ -481,7 +481,7 @@ namespace FlightCareer.UI.ViewModels
                     if (i == 0)
                     {
                         if (plan.Kind == BriefingLegKind.TouchAndGo)
-                            summaryHops.Add($"{plan.From} (TGL)");
+                            summaryHops.Add($"{plan.From} ({Domain.Missions.LocalLegSummary.RouteTag(plan.Mission)})");
                         else if (plan.Kind == BriefingLegKind.Local)
                             summaryHops.Add($"{plan.From} (LOCAL)");
                         else
@@ -504,7 +504,7 @@ namespace FlightCareer.UI.ViewModels
 
                     if (plan.Kind == BriefingLegKind.TouchAndGo)
                     {
-                        actionText = $"↳ Circuito de Tráfego: Toque e Arremetida (TGL) em {plan.To}";
+                        actionText = Domain.Missions.LocalLegSummary.TglAction(plan.Mission, plan.To);
                         legPax = plan.Mission?.PassengerCount ?? 0;
                         legCargo = (plan.Mission?.CargoWeightLbs ?? 0) + (plan.Mission?.LuggageWeightLbs ?? 0);
                         reward = (decimal)(plan.Mission?.RewardMoney ?? 0);
@@ -624,6 +624,7 @@ namespace FlightCareer.UI.ViewModels
                         DestLon = destLon,
                         IsTglOrLocal = plan.Kind == BriefingLegKind.TouchAndGo,
                         IsLocal = plan.Kind == BriefingLegKind.Local,
+                        HasOverflyArea = Domain.Missions.LocalLegSummary.HasOverflyArea(plan.Mission),
                         DistanceNM = dist,
                         OnboardPax = legPax,
                         OnboardCargoLbs = legCargo,

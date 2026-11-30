@@ -3623,3 +3623,8 @@
 - **Mapa (`FlightMapControl.xaml.cs`):** adicionada a DependencyProperty `SelectedLegNumber` (padrão `0`); com perna selecionada, `UpdateMultiLegRoute(reframe: false)` aplica traço `3,5` / opacidade `1,0` na perna selecionada e `1,8` / `0,45` nas demais sem mover a câmera.
 - **Tela (`BriefingView.xaml`):** reescrita no layout EFB (`25* | 45* | 30*` com dois `GridSplitter` e rodapé fixo, sem cabeçalho/"Novo voo"/faixa de status/"sandbox"), com contratos aceitos + `Descartar ✕`, roteiro multi-leg clicável, mapa + meteorologia/pista compacta, coluna direita com W&B segmentado da `SelectedLeg`, combustível somente leitura + botão "Ir ao Hangar" (`ShowHangarCommand`), `Telemetry gatekeeper` em 4 itens (`GateItems`) e rodapé financeiro/XP com botão único de monitoramento (`StartFlightCommand`).
 - **Validação:** `dotnet build src/FlightCareer.slnx` com 0 erros; `dotnet test src/FlightCareer.Tests` com 1.553/1.553 aprovados; `missions_golden.json` inalterado. **Não testado:** checagem ao vivo no MSFS, METAR ao vivo na NOAA e conferência visual/capturas de tela na UI (ambiente não interativo sem `flightcareer.db` populado).
+
+## 2026-11-30 - Cheque: roteiro e texto do contrato (CHEQUE-BRIEF) (Claude)
+- Briefing: perna local com área e TGL mostra a área, a faixa de altitude, o número de TGL e o pouso completo (`LocalLegSummary`); rótulo "(ÁREA + TGL)" no roteiro, no resumo da rota e no mapa. Vale também para a instrução local e para contratos já aceitos.
+- Texto do cheque (`mission_texts.json`): descreve área, faixa e TGL. Contratos já gerados mantêm o texto antigo.
+- Build 0 erros, 1.555 testes. Falta conferir na tela.
