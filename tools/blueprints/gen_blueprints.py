@@ -434,7 +434,11 @@ def front_view(d, c):
         tip = FCX + sign * 74
         droop = w.get("anhedral", 0)
         ytip = wy - dih + droop
-        d.body(poly([(root, wy - th / 2), (tip, ytip - 1), (tip, ytip + 1), (root, wy + th / 2)]))
+        if w.get("crank"):
+            kx = FCX + sign * 74 * w["crank"]
+            d.body(poly([(root, wy - th / 2), (kx, wy - th / 2), (tip, ytip - 1), (tip, ytip + 1), (kx, wy + th / 2), (root, wy + th / 2)]))
+        else:
+            d.body(poly([(root, wy - th / 2), (tip, ytip - 1), (tip, ytip + 1), (root, wy + th / 2)]))
         if w.get("winglet"):
             d.body(poly([(tip, ytip), (tip + sign * 4, ytip - 12), (tip + sign * 6, ytip - 12), (tip + sign * 2, ytip + 1)]))
         if w.get("strut"):
@@ -748,10 +752,35 @@ SPECS["regional_eletrico"] = ("Regional elétrico de quatro motores", variant(
     htail=dict(x=286, cr=28, ct=22, span=46, sweep=5), fin=dict(x=248, cr=62, ct=24, sweep=42, h=40),
     gear=dict(type="tri", main_x=170, nose_x=60, r=5.5, clear=16, track=24, top_s=24, bogie=2, fairing=False)))
 
+LOW = SPECS["mono_asa_baixa"][1]
+SPECS["piper_pa28"] = ("Monomotor de asa baixa com estabilizador reto", variant(
+    LOW, x0=58, x1=296, wing=dict(x=122, cr=54, ct=28, span=91, taper_from=.46, sweep=14, dihedral=10),
+    htail=dict(x=264, cr=24, ct=22, span=46, sweep=2), fin=dict(x=244, cr=46, ct=17, sweep=32, h=32), windows=(0, 0, 0)))
+SPECS["robin_dr400"] = ("Monomotor de asa dobrada", variant(
+    LOW, x0=56, x1=294, roof_end=170, cockpit=50,
+    wing=dict(x=118, cr=46, ct=20, span=91, taper_from=.52, sweep=17, dihedral=16, crank=.52),
+    htail=dict(x=262, cr=30, ct=28, span=48, sweep=2), fin=dict(x=244, cr=46, ct=16, sweep=28, h=32)))
+SPECS["cauda_v"] = ("Monomotor de cauda em V", variant(
+    SPECS["cauda_v"][1], wing=dict(x=120, cr=54, ct=24, span=92, sweep=13, dihedral=9),
+    htail=dict(x=254, cr=36, ct=18, span=44, sweep=26), fin=dict(x=244, cr=48, ct=18, sweep=26, h=32)))
+SPECS["turbo_mono_baixa"] = ("Turbo-hélice monomotor de asa baixa", variant(
+    SPECS["turbo_mono_baixa"][1], x0=46, x1=302, hw=13, nose=62, aft=186, cockpit=80, windows=(5, 126, 190), doors=[116, 192],
+    wing=dict(x=132, cr=42, ct=19, span=91, sweep=15, dihedral=9, winglet=True),
+    htail=dict(x=284, cr=24, ct=13, span=45, sweep=13), fin=dict(x=240, cr=64, ct=20, sweep=44, h=42)))
+SPECS["jato_executivo"] = ("Jato executivo", variant(
+    SPECS["jato_executivo"][1], x0=28, x1=320, hw=12, nose=62, aft=224, windows=(7, 108, 196),
+    wing=dict(x=146, cr=48, ct=17, span=90, root=12, sweep=30, kink=.34, kink_dx=3, dihedral=8, winglet=False),
+    engines=[rjet(210, 26, 52, 10, 9.5)], htail=dict(x=296, cr=26, ct=11, span=42, sweep=20), fin=dict(x=240, cr=72, ct=22, sweep=56, h=42)))
+SPECS["turbo_bi_baixa"] = ("Turbo-hélice bimotor de asa baixa", variant(
+    SPECS["turbo_bi_baixa"][1], x0=30, x1=316, hw=13, nose=60, aft=210,
+    engines=[wprop(34, 92, 9.5, 27, 8.5, 23, ahead=50)],
+    wing=dict(x=146, cr=44, ct=18, span=93, root=12, taper_from=.34, sweep=8, dihedral=9),
+    htail=dict(x=290, cr=24, ct=12, span=46, sweep=20), fin=dict(x=246, cr=70, ct=22, sweep=52, h=42)))
+
 MODELS = {
     "Cessna C152": "mono_asa_alta", "C172SP G1000": "mono_asa_alta", "Cessna 207T Stationair": "mono_asa_alta", "Flight Design CT": "ultraleve_composto",
     "Piper J-3 Cub": "classico_bequilha", "NXCub": "cub_triciclo", "CAP-4": "classico_bequilha",
-    "Piper PA28-236 Dakota": "mono_asa_baixa", "Robin DR400": "mono_asa_baixa", "Beechcraft Bonanza": "mono_asa_baixa",
+    "Piper PA28-236 Dakota": "piper_pa28", "Robin DR400": "robin_dr400", "Beechcraft Bonanza": "mono_asa_baixa",
     "Beechcraft Bonanza G36": "mono_asa_baixa", "C400 Corvalis": "mono_asa_baixa", "Cirrus SR22": "mono_asa_baixa", "Diamond DA40NG": "mono_asa_baixa",
     "Beechcraft Bonanza V35": "cauda_v",
     "Cessna 188 AGTruck": "agricola",

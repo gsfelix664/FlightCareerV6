@@ -59,3 +59,6 @@ scratch/
 /tier-report.*
 /board-report.*
 /board_*.csv
+
+# Referências de terceiros para os blueprints (locais, não versionar)
+/referencias/
