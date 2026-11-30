@@ -33,7 +33,7 @@ namespace FlightCareer.Tests.Missions
             Assert.NotNull(intermediaria);
 
             Assert.Equal(60.0, iniciante.Weight);
-            Assert.Equal(3, iniciante.RepeatPool);
+            Assert.Equal(6, iniciante.RepeatPool);
             Assert.Null(iniciante.MinPilotLevel);
 
             Assert.Equal(40.0, intermediaria.Weight);

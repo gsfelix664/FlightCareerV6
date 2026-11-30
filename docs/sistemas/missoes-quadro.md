@@ -39,3 +39,4 @@
 
 - **Passageiros (2026-11-30):** `AircraftType.MaxPax` não inclui o piloto; a fonte é `aircrafts.csv`, sincronizado nos bancos existentes por `SyncAircraftSeatsAsync`.
 - **Translado de manutenção (2026-11-30):** só para uma das 3 oficinas (`mro`) mais próximas, até 400 NM (`nearestCount` no catálogo).
+- **Navegação VFR de ida (2026-11-30):** 30-100 NM (iniciante, sorteio entre os 6 tier 3 preferidos mais próximos) e 30-150 NM (intermediária, nível 3).

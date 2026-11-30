@@ -3637,3 +3637,7 @@
 ## 2026-11-30 - Translado de manutenção só para oficinas próximas (TRANSLADO-OFICINA) (Claude)
 - Destino exige o perfil `mro` e fica entre as 3 oficinas elegíveis mais próximas (`destination.nearestCount`), ainda dentro de 20-400 NM. Sem oficina no raio, o contrato não é gerado (há países sem nenhuma, como a Rússia nos perfis atuais).
 - Snapshot dos geradores: 1 registro mudou (translado SBJR, SBJD -> SBGR). Contratos já gerados não mudam. Build 0 erros, 1.557 testes. Não conferido na tela.
+
+## 2026-11-30 - Navegação VFR de ida a partir de 30 NM (VFR-IDA-30) (Claude)
+- `navegacao_vfr_ida`: mínimo de 30 NM nas duas variantes; a lista do iniciante passa de 3 para 6 destinos (decisão do usuário).
+- Snapshot dos geradores: 2 registros de VFR de ida mudaram. Build 0 erros, 1.557 testes. Não conferido na tela.
