@@ -63,7 +63,8 @@ namespace FlightCareer.Application.Services
             bool skydiveThermalShock = false,
             double skydiveMaxCoolingRate = 0.0,
             MissionTrackerResults? trackers = null,
-            bool terrainDamageApplied = false)
+            bool terrainDamageApplied = false,
+            double? finalFuelGal = null)
         {
             int durationMinutes = flightDurationMinutes > 0
                 ? Math.Max(1, (int)Math.Round(flightDurationMinutes))
@@ -341,19 +342,58 @@ namespace FlightCareer.Application.Services
                         // Pouso intermediário (multi-leg) ou voo invalidado: a missão continua aceita, com a origem atualizada (regra antiga).
                         bool landedAtDestination = string.Equals(mission.DestinationICAO, destinationIcao, StringComparison.OrdinalIgnoreCase);
                         bool returnToMarket = landedAtDestination && !isFlightInvalidated && !completion.IsCompleted;
+                        var dbMission = await _context.Missions.FindAsync(mission.Id);
+                        string? existingProgressJson = dbMission?.ProgressData ?? mission.ProgressData;
+
                         if (returnToMarket)
                         {
                             mission.IsAccepted = false;
                             mission.PilotId = null;
+                            mission.ProgressData = null;
                         }
+                        else if (!isFlightInvalidated)
+                        {
+                            var missionDef = MissionCatalog.Shared.Get(mission.SubId);
+                            string missionGen = missionDef?.Generator ?? string.Empty;
+                            bool isMultiStop = missionGen is "multi_stop" or "vfr_triangle" or "round_trip";
+                            var missionWaypoints = OverflyWaypointCodec.Parse(mission.OverflyWaypoints);
+                            if (isMultiStop || missionWaypoints.Count > 0 || !string.IsNullOrWhiteSpace(existingProgressJson))
+                            {
+                                var previous = MissionProgressCodec.Deserialize(existingProgressJson);
+                                int completedStops = isMultiStop ? (trackers?.MultiStop?.CompletedStopsCount ?? 0) : 0;
+                                bool refuelViolation = isMultiStop && (trackers?.MultiStop?.RefuelViolationDetected ?? false);
+                                bool orderViolation = isMultiStop && (trackers?.MultiStop?.OrderViolationDetected ?? false);
+                                string? failureReason = (refuelViolation || orderViolation)
+                                    ? trackers?.MultiStop?.ViolationReason
+                                    : null;
+                                var currentVisited = trackers?.VisitedWaypoints ?? visitedWaypoints;
+                                double? segmentFuel = finalFuelGal ?? finalFuel;
+                                var merged = MissionProgressCodec.Merge(
+                                    previous,
+                                    completedStops,
+                                    missionWaypoints.Select(w => w.Ident),
+                                    currentVisited,
+                                    segmentFuel,
+                                    refuelViolation,
+                                    orderViolation,
+                                    failureReason);
+                                string serialized = MissionProgressCodec.Serialize(merged);
+                                mission.ProgressData = serialized;
+                                if (dbMission != null)
+                                {
+                                    dbMission.ProgressData = serialized;
+                                }
+                            }
+                        }
+
                         mission.OriginICAO = destinationIcao;
-                        var dbMission = await _context.Missions.FindAsync(mission.Id);
                         if (dbMission != null)
                         {
                             if (returnToMarket)
                             {
                                 dbMission.IsAccepted = false;
                                 dbMission.PilotId = null;
+                                dbMission.ProgressData = null;
                             }
                             dbMission.OriginICAO = destinationIcao;
                             var destAirp = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == dbMission.DestinationICAO);
@@ -596,6 +636,7 @@ namespace FlightCareer.Application.Services
                     mission.IsAccepted = false;
                     mission.PilotId = null;
                     mission.OriginICAO = originIcao;
+                    mission.ProgressData = null;
 
                     var dbMission = await _context.Missions.FindAsync(mission.Id);
                     if (dbMission != null)
@@ -603,6 +644,7 @@ namespace FlightCareer.Application.Services
                         dbMission.IsAccepted = false;
                         dbMission.PilotId = null;
                         dbMission.OriginICAO = originIcao;
+                        dbMission.ProgressData = null;
 
                         var destAirp = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == dbMission.DestinationICAO);
                         var curAirp = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == originIcao);

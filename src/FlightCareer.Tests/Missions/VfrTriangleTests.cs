@@ -228,5 +228,64 @@ namespace FlightCareer.Tests.Missions
             Assert.Contains("out_and_back", seenVariants);
             Assert.Contains("triangle_tgl", seenVariants);
         }
+
+        [Fact]
+        public void TrianguloEmDuasPartes_CompletaNoPousoFinal()
+        {
+            var contract = new MultiStopContractData
+            {
+                Stops = new List<StopPoint>
+                {
+                    new() { Icao = "SBST", Lat = -23.9250, Lon = -46.2981, ElevationFt = 10 },
+                    new() { Icao = "SDWL", Lat = -23.7500, Lon = -45.4000, ElevationFt = 15 }
+                },
+                RequireNoRefuel = false,
+                StopMode = "full_stop"
+            };
+
+            var mission = new Mission
+            {
+                Id = Guid.NewGuid(),
+                SubId = "navegacao_vfr",
+                OriginICAO = "SBST",
+                DestinationICAO = "SBSJ",
+                OverflyWaypoints = "P:Ponto de Reporte VFR@-23.5,-46.0,2.0,3000",
+                ContractData = System.Text.Json.JsonSerializer.Serialize(contract),
+                ProgressData = MissionProgressCodec.Serialize(new MissionProgress(
+                    CompletedStops: 1,
+                    VisitedWaypoints: new[] { "Ponto de Reporte VFR" },
+                    LastSegmentFuelGal: 26.0))
+            };
+
+            var progress = MissionProgressCodec.Deserialize(mission.ProgressData);
+            Assert.NotNull(progress);
+
+            var multiTracker = new MultiStopTracker();
+            multiTracker.Configure(contract, initialIsOnGround: true);
+            multiTracker.RestoreProgress(progress!.CompletedStops, progress.LastSegmentFuelGal);
+
+            var overflyTracker = new OverflyTracker();
+            overflyTracker.ConfigureWaypoints(new[]
+            {
+                new OverflyPoint("Ponto de Reporte VFR", -23.5, -46.0, 2000.0, RadiusNm: 2.0, MaxAglFt: 3000.0)
+            });
+            overflyTracker.RestoreVisited(progress.VisitedWaypoints);
+
+            // Parte 2 do voo: decola de SBST, cumpre a 2ª escala (SDWL) e pousa em SBSJ
+            multiTracker.Update(isOnGround: false, -23.9250, -46.2981, 85.0, 25.0, 10.0);
+            multiTracker.Update(isOnGround: true, -23.7500, -45.4000, 1.0, 20.0, 6.0);
+            multiTracker.Update(isOnGround: false, -23.7500, -45.4000, 85.0, 19.0, 10.0);
+            multiTracker.Update(isOnGround: true, -23.2289, -45.8625, 1.0, 15.0, 6.0);
+
+            var result = MissionCompletion.Evaluate(
+                mission,
+                landedIcao: "SBSJ",
+                trackers: new MissionTrackerResults(
+                    VisitedWaypoints: overflyTracker.VisitedWaypoints,
+                    MultiStop: multiTracker));
+
+            Assert.True(result.IsCompleted);
+            Assert.Null(result.Reason);
+        }
     }
 }

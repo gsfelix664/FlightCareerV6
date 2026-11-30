@@ -759,7 +759,20 @@ namespace FlightCareer.UI.Services
                     try
                     {
                         var multi = System.Text.Json.JsonSerializer.Deserialize<MultiStopContractData>(m.ContractData);
-                        if (multi != null) _multiStopTracker.Configure(multi, _simConnect.CurrentData.IsOnGround);
+                        if (multi != null)
+                        {
+                            _multiStopTracker.Configure(multi, _simConnect.CurrentData.IsOnGround);
+                            var progress = MissionProgressCodec.Deserialize(m.ProgressData);
+                            if (progress != null)
+                            {
+                                _multiStopTracker.RestoreProgress(
+                                    progress.CompletedStops,
+                                    progress.LastSegmentFuelGal,
+                                    progress.RefuelViolation,
+                                    progress.OrderViolation,
+                                    progress.FailureReason);
+                            }
+                        }
                     }
                     catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[FlightMonitor] Contrato multi-stop inválido ({m.Id}): {ex.Message}"); }
                 }
@@ -839,6 +852,14 @@ namespace FlightCareer.UI.Services
                 if (wpList.Count > 0)
                 {
                     _overflyTracker.ConfigureWaypoints(wpList);
+                    foreach (var m in missions)
+                    {
+                        var progress = MissionProgressCodec.Deserialize(m.ProgressData);
+                        if (progress != null && progress.VisitedWaypoints.Count > 0)
+                        {
+                            _overflyTracker.RestoreVisited(progress.VisitedWaypoints);
+                        }
+                    }
                 }
             }
             _fuelIntegrity = new FuelIntegrityMonitor(fuelCapacity, fuelTolerance);
@@ -2067,7 +2088,8 @@ namespace FlightCareer.UI.Services
                     Ferry: _ferryMonitor,
                     AerialWork: _aerialWorkTracker
                 ),
-                terrainDamageApplied: true
+                terrainDamageApplied: true,
+                finalFuelGal: data.FuelTotalGallons
             );
 
             List<string> inspections;

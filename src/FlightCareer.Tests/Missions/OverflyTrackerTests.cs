@@ -79,5 +79,23 @@ namespace FlightCareer.Tests.Missions
             tracker.Update(0.0, 0.0, 500.0);
             Assert.True(tracker.IsPointVisited("AREA_OLD"));
         }
+
+        [Fact]
+        public void RestoreVisited_SoMarcaAlvosExistentes()
+        {
+            var tracker = new OverflyTracker();
+            tracker.ConfigureWaypoints(new[]
+            {
+                new OverflyPoint("WP1", 0.0, 0.0, 500.0),
+                new OverflyPoint("WP2", 0.1, 0.1, 500.0)
+            });
+
+            tracker.RestoreVisited(new[] { "wp1", "PONTO_INEXISTENTE" });
+
+            Assert.True(tracker.IsPointVisited("WP1"));
+            Assert.False(tracker.IsPointVisited("WP2"));
+            Assert.False(tracker.IsPointVisited("PONTO_INEXISTENTE"));
+            Assert.Single(tracker.VisitedWaypoints);
+        }
     }
 }
