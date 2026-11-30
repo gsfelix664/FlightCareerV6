@@ -40,3 +40,20 @@ Layout em 3 colunas assimétricas (25 % | 45 % | 30 %) + rodapé fixo. Funções
 5. **Só o aeródromo, sem vaga:** o SDK 2024 só tem `ATC ON PARKING SPOT` (sim/não); o nome da vaga exigiria `TAXI_PARKING` (pendência AIRSIM).
 6. Seguiram a recomendação do Claude (o usuário não se opôs): o cartão "Informação" e as coordenadas ficam dentro do cartão do contrato; o "✕" por perna sai (era o mesmo comando do "Descartar ✕"); o "Novo voo" sai.
 7. **Vento cruzado fica fora:** `Runway` não tem rumo nem designador; a tela mostra o vento do METAR e a pista mais longa.
+
+## 6. Coluna direita no visual da imagem do usuário (2026-11-29, 2º pedido)
+**Pedido:** a coluna direita do briefing segue a captura enviada pelo usuário ("Weight & Balance" + "Telemetry gatekeeper", tema escuro azulado, cartões arredondados, barra de acento à esquerda do título, números em mono). Muda o visual e o conteúdo desses dois painéis; estrutura e lógica do resto da spec ficam. Entra na spec BRIEF-EFB (ainda não implementada): § 3.1 itens 1 e 4, § 3.2 item 7 e § 4.1 "Direita".
+1. **Sem a faixa superior** da imagem (SimConnect ON / modelo / gate / peso): redundante com o status do SimConnect da tela principal.
+2. **W&B só da perna selecionada:** subtítulo "Cálculo para LEG n (ORIG ➔ DEST)"; peso de decolagem, % do MTOW e barra usam os valores da `SelectedLeg`.
+3. **Selo do envelope informativo:** verde "DENTRO DO ENVELOPE" / vermelho "ACIMA DO MTOW". **Não bloqueia** o voo (o piloto pode decolar acima do peso; consequência fica com a física e o desgaste).
+4. **Barra segmentada** OEW (cinza) | Payload (ciano) | Combustível (âmbar), com a legenda em lbs embaixo.
+5. **Bloco de combustível só leitura** (sem slider e sem os botões "Mínimo + 45m / 50 % / Full"; o abastecimento continua no Hangar, § 2.5): combustível **da aeronave ativa no Hangar** em lbs e gal, barra do nível do tanque e 3 números: **autonomia** (galões a bordo ÷ consumo), **alcance estimado** (autonomia × cruzeiro) e **custo do combustível** (ver item 9). Aviso âmbar quando a perna não cabe no alcance com a reserva de 45 min.
+6. **Botão de atalho "Hangar"** no bloco de combustível ("Abastecer ou trocar aeronave"), que abre a tela do Hangar (`ShowHangarCommand`).
+7. **Checagem em 4 itens** no estilo da imagem (✓ verde, ! âmbar, ✕ vermelho; borda tingida; contador "n / 4 OK"):
+   - **SimConnect:** simulador aberto e conectado (mesma informação do topo).
+   - **Aeronave carregada:** verde quando o modelo do sim bate com o do Hangar, **vermelho** quando diverge; detalhe com o título do sim.
+   - **Posição no pátio:** detalhe **só com o ICAO** atual (sem nome do aeródromo).
+   - **Pesos:** detalhe separado em **PAX + piloto + carga/bagagem** (planejado) e o total lido do sim; amarelo quando diverge. O combustível continua conferido neste item (2ª linha do detalhe), como decidido na § 5.4.
+8. **Os 4 itens verdes liberam "Iniciar monitoramento"** (sem mudança na regra da § 5.4).
+9. **A confirmar com o usuário:** "custo comb." = galões consumidos na perna selecionada × preço do combustível na origem (recomendação do Claude: o combustível a bordo já foi pago no Hangar). Alternativa: valor do combustível a bordo, como na imagem.
+10. Observação: o peso do combustível usa 6,0 lbs/gal fixo (`BriefingViewModel`, ~linha 459), também para Jet-A (≈ 6,7). Fica fora desta tarefa; anotado como pendência.
