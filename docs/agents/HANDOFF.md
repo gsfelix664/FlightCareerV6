@@ -27,6 +27,7 @@
 7. **Fila:** AIRSIM-3, E2C-4, W&B/detecção, textos de RP. Precisam de spec; sem spec, pergunte ao usuário.
 
 ## Pendências
+- **TRANSLADO-OFICINA** (`fix/translado-oficina`, commit local, sem push): aguarda OK para merge.
 - Abertos: barra de carga do quadro não soma os 170 lb do piloto (definir se `CargaMax` o inclui); panorâmico com 2-3 pax não cabe mais no C152.
 - METAR: sem estação própria, usa a mais próxima **já em cache** (SBSJ mostrou o de SBGL) e o briefing não avisa (`MetarService.ResolveNearestReportingStationsAsync`).
 - Sincronização de aeroportos: `DbUpdateConcurrencyException` uma vez (2026-11-29 23:41) no app de teste com cópia do banco; não vista no principal. Se voltar, investigar a fila em `SimAirportSyncStore` (~linhas 330-400).

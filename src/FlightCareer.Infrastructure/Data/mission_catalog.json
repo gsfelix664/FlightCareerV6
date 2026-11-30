@@ -5193,9 +5193,11 @@
         "country": "same",
         "runway": "paved",
         "maxNm": null,
-        "profiles": {
-          "mro": 6
-        }
+        "profiles": {},
+        "requireAnyTag": [
+          "mro"
+        ],
+        "nearestCount": 3
       },
       "profiles": [
         {

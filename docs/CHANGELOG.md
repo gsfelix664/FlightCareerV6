@@ -3633,3 +3633,7 @@
 - `aircrafts.csv`: `PaxMax` passa a ser só passageiros em 25 modelos (C152 1, C172 3, C188 0, King Air 10, King Air 250 8, C208B 13 etc.). Referência parcial: ocupantes máximos publicados (King Air 260/360, Grand Caravan EX); os demais pelo número de assentos conhecido, sem conferir POH.
 - `DataSeeder.SyncAircraftSeatsAsync` atualiza bancos existentes a cada abertura (só `MaxPax`).
 - Quadro mostra "X / Y + piloto". Build 0 erros, 1.556 testes. Falta conferir na tela.
+
+## 2026-11-30 - Translado de manutenção só para oficinas próximas (TRANSLADO-OFICINA) (Claude)
+- Destino exige o perfil `mro` e fica entre as 3 oficinas elegíveis mais próximas (`destination.nearestCount`), ainda dentro de 20-400 NM. Sem oficina no raio, o contrato não é gerado (há países sem nenhuma, como a Rússia nos perfis atuais).
+- Snapshot dos geradores: 1 registro mudou (translado SBJR, SBJD -> SBGR). Contratos já gerados não mudam. Build 0 erros, 1.557 testes. Não conferido na tela.
