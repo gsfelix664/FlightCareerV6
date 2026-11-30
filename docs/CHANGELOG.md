@@ -3628,3 +3628,8 @@
 - Briefing: perna local com área e TGL mostra a área, a faixa de altitude, o número de TGL e o pouso completo (`LocalLegSummary`); rótulo "(ÁREA + TGL)" no roteiro, no resumo da rota e no mapa. Vale também para a instrução local e para contratos já aceitos.
 - Texto do cheque (`mission_texts.json`): descreve área, faixa e TGL. Contratos já gerados mantêm o texto antigo.
 - Build 0 erros, 1.555 testes. Falta conferir na tela.
+
+## 2026-11-30 - Passageiros sem o assento do piloto (PAX-PILOTO) (Claude)
+- `aircrafts.csv`: `PaxMax` passa a ser só passageiros em 25 modelos (C152 1, C172 3, C188 0, King Air 10, King Air 250 8, C208B 13 etc.). Referência parcial: ocupantes máximos publicados (King Air 260/360, Grand Caravan EX); os demais pelo número de assentos conhecido, sem conferir POH.
+- `DataSeeder.SyncAircraftSeatsAsync` atualiza bancos existentes a cada abertura (só `MaxPax`).
+- Quadro mostra "X / Y + piloto". Build 0 erros, 1.556 testes. Falta conferir na tela.

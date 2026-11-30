@@ -998,6 +998,38 @@ namespace FlightCareer.Infrastructure.Services
             await _context.SaveChangesAsync();
         }
 
+        /// <summary>
+        /// Atualiza em bancos existentes o número de passageiros (sem o assento do piloto) conforme o CSV.
+        /// </summary>
+        public async Task SyncAircraftSeatsAsync()
+        {
+            var filePath = Path.Combine(_csvPath, "aircrafts.csv");
+            if (!File.Exists(filePath)) return;
+
+            var seats = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            using (var reader = new StreamReader(filePath))
+            using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
+            {
+                foreach (var record in csv.GetRecords<dynamic>())
+                {
+                    var dict = (IDictionary<string, object>)record;
+                    seats[dict["Modelo"].ToString()!] = int.Parse(dict["PaxMax"].ToString()!, CultureInfo.InvariantCulture);
+                }
+            }
+
+            bool changed = false;
+            foreach (var type in await _context.AircraftTypes.ToListAsync())
+            {
+                if (seats.TryGetValue(type.Model, out var maxPax) && type.MaxPax != maxPax)
+                {
+                    type.MaxPax = maxPax;
+                    changed = true;
+                }
+            }
+
+            if (changed) await _context.SaveChangesAsync();
+        }
+
         private async Task SeedAirportsAsync(Action<string, double>? progressCallback, Dictionary<string, (int LongestLengthFt, bool IsPaved)> runwayInfo)
         {
             if (await _context.Airports.AnyAsync()) return;

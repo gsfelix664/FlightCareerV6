@@ -462,7 +462,7 @@ namespace FlightCareer.UI.ViewModels
                 PayloadBarValue = Math.Min(100, estimate.PayloadPercent);
                 PayloadBarColor = estimate.PayloadPercent > 100 ? "#FF5252" : (estimate.PayloadPercent > 85 ? "#FFB300" : "#00E676");
                 PayloadCapacityDisplay = $"{mission.PayloadLbs:N0} / {maxPayload:N0} lb ({estimate.PayloadPercent}%)";
-                PaxCapacityDisplay = $"{mission.PassengerCount} / {maxPax}";
+                PaxCapacityDisplay = $"{mission.PassengerCount} / {maxPax} + piloto";
                 DispatchWarnings = estimate.Warnings;
             }
             else
