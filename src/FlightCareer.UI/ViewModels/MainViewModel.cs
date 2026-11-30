@@ -291,7 +291,7 @@ namespace FlightCareer.UI.ViewModels
             _airportSyncText = _airportImporter.CurrentStatus;
             _airportImporter.StatusChanged += status =>
                 System.Windows.Application.Current?.Dispatcher?.BeginInvoke(() => AirportSyncText = status);
-            _briefingViewModel = new BriefingViewModel(_simConnect, ActiveMissions, _context);
+            _briefingViewModel = new BriefingViewModel(_simConnect, ActiveMissions, _context, _metarService);
             _financeViewModel = new FinanceViewModel(_context);
 
             RefreshMetarsCommand = new AsyncRelayCommand(FetchRealMetarsForMissionsAsync);

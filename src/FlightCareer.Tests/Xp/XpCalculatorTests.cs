@@ -371,5 +371,42 @@ namespace FlightCareer.Tests.Xp
             var breakdown = XpCalculator.Compute(inputs);
             Assert.Equal(expectedBonus, breakdown.Bonuses);
         }
+
+        [Fact]
+        public void EstimateBest_MaiorQueEstimate()
+        {
+            int normal = XpCalculator.Estimate(120, 120, "taxi_aereo");
+            int best = XpCalculator.EstimateBest(120, 120, "taxi_aereo");
+
+            Assert.True(best > normal);
+        }
+
+        [Fact]
+        public void EstimateBest_UrgenteDaMaisQueNormal()
+        {
+            int normal = XpCalculator.EstimateBest(120, 120, "medevac", isUrgent: false);
+            int urgent = XpCalculator.EstimateBest(120, 120, "medevac", isUrgent: true);
+
+            Assert.Equal(30, urgent - normal);
+        }
+
+        [Fact]
+        public void EstimateBest_VooLocal_SemPrazo()
+        {
+            var rules = XpRules.Default;
+            double mType = XpCalculator.ResolveTypeMultiplier("instrucao_basica", rules);
+            double distance = 30.0;
+            double speed = 100.0;
+            double baseXp = ((distance / speed) * 60.0) * rules.Base.AirborneRate
+                          + distance * rules.Base.DistanceRate
+                          + 2 * rules.Base.LegBonus;
+
+            int expected = (int)System.Math.Round(
+                baseXp * mType * rules.Realism.Max * rules.Quality.Max + rules.Bonuses.AcceptableTimeBonus);
+
+            int bestLocal = XpCalculator.EstimateBest(distance, speed, "instrucao_basica", legs: 2, isUrgent: true, isLocal: true, rules: rules);
+
+            Assert.Equal(expected, bestLocal);
+        }
     }
 }

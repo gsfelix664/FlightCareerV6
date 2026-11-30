@@ -248,6 +248,50 @@ namespace FlightCareer.Domain.Xp
             return (int)Math.Round(baseXP * mType * mRealism * mQuality + totalBonuses);
         }
 
+        /// <summary>
+        /// Estima o XP máximo alcançável para a missão (realismo máximo, qualidade máxima, melhor bônus de pista e prazo cumprido).
+        /// Em voo local ou circuito (sem prazo em <see cref="XpDeadline"/>), utiliza o bônus aceitável padrão.
+        /// </summary>
+        public static int EstimateBest(
+            double distanceNm,
+            double cruiseSpeedKts,
+            string? missionFamilyOrSubId = null,
+            RunwayFacts? origin = null,
+            RunwayFacts? destination = null,
+            int legs = 1,
+            bool isUrgent = false,
+            bool isLocal = false,
+            XpRules? rules = null)
+        {
+            var r = rules ?? XpRules.Default;
+            double speed = cruiseSpeedKts > 0 ? cruiseSpeedKts : 100.0;
+            double distance = Math.Max(0.0, distanceNm);
+            double airborneMinutes = (distance / speed) * 60.0;
+
+            double baseAirborne = airborneMinutes * r.Base.AirborneRate;
+            double baseDistance = distance * r.Base.DistanceRate;
+            double baseLegs = Math.Max(1, legs) * r.Base.LegBonus;
+            double baseXP = baseAirborne + baseDistance + baseLegs;
+
+            double mType = ResolveTypeMultiplierFromFamilyOrSubId(missionFamilyOrSubId, r);
+            double mRealism = r.Realism.Max;
+            double mQuality = r.Quality.Max;
+
+            double originRunwayBonus = origin != null ? ComputeRunwayBonus(origin, r, out _) : 0.0;
+            double destRunwayBonus = destination != null ? ComputeRunwayBonus(destination, r, out _) : 0.0;
+            double bestRunwayBonus = Math.Max(originRunwayBonus, destRunwayBonus);
+
+            var def = !string.IsNullOrWhiteSpace(missionFamilyOrSubId)
+                ? Missions.MissionCatalog.Shared.Get(missionFamilyOrSubId)
+                : null;
+            bool isLocalFlight = isLocal || (def?.Generator is "local_instruction" or "tgl_circuit");
+
+            var deadline = XpDeadline.Compute(distance, speed, isUrgent, isLocalFlight, r);
+            double onTimeBonus = deadline != null ? deadline.OnTimeBonusXp : r.Bonuses.AcceptableTimeBonus;
+
+            return (int)Math.Round(baseXP * mType * mRealism * mQuality + bestRunwayBonus + onTimeBonus);
+        }
+
         public static double ResolveTypeMultiplier(string? familyOrSubId, XpRules? rules = null)
         {
             return ResolveTypeMultiplierFromFamilyOrSubId(familyOrSubId, rules ?? XpRules.Default);
