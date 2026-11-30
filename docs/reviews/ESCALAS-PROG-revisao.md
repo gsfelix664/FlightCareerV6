@@ -12,3 +12,8 @@ Build e testes ok (1.574). Escopo e arquivos quentes conferidos.
 2. No relatório, preencha o commit e acrescente em "Dúvidas" estas pendências (**não corrigir agora**): (a) duas missões multi-escala aceitas juntas usam o mesmo `MultiStopTracker`, e o progresso de uma é gravado na outra; (b) ponto restaurado de uma missão também conta para outra missão aceita com o mesmo identificador.
 
 Commit novo (sem amend): `fix(missions): violações de escala guardadas entre voos (ESCALAS-PROG)`.
+
+## Rodada 2: APROVADO (2026-11-30)
+Correções conferidas no diff (`3b04e82`); arquivos quentes mexidos só nos pontos pedidos; build ok e 1.577 testes.
+**Não testado no MSFS** (voo real em partes). Falta a conferência do usuário antes do merge.
+Pendências: `DistanceNM` do pouso intermediário é reta até o destino; duas missões multi-escala juntas dividem o mesmo rastreador (o progresso de uma é gravado na outra); ponto restaurado vale para outra missão com o mesmo identificador.
