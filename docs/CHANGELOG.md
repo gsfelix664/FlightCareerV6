@@ -3698,3 +3698,9 @@
 - Pedido do usuário: o briefing não dizia qual avião estava ativo. Novo cartão no topo da coluna direita (`BriefingView.xaml`), no padrão do protótipo `flightcareer_efb_briefing_despacho_pr_voo.html`: ícone, modelo, selo da matrícula e a linha "OEW · MTOW · MAX FUEL · CRZ (lbs/h)".
 - `BriefingViewModel`: `ActiveSpecOewText`, `ActiveSpecMtowText`, `ActiveSpecMaxFuelText` e `ActiveSpecCruiseText`, preenchidos em `UpdateSelectedLegWbAndFuel` (mesmo OEW/MTOW do W&B; tanque e consumo do `AircraftType` × 6,0 lbs/gal, a densidade fixa já usada no W&B).
 - Build 0 erros, 1.614 testes. Não conferido no app aberto.
+
+## 2026-11-30 - Payload pelas estações e combustível EX1 (PESO-SIM) (Gemini)
+- `Domain/Fuel/SimWeightState.cs` e `Domain/Fuel/SimLoadMath.cs`: struct de leitura separada (`PAYLOAD STATION WEIGHT:1..15`, `FUEL TOTAL QUANTITY EX1`, `FUEL TOTAL QUANTITY WEIGHT EX1`) e cálculo puro de combustível total (`EX1` com fallback para `total + unusable`) e payload por estações (com fallback para `max(0, totalWeight - emptyWeight - fuelLbs)`).
+- `Application/Interfaces/ISimConnectService.cs`, `UI/Services/SimConnectService.cs` e `Tests/Components/TurbineDegradationTests.cs`: definição `DEFINITIONS.WeightStateRead` / `DATA_REQUESTS.RequestWeightState` (1 s, sem `PAYLOAD STATION COUNT`), evento `OnWeightStateReceived` e propriedades `CurrentWeightState` / `HasWeightState` (falsa em Debug ou desconectado).
+- `UI/ViewModels/BriefingViewModel.cs` e `UI/Services/FlightMonitor.cs`: leitura de combustível total e payload do despacho/voo via `SimLoadMath` nos pontos previstos, sem alterar `SimTelemetry.cs` nem textos/tolerâncias do checklist.
+- `Tests/Fuel/SimLoadMathTests.cs`, `AGENTS.md`, `docs/sistemas/combustivel.md` e `docs/sistemas/simconnect.md`: 10 novos testes unitários e documentação atualizada. Build 0 erros; 1.624/1.624 testes aprovados. Não testado no MSFS.

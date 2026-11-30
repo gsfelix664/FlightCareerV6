@@ -86,7 +86,7 @@ Uma linha por armadilha. **Antes de mexer na área, leia o detalhe:** `docs/sist
 - Eventos só por `SimConnectService.SendEvent` (nunca remapear o mesmo ID). Toggle enviado duas vezes repara: confira o estado antes (`SetFailure`).
 - Não existem eventos de pane de alternador, pneu, trem, flap, magneto ou pressurização (alternativas em `desgaste-falhas.md`).
 - Key Events observados usam grupo próprio não mascarável; roteie por `e.uGroupID`.
-- Combustível: a escrita em `FUELSYSTEM TANK QUANTITY` é o total e a leitura é o utilizável (`FuelTank.ToSimWriteValue`).
+- Combustível: a escrita em `FUELSYSTEM TANK QUANTITY` é o total e a leitura é o utilizável (`FuelTank.ToSimWriteValue`); o total lido vem de `FUEL TOTAL QUANTITY EX1`.
 
 ### Banco de dados
 - Sem migrations EF: coluna ou tabela nova vai também em `EnsureSchemaUpdatedAsync` (idempotente).

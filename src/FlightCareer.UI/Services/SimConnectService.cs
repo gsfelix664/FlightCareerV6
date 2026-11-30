@@ -14,7 +14,7 @@ using FlightCareer.Application.Interfaces;
 
 namespace FlightCareer.UI.Services
 {
-    public enum DATA_REQUESTS { RequestTelemetry, RequestFailureState, RequestFastFlight, RequestTurbineLosses, RequestFuelState, RequestIntegrityState, RequestSimState }
+    public enum DATA_REQUESTS { RequestTelemetry, RequestFailureState, RequestFastFlight, RequestTurbineLosses, RequestFuelState, RequestIntegrityState, RequestSimState, RequestWeightState }
     public enum DEFINITIONS
     {
         AircraftData, EngineFireState, OilLeakState, FailureState,
@@ -32,7 +32,8 @@ namespace FlightCareer.UI.Services
         WriteFuelTankLeftAux, WriteFuelTankRightAux,
         WriteFuelTankLeftTip, WriteFuelTankRightTip,
         WriteFuelTankCenter, WriteFuelTankCenter2, WriteFuelTankCenter3,
-        IntegrityStateRead
+        IntegrityStateRead,
+        WeightStateRead
     }
     public enum EVENTS { FailureEvent, CrashedEvent, FlightLoadedEvent, AircraftLoadedEvent, PauseEx1Event }
     public enum GROUPS : uint { Default = 1, MaskedPilotInputs = 2, ObservedPilotInputs = 3 }
@@ -140,12 +141,18 @@ namespace FlightCareer.UI.Services
         public event Action? OnAircraftReloaded;
         /// <summary>Estado de combustível e tanques atualizado a cada 1 s.</summary>
         public event Action<SimFuelState>? OnFuelStateReceived;
+        /// <summary>Estado das estações de carga e combustível total EX1 atualizado a cada 1 s.</summary>
+        public event Action<SimWeightState>? OnWeightStateReceived;
         /// <summary>Estado de integridade (slew e congelamentos) atualizado a cada 1 s.</summary>
         public event Action<SimIntegrityState>? OnIntegrityStateReceived;
 
         public SimFailureState? CurrentFailureState { get; private set; }
         public SimFuelState CurrentFuelState => _currentFuelState;
         private SimFuelState _currentFuelState;
+        public SimWeightState CurrentWeightState => _currentWeightState;
+        private SimWeightState _currentWeightState;
+        public bool HasWeightState => !_debugMode && _hasWeightState;
+        private bool _hasWeightState;
         public SimIntegrityState CurrentIntegrityState => _currentIntegrityState;
         private SimIntegrityState _currentIntegrityState;
 
@@ -461,6 +468,15 @@ namespace FlightCareer.UI.Services
                 AddIntegrityDef("IS LATITUDE LONGITUDE FREEZE ON");
                 _simConnect.RegisterDataDefineStruct<SimIntegrityState>(DEFINITIONS.IntegrityStateRead);
 
+                // Leitura de estações de carga e combustível total EX1 (definição separada; não usar PAYLOAD STATION COUNT)
+                for (int i = 1; i <= 15; i++)
+                {
+                    AddWeightDef($"PAYLOAD STATION WEIGHT:{i}", "Pounds");
+                }
+                AddWeightDef("FUEL TOTAL QUANTITY EX1", "Gallons");
+                AddWeightDef("FUEL TOTAL QUANTITY WEIGHT EX1", "Pounds");
+                _simConnect.RegisterDataDefineStruct<SimWeightState>(DEFINITIONS.WeightStateRead);
+
                 // Definições de escrita para tanques de combustível (mapeadas uma vez)
                 foreach (var (simVar, def) in FuelTankWriteDefs)
                 {
@@ -560,6 +576,10 @@ namespace FlightCareer.UI.Services
                 // Leitura do estado de integridade (slew e congelamentos) a cada 1 s
                 _simConnect.RequestDataOnSimObject(DATA_REQUESTS.RequestIntegrityState, DEFINITIONS.IntegrityStateRead,
                     SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD.SECOND, SIMCONNECT_DATA_REQUEST_FLAG.DEFAULT, 0, 0, 0);
+
+                // Leitura de estações de carga e combustível total EX1 a cada 1 s
+                _simConnect.RequestDataOnSimObject(DATA_REQUESTS.RequestWeightState, DEFINITIONS.WeightStateRead,
+                    SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD.SECOND, SIMCONNECT_DATA_REQUEST_FLAG.DEFAULT, 0, 0, 0);
             }
             catch (Exception ex)
             {
@@ -605,6 +625,12 @@ namespace FlightCareer.UI.Services
         private void AddIntegrityDef(string datum, string unit = "Bool")
         {
             _simConnect?.AddToDataDefinition(DEFINITIONS.IntegrityStateRead, datum, unit, SIMCONNECT_DATATYPE.FLOAT64, 0.0f, SimConnect.SIMCONNECT_UNUSED);
+            TrackDatum(datum);
+        }
+
+        private void AddWeightDef(string datum, string unit)
+        {
+            _simConnect?.AddToDataDefinition(DEFINITIONS.WeightStateRead, datum, unit, SIMCONNECT_DATATYPE.FLOAT64, 0.0f, SimConnect.SIMCONNECT_UNUSED);
             TrackDatum(datum);
         }
 
@@ -674,6 +700,8 @@ namespace FlightCareer.UI.Services
                 CurrentFailureState = null;
                 _currentTurbineLosses = default;
                 _currentFuelState = default;
+                _currentWeightState = default;
+                _hasWeightState = false;
                 _untrackedToggles.Clear();
                 _alternatorTrackers.Clear();
                 _datumBySendId.Clear();
@@ -1008,6 +1036,12 @@ namespace FlightCareer.UI.Services
             {
                 _currentIntegrityState = integrityState;
                 OnIntegrityStateReceived?.Invoke(integrityState);
+            }
+            else if (data.dwData[0] is SimWeightState weightState)
+            {
+                _currentWeightState = weightState;
+                _hasWeightState = true;
+                OnWeightStateReceived?.Invoke(weightState);
             }
         }
 
