@@ -505,7 +505,7 @@ namespace FlightCareer.Application.Services
             return Math.Round(totalKg * 2.20462, 0);
         }
 
-        internal static List<AirportCandidate> FilterCandidates(
+        public static List<AirportCandidate> FilterCandidates(
             Airport origin,
             MissionDefinition def,
             MissionProfileDefinition profile,
@@ -618,6 +618,15 @@ namespace FlightCareer.Application.Services
                 }
 
                 list.Add(c);
+            }
+
+            if (dest?.NearestCount is int nearest && nearest > 0 && list.Count > nearest)
+            {
+                return list
+                    .OrderBy(c => MissionGenerator.CalculateDistance(origin.Latitude, origin.Longitude, c.Airport.Latitude, c.Airport.Longitude))
+                    .ThenBy(c => c.Airport.ICAO, StringComparer.Ordinal)
+                    .Take(nearest)
+                    .ToList();
             }
 
             return list;
