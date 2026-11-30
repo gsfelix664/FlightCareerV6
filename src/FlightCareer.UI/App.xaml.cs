@@ -131,6 +131,9 @@ namespace FlightCareer.UI
                         });
                     }
 
+                    // Bancos existentes: passageiros por aeronave sem o assento do piloto
+                    await seeder.SyncAircraftSeatsAsync();
+
                     // Sincronização automática com cenários do MSFS 2024 (Little Navmap DB)
                     var msfsSync = scope.ServiceProvider.GetRequiredService<IMsfsScenerySyncService>();
                     if (await msfsSync.NeedsSyncAsync())
