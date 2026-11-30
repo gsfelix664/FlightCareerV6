@@ -4,111 +4,120 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              mc:Ignorable="d"
-             d:DesignHeight="170" d:DesignWidth="320">
-    <Border Background="#080C15" BorderBrush="#263545" BorderThickness="1" CornerRadius="10" Padding="8">
-        <Grid>
-            <TextBlock Text="DIAGRAMA MRO · CLIQUE NOS NÓS"
+             d:DesignHeight="300" d:DesignWidth="360">
+    <Viewbox Stretch="Uniform" ToolTip="Diagrama MRO · clique nos nós para abrir o subsistema">
+        <Grid Width="360" Height="300">
+            <Grid.Clip>
+                <RectangleGeometry Rect="0,0,360,300" RadiusX="10" RadiusY="10"/>
+            </Grid.Clip>
+
+            <!-- Fundo estilo blueprint a 45° -->
+            <Rectangle Width="360" Height="300">
+                <Rectangle.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#0D3478" Offset="0"/>
+                        <GradientStop Color="#1854A0" Offset="1"/>
+                    </LinearGradientBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+
+            <!-- Grade branca a cada 10 (alfa ~22) e mais forte a cada 50 (alfa ~55) -->
+            <Rectangle Width="360" Height="300" IsHitTestVisible="False">
+                <Rectangle.Fill>
+                    <DrawingBrush Viewport="0,0,50,50" ViewportUnits="Absolute"
+                                  Viewbox="0,0,50,50" ViewboxUnits="Absolute" TileMode="Tile">
+                        <DrawingBrush.Drawing>
+                            <DrawingGroup>
+                                <GeometryDrawing Geometry="M 10,0 V 50 M 20,0 V 50 M 30,0 V 50 M 40,0 V 50 M 0,10 H 50 M 0,20 H 50 M 0,30 H 50 M 0,40 H 50">
+                                    <GeometryDrawing.Pen>
+                                        <Pen Brush="#16FFFFFF" Thickness="0.6"/>
+                                    </GeometryDrawing.Pen>
+                                </GeometryDrawing>
+                                <GeometryDrawing Geometry="M 50,0 L 0,0 0,50">
+                                    <GeometryDrawing.Pen>
+                                        <Pen Brush="#37FFFFFF" Thickness="0.8"/>
+                                    </GeometryDrawing.Pen>
+                                </GeometryDrawing>
+                            </DrawingGroup>
+                        </DrawingBrush.Drawing>
+                    </DrawingBrush>
+                </Rectangle.Fill>
+            </Rectangle>
+
+            <!-- Camada vetorial da silhueta do blueprint -->
+            <Canvas x:Name="BlueprintLayer" Width="360" Height="300" IsHitTestVisible="False"/>
+
+            <!-- Nome da silhueta no canto superior esquerdo -->
+            <TextBlock x:Name="BlueprintNameText"
+                       Text="DIAGRAMA MRO"
                        FontFamily="JetBrains Mono, Consolas, monospace"
-                       FontSize="9" Foreground="#526375"
-                       HorizontalAlignment="Left" VerticalAlignment="Top" Margin="2,0,0,0"
-                       Panel.ZIndex="1"/>
-            <Viewbox Stretch="Uniform" Margin="0,8,0,0">
-                <Canvas Width="320" Height="170">
-                    <!-- Grade tática de 20 px -->
-                    <Rectangle Width="320" Height="170">
-                        <Rectangle.Fill>
-                            <DrawingBrush Viewport="0,0,20,20" ViewportUnits="Absolute" TileMode="Tile">
-                                <DrawingBrush.Drawing>
-                                    <GeometryDrawing Geometry="M 20,0 L 0,0 0,20">
-                                        <GeometryDrawing.Pen>
-                                            <Pen Brush="#1438BDF8" Thickness="1"/>
-                                        </GeometryDrawing.Pen>
-                                    </GeometryDrawing>
-                                </DrawingBrush.Drawing>
-                            </DrawingBrush>
-                        </Rectangle.Fill>
-                    </Rectangle>
+                       FontSize="8" Foreground="#D4E8FF" Opacity="0.85"
+                       HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,6,0,0"
+                       MaxWidth="112" TextWrapping="Wrap" IsHitTestVisible="False"/>
 
-                    <!-- Linha de eixo central tracejada -->
-                    <Line X1="20" Y1="85" X2="300" Y2="85"
-                          Stroke="#2694A3B8" StrokeDashArray="4 4" StrokeThickness="1"/>
+            <!-- Nós dinâmicos por categoria da oficina / componente -->
+            <ItemsControl ItemsSource="{Binding Groups, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <Canvas Width="360" Height="300"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemContainerStyle>
+                    <Style TargetType="ContentPresenter">
+                        <Setter Property="Canvas.Left" Value="{Binding DiagramLeft}"/>
+                        <Setter Property="Canvas.Top" Value="{Binding DiagramTop}"/>
+                    </Style>
+                </ItemsControl.ItemContainerStyle>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Width="18" Height="18" Cursor="Hand"
+                                ToolTip="{Binding DiagramTooltip}"
+                                Click="Hotspot_Click">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Grid Background="Transparent">
+                                        <Ellipse x:Name="Ring" Width="15" Height="15"
+                                                 Stroke="{Binding DiagramBrush}" StrokeThickness="1.5"
+                                                 Fill="#99081A33" Opacity="0.95">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsDiagramCritical}" Value="True">
+                                                            <DataTrigger.EnterActions>
+                                                                <BeginStoryboard x:Name="PulseCritical">
+                                                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                                         From="0.95" To="0.2" Duration="0:0:0.9"/>
+                                                                    </Storyboard>
+                                                                </BeginStoryboard>
+                                                            </DataTrigger.EnterActions>
+                                                            <DataTrigger.ExitActions>
+                                                                <StopStoryboard BeginStoryboardName="PulseCritical"/>
+                                                            </DataTrigger.ExitActions>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                        <Ellipse x:Name="Dot" Width="9" Height="9"
+                                                 Fill="{Binding DiagramBrush}" Stroke="#081A33" StrokeThickness="1.5"/>
+                                    </Grid>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Ring" Property="StrokeThickness" Value="2.2"/>
+                                            <Setter TargetName="Dot" Property="Width" Value="11"/>
+                                            <Setter TargetName="Dot" Property="Height" Value="11"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
 
-                    <!-- Silhueta técnica vista superior (protótipo) -->
-                    <Path Data="M 135 20 L 165 20 L 175 150 L 135 150 Z"
-                          Stroke="#7338BDF8" StrokeThickness="1.4" Fill="#D90F172A"/>
-                    <Line X1="162" Y1="22" X2="168" Y2="148"
-                          Stroke="#4038BDF8" StrokeThickness="1"/>
-                    <Path Data="M 55 85 C 55 72, 85 69, 125 69 L 250 75 L 278 82 L 278 88 L 250 95 L 125 101 C 85 101, 55 98, 55 85 Z"
-                          Stroke="#7338BDF8" StrokeThickness="1.4" Fill="#D90F172A"/>
-                    <Path Data="M 248 56 L 268 56 L 274 114 L 248 114 Z"
-                          Stroke="#7338BDF8" StrokeThickness="1.4" Fill="#D90F172A"/>
-                    <Ellipse Canvas.Left="42" Canvas.Top="80" Width="12" Height="10"
-                             Fill="#4D22D3EE" Stroke="#7338BDF8" StrokeThickness="1.4"/>
-                    <Line X1="45" Y1="62" X2="45" Y2="108"
-                          Stroke="#38BDF8" StrokeThickness="2"/>
-
-                    <!-- Nós dinâmicos por grupo da oficina -->
-                    <ItemsControl ItemsSource="{Binding Groups, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <Canvas Width="320" Height="170"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemContainerStyle>
-                            <Style TargetType="ContentPresenter">
-                                <Setter Property="Canvas.Left" Value="{Binding DiagramLeft}"/>
-                                <Setter Property="Canvas.Top" Value="{Binding DiagramTop}"/>
-                            </Style>
-                        </ItemsControl.ItemContainerStyle>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Button Width="20" Height="20" Cursor="Hand"
-                                        ToolTip="{Binding DiagramTooltip}"
-                                        Click="Hotspot_Click">
-                                    <Button.Template>
-                                        <ControlTemplate TargetType="Button">
-                                            <Grid Background="Transparent">
-                                                <Ellipse x:Name="Ring" Width="16" Height="16"
-                                                         Stroke="{Binding DiagramBrush}" StrokeThickness="1.5"
-                                                         Fill="Transparent" Opacity="0.85">
-                                                    <Ellipse.Style>
-                                                        <Style TargetType="Ellipse">
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsDiagramCritical}" Value="True">
-                                                                    <DataTrigger.EnterActions>
-                                                                        <BeginStoryboard x:Name="PulseCritical">
-                                                                            <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                                                                <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                                                                                 From="0.95" To="0.2" Duration="0:0:0.9"/>
-                                                                            </Storyboard>
-                                                                        </BeginStoryboard>
-                                                                    </DataTrigger.EnterActions>
-                                                                    <DataTrigger.ExitActions>
-                                                                        <StopStoryboard BeginStoryboardName="PulseCritical"/>
-                                                                    </DataTrigger.ExitActions>
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Ellipse.Style>
-                                                </Ellipse>
-                                                <Ellipse x:Name="Dot" Width="9" Height="9"
-                                                         Fill="{Binding DiagramBrush}" Stroke="#0B0F14" StrokeThickness="1.5"/>
-                                            </Grid>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="Ring" Property="StrokeThickness" Value="2.2"/>
-                                                    <Setter TargetName="Dot" Property="Width" Value="11"/>
-                                                    <Setter TargetName="Dot" Property="Height" Value="11"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Button.Template>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </Canvas>
-            </Viewbox>
+            <!-- Borda arredondada do quadro blueprint -->
+            <Border CornerRadius="10" BorderBrush="#407AB8F5" BorderThickness="1" IsHitTestVisible="False"/>
         </Grid>
-    </Border>
+    </Viewbox>
 </UserControl>

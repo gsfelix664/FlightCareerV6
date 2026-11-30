@@ -62,3 +62,7 @@
 | controls | Superfícies de comando e acionamento | ATA 27 | Airframe | Empenagem, Hidráulico | airframe.flaps, wing.ailerons, wing.slats, wing.spoilers |
 | doors | Portas, janelas e transparências | ATA 52 / 56 | Airframe | | fuselage.doors_seals, fuselage.windshield_windows, fuselage.cargo_doors_latches, emergency.windshield_wipers |
 | equipment | Equipamentos de cabine e segurança | ATA 25 / 26 | Airframe | Cabine, Proteção contra Fogo, Emergência, Oxigênio, Pressurização, Pneumático | |
+
+## 6. Decisões do usuário (2026-11-30) — HANGAR-BLUEPRINT
+- **Blueprints vetoriais próprios por silhueta:** o diagrama MRO deixa a silhueta única genérica e passa a exibir **20 silhuetas vetoriais próprias** geradas para o repositório (`Infrastructure/Data/blueprints.json`, canvas 360×300 em fundo blueprint azul com grade 10/50 e âncoras por categoria para cada aeronave); **imagens de terceiros não entram no repositório**.
+- **Fallback por classe do motor:** modelos fora do mapa `models` caem na silhueta padrão da classe (`mono_asa_alta` para pistão, `turbo_mono_alta` para turboélice e `jato_corredor_unico` para jato).

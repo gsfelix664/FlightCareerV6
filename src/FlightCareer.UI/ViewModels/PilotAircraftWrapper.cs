@@ -29,10 +29,12 @@ namespace FlightCareer.UI.ViewModels
         private readonly DifficultyEconomy _economy;
         private readonly InsuranceRules _insuranceRules;
         private readonly HangarCategories _hangarCategories;
+        private readonly HangarBlueprints _hangarBlueprints;
         private readonly List<AircraftComponent> _allApplicableComponents = new();
 
         public PilotAircraft Aircraft { get; }
         public EngineClass EngineClass { get; }
+        public AircraftBlueprint Blueprint { get; }
         public ObservableCollection<ComponentRowViewModel> Components { get; } = new();
 
         private DateTime? _careerClock;
@@ -71,7 +73,8 @@ namespace FlightCareer.UI.ViewModels
             IRelayCommand<PartRowViewModel>? replacePartCommand = null,
             DifficultyMode difficulty = DifficultyMode.Medium,
             InsuranceRules? insuranceRules = null,
-            HangarCategories? hangarCategories = null)
+            HangarCategories? hangarCategories = null,
+            HangarBlueprints? hangarBlueprints = null)
         {
             Aircraft = aircraft;
             _catalog = catalog;
@@ -84,6 +87,8 @@ namespace FlightCareer.UI.ViewModels
             _economy = DifficultyEconomy.For(difficulty);
             _insuranceRules = insuranceRules ?? InsuranceRules.Default;
             _hangarCategories = hangarCategories ?? HangarCategories.Default;
+            _hangarBlueprints = hangarBlueprints ?? HangarBlueprints.Default;
+            Blueprint = _hangarBlueprints.Resolve(aircraft.AircraftType?.Model, EngineClass);
 
             var order = catalog.Components.Select(d => d.Kind).ToList();
             var applicable = new List<(AircraftComponent Comp, ComponentDefinition Def)>();
@@ -167,14 +172,18 @@ namespace FlightCareer.UI.ViewModels
                         _economy,
                         groupComponents: groupItems.Select(x => x.Comp).ToList(),
                         groupDefinitions: groupItems.Select(x => x.Def).ToList(),
-                        category: category));
+                        category: category,
+                        diagramAnchor: Blueprint.GetAnchorOrCenter(category.Id, _hangarBlueprints.Canvas)));
                 }
             }
             else
             {
                 foreach (var (c, def) in applicable)
                 {
-                    Components.Add(new ComponentRowViewModel(c, def, catalog, EngineClass, PurchasePrice, aircraft.CurrentAirframeHours, repairCommand, aircraft, _economy));
+                    var anchor = Blueprint.GetAnchorOrCenter(HangarBlueprints.ClassicCategoryId(c.Kind), _hangarBlueprints.Canvas);
+                    Components.Add(new ComponentRowViewModel(
+                        c, def, catalog, EngineClass, PurchasePrice, aircraft.CurrentAirframeHours,
+                        repairCommand, aircraft, _economy, diagramAnchor: anchor));
                 }
             }
 

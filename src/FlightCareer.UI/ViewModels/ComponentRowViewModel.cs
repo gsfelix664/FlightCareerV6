@@ -24,6 +24,7 @@ namespace FlightCareer.UI.ViewModels
         public static readonly SolidColorBrush Red = Freeze(0xFF, 0x52, 0x52);
         public static readonly SolidColorBrush Cyan = Freeze(0x00, 0xE5, 0xFF);
         public static readonly SolidColorBrush Muted = Freeze(0x52, 0x63, 0x75);
+        public static readonly SolidColorBrush DiagramGray = Freeze(0x9F, 0xB3, 0xC8);
         public static readonly SolidColorBrush Secondary = Freeze(0x8B, 0x9B, 0xAE);
 
         /// <summary>Cor por saúde: vermelho &lt; 20, âmbar &lt; 40, senão verde.</summary>
@@ -81,8 +82,8 @@ namespace FlightCareer.UI.ViewModels
             PartDiagramTone.Amber => Amber,
             PartDiagramTone.Lime => Lime,
             PartDiagramTone.Green => Green,
-            PartDiagramTone.Gray => Muted,
-            _ => Muted
+            PartDiagramTone.Gray => DiagramGray,
+            _ => DiagramGray
         };
 
         /// <summary>Contagem compacta por estado (só os presentes), do pior para o melhor. Vermelho e quebrado contam juntos.</summary>
@@ -119,13 +120,15 @@ namespace FlightCareer.UI.ViewModels
         private PilotAircraft? _aircraft;
         private readonly DifficultyEconomy _economy;
         private readonly HangarCategory? _category;
+        private readonly BlueprintPoint _diagramAnchor;
 
         public ComponentRowViewModel(AircraftComponent component, ComponentDefinition definition, ComponentCatalog catalog,
             EngineClass engineClass, double purchasePrice, double airframeHours, IRelayCommand<ComponentRowViewModel> repairCommand,
             PilotAircraft? aircraft = null, DifficultyEconomy? economy = null,
             IReadOnlyList<AircraftComponent>? groupComponents = null,
             IReadOnlyList<ComponentDefinition>? groupDefinitions = null,
-            HangarCategory? category = null)
+            HangarCategory? category = null,
+            BlueprintPoint? diagramAnchor = null)
         {
             Component = component;
             Definition = definition;
@@ -140,6 +143,7 @@ namespace FlightCareer.UI.ViewModels
             Definitions = groupDefinitions != null && groupDefinitions.Count > 0 ? groupDefinitions : new[] { definition };
             Kinds = Components.Select(c => c.Kind).Distinct().ToList();
             _category = category;
+            _diagramAnchor = diagramAnchor ?? new BlueprintPoint(180.0, 150.0);
         }
 
         public AircraftComponent Component { get; }
@@ -263,10 +267,10 @@ namespace FlightCareer.UI.ViewModels
             ? DiagramTone == PartDiagramTone.Red
             : Range.Mid < 20.0;
 
-        public double DiagramX => _category?.Diagram.X ?? HangarIcons.DiagramPositionFor(Kind).X;
-        public double DiagramY => _category?.Diagram.Y ?? HangarIcons.DiagramPositionFor(Kind).Y;
-        public double DiagramLeft => DiagramX - 10.0;
-        public double DiagramTop => DiagramY - 10.0;
+        public double DiagramX => _diagramAnchor.X;
+        public double DiagramY => _diagramAnchor.Y;
+        public double DiagramLeft => DiagramX - 9.0;
+        public double DiagramTop => DiagramY - 9.0;
 
         public string DiagramTooltip => IsGroupPartsDriven && !string.IsNullOrEmpty(GroupCountsSummary)
             ? $"{Name} · {GroupCountsSummary}"

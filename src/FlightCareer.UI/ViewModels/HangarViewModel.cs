@@ -57,7 +57,8 @@ namespace FlightCareer.UI.ViewModels
             AircraftLimitResolver? limitResolver = null,
             WearRuleCatalog? wearRules = null,
             InsuranceRules? insuranceRules = null,
-            HangarCategories? hangarCategories = null)
+            HangarCategories? hangarCategories = null,
+            HangarBlueprints? hangarBlueprints = null)
         {
             _contextFactory = contextFactory;
             _catalog = catalog;
@@ -68,11 +69,13 @@ namespace FlightCareer.UI.ViewModels
             _wearRules = wearRules ?? WearRuleCatalog.LoadDefault();
             _insuranceRules = insuranceRules ?? InsuranceRules.LoadDefault();
             _hangarCategories = hangarCategories ?? HangarCategories.LoadDefault();
+            _hangarBlueprints = hangarBlueprints ?? HangarBlueprints.LoadDefault();
         }
 
         private readonly WearRuleCatalog _wearRules;
         private readonly InsuranceRules _insuranceRules;
         private readonly HangarCategories _hangarCategories;
+        private readonly HangarBlueprints _hangarBlueprints;
 
         public async Task InitializeAsync(Guid pilotId)
         {
@@ -131,7 +134,7 @@ namespace FlightCareer.UI.ViewModels
             var replace = ReplacePartCommand;
             var wrapped = pilot.Hangar
                 .OrderBy(a => a.Prefix)
-                .Select(a => new PilotAircraftWrapper(a, _catalog, repair, _careerClock, _partCatalog, ResolveClassKey(a), HasConvertibleCabin(a), replace, _pilotDifficulty, _insuranceRules, _hangarCategories) { IsActive = a.Id == pilot.ActiveAircraftId })
+                .Select(a => new PilotAircraftWrapper(a, _catalog, repair, _careerClock, _partCatalog, ResolveClassKey(a), HasConvertibleCabin(a), replace, _pilotDifficulty, _insuranceRules, _hangarCategories, _hangarBlueprints) { IsActive = a.Id == pilot.ActiveAircraftId })
                 .ToList();
 
             // Panes persistentes abertas (gravadas pelo voo/vigia em outros contextos)

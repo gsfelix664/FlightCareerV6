@@ -109,30 +109,5 @@ namespace FlightCareer.Tests.Parts
             Assert.NotNull(resolved);
             Assert.Equal(expectedCategoryId, resolved!.Id);
         }
-
-        [Fact]
-        public void DiagramaDistanciaMinima()
-        {
-            var categories = HangarCategories.Load(Path.Combine(AppContext.BaseDirectory, "Data"));
-            var list = categories.All;
-
-            foreach (var c in list)
-            {
-                Assert.InRange(c.Diagram.X, 10.0, 310.0);
-                Assert.InRange(c.Diagram.Y, 10.0, 160.0);
-            }
-
-            for (int i = 0; i < list.Count; i++)
-            {
-                for (int j = i + 1; j < list.Count; j++)
-                {
-                    double dx = list[i].Diagram.X - list[j].Diagram.X;
-                    double dy = list[i].Diagram.Y - list[j].Diagram.Y;
-                    double dist = Math.Sqrt(dx * dx + dy * dy);
-                    Assert.True(dist >= 20.0,
-                        $"Categorias '{list[i].Id}' e '{list[j].Id}' estão muito próximas no diagrama: {dist:F2} < 20.");
-                }
-            }
-        }
     }
 }

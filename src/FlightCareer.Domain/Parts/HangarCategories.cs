@@ -8,15 +8,11 @@ using FlightCareer.Domain.Components;
 
 namespace FlightCareer.Domain.Parts
 {
-    /// <summary>Coordenada de um nó no diagrama MRO do Hangar (canvas 320×170).</summary>
-    public sealed record HangarDiagramPoint(double X, double Y);
-
     /// <summary>Categoria de exibição da oficina no Hangar (grupos do catálogo + exceções por peça).</summary>
     public sealed record HangarCategory(
         string Id,
         string Name,
         string? Ata,
-        HangarDiagramPoint Diagram,
         ComponentKind Icon,
         IReadOnlyList<string> PartGroups,
         IReadOnlyList<string> PartIds);
@@ -123,17 +119,12 @@ namespace FlightCareer.Domain.Parts
                     ? parsed
                     : ComponentKind.Airframe;
 
-                var diagram = item.Diagram != null
-                    ? new HangarDiagramPoint(item.Diagram.X, item.Diagram.Y)
-                    : new HangarDiagramPoint(160, 85);
-
                 string? ata = string.IsNullOrWhiteSpace(item.Ata) ? null : item.Ata.Trim();
 
                 list.Add(new HangarCategory(
                     item.Id?.Trim() ?? string.Empty,
                     item.Name?.Trim() ?? string.Empty,
                     ata,
-                    diagram,
                     icon,
                     item.PartGroups?.Where(g => !string.IsNullOrWhiteSpace(g)).Select(g => g.Trim()).ToList()
                         ?? (IReadOnlyList<string>)Array.Empty<string>(),
@@ -175,32 +166,32 @@ namespace FlightCareer.Domain.Parts
 
         private static HangarCategories CreateFallback() => new(new HangarCategory[]
         {
-            new("oil", "Óleo e filtros", null, new(66, 63), ComponentKind.Oil, new[] { "Óleo" }, Array.Empty<string>()),
-            new("fuel", "Combustível e indução", null, new(66, 107), ComponentKind.Engine, new[] { "Combustível" },
+            new("oil", "Óleo e filtros", null, ComponentKind.Oil, new[] { "Óleo" }, Array.Empty<string>()),
+            new("fuel", "Combustível e indução", null, ComponentKind.Engine, new[] { "Combustível" },
                 new[] { "engine.carburetor", "engine.fuel_injectors", "engine.turbocharger", "engine.air_intake_filter" }),
-            new("core", "Grupo motopropulsor / núcleo do motor", null, new(66, 85), ComponentKind.Engine, new[] { "Motor", "Hélice" }, Array.Empty<string>()),
-            new("hotsection", "Seção quente", null, new(110, 85), ComponentKind.HotSection, new[] { "Seção quente" }, Array.Empty<string>()),
-            new("ignition", "Sistema de ignição", "ATA 74", new(88, 85), ComponentKind.Ignition, new[] { "Ignição" },
+            new("core", "Grupo motopropulsor / núcleo do motor", null, ComponentKind.Engine, new[] { "Motor", "Hélice" }, Array.Empty<string>()),
+            new("hotsection", "Seção quente", null, ComponentKind.HotSection, new[] { "Seção quente" }, Array.Empty<string>()),
+            new("ignition", "Sistema de ignição", "ATA 74", ComponentKind.Ignition, new[] { "Ignição" },
                 new[] { "hotsection.igniters", "hotsection.ignition_exciters" }),
-            new("electrical", "Geração e distribuição elétrica", "ATA 24", new(110, 63), ComponentKind.Electrical, new[] { "Elétrico" }, Array.Empty<string>()),
-            new("lights", "Iluminação interna e externa", "ATA 33", new(140, 24), ComponentKind.Electrical, new[] { "Iluminação" }, Array.Empty<string>()),
-            new("instruments", "Instrumentos de voo e pitot-estático / vácuo", null, new(108, 107), ComponentKind.Instruments, new[] { "Instrumentos" },
+            new("electrical", "Geração e distribuição elétrica", "ATA 24", ComponentKind.Electrical, new[] { "Elétrico" }, Array.Empty<string>()),
+            new("lights", "Iluminação interna e externa", "ATA 33", ComponentKind.Electrical, new[] { "Iluminação" }, Array.Empty<string>()),
+            new("instruments", "Instrumentos de voo e pitot-estático / vácuo", null, ComponentKind.Instruments, new[] { "Instrumentos" },
                 new[] { "avionics.analog_flight_instruments", "avionics.ahrs_irs", "avionics.adc", "avionics.standby_instruments", "emergency.ice_detector" }),
-            new("avionics", "Aviônicos, comunicação e navegação", null, new(132, 85), ComponentKind.Electrical, new[] { "Aviônicos" },
+            new("avionics", "Aviônicos, comunicação e navegação", null, ComponentKind.Electrical, new[] { "Aviônicos" },
                 new[] { "fuselage.antennas" }),
-            new("tires", "Pneus e rodas", null, new(142, 148), ComponentKind.Tires, new[] { "Pneus" },
+            new("tires", "Pneus e rodas", null, ComponentKind.Tires, new[] { "Pneus" },
                 new[] { "gear.wheels_bearings" }),
-            new("brakes", "Sistema de freios", null, new(142, 126), ComponentKind.Brakes, new[] { "Freios" },
+            new("brakes", "Sistema de freios", null, ComponentKind.Brakes, new[] { "Freios" },
                 new[] { "gear.antiskid_system" }),
-            new("gear", "Amortecedores, direção e estrutura do trem", null, new(168, 134), ComponentKind.LandingGear, new[] { "Trem" }, Array.Empty<string>()),
-            new("fuselage", "Estrutura da fuselagem", "ATA 53", new(226, 85), ComponentKind.Airframe, new[] { "Fuselagem" }, Array.Empty<string>()),
-            new("wings", "Estrutura das asas e empenagem", "ATA 55 / 57", new(150, 48), ComponentKind.Airframe, new[] { "Asa" },
+            new("gear", "Amortecedores, direção e estrutura do trem", null, ComponentKind.LandingGear, new[] { "Trem" }, Array.Empty<string>()),
+            new("fuselage", "Estrutura da fuselagem", "ATA 53", ComponentKind.Airframe, new[] { "Fuselagem" }, Array.Empty<string>()),
+            new("wings", "Estrutura das asas e empenagem", "ATA 55 / 57", ComponentKind.Airframe, new[] { "Asa" },
                 new[] { "empennage.stabilizers", "empennage.hinges_counterweights" }),
-            new("controls", "Superfícies de comando e acionamento", "ATA 27", new(255, 56), ComponentKind.Airframe, new[] { "Empenagem", "Hidráulico" },
+            new("controls", "Superfícies de comando e acionamento", "ATA 27", ComponentKind.Airframe, new[] { "Empenagem", "Hidráulico" },
                 new[] { "airframe.flaps", "wing.ailerons", "wing.slats", "wing.spoilers" }),
-            new("doors", "Portas, janelas e transparências", "ATA 52 / 56", new(202, 85), ComponentKind.Airframe, Array.Empty<string>(),
+            new("doors", "Portas, janelas e transparências", "ATA 52 / 56", ComponentKind.Airframe, Array.Empty<string>(),
                 new[] { "fuselage.doors_seals", "fuselage.windshield_windows", "fuselage.cargo_doors_latches", "emergency.windshield_wipers" }),
-            new("equipment", "Equipamentos de cabine e segurança", "ATA 25 / 26", new(178, 85), ComponentKind.Airframe,
+            new("equipment", "Equipamentos de cabine e segurança", "ATA 25 / 26", ComponentKind.Airframe,
                 new[] { "Cabine", "Proteção contra Fogo", "Emergência", "Oxigênio", "Pressurização", "Pneumático" }, Array.Empty<string>())
         });
 
@@ -214,16 +205,9 @@ namespace FlightCareer.Domain.Parts
             public string? Id { get; set; }
             public string? Name { get; set; }
             public string? Ata { get; set; }
-            public HangarDiagramPointDto? Diagram { get; set; }
             public string? Icon { get; set; }
             public List<string>? PartGroups { get; set; }
             public List<string>? PartIds { get; set; }
-        }
-
-        private sealed class HangarDiagramPointDto
-        {
-            public double X { get; set; }
-            public double Y { get; set; }
         }
     }
 }

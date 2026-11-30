@@ -52,24 +52,6 @@ namespace FlightCareer.UI.ViewModels
 
         private static readonly Geometry Fallback = Freeze("M5,5 H19 V19 H5 Z");
 
-        private static readonly Dictionary<ComponentKind, (double X, double Y)> DiagramPositions = new()
-        {
-            [ComponentKind.Engine] = (64, 85),
-            [ComponentKind.HotSection] = (84, 85),
-            [ComponentKind.Electrical] = (105, 85),
-            [ComponentKind.LandingGear] = (142, 116),
-            [ComponentKind.Airframe] = (155, 42),
-            // Fallbacks para modo clássico (sem agrupamento)
-            [ComponentKind.Oil] = (74, 72),
-            [ComponentKind.Ignition] = (74, 98),
-            [ComponentKind.Instruments] = (118, 76),
-            [ComponentKind.Tires] = (156, 124),
-            [ComponentKind.Brakes] = (128, 124),
-        };
-
-        public static (double X, double Y) DiagramPositionFor(ComponentKind kind) =>
-            DiagramPositions.TryGetValue(kind, out var pos) ? pos : (160, 85);
-
         public static Geometry For(ComponentKind kind) => Icons.TryGetValue(kind, out var g) ? g : Fallback;
 
         public static Geometry ForInspectionSource(HangarInspectionKind kind) => kind switch

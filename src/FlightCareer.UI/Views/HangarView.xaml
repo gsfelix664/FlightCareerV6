@@ -559,10 +559,10 @@
                             </Grid.ColumnDefinitions>
 
                             <controls:AircraftDiagram Grid.Column="0"
+                                                      Blueprint="{Binding Blueprint}"
                                                       Groups="{Binding Components}"
                                                       GroupClicked="AircraftDiagram_GroupClicked"
-                                                      VerticalAlignment="Stretch"
-                                                      MinHeight="185"/>
+                                                      VerticalAlignment="Top"/>
 
                             <StackPanel Grid.Column="2" VerticalAlignment="Top">
                                 <!-- 1. Walkaround grátis -->
@@ -845,7 +845,7 @@
                                     <TextBlock Text="Crítico" FontFamily="{StaticResource HgMono}" FontSize="9.5" Foreground="{StaticResource HgText2}"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,10,3">
-                                    <Ellipse Width="7" Height="7" Fill="{StaticResource HgMuted}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                                    <Ellipse Width="7" Height="7" Fill="#9FB3C8" VerticalAlignment="Center" Margin="0,0,4,0"/>
                                     <TextBlock Text="Não inspecionado" FontFamily="{StaticResource HgMono}" FontSize="9.5" Foreground="{StaticResource HgText2}"/>
                                 </StackPanel>
                             </WrapPanel>
