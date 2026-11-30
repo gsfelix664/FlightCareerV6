@@ -361,6 +361,11 @@ namespace FlightCareer.Application.Services
                             {
                                 var previous = MissionProgressCodec.Deserialize(existingProgressJson);
                                 int completedStops = isMultiStop ? (trackers?.MultiStop?.CompletedStopsCount ?? 0) : 0;
+                                bool refuelViolation = isMultiStop && (trackers?.MultiStop?.RefuelViolationDetected ?? false);
+                                bool orderViolation = isMultiStop && (trackers?.MultiStop?.OrderViolationDetected ?? false);
+                                string? failureReason = (refuelViolation || orderViolation)
+                                    ? trackers?.MultiStop?.ViolationReason
+                                    : null;
                                 var currentVisited = trackers?.VisitedWaypoints ?? visitedWaypoints;
                                 double? segmentFuel = finalFuelGal ?? finalFuel;
                                 var merged = MissionProgressCodec.Merge(
@@ -368,7 +373,10 @@ namespace FlightCareer.Application.Services
                                     completedStops,
                                     missionWaypoints.Select(w => w.Ident),
                                     currentVisited,
-                                    segmentFuel);
+                                    segmentFuel,
+                                    refuelViolation,
+                                    orderViolation,
+                                    failureReason);
                                 string serialized = MissionProgressCodec.Serialize(merged);
                                 mission.ProgressData = serialized;
                                 if (dbMission != null)

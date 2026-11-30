@@ -28,6 +28,33 @@ namespace FlightCareer.Tests.Missions
             Assert.Equal(0, restoredWithoutFuel!.CompletedStops);
             Assert.Empty(restoredWithoutFuel.VisitedWaypoints);
             Assert.Null(restoredWithoutFuel.LastSegmentFuelGal);
+            Assert.False(restoredWithoutFuel.RefuelViolation);
+            Assert.False(restoredWithoutFuel.OrderViolation);
+            Assert.Null(restoredWithoutFuel.FailureReason);
+
+            // JSON antigo sem os 3 campos opcionais continua válido
+            const string legacyJson = "{\"CompletedStops\":1,\"VisitedWaypoints\":[\"SBST\"],\"LastSegmentFuelGal\":24.5}";
+            var restoredLegacy = MissionProgressCodec.Deserialize(legacyJson);
+            Assert.NotNull(restoredLegacy);
+            Assert.Equal(1, restoredLegacy!.CompletedStops);
+            Assert.Equal(new[] { "SBST" }, restoredLegacy.VisitedWaypoints);
+            Assert.Equal(24.5, restoredLegacy.LastSegmentFuelGal);
+            Assert.False(restoredLegacy.RefuelViolation);
+            Assert.False(restoredLegacy.OrderViolation);
+            Assert.Null(restoredLegacy.FailureReason);
+
+            var withViolation = new MissionProgress(
+                CompletedStops: 1,
+                VisitedWaypoints: new[] { "SBST" },
+                LastSegmentFuelGal: 19.0,
+                RefuelViolation: true,
+                OrderViolation: false,
+                FailureReason: "Reabasteceu entre escalas.");
+            var restoredViolation = MissionProgressCodec.Deserialize(MissionProgressCodec.Serialize(withViolation));
+            Assert.NotNull(restoredViolation);
+            Assert.True(restoredViolation!.RefuelViolation);
+            Assert.False(restoredViolation.OrderViolation);
+            Assert.Equal("Reabasteceu entre escalas.", restoredViolation.FailureReason);
         }
 
         [Theory]
@@ -60,6 +87,63 @@ namespace FlightCareer.Tests.Missions
             Assert.Equal(2, merged.CompletedStops);
             Assert.Equal(new[] { "Ponto A", "Ponto B" }, merged.VisitedWaypoints);
             Assert.Equal(22.0, merged.LastSegmentFuelGal);
+        }
+
+        [Fact]
+        public void Merge_ViolacaoNuncaEsquecida()
+        {
+            var previousWithRefuel = new MissionProgress(
+                CompletedStops: 1,
+                VisitedWaypoints: Array.Empty<string>(),
+                LastSegmentFuelGal: 30.0,
+                RefuelViolation: true,
+                OrderViolation: false,
+                FailureReason: "Reabasteceu entre escalas.");
+
+            // Voo seguinte sem violação não apaga violação anterior
+            var mergedCleanNext = MissionProgressCodec.Merge(
+                previous: previousWithRefuel,
+                completedStops: 2,
+                allowedWaypoints: Array.Empty<string>(),
+                visitedWaypoints: Array.Empty<string>(),
+                lastSegmentFuelGal: 20.0,
+                refuelViolation: false,
+                orderViolation: false,
+                failureReason: null);
+
+            Assert.True(mergedCleanNext.RefuelViolation);
+            Assert.False(mergedCleanNext.OrderViolation);
+            Assert.Equal("Reabasteceu entre escalas.", mergedCleanNext.FailureReason);
+
+            // Nova violação no voo seguinte acumula flags, mas mantém o primeiro motivo
+            var mergedSecondViolation = MissionProgressCodec.Merge(
+                previous: mergedCleanNext,
+                completedStops: 2,
+                allowedWaypoints: Array.Empty<string>(),
+                visitedWaypoints: Array.Empty<string>(),
+                lastSegmentFuelGal: 15.0,
+                refuelViolation: false,
+                orderViolation: true,
+                failureReason: "Escala SDCO visitada antes de SBDN.");
+
+            Assert.True(mergedSecondViolation.RefuelViolation);
+            Assert.True(mergedSecondViolation.OrderViolation);
+            Assert.Equal("Reabasteceu entre escalas.", mergedSecondViolation.FailureReason);
+
+            // Sem violação, motivo calculado nunca é guardado
+            var mergedNoViolation = MissionProgressCodec.Merge(
+                previous: null,
+                completedStops: 1,
+                allowedWaypoints: Array.Empty<string>(),
+                visitedWaypoints: Array.Empty<string>(),
+                lastSegmentFuelGal: 25.0,
+                refuelViolation: false,
+                orderViolation: false,
+                failureReason: "Escala SBDN não visitada.");
+
+            Assert.False(mergedNoViolation.RefuelViolation);
+            Assert.False(mergedNoViolation.OrderViolation);
+            Assert.Null(mergedNoViolation.FailureReason);
         }
     }
 }

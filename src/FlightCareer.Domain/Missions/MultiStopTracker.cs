@@ -33,6 +33,7 @@ namespace FlightCareer.Domain.Missions
         public bool AllStopsCompleted => HasActiveContract && _currentStopIndex >= TotalStopsCount && !_orderViolation;
         public bool RefuelViolationDetected => _refuelViolation;
         public bool OrderViolationDetected => _orderViolation;
+        public string? ViolationReason => (_refuelViolation || _orderViolation) ? _failureReason : null;
         public string? FailureReason => _failureReason ?? (_currentStopIndex < TotalStopsCount && _data != null
             ? $"Escala {_data.Stops[_currentStopIndex].Icao} não visitada."
             : null);
@@ -68,9 +69,14 @@ namespace FlightCareer.Domain.Missions
         }
 
         /// <summary>
-        /// Restaura o índice de escalas cumpridas e o combustível do fim da perna anterior (deve ser chamado após <see cref="Configure"/>).
+        /// Restaura o índice de escalas cumpridas, o combustível do fim da perna anterior e eventuais violações (deve ser chamado após <see cref="Configure"/>).
         /// </summary>
-        public void RestoreProgress(int completedStops, double? lastSegmentFuelGal)
+        public void RestoreProgress(
+            int completedStops,
+            double? lastSegmentFuelGal,
+            bool refuelViolation = false,
+            bool orderViolation = false,
+            string? failureReason = null)
         {
             if (_data == null) return;
             _currentStopIndex = Math.Clamp(completedStops, 0, TotalStopsCount);
@@ -79,6 +85,11 @@ namespace FlightCareer.Domain.Missions
             _airborneSeconds = 0.0;
             _restoredLastSegmentFuelGal = (_data.RequireNoRefuel && lastSegmentFuelGal.HasValue && lastSegmentFuelGal.Value >= 0)
                 ? lastSegmentFuelGal.Value
+                : null;
+            _refuelViolation = refuelViolation;
+            _orderViolation = orderViolation;
+            _failureReason = (refuelViolation || orderViolation) && !string.IsNullOrWhiteSpace(failureReason)
+                ? failureReason
                 : null;
         }
 

@@ -11,7 +11,10 @@ namespace FlightCareer.Domain.Missions
     public sealed record MissionProgress(
         int CompletedStops,
         IReadOnlyList<string> VisitedWaypoints,
-        double? LastSegmentFuelGal);
+        double? LastSegmentFuelGal,
+        bool RefuelViolation = false,
+        bool OrderViolation = false,
+        string? FailureReason = null);
 
     /// <summary>
     /// Serialização, desserialização e mesclagem monotônica de <see cref="MissionProgress"/>.
@@ -58,7 +61,10 @@ namespace FlightCareer.Domain.Missions
             int completedStops,
             IEnumerable<string>? allowedWaypoints,
             IEnumerable<string>? visitedWaypoints,
-            double? lastSegmentFuelGal)
+            double? lastSegmentFuelGal,
+            bool refuelViolation = false,
+            bool orderViolation = false,
+            string? failureReason = null)
         {
             int mergedStops = Math.Max(0, Math.Max(previous?.CompletedStops ?? 0, completedStops));
 
@@ -101,7 +107,29 @@ namespace FlightCareer.Domain.Missions
             }
 
             double? mergedFuel = lastSegmentFuelGal ?? previous?.LastSegmentFuelGal;
-            return new MissionProgress(mergedStops, mergedVisited, mergedFuel);
+            bool mergedRefuelViolation = (previous?.RefuelViolation ?? false) || refuelViolation;
+            bool mergedOrderViolation = (previous?.OrderViolation ?? false) || orderViolation;
+
+            string? mergedFailureReason = null;
+            if (mergedRefuelViolation || mergedOrderViolation)
+            {
+                bool prevHadViolation = (previous?.RefuelViolation ?? false) || (previous?.OrderViolation ?? false);
+                string? prevReason = prevHadViolation && !string.IsNullOrWhiteSpace(previous?.FailureReason)
+                    ? previous!.FailureReason
+                    : null;
+                string? currReason = (refuelViolation || orderViolation) && !string.IsNullOrWhiteSpace(failureReason)
+                    ? failureReason
+                    : null;
+                mergedFailureReason = prevReason ?? currReason;
+            }
+
+            return new MissionProgress(
+                mergedStops,
+                mergedVisited,
+                mergedFuel,
+                mergedRefuelViolation,
+                mergedOrderViolation,
+                mergedFailureReason);
         }
     }
 }

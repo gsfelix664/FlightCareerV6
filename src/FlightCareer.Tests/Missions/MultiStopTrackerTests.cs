@@ -306,5 +306,78 @@ namespace FlightCareer.Tests.Missions
 
             Assert.False(tracker.RefuelViolationDetected);
         }
+
+        [Fact]
+        public void RestoreProgress_ViolacaoDoVooAnterior_Persiste()
+        {
+            // 1. Violação de reabastecimento no voo anterior persiste mesmo completando a 2ª escala sem reabastecer
+            var refuelTracker = new MultiStopTracker();
+            var refuelData = CreateTestData();
+            refuelData.RequireNoRefuel = true;
+            refuelTracker.Configure(refuelData, initialIsOnGround: true);
+            refuelTracker.RestoreProgress(
+                completedStops: 1,
+                lastSegmentFuelGal: 30.0,
+                refuelViolation: true,
+                orderViolation: false,
+                failureReason: "Reabasteceu entre escalas.");
+
+            refuelTracker.Update(isOnGround: false, -22.1969, -49.9261, groundSpeedKt: 90.0, fuelTotalGallons: 29.0, simDtSeconds: 10.0);
+            refuelTracker.Update(isOnGround: true, -23.4808, -47.4897, groundSpeedKt: 1.0, fuelTotalGallons: 24.0, simDtSeconds: 5.5);
+
+            Assert.True(refuelTracker.RefuelViolationDetected);
+            Assert.False(refuelTracker.OrderViolationDetected);
+            Assert.Equal("Reabasteceu entre escalas.", refuelTracker.FailureReason);
+            Assert.Equal("Reabasteceu entre escalas.", refuelTracker.ViolationReason);
+
+            var pingaMission = new Domain.Entities.Mission
+            {
+                Id = Guid.NewGuid(),
+                SubId = "pinga_pinga",
+                OriginICAO = "SDCO",
+                DestinationICAO = "SBSJ"
+            };
+            var refuelCompletion = MissionCompletion.Evaluate(
+                pingaMission,
+                landedIcao: "SBSJ",
+                trackers: new MissionTrackerResults(MultiStop: refuelTracker));
+            Assert.False(refuelCompletion.IsCompleted);
+            Assert.Equal("Reabasteceu entre escalas.", refuelCompletion.Reason);
+
+            // 2. Violação de ordem no voo anterior persiste mesmo completando a 2ª escala
+            var orderTracker = new MultiStopTracker();
+            var orderData = CreateTestData();
+            orderData.RequireNoRefuel = false;
+            orderTracker.Configure(orderData, initialIsOnGround: true);
+            orderTracker.RestoreProgress(
+                completedStops: 1,
+                lastSegmentFuelGal: 30.0,
+                refuelViolation: false,
+                orderViolation: true,
+                failureReason: "Escala SDCO visitada antes de SBDN.");
+
+            orderTracker.Update(isOnGround: false, -22.1969, -49.9261, groundSpeedKt: 90.0, fuelTotalGallons: 29.0, simDtSeconds: 10.0);
+            orderTracker.Update(isOnGround: true, -23.4808, -47.4897, groundSpeedKt: 1.0, fuelTotalGallons: 24.0, simDtSeconds: 5.5);
+
+            Assert.False(orderTracker.RefuelViolationDetected);
+            Assert.True(orderTracker.OrderViolationDetected);
+            Assert.False(orderTracker.AllStopsCompleted);
+            Assert.Equal("Escala SDCO visitada antes de SBDN.", orderTracker.FailureReason);
+            Assert.Equal("Escala SDCO visitada antes de SBDN.", orderTracker.ViolationReason);
+
+            var vfrMission = new Domain.Entities.Mission
+            {
+                Id = Guid.NewGuid(),
+                SubId = "navegacao_vfr",
+                OriginICAO = "SDCO",
+                DestinationICAO = "SBSJ"
+            };
+            var orderCompletion = MissionCompletion.Evaluate(
+                vfrMission,
+                landedIcao: "SBSJ",
+                trackers: new MissionTrackerResults(MultiStop: orderTracker));
+            Assert.False(orderCompletion.IsCompleted);
+            Assert.Equal("Escala SDCO visitada antes de SBDN.", orderCompletion.Reason);
+        }
     }
 }

@@ -765,7 +765,12 @@ namespace FlightCareer.UI.Services
                             var progress = MissionProgressCodec.Deserialize(m.ProgressData);
                             if (progress != null)
                             {
-                                _multiStopTracker.RestoreProgress(progress.CompletedStops, progress.LastSegmentFuelGal);
+                                _multiStopTracker.RestoreProgress(
+                                    progress.CompletedStops,
+                                    progress.LastSegmentFuelGal,
+                                    progress.RefuelViolation,
+                                    progress.OrderViolation,
+                                    progress.FailureReason);
                             }
                         }
                     }

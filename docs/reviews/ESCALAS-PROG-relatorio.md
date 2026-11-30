@@ -1,6 +1,6 @@
 # ESCALAS-PROG — Progresso de escalas e pontos de reporte guardado entre voos
 
-**Branch:** fix/escalas-progresso · **Commit:** <pendente> · **Data:** 2026-11-30
+**Branch:** fix/escalas-progresso · **Commit:** `9a4a853` (Rodada 1: commit novo nesta branch) · **Data:** 2026-11-30
 
 ## Plano (antes de codar)
 - 1. Criar `MissionProgress` e `MissionProgressCodec` (`Serialize`, `Deserialize`, `Merge`) em `Domain/Missions/MissionProgress.cs` e adicionar `ProgressData` em `Mission`.
@@ -45,3 +45,17 @@
 ## Dúvidas e decisões para o revisor
 - Nenhuma dúvida bloqueante.
 - Pendência registrada fora do escopo (spec § 6): no pouso intermediário, `FlightService` continua recalculando `DistanceNM` como linha reta até `DestinationICAO`; futuramente essa distância deve somar as escalas restantes do contrato.
+- Pendências registradas na revisão (Rodada 1 — **não corrigidas agora**):
+  - (a) duas missões multi-escala aceitas juntas usam o mesmo `MultiStopTracker`, e o progresso de uma é gravado na outra;
+  - (b) ponto restaurado de uma missão também conta para outra missão aceita com o mesmo identificador.
+
+## Correções (Rodada 1)
+- **O que foi feito:**
+  - `src/FlightCareer.Domain/Missions/MissionProgress.cs`: adicionados ao fim do record os campos opcionais `bool RefuelViolation = false`, `bool OrderViolation = false` e `string? FailureReason = null` (mantendo compatibilidade com JSON antigo); atualizado `MissionProgressCodec.Merge` com OU monotônico para `RefuelViolation`/`OrderViolation` e preservando o primeiro `FailureReason` somente quando há violação.
+  - `src/FlightCareer.Domain/Missions/MultiStopTracker.cs`: adicionada propriedade `ViolationReason` (nula quando não há violação) e estendido `RestoreProgress` com os três parâmetros opcionais para restaurar `_refuelViolation`, `_orderViolation` e `_failureReason`.
+  - `src/FlightCareer.Application/Services/FlightService.cs`: apenas missões multi-escala (`multi_stop`, `vfr_triangle`, `round_trip`) passam `RefuelViolationDetected`, `OrderViolationDetected` e `ViolationReason` (nunca o texto calculado `"Escala X não visitada."`) ao `MissionProgressCodec.Merge`.
+  - `src/FlightCareer.UI/Services/FlightMonitor.cs`: alterada somente a chamada `_multiStopTracker.RestoreProgress(...)` para repassar `progress.RefuelViolation`, `progress.OrderViolation` e `progress.FailureReason`.
+  - `src/FlightCareer.Tests/Missions/`: atualizados `MissionProgressCodecTests.RoundTrip` (compatibilidade com JSON antigo) e `UndeliveredMissionTests.Pouso_intermediario_salva_progresso_e_mantem_maior_entre_voos`, e adicionados `Merge_ViolacaoNuncaEsquecida`, `RestoreProgress_ViolacaoDoVooAnterior_Persiste` e `Pouso_intermediario_com_violacao_grava_no_ProgressData`.
+- **Build e testes (Rodada 1):**
+  - `dotnet build src/FlightCareer.slnx -v q -nologo`: 0 erros (`BUILD_EXIT=0`).
+  - `dotnet test src/FlightCareer.Tests --no-build`: 1.577 aprovados, 0 falhas, 0 ignorados (`TEST_EXIT=0`).
