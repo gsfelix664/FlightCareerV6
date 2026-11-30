@@ -3641,3 +3641,10 @@
 ## 2026-11-30 - Navegação VFR de ida a partir de 30 NM (VFR-IDA-30) (Claude)
 - `navegacao_vfr_ida`: mínimo de 30 NM nas duas variantes; a lista do iniciante passa de 3 para 6 destinos (decisão do usuário).
 - Snapshot dos geradores: 2 registros de VFR de ida mudaram. Build 0 erros, 1.557 testes. Não conferido na tela.
+
+## 2026-11-30 - Remover código sem uso do quadro antigo (QUADRO-LIMPEZA) (Gemini)
+- Removidos `Domain/Missions/MissionPinFan.cs` e `Tests/Missions/MissionPinFanTests.cs` (8 testes).
+- Limpeza em `Domain/Missions/MissionPinLayout.cs`: removidos `MissionPinGroup`, `MissionPinInput`, `MissionPinPlacement`, `ScreenPin`, `PinCluster`, `MutableCluster`, `GroupOf`, `Place`, `Cluster`, `PinLabel` e `ClusterLabel`; mantidos `IsLocal`, `PointOfInterest`, `ExtractStopIcaos`, `RouteDisplay` e `ResolveLocalOperationLabel`.
+- `Tests/Missions/MissionPinLayoutTests.cs`: removidos 19 testes dos membros apagados e reescritos 2 testes (6 casos) contra `RouteDisplay` para preservar a cobertura de `StripIcao` (STOL) e `ResolveLocalOperationLabel`.
+- Removido o handler morto `MissionsDataGrid_PreviewKeyDown` e `using System.Windows.Input;` em `UI/MainWindow.xaml.cs`.
+- Build 0 erros; testes 1.530/1.530 (27 removidos, de 1.557 para 1.530). Não testado no MSFS.
