@@ -107,13 +107,6 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _gatekeeperSummaryBadgeBorder = "#1B4D3E";
         [ObservableProperty] private string _gatekeeperSummaryTextColor = "#00E676";
 
-        // Botão de Cópia W&B Contextual
-        [ObservableProperty] private string _copyWandBButtonText = "📋 COPIAR W&B P/ O SIMULADOR";
-        [ObservableProperty] private string _copyWandBButtonBg = "#1F2B37";
-        [ObservableProperty] private string _copyWandBButtonBorder = "#00E5FF";
-        [ObservableProperty] private string _copyWandBButtonColor = "#00E5FF";
-        [ObservableProperty] private bool _isWandBAlreadySynced = false;
-
         // Envelope W&B Dedicado
         [ObservableProperty] private double _towPercentage;
         public double TowMarginLbs => Math.Max(0, HangarAircraftMtow - CalculatedTotalWeight);
@@ -177,6 +170,7 @@ namespace FlightCareer.UI.ViewModels
 
         // Coleções do Briefing Multi-Leg e Checklist
         public ObservableCollection<Mission> AcceptedMissions { get; }
+        public ObservableCollection<BriefingContractItem> AcceptedContracts { get; } = new();
         public ObservableCollection<FlightLegModel> RouteLegs { get; } = new();
         /// <summary>Contratos desenhados no mapa (o FlightMapControl monta os visuais).</summary>
         [ObservableProperty]
@@ -201,6 +195,11 @@ namespace FlightCareer.UI.ViewModels
 
         partial void OnSelectedLegChanged(FlightLegModel? value)
         {
+            foreach (var leg in RouteLegs)
+            {
+                leg.IsSelected = ReferenceEquals(leg, value);
+            }
+
             UpdateSelectedLegWbAndFuel();
             _ = LoadLegWeatherAsync(value);
         }
@@ -233,6 +232,12 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _rangeText = "0 NM";
         [ObservableProperty] private string _fuelCostText = "$0";
         [ObservableProperty] private string _fuelRangeWarning = string.Empty;
+
+        public double WbRemainderFraction => Math.Max(0.0, 1.0 - (WbOewFraction + WbPayloadFraction + WbFuelFraction));
+        public double FuelTankRemainderFraction => Math.Max(0.0, 1.0 - FuelTankFraction);
+        public bool HasFuelRangeWarning => !string.IsNullOrWhiteSpace(FuelRangeWarning);
+        public string WbLegPrefix => SelectedLeg != null ? "Cálculo para " : "Nenhuma perna selecionada";
+        public string WbLegRouteHighlight => SelectedLeg != null ? $"LEG {SelectedLeg.LegNumber} ({SelectedLeg.OriginICAO} ➔ {SelectedLeg.DestinationICAO})" : string.Empty;
 
         public double TotalManifestWeight => AcceptedMissions.Sum(m => m.PayloadLbs) + 170; // +170 lbs Piloto
         public int TotalPaxCount => AcceptedMissions.Sum(m => m.PassengerCount);
@@ -373,7 +378,9 @@ namespace FlightCareer.UI.ViewModels
             try
             {
                 int? previousLegNumber = SelectedLeg?.LegNumber;
+                var expandedByMissionId = AcceptedContracts.ToDictionary(c => c.Mission.Id, c => c.IsExpanded);
                 RouteLegs.Clear();
+                AcceptedContracts.Clear();
                 _airportTiers.Clear();
 
                 await LoadPilotAndAircraftContextAsync();
@@ -423,6 +430,8 @@ namespace FlightCareer.UI.ViewModels
                 double totalDistance = 0;
                 int legIndex = 1;
                 var missionsWithCoordinates = new HashSet<Mission>();
+                var missionCoordsById = new Dictionary<Guid, IReadOnlyList<Domain.Missions.MissionCoordinatePoint>>();
+                var missionInfoCardById = new Dictionary<Guid, MissionInfoCard>();
                 var airportNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
                 var landings = new List<BriefingLandingInput>();
                 async System.Threading.Tasks.Task<string> GetAirportNameAsync(string? icao)
@@ -593,6 +602,8 @@ namespace FlightCareer.UI.ViewModels
                             HangarAircraftCruiseSpeed,
                             nomeOrigem,
                             nomeDestino);
+                        missionCoordsById[plan.Mission.Id] = legCoords;
+                        missionInfoCardById[plan.Mission.Id] = infoCard;
                     }
 
                     RouteLegs.Add(new FlightLegModel
@@ -690,12 +701,50 @@ namespace FlightCareer.UI.ViewModels
                 FooterXpText = string.Create(PtBr, $"≈ {economy.XpNormal:N0} XP");
                 FooterXpBestText = string.Create(PtBr, $"até ≈ {economy.XpBest:N0} XP");
 
+                int contractIdx = 1;
+                foreach (var mission in AcceptedMissions)
+                {
+                    if (!missionCoordsById.TryGetValue(mission.Id, out var coords))
+                        coords = Domain.Missions.MissionCoordinates.For(mission);
+
+                    if (!missionInfoCardById.TryGetValue(mission.Id, out var card))
+                    {
+                        string nomeOrigem = await GetAirportNameAsync(mission.OriginICAO);
+                        string nomeDestino = await GetAirportNameAsync(mission.DestinationICAO);
+                        card = MissionInfoCardBuilder.Build(
+                            mission,
+                            HangarAircraftPrefix,
+                            HangarAircraftModel,
+                            HangarAircraftCruiseSpeed,
+                            nomeOrigem,
+                            nomeDestino);
+                    }
+
+                    string? catalogName = MissionCatalog.Shared.Get(mission.SubId)?.Name;
+                    string flightTypeDisplay = !string.IsNullOrWhiteSpace(catalogName)
+                        ? catalogName.Trim()
+                        : mission.MissionCategoryType.Replace('_', ' ');
+
+                    bool wasExpanded = expandedByMissionId.TryGetValue(mission.Id, out bool expanded) && expanded;
+                    AcceptedContracts.Add(new BriefingContractItem(
+                        contractIdx++,
+                        mission,
+                        flightTypeDisplay,
+                        card,
+                        coords,
+                        wasExpanded));
+                }
+
                 var targetLeg = previousLegNumber.HasValue
                     ? RouteLegs.FirstOrDefault(l => l.LegNumber == previousLegNumber.Value) ?? RouteLegs.FirstOrDefault()
                     : RouteLegs.FirstOrDefault();
 
                 if (ReferenceEquals(SelectedLeg, targetLeg))
                 {
+                    foreach (var leg in RouteLegs)
+                    {
+                        leg.IsSelected = ReferenceEquals(leg, targetLeg);
+                    }
                     UpdateSelectedLegWbAndFuel();
                     _ = LoadLegWeatherAsync(targetLeg);
                 }
@@ -1043,21 +1092,6 @@ namespace FlightCareer.UI.ViewModels
                 GatekeeperSummaryTextColor = "#FFB300";
             }
 
-            IsWandBAlreadySynced = payloadOk && fuelOk;
-            CopyWandBButtonText = "📋 COPIAR W&B P/ O SIMULADOR";
-            if (IsWandBAlreadySynced)
-            {
-                CopyWandBButtonBg = "#0D2B1E";
-                CopyWandBButtonBorder = "#1B4D3E";
-                CopyWandBButtonColor = "#00E676";
-            }
-            else
-            {
-                CopyWandBButtonBg = "#1F2B37";
-                CopyWandBButtonBorder = "#00E5FF";
-                CopyWandBButtonColor = "#00E5FF";
-            }
-
             if (!connectionOk)
             {
                 WeightStatusText = _simConnect.DebugMode ? "MODO DEBUG ATIVO" : "SIMULADOR DESCONECTADO";
@@ -1328,6 +1362,12 @@ Localização: {HangarAircraftLocation}
             FuelRangeWarning = (SelectedLeg != null && !endurance.LegFitsWithReserve)
                 ? string.Create(PtBr, $"Alcance insuficiente para a perna ({SelectedLeg.DistanceNM:N0} NM) com reserva de 45 min.")
                 : string.Empty;
+
+            OnPropertyChanged(nameof(WbRemainderFraction));
+            OnPropertyChanged(nameof(FuelTankRemainderFraction));
+            OnPropertyChanged(nameof(HasFuelRangeWarning));
+            OnPropertyChanged(nameof(WbLegPrefix));
+            OnPropertyChanged(nameof(WbLegRouteHighlight));
         }
 
         private async Task LoadLegWeatherAsync(FlightLegModel? leg)

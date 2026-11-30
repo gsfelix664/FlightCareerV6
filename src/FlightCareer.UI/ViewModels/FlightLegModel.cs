@@ -27,6 +27,7 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private bool _isOverweight;
         [ObservableProperty] private string _actionSummary = string.Empty;
         [ObservableProperty] private string _eteFormatted = "--";
+        [ObservableProperty] private bool _isSelected;
 
         [ObservableProperty] private Mission? _associatedMission;
         [ObservableProperty] private string _missionTitle = string.Empty;
