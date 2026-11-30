@@ -68,3 +68,6 @@
 - **Fallback por classe do motor:** modelos fora do mapa `models` caem na silhueta padrão da classe (`mono_asa_alta` para pistão, `turbo_mono_alta` para turboélice e `jato_corredor_unico` para jato).
 
 - **2026-11-30:** um desenho vetorial exclusivo para cada modelo do catálogo, o mais fiel possível às referências do usuário (próxima tarefa, sessão nova). Referências em `referencias/blueprints/` (local, fora do git).
+
+## 7. Decisão do usuário (2026-11-30) — a fazer em alguma oportunidade
+- **Tirar os chips amarelos de peças sinalizadas** no cabeçalho de cada categoria da oficina (`HangarView.xaml` ~1003, `ItemsSource="{Binding FlaggedParts}"`, com "!" e o nome da peça): são redundantes, porque as linhas das peças já mostram as barras de condição. Manter a linha do TBO e os contadores (⚠ n / ✓ n) do cabeçalho. Conferir com grep se `FlaggedParts` tem outro uso antes de removê-la do VM.

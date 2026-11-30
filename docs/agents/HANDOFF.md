@@ -22,6 +22,7 @@
 - PC do escritório: `git push origin fix/brief-linha feat/e2c-3`. Fila sem spec: AIRSIM-3, E2C-4, W&B/detecção, textos de RP.
 
 ## Pendências
+- Hangar: tirar os chips amarelos `FlaggedParts` das categorias (redundantes com as barras; plano `hangar-efb.md` § 7). Mudança pequena, fazer quando houver oportunidade.
 - Escalas: `DistanceNM` após parada vira reta; duas missões multi-escala juntas dividem o rastreador; ponto restaurado vale para outra missão com o mesmo identificador.
 - Aeroportos: `SDNY` como "Aeroclube de Ushuaia" perto de SJJR; SBJF sem `mro`; países sem oficina. `DbUpdateConcurrencyException` uma vez (`SimAirportSyncStore` ~330-400).
 - Barra de carga sem os 170 lb do piloto; panorâmico 2-3 pax no C152; METAR usa estação em cache sem avisar; combustível fixo 6,0 lbs/gal; `wear_rules.json` sem `description`; inspeção diferida pode ficar aberta; sensores do C152; `SimPauseDetector` no solo.
