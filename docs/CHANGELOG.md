@@ -3678,3 +3678,10 @@
 - `Infrastructure/Data/hangar_categories.json`, `Domain/Parts/HangarCategories`, `UI/ViewModels/HangarIcons` e `HangarCategoriesTests`: removidas as coordenadas antigas do diagrama único (`diagram`, `HangarDiagramPoint`, `DiagramPositions` e `DiagramaDistanciaMinima`).
 - `UI/ViewModels/ComponentRowViewModel`, `PilotAircraftWrapper`, `HangarViewModel`, `UI/Views/Controls/AircraftDiagram` e `UI/Views/HangarView.xaml`: diagrama MRO em canvas 360×300 (`Viewbox` proporcional alinhado ao topo com as 4 barras), gradiente blueprint `#0D3478` → `#1854A0` a 45° com grade branca 10/50, geometrias congeladas `#E1EEFF` por `kind` (`body`/`thin`/`prop`/`dim`), nome do blueprint no canto superior esquerdo e nós 18×18 com preenchimento `#99081A33` e cinza `#9FB3C8` para não inspecionado.
 - `Tests/Parts/HangarBlueprintsTests`: 12 casos validando cobertura completa de `aircrafts.csv`, âncoras das 17 categorias dentro do canvas com distância mínima 20, `shapes` válidas, fallback por classe e ausência de arquivo. Build 0 erros (`OutDir` temporário), 1.621/1.621 testes aprovados. Conferência visual na tela e MSFS ficaram para o usuário.
+
+## 2026-11-30 - Remover código sem uso do quadro antigo (QUADRO-LIMPEZA) (Gemini)
+- Removidos `Domain/Missions/MissionPinFan.cs` e `Tests/Missions/MissionPinFanTests.cs` (8 testes).
+- Limpeza em `Domain/Missions/MissionPinLayout.cs`: removidos `MissionPinGroup`, `MissionPinInput`, `MissionPinPlacement`, `ScreenPin`, `PinCluster`, `MutableCluster`, `GroupOf`, `Place`, `Cluster`, `PinLabel` e `ClusterLabel`; mantidos `IsLocal`, `PointOfInterest`, `ExtractStopIcaos`, `RouteDisplay` e `ResolveLocalOperationLabel`.
+- `Tests/Missions/MissionPinLayoutTests.cs`: removidos 19 testes dos membros apagados e reescritos 2 testes (6 casos) contra `RouteDisplay` para preservar a cobertura de `StripIcao` (STOL) e `ResolveLocalOperationLabel`.
+- Removido o handler morto `MissionsDataGrid_PreviewKeyDown` e `using System.Windows.Input;` em `UI/MainWindow.xaml.cs`.
+- Build 0 erros; testes 1.530/1.530 (27 removidos, de 1.557 para 1.530). Não testado no MSFS.

@@ -6,77 +6,12 @@ using FlightCareer.Domain.Entities;
 
 namespace FlightCareer.Domain.Missions
 {
-    public enum MissionPinGroup
-    {
-        Instrucao,
-        Turismo,
-        Passageiros,
-        Carga,
-        TrabalhoAereo,
-        Translado
-    }
-
-    public sealed record MissionPinInput(object Key, Mission Mission, double AirportLat, double AirportLon);
-
-    public sealed record MissionPinPlacement(
-        object Key,
-        MissionPinGroup Group,
-        double Lat,
-        double Lon,
-        bool IsLocal,
-        bool HasOwnPoint);
-
-    public sealed record ScreenPin(int Index, double X, double Y);
-
-    public sealed record PinCluster(IReadOnlyList<int> Members, double X, double Y);
-
     /// <summary>
-    /// Classificação de grupo, posição (aeroporto ou ponto de interesse para missões locais) e
-    /// agrupamento em tela dos pinos do mapa do quadro. Lógica pura, sem dependências de UI.
+    /// Utilitários puros para identificar missões locais, extrair pontos de interesse e escalas
+    /// e formatar a exibição do itinerário no quadro de missões.
     /// </summary>
     public static class MissionPinLayout
     {
-        public static MissionPinGroup GroupOf(Mission? m)
-        {
-            if (m == null) return MissionPinGroup.Translado;
-
-            string? raw = m.SubId?.Trim();
-            string? canonical = !string.IsNullOrWhiteSpace(raw)
-                ? (MissionCatalog.Shared.Get(raw)?.Id ?? raw)
-                : null;
-
-            if (!string.IsNullOrWhiteSpace(canonical))
-            {
-                if (string.Equals(canonical, "panoramico", StringComparison.OrdinalIgnoreCase))
-                    return MissionPinGroup.Turismo;
-
-                if (string.Equals(canonical, "demo_flight", StringComparison.OrdinalIgnoreCase))
-                    return MissionPinGroup.Passageiros;
-
-                if (string.Equals(canonical, "ferry_posicionamento", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(canonical, "translado_manutencao", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(canonical, "ferry_permit", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(canonical, "check_flight", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(canonical, "translado_piloto_agricola", StringComparison.OrdinalIgnoreCase))
-                {
-                    return MissionPinGroup.Translado;
-                }
-            }
-
-            var kind = MissionBoardCategory.Classify(m.SubId, m.MissionCategoryType);
-            return kind switch
-            {
-                MissionBoardKind.Instrucao => MissionPinGroup.Instrucao,
-                MissionBoardKind.Carga => MissionPinGroup.Carga,
-                MissionBoardKind.Sae => MissionPinGroup.TrabalhoAereo,
-                MissionBoardKind.TaxiAereo or
-                MissionBoardKind.LinhaRegional or
-                MissionBoardKind.LinhaRegular or
-                MissionBoardKind.Medica => MissionPinGroup.Passageiros,
-                _ => MissionPinGroup.Translado
-            };
-        }
-
         public static bool IsLocal(Mission? m)
         {
             if (m == null) return false;
@@ -160,122 +95,6 @@ namespace FlightCareer.Domain.Missions
             }
         }
 
-        public static IReadOnlyList<MissionPinPlacement> Place(IReadOnlyList<MissionPinInput>? inputs)
-        {
-            if (inputs == null || inputs.Count == 0)
-                return Array.Empty<MissionPinPlacement>();
-
-            var result = new List<MissionPinPlacement>(inputs.Count);
-
-            foreach (var input in inputs)
-            {
-                if (input?.Mission == null) continue;
-
-                var group = GroupOf(input.Mission);
-                bool isLocal = IsLocal(input.Mission);
-                bool hasAirport = input.AirportLat != 0 || input.AirportLon != 0;
-
-                if (!isLocal)
-                {
-                    if (hasAirport)
-                    {
-                        result.Add(new MissionPinPlacement(
-                            input.Key,
-                            group,
-                            input.AirportLat,
-                            input.AirportLon,
-                            IsLocal: false,
-                            HasOwnPoint: false));
-                    }
-                    continue;
-                }
-
-                var poi = PointOfInterest(input.Mission);
-                if (poi != null && (poi.Lat != 0 || poi.Lon != 0))
-                {
-                    result.Add(new MissionPinPlacement(
-                        input.Key,
-                        group,
-                        poi.Lat,
-                        poi.Lon,
-                        IsLocal: true,
-                        HasOwnPoint: true));
-                }
-                else if (hasAirport)
-                {
-                    result.Add(new MissionPinPlacement(
-                        input.Key,
-                        group,
-                        input.AirportLat,
-                        input.AirportLon,
-                        IsLocal: true,
-                        HasOwnPoint: false));
-                }
-            }
-
-            return result;
-        }
-
-        private sealed class MutableCluster
-        {
-            public List<int> Members { get; } = new();
-            public double SumX;
-            public double SumY;
-            public double CenterX => SumX / Members.Count;
-            public double CenterY => SumY / Members.Count;
-
-            public void Add(ScreenPin pin)
-            {
-                Members.Add(pin.Index);
-                SumX += pin.X;
-                SumY += pin.Y;
-            }
-        }
-
-        public static IReadOnlyList<PinCluster> Cluster(IReadOnlyList<ScreenPin>? pins, double thresholdPx = 45)
-        {
-            if (pins == null || pins.Count == 0)
-                return Array.Empty<PinCluster>();
-
-            var clusters = new List<MutableCluster>();
-
-            foreach (var pin in pins)
-            {
-                MutableCluster? nearest = null;
-                double minDistance = double.MaxValue;
-
-                foreach (var c in clusters)
-                {
-                    double dx = pin.X - c.CenterX;
-                    double dy = pin.Y - c.CenterY;
-                    double dist = Math.Sqrt(dx * dx + dy * dy);
-                    if (dist < thresholdPx && dist < minDistance)
-                    {
-                        minDistance = dist;
-                        nearest = c;
-                    }
-                }
-
-                if (nearest != null)
-                {
-                    nearest.Add(pin);
-                }
-                else
-                {
-                    var created = new MutableCluster();
-                    created.Add(pin);
-                    clusters.Add(created);
-                }
-            }
-
-            var result = new List<PinCluster>(clusters.Count);
-            foreach (var c in clusters)
-            {
-                result.Add(new PinCluster(c.Members, c.CenterX, c.CenterY));
-            }
-            return result;
-        }
-
         /// <summary>
         /// Extrai os ICAOs de escalas intermediárias (<see cref="MultiStopContractData"/>) ou pista STOL
         /// (<see cref="StolContractData"/>) em ordem, normalizados em maiúsculas.
@@ -319,33 +138,7 @@ namespace FlightCareer.Domain.Missions
         }
 
         /// <summary>
-        /// Rótulo curto exibido no pino do mapa para a missão:
-        /// destino em voos ponto-a-ponto; escala com "↺" em ida-e-volta; nome da operação em locais com ponto/área próprio.
-        /// </summary>
-        public static string PinLabel(Mission? m, bool hasOwnPoint = false)
-        {
-            if (m == null) return string.Empty;
-
-            string origin = (m.OriginICAO ?? string.Empty).Trim().ToUpperInvariant();
-            string dest = (m.DestinationICAO ?? string.Empty).Trim().ToUpperInvariant();
-
-            if (!IsLocal(m))
-                return dest;
-
-            var stops = ExtractStopIcaos(m);
-            if (stops.Count == 1)
-                return $"{stops[0]} ↺";
-            if (stops.Count > 1)
-                return $"{stops[0]} +{stops.Count - 1} ↺";
-
-            if (hasOwnPoint)
-                return ResolveLocalOperationLabel(m);
-
-            return !string.IsNullOrEmpty(origin) ? $"{origin} ↺" : "Local";
-        }
-
-        /// <summary>
-        /// Itinerário completo para exibição no painel e cartão de hover (ex.: "SDAI ➔ SBJD ➔ SDAI").
+        /// Itinerário completo para exibição no quadro de missões (ex.: "SDAI ➔ SBJD ➔ SDAI").
         /// </summary>
         public static string RouteDisplay(Mission? m)
         {
@@ -375,45 +168,6 @@ namespace FlightCareer.Domain.Missions
             }
 
             return $"{origin} ➔ {dest}";
-        }
-
-        /// <summary>
-        /// Rótulo da bolha de agrupamento: "ICAO · n" quando todas as missões estão no mesmo aeródromo,
-        /// ou "[ n ]" quando agrupa pontos diferentes pelo zoom.
-        /// </summary>
-        public static string ClusterLabel(IReadOnlyList<string>? icaos, bool samePoint)
-        {
-            if (icaos == null || icaos.Count == 0)
-                return "[ 0 ]";
-
-            if (samePoint)
-            {
-                string? common = null;
-                bool allSame = true;
-                foreach (var raw in icaos)
-                {
-                    var trimmed = raw?.Trim().ToUpperInvariant();
-                    if (string.IsNullOrEmpty(trimmed))
-                    {
-                        allSame = false;
-                        break;
-                    }
-                    if (common == null)
-                    {
-                        common = trimmed;
-                    }
-                    else if (!string.Equals(common, trimmed, StringComparison.Ordinal))
-                    {
-                        allSame = false;
-                        break;
-                    }
-                }
-
-                if (allSame && !string.IsNullOrEmpty(common))
-                    return $"{common} · {icaos.Count}";
-            }
-
-            return $"[ {icaos.Count} ]";
         }
 
         private static string ResolveLocalOperationLabel(Mission m)
