@@ -732,8 +732,6 @@
                                     <Run Text="{Binding SelectedOffer.YearOfManufacture, Mode=OneWay, StringFormat={}Fabricação {0}}"/>
                                     <Run Text=" · "/>
                                     <Run Text="{Binding SelectedOffer.CategoryBadge, Mode=OneWay}"/>
-                                    <Run Text=" · "/>
-                                    <Run Text="{Binding SelectedOffer.BaseType.Type, Mode=OneWay}"/>
                                 </TextBlock>
                             </StackPanel>
                         </DockPanel>
