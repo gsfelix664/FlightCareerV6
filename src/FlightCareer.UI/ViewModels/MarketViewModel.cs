@@ -1,7 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FlightCareer.Application.Interfaces;
+using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.Parts;
 using FlightCareer.Domain.Repositories;
 using FlightCareer.Infrastructure.Persistence;
 using FlightCareer.UI.Models;
@@ -20,7 +22,9 @@ namespace FlightCareer.UI.ViewModels
         private readonly AppDbContext _context;
         private readonly IPilotRepository _pilotRepository;
         private readonly IMarketSimulationService _marketService;
+        private readonly ComponentCatalog _componentCatalog;
         private string _currentPilotName = string.Empty;
+        private AircraftBlueprint? _selectedOfferBlueprint;
 
         [ObservableProperty] private ObservableCollection<MarketOffer> _offers = new();
         [ObservableProperty] 
@@ -74,11 +78,13 @@ namespace FlightCareer.UI.ViewModels
         public MarketViewModel(
             AppDbContext context, 
             IPilotRepository pilotRepository, 
-            IMarketSimulationService marketService)
+            IMarketSimulationService marketService,
+            ComponentCatalog componentCatalog)
         {
             _context = context;
             _pilotRepository = pilotRepository;
             _marketService = marketService;
+            _componentCatalog = componentCatalog;
         }
 
         public async Task InitializeAsync(string pilotName, double balance)
@@ -90,10 +96,7 @@ namespace FlightCareer.UI.ViewModels
             await _marketService.ProcessSimulationTicksAsync();
             
             await LoadOffersAsync();
-            if (SelectedTab == 1)
-            {
-                await LoadPlayerAircraftsForSaleAsync();
-            }
+            await LoadPlayerAircraftsForSaleAsync();
         }
 
         partial void OnSearchTextChanged(string value) => ApplyFilter();
@@ -110,8 +113,47 @@ namespace FlightCareer.UI.ViewModels
 
         partial void OnSelectedOfferChanged(MarketOffer? value)
         {
+            _selectedOfferBlueprint = value == null
+                ? null
+                : HangarBlueprints.Default.Resolve(value.BaseType?.Model, _componentCatalog.ResolveEngineClass(value.BaseType));
+
             OnPropertyChanged(nameof(BuyButtonText));
+            OnPropertyChanged(nameof(BalanceAfterPurchase));
+            OnPropertyChanged(nameof(BalanceAfterPurchaseText));
+            OnPropertyChanged(nameof(IsBalanceAfterPurchaseNegative));
+            OnPropertyChanged(nameof(SelectedOfferBlueprint));
         }
+
+        partial void OnUserBalanceChanged(double value)
+        {
+            BuyCommand.NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(BuyButtonText));
+            OnPropertyChanged(nameof(BalanceAfterPurchase));
+            OnPropertyChanged(nameof(BalanceAfterPurchaseText));
+            OnPropertyChanged(nameof(IsBalanceAfterPurchaseNegative));
+        }
+
+        partial void OnPlayerAircraftsForSaleChanged(ObservableCollection<PlayerAircraftSaleItem> value)
+        {
+            OnPropertyChanged(nameof(FleetTotalValue));
+            OnPropertyChanged(nameof(ActiveListingsCount));
+        }
+
+        public double BalanceAfterPurchase => SelectedOffer != null ? UserBalance - SelectedOffer.SalePrice : UserBalance;
+
+        public string BalanceAfterPurchaseText => SelectedOffer == null
+            ? "—"
+            : BalanceAfterPurchase < 0
+                ? $"-${Math.Abs(BalanceAfterPurchase):N2}"
+                : $"${BalanceAfterPurchase:N2}";
+
+        public bool IsBalanceAfterPurchaseNegative => SelectedOffer != null && BalanceAfterPurchase < 0;
+
+        public double FleetTotalValue => PlayerAircraftsForSale.Sum(a => a.GrossValue);
+
+        public int ActiveListingsCount => PlayerAircraftsForSale.Count(a => a.IsListed);
+
+        public AircraftBlueprint? SelectedOfferBlueprint => _selectedOfferBlueprint;
 
         partial void OnSelectedPlayerAircraftChanged(PlayerAircraftSaleItem? value)
         {

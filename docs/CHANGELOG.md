@@ -3685,3 +3685,11 @@
 - `Tests/Missions/MissionPinLayoutTests.cs`: removidos 19 testes dos membros apagados e reescritos 2 testes (6 casos) contra `RouteDisplay` para preservar a cobertura de `StripIcao` (STOL) e `ResolveLocalOperationLabel`.
 - Removido o handler morto `MissionsDataGrid_PreviewKeyDown` e `using System.Windows.Input;` em `UI/MainWindow.xaml.cs`.
 - Build 0 erros; testes 1.530/1.530 (27 removidos, de 1.557 para 1.530). Não testado no MSFS.
+
+
+## 2026-11-30 - Mercado EFB (MERCADO-EFB) (Gemini)
+- `Domain/Economy/MarketDisplayMath`: cálculos puros de exibição (`ConditionLevel` 1–4 alinhado a `MarketConditionHelper.ConditionColor` e `MarginVsBluebook`); 12 casos em `Tests/Economy/MarketDisplayMathTests`.
+- `UI/Views/Controls/ConditionBars`: indicador segmentado de 4 barras com `Level`, `SegmentWidth` e `SegmentHeight`.
+- `UI/Models/MarketOffer`, `PlayerAircraftSaleItem` e `UI/ViewModels/MarketViewModel`: propriedades de exibição (`*Level`, `BluebookMarginText`/`Color`, `SoldAtLocalText`, `BalanceAfterPurchase*`, `FleetTotalValue`, `ActiveListingsCount`, `SelectedOfferBlueprint` via `HangarBlueprints.Default` + `ComponentCatalog`), além de carregar `LoadPlayerAircraftsForSaleAsync()` no `InitializeAsync` sem alterar regras ou fluxos existentes.
+- `UI/Views/MarketView.xaml(.cs)`: reescrita visual no estilo EFB com recursos locais `Mk*` (aba Comprar em 3 colunas `26* | 44* | 30*` com `AircraftDiagram` e `GridSplitter`; aba Vender em grade responsiva 1/2/3 colunas via `SizeChanged`), preservando todas as funções, comandos, filtros e confirmações.
+- Build 0 erros; 1.626/1.626 testes aprovados (12 novos); renderização validada em carreira de teste (SQLite temporário) com 0 erros de binding e capturas em 1280 px e 1920 px. Compra, venda e anúncio reais no app não foram executados; nada depende do MSFS.

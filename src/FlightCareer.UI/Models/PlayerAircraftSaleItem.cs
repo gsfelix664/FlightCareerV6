@@ -1,3 +1,4 @@
+using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
 using System;
 
@@ -23,6 +24,12 @@ namespace FlightCareer.UI.Models
         public string TiresConditionColor => MarketConditionHelper.ConditionColor(TiresCondition);
         public string AvionicsConditionText => MarketConditionHelper.ConditionText(AvionicsCondition);
         public string AvionicsConditionColor => MarketConditionHelper.ConditionColor(AvionicsCondition);
+
+        public int AirframeLevel => MarketDisplayMath.ConditionLevel(AirframeCondition);
+        public int EngineLevel => MarketDisplayMath.ConditionLevel(EngineCondition);
+        public int TiresLevel => MarketDisplayMath.ConditionLevel(TiresCondition);
+        public int AvionicsLevel => MarketDisplayMath.ConditionLevel(AvionicsCondition);
+        public int AverageLevel => MarketDisplayMath.ConditionLevel(AverageCondition);
         
         public double BasePurchasePrice => Aircraft?.AircraftType?.PurchasePrice ?? 0;
         
