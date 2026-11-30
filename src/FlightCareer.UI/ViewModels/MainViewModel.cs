@@ -71,15 +71,23 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _searchQuery = string.Empty;
         [ObservableProperty] private double _maxDistanceFilter = 1000.0;
         [ObservableProperty] private bool _filterOnlyCompatiblePayload = false;
+        [ObservableProperty] private string _mapAirportFilterIcao = string.Empty;
         [ObservableProperty] private bool _hasFilteredMissions = true;
         [ObservableProperty] private int _selectedBatchCount = 0;
+        [ObservableProperty] private MissionSortOption _selectedSortOption = MissionSortOption.Pagamento;
+        public IReadOnlyList<MissionSortOptionItem> SortOptions => MissionBoardSort.Options;
 
         private readonly List<MissionDisplayItem> _allMissionDisplayItems = new();
         public ObservableCollection<MissionDisplayItem> FilteredMissions { get; } = new();
+        public ObservableCollection<MissionDisplayItem> MapMissions { get; } = new();
         public ObservableCollection<MissionDisplayItem> BatchMissions { get; } = new();
         [ObservableProperty] private MissionBatchSummary _batchSummary = MissionBoardText.Batch(Array.Empty<MissionBatchEntry>());
-        [ObservableProperty] private bool _isListDrawerOpen;
         [ObservableProperty] private string _originWeatherDisplay = "METAR da origem: consultando...";
+        [ObservableProperty] private string _activeAircraftSpecsDisplay = "Sem aeronave ativa";
+        [ObservableProperty] private double _activeAircraftRangeNm;
+        [ObservableProperty] private string _originRawMetar = string.Empty;
+        [ObservableProperty] private string _originQnhDisplay = "—";
+        [ObservableProperty] private string _originWindDisplay = "—";
 
         public string MaxDistanceDisplay => MaxDistanceFilter >= 990 ? "ILIMITADO" : $"{MaxDistanceFilter:N0} NM";
 
@@ -108,6 +116,8 @@ namespace FlightCareer.UI.ViewModels
             ApplyMissionFilters();
         }
         partial void OnFilterOnlyCompatiblePayloadChanged(bool value) => ApplyMissionFilters();
+        partial void OnMapAirportFilterIcaoChanged(string value) => ApplyMissionFilters();
+        partial void OnSelectedSortOptionChanged(MissionSortOption value) => ApplyMissionFilters();
 
         partial void OnSelectedMissionItemChanged(MissionDisplayItem? value)
         {
@@ -347,6 +357,7 @@ namespace FlightCareer.UI.ViewModels
             AcceptMissionCommand = AcceptSelectedMissionsCommand;
             SetCategoryFilterCommand = new RelayCommand<string>(SetCategoryFilter);
             ResetFiltersCommand = new RelayCommand(ResetFilters);
+            ClearMapAirportFilterCommand = new RelayCommand(() => MapAirportFilterIcao = string.Empty);
             ToggleSelectAllBatchCommand = new RelayCommand(ToggleSelectAllBatch);
             ToggleMissionBatchCommand = new RelayCommand<MissionDisplayItem>(item =>
             {
@@ -358,7 +369,6 @@ namespace FlightCareer.UI.ViewModels
                 if (item != null)
                     item.IsSelectedForBatch = false;
             });
-            ToggleListDrawerCommand = new RelayCommand(() => IsListDrawerOpen = !IsListDrawerOpen);
 
             RemoveMissionCommand = new RelayCommand<Mission>(RemoveMission);
             StartFlightCommand = new AsyncRelayCommand(async () => {
@@ -473,10 +483,10 @@ namespace FlightCareer.UI.ViewModels
         public IAsyncRelayCommand AcceptSelectedMissionsCommand { get; }
         public IRelayCommand<string> SetCategoryFilterCommand { get; }
         public IRelayCommand ResetFiltersCommand { get; }
+        public IRelayCommand ClearMapAirportFilterCommand { get; }
         public IRelayCommand ToggleSelectAllBatchCommand { get; }
         public IRelayCommand<MissionDisplayItem> ToggleMissionBatchCommand { get; }
         public IRelayCommand<MissionDisplayItem> RemoveMissionFromBatchCommand { get; }
-        public IRelayCommand ToggleListDrawerCommand { get; }
         public IRelayCommand RemoveMissionCommand { get; }
         public IAsyncRelayCommand StartFlightCommand { get; }
         public IRelayCommand ShowDebugCommand { get; }
@@ -524,7 +534,7 @@ namespace FlightCareer.UI.ViewModels
                 // Mundo Vivo: executa churn, expiração de TTL e reposição caso estejamos na tela de missões
                 if (CurrentView == "Missions")
                 {
-                    await InitializeForPilotAsync(PilotName);
+                    await InitializeForPilotAsync(PilotName, preserveUiState: true);
                 }
             }
             catch (Exception ex)
@@ -690,7 +700,7 @@ namespace FlightCareer.UI.ViewModels
             }
         }
 
-        public void ApplyMissionFilters()
+        public void ApplyMissionFilters(Guid? preferredSelectedId = null)
         {
             var query = _allMissionDisplayItems.AsEnumerable();
             // QUADRO-MAPA-1: missão bloqueada pela fase não aparece (decisão do usuário 2026-11-29)
@@ -724,7 +734,23 @@ namespace FlightCareer.UI.ViewModels
                 query = query.Where(m => !m.IsOverweight);
             }
 
-            var list = query.ToList();
+            var mapItems = query.ToList();
+            MapMissions.Clear();
+            foreach (var item in mapItems)
+            {
+                MapMissions.Add(item);
+            }
+
+            string mapFilter = MissionRadarLayout.NormalizeIcao(MapAirportFilterIcao);
+            bool Touches(MissionDisplayItem m) => MissionRadarLayout
+                .AirportsOf(m.DestinationICAO, BriefingLegPlanner.ReadStops(m.Mission).Select(s => s.Icao))
+                .Contains(mapFilter);
+            bool mapFilterInvalid = mapFilter.Length > 0 && !mapItems.Any(Touches);
+
+            var list = MissionBoardSort.Apply(
+                mapFilter.Length > 0 && !mapFilterInvalid ? mapItems.Where(Touches) : mapItems,
+                SelectedSortOption,
+                m => new MissionSortKeys(m.RewardMoney, m.DistanceNM, m.ExperienceGain, m.ExpirationTime));
 
             FilteredMissions.Clear();
             foreach (var item in list)
@@ -734,22 +760,32 @@ namespace FlightCareer.UI.ViewModels
 
             HasFilteredMissions = FilteredMissions.Count > 0;
 
+            if (preferredSelectedId.HasValue)
+            {
+                var preferred = FilteredMissions.FirstOrDefault(m => m.Id == preferredSelectedId.Value);
+                if (preferred != null)
+                {
+                    SelectedMissionItem = preferred;
+                }
+            }
+
             if (SelectedMissionItem == null || !FilteredMissions.Contains(SelectedMissionItem))
             {
                 SelectedMissionItem = FilteredMissions.FirstOrDefault();
             }
 
             UpdateBatchCount();
+            if (mapFilterInvalid) MapAirportFilterIcao = string.Empty;
         }
 
         public void UpdateBatchCount()
         {
-            SelectedBatchCount = FilteredMissions.Count(m => m.IsSelectedForBatch);
+            SelectedBatchCount = MapMissions.Count(m => m.IsSelectedForBatch);
             OnPropertyChanged(nameof(CtaButtonText));
             OnPropertyChanged(nameof(CanAcceptMission));
 
             BatchMissions.Clear();
-            foreach (var missionItem in FilteredMissions.Where(m => m.IsSelectedForBatch))
+            foreach (var missionItem in MapMissions.Where(m => m.IsSelectedForBatch))
             {
                 BatchMissions.Add(missionItem);
             }
@@ -771,6 +807,7 @@ namespace FlightCareer.UI.ViewModels
             SearchQuery = string.Empty;
             MaxDistanceFilter = 1000.0;
             FilterOnlyCompatiblePayload = false;
+            MapAirportFilterIcao = string.Empty;
         }
 
         public void ToggleSelectAllBatch()
@@ -789,7 +826,7 @@ namespace FlightCareer.UI.ViewModels
             var pilot = pilots.FirstOrDefault(p => p.Name == PilotName);
             if (pilot == null) return;
 
-            var itemsToAccept = FilteredMissions.Where(m => m.IsSelectedForBatch).ToList();
+            var itemsToAccept = MapMissions.Where(m => m.IsSelectedForBatch).ToList();
             if (itemsToAccept.Count == 0 && SelectedMissionItem != null)
             {
                 itemsToAccept.Add(SelectedMissionItem);
@@ -1168,8 +1205,24 @@ namespace FlightCareer.UI.ViewModels
             await InitializeForPilotAsync(PilotName);
         }
 
-        public async Task InitializeForPilotAsync(string pilotName)
+        public async Task InitializeForPilotAsync(string pilotName, bool preserveUiState = false)
         {
+            string previousAirport = CurrentAirportICAO;
+            Guid? previousAircraftId = ActiveAircraftId;
+            Guid? previousSelectedId = null;
+            HashSet<Guid> previousBatchIds = new();
+            HashSet<Guid> previousMissionIds = new();
+
+            if (preserveUiState && System.Windows.Application.Current?.Dispatcher != null)
+            {
+                System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                {
+                    previousSelectedId = SelectedMissionItem?.Id;
+                    previousBatchIds = _allMissionDisplayItems.Where(m => m.IsSelectedForBatch).Select(m => m.Id).ToHashSet();
+                    previousMissionIds = _allMissionDisplayItems.Select(m => m.Id).ToHashSet();
+                });
+            }
+
             _context.ChangeTracker.Clear(); // Contexto de longa duração: descarta entidades em cache para ler o estado atual do banco
             var pilot = await _context.Pilots
                 .Include(p => p.Hangar)
@@ -1191,6 +1244,29 @@ namespace FlightCareer.UI.ViewModels
             var activeAircraft = pilot.Hangar.FirstOrDefault(a => a.Id == pilot.ActiveAircraftId);
             if (activeAircraft != null)
             {
+                var activeType = activeAircraft.AircraftType;
+                var specParts = new List<string>();
+                var prefix = activeAircraft.Prefix?.Trim();
+                var model = activeType?.Model?.Trim();
+                if (!string.IsNullOrEmpty(prefix)) specParts.Add(prefix);
+                if (!string.IsNullOrEmpty(model)) specParts.Add(model);
+                if (activeType != null)
+                {
+                    if (activeType.MaxPayloadLbs > 0 && activeType.MaxPax > 0)
+                        specParts.Add($"CAP {activeType.MaxPayloadLbs:N0} lb / {activeType.MaxPax} PAX");
+                    else if (activeType.MaxPayloadLbs > 0)
+                        specParts.Add($"CAP {activeType.MaxPayloadLbs:N0} lb");
+                    else if (activeType.MaxPax > 0)
+                        specParts.Add($"{activeType.MaxPax} PAX");
+
+                    if (activeType.RangeNM > 0)
+                        specParts.Add($"ALC {activeType.RangeNM:N0} NM");
+                    if (activeType.CruiseSpeedKts > 0)
+                        specParts.Add($"{activeType.CruiseSpeedKts} KT");
+                }
+                ActiveAircraftSpecsDisplay = specParts.Count > 0 ? string.Join(" · ", specParts) : "Sem aeronave ativa";
+                ActiveAircraftRangeNm = activeType?.RangeNM ?? 0;
+
                 CurrentAirportICAO = activeAircraft.CurrentLocationICAO;
                 if (pilot.CurrentAirportICAO != CurrentAirportICAO)
                 {
@@ -1200,6 +1276,8 @@ namespace FlightCareer.UI.ViewModels
             }
             else
             {
+                ActiveAircraftSpecsDisplay = "Sem aeronave ativa";
+                ActiveAircraftRangeNm = 0;
                 CurrentAirportICAO = pilot.CurrentAirportICAO;
             }
 
@@ -1225,7 +1303,7 @@ namespace FlightCareer.UI.ViewModels
                 .Where(m => m.PilotId == pilot.Id && m.IsAccepted)
                 .ToListAsync();
 
-            System.Windows.Application.Current.Dispatcher.Invoke(() =>
+            System.Windows.Application.Current?.Dispatcher?.Invoke(() =>
             {
                 ActiveMissions.Clear();
                 foreach (var m in acceptedMissions) ActiveMissions.Add(m);
@@ -1255,35 +1333,59 @@ namespace FlightCareer.UI.ViewModels
                 var missions = await _missionGenerator.GenerateMissionsAsync(airport);
                 var missionList = missions.ToList();
 
-                activeAircraft = pilot.Hangar.FirstOrDefault(a => a.Id == pilot.ActiveAircraftId);
-                var pilotPhase = pilot.CareerPhase;
+                bool boardUnchanged = preserveUiState
+                    && string.Equals(previousAirport, CurrentAirportICAO, StringComparison.OrdinalIgnoreCase)
+                    && previousAircraftId == ActiveAircraftId
+                    && previousMissionIds.Count > 0
+                    && missionList.Count == previousMissionIds.Count
+                    && missionList.All(m => previousMissionIds.Contains(m.Id));
 
-                var destIcaos = missionList.Select(m => m.DestinationICAO).Distinct().ToList();
-                var destAirports = await _context.Airports
-                    .Where(a => destIcaos.Contains(a.ICAO))
-                    .ToDictionaryAsync(a => a.ICAO);
-
-                var displayItems = new List<MissionDisplayItem>();
-                foreach (var m in missionList)
+                if (boardUnchanged)
                 {
-                    destAirports.TryGetValue(m.DestinationICAO, out var dest);
-                    var item = new MissionDisplayItem(m, dest, activeAircraft, pilotPhase, airport);
-                    item.CareerClockUtc = pilot.CareerClockUtc;
-                    item.BatchSelectionChanged += (s, sel) => UpdateBatchCount();
-                    displayItems.Add(item);
+                    System.Windows.Application.Current?.Dispatcher?.Invoke(() =>
+                    {
+                        foreach (var existing in _allMissionDisplayItems)
+                        {
+                            existing.CareerClockUtc = pilot.CareerClockUtc;
+                        }
+                    });
                 }
-                
-                System.Windows.Application.Current.Dispatcher.Invoke(() =>
+                else
                 {
-                    AvailableMissions.Clear();
-                    foreach (var m in missionList) AvailableMissions.Add(m);
+                    activeAircraft = pilot.Hangar.FirstOrDefault(a => a.Id == pilot.ActiveAircraftId);
+                    var pilotPhase = pilot.CareerPhase;
 
-                    _allMissionDisplayItems.Clear();
-                    _allMissionDisplayItems.AddRange(displayItems);
-                    ApplyMissionFilters();
-                });
+                    var destIcaos = missionList.Select(m => m.DestinationICAO).Distinct().ToList();
+                    var destAirports = await _context.Airports
+                        .Where(a => destIcaos.Contains(a.ICAO))
+                        .ToDictionaryAsync(a => a.ICAO);
 
-                _ = FetchRealMetarsForMissionsAsync();
+                    var displayItems = new List<MissionDisplayItem>();
+                    foreach (var m in missionList)
+                    {
+                        destAirports.TryGetValue(m.DestinationICAO, out var dest);
+                        var item = new MissionDisplayItem(m, dest, activeAircraft, pilotPhase, airport);
+                        item.CareerClockUtc = pilot.CareerClockUtc;
+                        if (preserveUiState && previousBatchIds.Contains(m.Id))
+                        {
+                            item.IsSelectedForBatch = true;
+                        }
+                        item.BatchSelectionChanged += (s, sel) => UpdateBatchCount();
+                        displayItems.Add(item);
+                    }
+
+                    System.Windows.Application.Current?.Dispatcher?.Invoke(() =>
+                    {
+                        AvailableMissions.Clear();
+                        foreach (var m in missionList) AvailableMissions.Add(m);
+
+                        _allMissionDisplayItems.Clear();
+                        _allMissionDisplayItems.AddRange(displayItems);
+                        ApplyMissionFilters(preserveUiState ? previousSelectedId : null);
+                    });
+
+                    _ = FetchRealMetarsForMissionsAsync();
+                }
             }
             else
             {
@@ -1323,10 +1425,16 @@ namespace FlightCareer.UI.ViewModels
                         if (metars.TryGetValue(CurrentAirportICAO, out var originMetar))
                         {
                             OriginWeatherDisplay = $"{CurrentAirportICAO} {originMetar.FlightCategory} · {MissionBoardText.Wind(originMetar.WindDir, originMetar.WindSpeedKt, originMetar.WindGustKt)}";
+                            OriginRawMetar = originMetar.RawMetar ?? string.Empty;
+                            OriginQnhDisplay = originMetar.AltimeterHpa is double q ? $"{q:F0} hPa" : "—";
+                            OriginWindDisplay = MissionBoardText.Wind(originMetar.WindDir, originMetar.WindSpeedKt, originMetar.WindGustKt);
                         }
                         else
                         {
                             OriginWeatherDisplay = $"{CurrentAirportICAO}: METAR indisponível";
+                            OriginRawMetar = string.Empty;
+                            OriginQnhDisplay = "—";
+                            OriginWindDisplay = "—";
                         }
                     }
                 });

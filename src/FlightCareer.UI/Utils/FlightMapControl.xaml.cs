@@ -3,12 +3,15 @@ using GMap.NET.MapProviders;
 using GMap.NET.WindowsPresentation;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
+using System.Windows.Threading;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Missions;
 using FlightCareer.Domain.Utils;
@@ -28,9 +31,13 @@ namespace FlightCareer.UI.Utils
         private readonly List<GMapRoute> _multiLegRoutes = new List<GMapRoute>();
         private readonly List<GMapMarker> _multiLegMarkers = new List<GMapMarker>();
         private readonly List<GMapMarker> _airportMarkers = new List<GMapMarker>();
-        private readonly List<GMapMarker> _missionClusterMarkers = new List<GMapMarker>();
-        private PointLatLng? _expandedFanCenter;
+        private readonly List<GMapMarker> _radarMarkers = new List<GMapMarker>();
         private bool _suppressNextMapClick;
+        private IReadOnlyList<RadarAirport> _radarAirports = Array.Empty<RadarAirport>();
+        private readonly List<INotifyPropertyChanged> _subscribedMissionItems = new List<INotifyPropertyChanged>();
+        private bool _rebuildPlacementsPending;
+        private bool _initialBoardFramePending;
+        private readonly List<GMapRoute> _batchMissionRoutes = new List<GMapRoute>();
         private readonly List<GMapMarker> _contractMarkers = new List<GMapMarker>();
         private readonly List<GMapRoute> _contractRoutes = new List<GMapRoute>();
         private readonly List<PointLatLng> _routeFramingPoints = new List<PointLatLng>();
@@ -62,7 +69,7 @@ namespace FlightCareer.UI.Utils
         public static readonly DependencyProperty AltitudeProperty = DependencyProperty.Register("Altitude", typeof(double), typeof(FlightMapControl), new PropertyMetadata(0.0, OnTelemetryChanged));
         public static readonly DependencyProperty GroundSpeedProperty = DependencyProperty.Register("GroundSpeed", typeof(double), typeof(FlightMapControl), new PropertyMetadata(0.0, OnTelemetryChanged));
 
-        // Propriedades de Clustering e Seleção de Missões pelo Mapa
+        // Propriedades do Mapa Radar e Seleção de Missões pelo Mapa
         public static readonly DependencyProperty MissionsSourceProperty = DependencyProperty.Register(
             nameof(MissionsSource),
             typeof(System.Collections.IEnumerable),
@@ -74,6 +81,24 @@ namespace FlightCareer.UI.Utils
             typeof(object),
             typeof(FlightMapControl),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnSelectedMissionChanged));
+
+        public static readonly DependencyProperty FilterAirportIcaoProperty = DependencyProperty.Register(
+            nameof(FilterAirportIcao),
+            typeof(string),
+            typeof(FlightMapControl),
+            new FrameworkPropertyMetadata(string.Empty, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OnFilterAirportIcaoChanged));
+
+        public static readonly DependencyProperty RangeRingNmProperty = DependencyProperty.Register(
+            nameof(RangeRingNm),
+            typeof(double),
+            typeof(FlightMapControl),
+            new PropertyMetadata(0.0, OnRangeRingNmChanged));
+
+        public static readonly DependencyProperty AutoFrameOnRouteChangeProperty = DependencyProperty.Register(
+            nameof(AutoFrameOnRouteChange),
+            typeof(bool),
+            typeof(FlightMapControl),
+            new PropertyMetadata(true));
 
         public System.Collections.IEnumerable? RecordedPath { get => (System.Collections.IEnumerable?)GetValue(RecordedPathProperty); set => SetValue(RecordedPathProperty, value); }
         public System.Collections.IEnumerable? RouteLegs { get => (System.Collections.IEnumerable?)GetValue(RouteLegsProperty); set => SetValue(RouteLegsProperty, value); }
@@ -92,8 +117,11 @@ namespace FlightCareer.UI.Utils
         public double GroundSpeed { get => (double)GetValue(GroundSpeedProperty); set => SetValue(GroundSpeedProperty, value); }
         public System.Collections.IEnumerable? MissionsSource { get => (System.Collections.IEnumerable?)GetValue(MissionsSourceProperty); set => SetValue(MissionsSourceProperty, value); }
         public object? SelectedMission { get => GetValue(SelectedMissionProperty); set => SetValue(SelectedMissionProperty, value); }
+        public string FilterAirportIcao { get => (string)GetValue(FilterAirportIcaoProperty); set => SetValue(FilterAirportIcaoProperty, value); }
+        public double RangeRingNm { get => (double)GetValue(RangeRingNmProperty); set => SetValue(RangeRingNmProperty, value); }
         public object? ContractMissions { get => GetValue(ContractMissionsProperty); set => SetValue(ContractMissionsProperty, value); }
         public bool ShowContractLabels { get => (bool)GetValue(ShowContractLabelsProperty); set => SetValue(ShowContractLabelsProperty, value); }
+        public bool AutoFrameOnRouteChange { get => (bool)GetValue(AutoFrameOnRouteChangeProperty); set => SetValue(AutoFrameOnRouteChangeProperty, value); }
 
         private const double AircraftAnchorToleranceDeg = 0.05; // ~3 NM
         private ContractMapVisuals _contractVisuals = new();
@@ -127,10 +155,13 @@ namespace FlightCareer.UI.Utils
             MainMap.DragButton = MouseButton.Left;
             MainMap.IgnoreMarkerOnMouseWheel = true;
 
-            // Sincronizar clusters de missões ao alterar o nível de zoom
+            // Sincronizar camada radar ao alterar o nível de zoom
             MainMap.OnMapZoomChanged += MainMap_OnMapZoomChanged;
             // handledEventsToo: o GMap trata o botão esquerdo (arrasto) antes dos handlers comuns
             MainMap.AddHandler(UIElement.MouseLeftButtonDownEvent, new MouseButtonEventHandler(MainMap_BackgroundMouseDown), true);
+            IsVisibleChanged += FlightMapControl_IsVisibleChanged;
+            MainMap.AddHandler(UIElement.PreviewMouseDownEvent, new MouseButtonEventHandler((_, _) => _initialBoardFramePending = false), true);
+            MainMap.PreviewMouseWheel += (_, _) => _initialBoardFramePending = false;
 
             // Criar marcador da aeronave
             _aircraftMarker = new GMapMarker(new PointLatLng(0, 0))
@@ -142,7 +173,21 @@ namespace FlightCareer.UI.Utils
 
         private void MainMap_OnMapZoomChanged()
         {
-            UpdateMissionClusters();
+            UpdateRadarLayer();
+        }
+
+        private void FlightMapControl_IsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        {
+            if ((bool)e.NewValue && MissionsSource != null)
+            {
+                _initialBoardFramePending = true;
+                // Revisão (Claude): espera o layout; ao ficar visível o mapa ainda pode ter tamanho 0 e o SetZoomToFitRect erraria o zoom
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(TryApplyInitialBoardFrame));
+            }
+            else
+            {
+                _initialBoardFramePending = false;
+            }
         }
 
         private void BtnRecenter_Click(object sender, RoutedEventArgs e)
@@ -154,6 +199,55 @@ namespace FlightCareer.UI.Utils
             }
         }
 
+        private void BtnFitSelection_Click(object sender, RoutedEventArgs e)
+        {
+            FrameSelectedMission();
+        }
+
+        private void FrameSelectedMission()
+        {
+            if (_routeFramingPoints.Count >= 2 || _contractFramingPoints.Count >= 2)
+            {
+                ApplyCombinedFraming(force: true);
+                return;
+            }
+
+            if (SelectedMission == null) return;
+
+            var origin = GetActiveOriginPoint();
+            var points = new List<PointLatLng>();
+            if (origin.HasValue) points.Add(origin.Value);
+
+            var coords = GetMissionCoords(SelectedMission);
+            if (coords.HasValue && (coords.Value.lat != 0 || coords.Value.lon != 0))
+                points.Add(new PointLatLng(coords.Value.lat, coords.Value.lon));
+
+            if (points.Count == 1)
+            {
+                MainMap.Position = points[0];
+                MainMap.Zoom = Math.Max(MainMap.Zoom, 10);
+                return;
+            }
+
+            if (points.Count >= 2)
+            {
+                double minLat = points.Min(p => p.Lat);
+                double maxLat = points.Max(p => p.Lat);
+                double minLon = points.Min(p => p.Lng);
+                double maxLon = points.Max(p => p.Lng);
+                double latSpan = Math.Max(0.06, maxLat - minLat);
+                double lonSpan = Math.Max(0.06, maxLon - minLon);
+
+                var rect = RectLatLng.FromLTRB(
+                    minLon - (lonSpan * 0.30),
+                    maxLat + (latSpan * 0.30),
+                    maxLon + (lonSpan * 0.30),
+                    minLat - (latSpan * 0.30)
+                );
+                MainMap.SetZoomToFitRect(rect);
+            }
+        }
+
         #region Callbacks de Propriedades de Dependência
 
         private static void OnAircraftPosChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -162,6 +256,11 @@ namespace FlightCareer.UI.Utils
             {
                 map.UpdateAircraftPosition();
                 map.RefreshContractAnchors();
+                if (map.MissionsSource != null)
+                {
+                    map.UpdateRadarLayer();
+                    map.UpdateBatchRoutes();
+                }
             }
         }
 
@@ -180,6 +279,8 @@ namespace FlightCareer.UI.Utils
                 map.UpdateAircraftPosition();
                 map.UpdateDestinationRoute();
                 map.RefreshContractAnchors();
+                if (map.MissionsSource != null)
+                    map.RebuildRadarAirports();
             }
         }
 
@@ -189,6 +290,11 @@ namespace FlightCareer.UI.Utils
             {
                 map.UpdateDestinationRoute();
                 map.RefreshContractAnchors();
+                if (map.MissionsSource != null)
+                {
+                    map.UpdateRadarLayer();
+                    map.UpdateBatchRoutes();
+                }
             }
         }
 
@@ -606,31 +712,70 @@ namespace FlightCareer.UI.Utils
                 if (e.NewValue is System.Collections.Specialized.INotifyCollectionChanged newColl)
                     newColl.CollectionChanged += map.Missions_CollectionChanged;
 
-                map.UpdateMissionClusters();
+                var boardUiVisibility = e.NewValue != null ? Visibility.Visible : Visibility.Collapsed;
+                if (map.BtnFitSelection != null)
+                    map.BtnFitSelection.Visibility = boardUiVisibility;
+                if (map.MissionLegendBorder != null)
+                    map.MissionLegendBorder.Visibility = boardUiVisibility;
+
+                map.RebuildRadarAirports();
             }
         }
 
         private void Missions_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
-            // Filtro novo: o leque aberto pode não existir mais (redesenha só uma vez no Reset/fim, como antes)
-            _expandedFanCenter = null;
-            UpdateMissionClusters();
+            ScheduleRadarRebuild();
+        }
+
+        private void ScheduleRadarRebuild()
+        {
+            if (_rebuildPlacementsPending) return;
+            _rebuildPlacementsPending = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.Render, new Action(() =>
+            {
+                _rebuildPlacementsPending = false;
+                RebuildRadarAirports();
+            }));
         }
 
         private static void OnSelectedMissionChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            if (d is FlightMapControl map && e.NewValue != null)
+            if (d is FlightMapControl map)
             {
-                var coords = GetMissionCoords(e.NewValue);
-                if (coords.HasValue && (coords.Value.lat != 0 || coords.Value.lon != 0))
+                if (e.NewValue != null)
                 {
-                    map.DestLat = coords.Value.lat;
-                    map.DestLon = coords.Value.lon;
-                    map.DestIcao = coords.Value.icao;
-                    map.UpdateDestinationRoute();
-                    // A rota acabou de reenquadrar: volta a incluir a área/pontos do contrato
-                    map.UpdateContractVisuals();
+                    var coords = GetMissionCoords(e.NewValue);
+                    if (coords.HasValue && (coords.Value.lat != 0 || coords.Value.lon != 0))
+                    {
+                        map.DestLat = coords.Value.lat;
+                        map.DestLon = coords.Value.lon;
+                        map.DestIcao = coords.Value.icao;
+                        map.UpdateDestinationRoute();
+                        // A rota acabou de reenquadrar: volta a incluir a área/pontos do contrato
+                        map.UpdateContractVisuals();
+                    }
                 }
+
+                if (map.MissionsSource != null)
+                {
+                    map.UpdateRadarLayer();
+                }
+            }
+        }
+
+        private static void OnFilterAirportIcaoChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (d is FlightMapControl map && map.MissionsSource != null)
+            {
+                map.UpdateRadarLayer();
+            }
+        }
+
+        private static void OnRangeRingNmChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (d is FlightMapControl map && map.MissionsSource != null)
+            {
+                map.UpdateRadarLayer();
             }
         }
 
@@ -821,12 +966,12 @@ namespace FlightCareer.UI.Utils
             };
             MainMap.Markers.Add(_destinationMarker);
 
-            // 4. Transição e enquadramento suave (fly-to / pan-zoom)
+            // 4. Transição e enquadramento suave (fly-to / pan-zoom) apenas quando habilitado
             if (_contractFramingPoints.Count > 0)
             {
                 ApplyCombinedFraming();
             }
-            else if (_routeFramingPoints.Count >= 2)
+            else if (AutoFrameOnRouteChange && _routeFramingPoints.Count >= 2)
             {
                 double minLat = _routeFramingPoints.Min(p => p.Lat);
                 double maxLat = _routeFramingPoints.Max(p => p.Lat);
@@ -1024,8 +1169,10 @@ namespace FlightCareer.UI.Utils
             ApplyCombinedFraming();
         }
 
-        private void ApplyCombinedFraming()
+        private void ApplyCombinedFraming(bool force = false)
         {
+            if (!AutoFrameOnRouteChange && !force) return;
+
             try
             {
                 var allPoints = new List<PointLatLng>(_routeFramingPoints.Count + _contractFramingPoints.Count);
@@ -1059,343 +1206,392 @@ namespace FlightCareer.UI.Utils
 
         #endregion
 
-        #region Clustering Dinâmico de Missões no Mapa
+        #region Radar de Missões no Mapa
 
-        private void UpdateMissionClusters()
+        private PointLatLng? GetActiveOriginPoint()
         {
-            foreach (var m in _missionClusterMarkers)
+            if (OriginLat != 0 || OriginLon != 0)
+                return new PointLatLng(OriginLat, OriginLon);
+            if (AircraftLat != 0 || AircraftLon != 0)
+                return new PointLatLng(AircraftLat, AircraftLon);
+            return null;
+        }
+
+        private void RebuildRadarAirports()
+        {
+            foreach (var sub in _subscribedMissionItems)
             {
-                MainMap.Markers.Remove(m);
+                sub.PropertyChanged -= MissionItem_PropertyChanged;
             }
-            _missionClusterMarkers.Clear();
+            _subscribedMissionItems.Clear();
 
-            if (MissionsSource == null) return;
+            if (MissionsSource == null)
+            {
+                _radarAirports = Array.Empty<RadarAirport>();
+                UpdateRadarLayer();
+                UpdateBatchRoutes();
+                return;
+            }
 
-            var validMissions = new List<(object Item, PointLatLng Pos, string Icao)>();
+            var inputs = new List<RadarMissionInput>();
             foreach (var item in MissionsSource)
             {
                 if (item == null) continue;
-                var coords = GetMissionCoords(item);
-                if (coords.HasValue && (coords.Value.lat != 0 || coords.Value.lon != 0))
+
+                if (item is INotifyPropertyChanged npc)
                 {
-                    validMissions.Add((item, new PointLatLng(coords.Value.lat, coords.Value.lon), coords.Value.icao));
+                    npc.PropertyChanged += MissionItem_PropertyChanged;
+                    _subscribedMissionItems.Add(npc);
+                }
+
+                if (item is MissionDisplayItem mdi)
+                {
+                    var stops = BriefingLegPlanner.ReadStops(mdi.Mission)
+                        .Select(s => new RadarStop(s.Icao, s.Lat, s.Lon))
+                        .ToList();
+                    inputs.Add(new RadarMissionInput(
+                        mdi,
+                        mdi.DestinationICAO,
+                        mdi.DestLat,
+                        mdi.DestLon,
+                        stops,
+                        mdi.WeatherCategory));
                 }
             }
 
-            if (validMissions.Count == 0) return;
+            _radarAirports = MissionRadarLayout.Airports(inputs, OriginIcao);
+            UpdateRadarLayer();
+            UpdateBatchRoutes();
+            TryApplyInitialBoardFrame();
+        }
 
-            // Agrupamento baseado em proximidade de tela (< 45px) no nível de zoom atual
-            var clusters = new List<MissionCluster>();
-            foreach (var vm in validMissions)
+        private void TryApplyInitialBoardFrame()
+        {
+            if (!_initialBoardFramePending || MissionsSource == null) return;
+
+            var origin = GetActiveOriginPoint();
+            if (!origin.HasValue) return;
+
+            if (!_radarAirports.Any(ap => !ap.IsOrigin))
             {
-                var screenPoint = MainMap.FromLatLngToLocal(vm.Pos);
-                MissionCluster? nearest = null;
-                double minDistance = double.MaxValue;
-
-                foreach (var c in clusters)
-                {
-                    double dx = screenPoint.X - c.ScreenPos.X;
-                    double dy = screenPoint.Y - c.ScreenPos.Y;
-                    double dist = Math.Sqrt(dx * dx + dy * dy);
-                    if (dist < 45.0 && dist < minDistance)
-                    {
-                        minDistance = dist;
-                        nearest = c;
-                    }
-                }
-
-                if (nearest != null)
-                {
-                    nearest.Add(vm, screenPoint);
-                }
-                else
-                {
-                    var newCluster = new MissionCluster();
-                    newCluster.Add(vm, screenPoint);
-                    clusters.Add(newCluster);
-                }
+                MainMap.Position = origin.Value;
+                MainMap.Zoom = 9;
+                return;
             }
 
-            // Renderizar marcadores dos clusters
-            foreach (var cluster in clusters)
+            var f = MissionRadarLayout.FrameAroundOrigin(origin.Value.Lat, origin.Value.Lng, _radarAirports);
+            MainMap.SetZoomToFitRect(RectLatLng.FromLTRB(f.West, f.North, f.East, f.South));
+            MainMap.Position = origin.Value;
+            if (MainMap.Zoom > 11) MainMap.Zoom = 11;
+            _initialBoardFramePending = false;
+        }
+
+        private void MissionItem_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(MissionDisplayItem.IsSelectedForBatch))
             {
-                if (cluster.Missions.Count > 1 && _expandedFanCenter.HasValue &&
-                    Math.Abs(cluster.Center.Lat - _expandedFanCenter.Value.Lat) < 1e-4 &&
-                    Math.Abs(cluster.Center.Lng - _expandedFanCenter.Value.Lng) < 1e-4)
-                {
-                    RenderMissionFan(cluster);
-                    continue;
-                }
+                UpdateBatchRoutes();
+                return;
+            }
 
-                if (cluster.Missions.Count > 1)
-                {
-                    // Bolha circular com contagem de missões
-                    var clusterBorder = new Border
-                    {
-                        Background = (Brush)new BrushConverter().ConvertFromString("#1F2B37")!,
-                        BorderBrush = (Brush)new BrushConverter().ConvertFromString("#00E5FF")!,
-                        BorderThickness = new Thickness(1.5),
-                        CornerRadius = new CornerRadius(12),
-                        Padding = new Thickness(7, 3, 7, 3),
-                        Cursor = Cursors.Hand,
-                        ToolTip = $"{cluster.Missions.Count} missões nesta área (Clique para aproximar)"
-                    };
-
-                    var clusterText = new TextBlock
-                    {
-                        Text = $"[ {cluster.Missions.Count} ]",
-                        Foreground = Brushes.White,
-                        FontWeight = FontWeights.Bold,
-                        FontSize = 10.5,
-                        FontFamily = new FontFamily("JetBrains Mono, Consolas, monospace"),
-                        VerticalAlignment = VerticalAlignment.Center,
-                        HorizontalAlignment = HorizontalAlignment.Center
-                    };
-                    clusterBorder.Child = clusterText;
-
-                    var cCenter = cluster.Center;
-                    var clusterMembers = cluster.Missions.ToList();
-                    // MouseLeftButtonDown (não Up): o GMap arrasta com o botão esquerdo e captura o mouse no Down,
-                    // então o Up nunca chegava ao marcador. Handled no Down impede o início do arrasto.
-                    clusterBorder.MouseLeftButtonDown += (s, e) =>
-                    {
-                        e.Handled = true;
-                        bool samePoint = clusterMembers.All(m =>
-                            Math.Abs(m.Pos.Lat - clusterMembers[0].Pos.Lat) < 1e-4 &&
-                            Math.Abs(m.Pos.Lng - clusterMembers[0].Pos.Lng) < 1e-4);
-                        _suppressNextMapClick = true;
-                        if (samePoint || MainMap.Zoom >= MainMap.MaxZoom - 1)
-                        {
-                            // Missões no mesmo ponto (ex.: locais na origem) não se separam com zoom: abre o leque radial.
-                            _expandedFanCenter = cCenter;
-                            UpdateMissionClusters();
-                            return;
-                        }
-                        MainMap.Position = cCenter;
-                        MainMap.Zoom += 2;
-                    };
-
-                    var clusterMarker = new GMapMarker(cluster.Center)
-                    {
-                        ZIndex = 115,
-                        Shape = clusterBorder
-                    };
-                    _missionClusterMarkers.Add(clusterMarker);
-                    MainMap.Markers.Add(clusterMarker);
-                }
-                else
-                {
-                    // Pin tático individual com o código DestinationICAO
-                    var single = cluster.Missions[0];
-                    var pinBorder = new Border
-                    {
-                        Background = (Brush)new BrushConverter().ConvertFromString("#E60B0F14")!,
-                        BorderBrush = (Brush)new BrushConverter().ConvertFromString("#00E5FF")!,
-                        BorderThickness = new Thickness(1.2),
-                        CornerRadius = new CornerRadius(4),
-                        Padding = new Thickness(6, 2, 6, 2),
-                        Cursor = Cursors.Hand,
-                        ToolTip = $"Destino: {single.Icao} (Clique para selecionar missão)"
-                    };
-
-                    var pinStack = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-                    pinStack.Children.Add(new Ellipse
-                    {
-                        Width = 6,
-                        Height = 6,
-                        Fill = (Brush)new BrushConverter().ConvertFromString("#00E5FF")!,
-                        Margin = new Thickness(0, 0, 4, 0)
-                    });
-                    pinStack.Children.Add(new TextBlock
-                    {
-                        Text = single.Icao,
-                        Foreground = (Brush)new BrushConverter().ConvertFromString("#00E5FF")!,
-                        FontWeight = FontWeights.Bold,
-                        FontSize = 10,
-                        FontFamily = new FontFamily("JetBrains Mono, Consolas, monospace"),
-                        VerticalAlignment = VerticalAlignment.Center
-                    });
-                    pinBorder.Child = pinStack;
-
-                    pinBorder.MouseLeftButtonDown += (s, e) =>
-                    {
-                        e.Handled = true; // impede o GMap de capturar o mouse para arrastar (ver bolha acima)
-                        SelectMissionFromMap(single.Item, single.Pos, single.Icao);
-                    };
-
-                    var pinMarker = new GMapMarker(single.Pos)
-                    {
-                        ZIndex = 112,
-                        Shape = pinBorder
-                    };
-                    _missionClusterMarkers.Add(pinMarker);
-                    MainMap.Markers.Add(pinMarker);
-                }
+            if (e.PropertyName == nameof(MissionDisplayItem.WeatherCategory))
+            {
+                ScheduleRadarRebuild();
             }
         }
 
-        /// <summary>
-        /// Leque radial ("spiderfy"): as missões de um mesmo ponto em círculo ao redor dele, cada uma com tipo e
-        /// título (todas têm o mesmo ICAO). Geometria em <see cref="MissionPinFan"/>; o centro fecha o leque.
-        /// </summary>
-        private void RenderMissionFan(MissionCluster cluster)
+        private void UpdateRadarLayer()
         {
-            var center = cluster.Center;
-            var centerPx = MainMap.FromLatLngToLocal(center);
-            var offsets = MissionPinFan.Offsets(cluster.Missions.Count);
+            foreach (var m in _radarMarkers)
+            {
+                MainMap.Markers.Remove(m);
+            }
+            _radarMarkers.Clear();
+
+            var origin = GetActiveOriginPoint();
+            if (!origin.HasValue) return;
+
             var brushConv = new BrushConverter();
 
-            for (int i = 0; i < cluster.Missions.Count; i++)
+            if (RangeRingNm > 0)
             {
-                var member = cluster.Missions[i];
-                var pinPos = MainMap.FromLocalToLatLng((int)Math.Round(centerPx.X + offsets[i].Dx), (int)Math.Round(centerPx.Y + offsets[i].Dy));
-
-                var spoke = new GMapRoute(new List<PointLatLng> { center, pinPos })
+                var ringPts = GenerateCirclePoints(origin.Value.Lat, origin.Value.Lng, RangeRingNm, 72);
+                var ringRoute = new GMapRoute(ringPts)
                 {
-                    ZIndex = 113,
+                    ZIndex = 70,
                     Shape = new Path
                     {
-                        Stroke = (Brush)brushConv.ConvertFromString("#526375")!,
-                        StrokeThickness = 1,
-                        StrokeDashArray = new DoubleCollection { 3, 2 },
+                        Stroke = (Brush)brushConv.ConvertFromString("#5910B981")!,
+                        StrokeThickness = 1.2,
                         IsHitTestVisible = false
                     }
                 };
-                _missionClusterMarkers.Add(spoke);
-                MainMap.Markers.Add(spoke);
-
-                var mdi = member.Item as MissionDisplayItem;
-                bool isSelected = ReferenceEquals(SelectedMission, member.Item);
-                string accent = isSelected ? "#FFB300" : (mdi?.SemanticTextColor ?? "#00E5FF");
-
-                var pin = new Border
-                {
-                    Width = 104,
-                    Background = (Brush)brushConv.ConvertFromString("#F00B0F14")!,
-                    BorderBrush = (Brush)brushConv.ConvertFromString(accent)!,
-                    BorderThickness = new Thickness(isSelected ? 2 : 1.2),
-                    CornerRadius = new CornerRadius(6),
-                    Padding = new Thickness(6, 3, 6, 3),
-                    Cursor = Cursors.Hand,
-                    ToolTip = mdi != null ? $"{mdi.Title}\n{mdi.PayloadFormatted} · {mdi.RewardMoney:C0}" : member.Icao
-                };
-                var stack = new StackPanel();
-                stack.Children.Add(new TextBlock
-                {
-                    Text = mdi?.CategoryShortTag ?? member.Icao,
-                    Foreground = (Brush)brushConv.ConvertFromString(accent)!,
-                    FontWeight = FontWeights.Bold,
-                    FontSize = 9.5,
-                    FontFamily = new FontFamily("Inter, Segoe UI, sans-serif"),
-                    TextTrimming = TextTrimming.CharacterEllipsis
-                });
-                stack.Children.Add(new TextBlock
-                {
-                    Text = mdi?.Title ?? string.Empty,
-                    Foreground = (Brush)brushConv.ConvertFromString("#E2E8F0")!,
-                    FontSize = 9.5,
-                    FontFamily = new FontFamily("Inter, Segoe UI, sans-serif"),
-                    TextTrimming = TextTrimming.CharacterEllipsis
-                });
-                pin.Child = stack;
-
-                var picked = member;
-                pin.MouseLeftButtonDown += (s, e) =>
-                {
-                    e.Handled = true; // impede o GMap de iniciar o arrasto
-                    _suppressNextMapClick = true;
-                    SelectMissionFromMap(picked.Item, picked.Pos, picked.Icao);
-                    UpdateMissionClusters(); // redesenha o leque com o destaque da seleção
-                };
-
-                var pinMarker = new GMapMarker(pinPos)
-                {
-                    ZIndex = isSelected ? 118 : 116,
-                    Offset = new Point(-52, -17),
-                    Shape = pin
-                };
-                _missionClusterMarkers.Add(pinMarker);
-                MainMap.Markers.Add(pinMarker);
+                _radarMarkers.Add(ringRoute);
+                MainMap.Markers.Add(ringRoute);
             }
 
-            // Centro do leque: fecha ao clicar
-            var hub = new Border
+            if (_radarAirports.Count == 0) return;
+
+            string filter = MissionRadarLayout.NormalizeIcao(FilterAirportIcao);
+            string selectedDest = MissionRadarLayout.NormalizeIcao((SelectedMission as MissionDisplayItem)?.DestinationICAO);
+            var monoFont = new FontFamily("JetBrains Mono, Consolas, monospace");
+
+            var labels = new List<TextBlock>(_radarAirports.Count);
+            var boxes = new List<LabelBox>(_radarAirports.Count);
+
+            for (int i = 0; i < _radarAirports.Count; i++)
             {
-                Width = 24,
-                Height = 24,
-                Background = (Brush)brushConv.ConvertFromString("#1F2B37")!,
-                BorderBrush = (Brush)brushConv.ConvertFromString("#00E5FF")!,
-                BorderThickness = new Thickness(1.5),
-                CornerRadius = new CornerRadius(12),
-                Cursor = Cursors.Hand,
-                ToolTip = "Fechar leque",
-                Child = new TextBlock
+                var ap = _radarAirports[i];
+                bool isFiltered = filter.Length > 0 && string.Equals(ap.Icao, filter, StringComparison.Ordinal);
+                bool isSelectedDest = selectedDest.Length > 0 && string.Equals(ap.Icao, selectedDest, StringComparison.Ordinal);
+
+                if (!ap.IsOrigin)
                 {
-                    Text = "×",
-                    Foreground = Brushes.White,
-                    FontWeight = FontWeights.Bold,
-                    FontSize = 13,
-                    HorizontalAlignment = HorizontalAlignment.Center,
-                    VerticalAlignment = VerticalAlignment.Center
+                    var arc = GenerateGreatCircleArc(origin.Value, new PointLatLng(ap.Lat, ap.Lon), 16);
+                    var line = new GMapRoute(arc)
+                    {
+                        ZIndex = 80,
+                        Shape = new Path
+                        {
+                            Stroke = (Brush)brushConv.ConvertFromString(isFiltered ? "#9922D3EE" : "#3394A3B8")!,
+                            StrokeThickness = isFiltered ? 1.6 : 1.0,
+                            IsHitTestVisible = false
+                        }
+                    };
+                    _radarMarkers.Add(line);
+                    MainMap.Markers.Add(line);
                 }
-            };
-            hub.MouseLeftButtonDown += (s, e) =>
+
+                string icaoColor = ap.IsOrigin ? "#FBBF24" : ((isSelectedDest || isFiltered) ? "#22D3EE" : "#94A3B8");
+                bool highlightLabel = ap.IsOrigin || isSelectedDest || isFiltered;
+
+                // Revisão (Claude): rótulo clicável; o clique sobe até o Canvas do marcador e alterna o filtro
+                var tb = new TextBlock
+                {
+                    FontFamily = monoFont,
+                    Background = Brushes.Transparent
+                };
+                tb.Inlines.Add(new System.Windows.Documents.Run(ap.Icao)
+                {
+                    FontSize = highlightLabel ? 10.5 : 9.5,
+                    FontWeight = highlightLabel ? FontWeights.Bold : FontWeights.Normal,
+                    Foreground = (Brush)brushConv.ConvertFromString(icaoColor)!
+                });
+                if (ap.MissionCount > 1)
+                {
+                    tb.Inlines.Add(new System.Windows.Documents.Run(" " + ap.MissionCount.ToString(CultureInfo.InvariantCulture))
+                    {
+                        FontSize = 9.0,
+                        FontWeight = FontWeights.Normal,
+                        Foreground = (Brush)brushConv.ConvertFromString("#64748B")!
+                    });
+                }
+
+                tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                var localPt = MainMap.FromLatLngToLocal(new PointLatLng(ap.Lat, ap.Lon));
+                long priority = MissionRadarLayout.LabelPriority(ap.IsOrigin, isSelectedDest, isFiltered, ap.MissionCount);
+
+                labels.Add(tb);
+                boxes.Add(new LabelBox(i, localPt.X + 9, localPt.Y - 8, tb.DesiredSize.Width, 16, priority));
+            }
+
+            var visible = MissionRadarLayout.VisibleLabels(boxes);
+
+            for (int i = 0; i < _radarAirports.Count; i++)
             {
-                e.Handled = true;
-                _suppressNextMapClick = true;
-                _expandedFanCenter = null;
-                UpdateMissionClusters();
-            };
-            var hubMarker = new GMapMarker(center)
-            {
-                ZIndex = 117,
-                Offset = new Point(-12, -12),
-                Shape = hub
-            };
-            _missionClusterMarkers.Add(hubMarker);
-            MainMap.Markers.Add(hubMarker);
+                var ap = _radarAirports[i];
+                bool isFiltered = filter.Length > 0 && string.Equals(ap.Icao, filter, StringComparison.Ordinal);
+                bool isSelectedDest = selectedDest.Length > 0 && string.Equals(ap.Icao, selectedDest, StringComparison.Ordinal);
+                bool hasHalo = ap.IsOrigin || isSelectedDest || isFiltered;
+
+                var canvas = new Canvas
+                {
+                    Width = 0,
+                    Height = 0,
+                    Cursor = Cursors.Hand
+                };
+
+                if (hasHalo)
+                {
+                    var halo = new Ellipse
+                    {
+                        Width = 22,
+                        Height = 22,
+                        Stroke = (Brush)brushConv.ConvertFromString(ap.IsOrigin ? "#73F59E0B" : "#7322D3EE")!,
+                        StrokeThickness = 1.2,
+                        IsHitTestVisible = false
+                    };
+                    Canvas.SetLeft(halo, -11);
+                    Canvas.SetTop(halo, -11);
+                    canvas.Children.Add(halo);
+                }
+                else
+                {
+                    string? wxStroke = ap.FlightCategory switch
+                    {
+                        "IFR" or "LIFR" => "#F43F5E",
+                        "MVFR" => "#38BDF8",
+                        _ => null
+                    };
+                    if (wxStroke != null)
+                    {
+                        var wxRing = new Ellipse
+                        {
+                            Width = 18,
+                            Height = 18,
+                            Stroke = (Brush)brushConv.ConvertFromString(wxStroke)!,
+                            StrokeThickness = 1.4,
+                            IsHitTestVisible = false
+                        };
+                        Canvas.SetLeft(wxRing, -9);
+                        Canvas.SetTop(wxRing, -9);
+                        canvas.Children.Add(wxRing);
+                    }
+                }
+
+                double dotSize = (ap.IsOrigin || isSelectedDest || isFiltered) ? 11.0 : 8.0;
+                string dotFill = ap.IsOrigin ? "#F59E0B" : ((isSelectedDest || isFiltered) ? "#22D3EE" : "#64748B");
+                string dotBorder = ap.IsOrigin ? "#FEF3C7" : ((isSelectedDest || isFiltered) ? "#FFFFFF" : "#0F172A");
+
+                var dot = new Ellipse
+                {
+                    Width = dotSize,
+                    Height = dotSize,
+                    Fill = (Brush)brushConv.ConvertFromString(dotFill)!,
+                    Stroke = (Brush)brushConv.ConvertFromString(dotBorder)!,
+                    StrokeThickness = 1.5,
+                    IsHitTestVisible = false
+                };
+                Canvas.SetLeft(dot, -dotSize / 2.0);
+                Canvas.SetTop(dot, -dotSize / 2.0);
+                canvas.Children.Add(dot);
+
+                var hitArea = new Ellipse
+                {
+                    Width = 18,
+                    Height = 18,
+                    Fill = Brushes.Transparent
+                };
+                Canvas.SetLeft(hitArea, -9);
+                Canvas.SetTop(hitArea, -9);
+                canvas.Children.Add(hitArea);
+
+                if (visible.Contains(i))
+                {
+                    var label = labels[i];
+                    Canvas.SetLeft(label, 9);
+                    Canvas.SetTop(label, -8);
+                    canvas.Children.Add(label);
+                }
+
+                string apIcao = ap.Icao;
+                canvas.MouseLeftButtonDown += (_, e) =>
+                {
+                    e.Handled = true;
+                    _suppressNextMapClick = true;
+                    if (e.ClickCount > 1) return;
+
+                    string currentFilter = MissionRadarLayout.NormalizeIcao(FilterAirportIcao);
+                    FilterAirportIcao = string.Equals(currentFilter, apIcao, StringComparison.Ordinal)
+                        ? string.Empty
+                        : apIcao;
+                };
+
+                var marker = new GMapMarker(new PointLatLng(ap.Lat, ap.Lon))
+                {
+                    ZIndex = ap.IsOrigin ? 205 : ((isSelectedDest || isFiltered) ? 152 : 150),
+                    Offset = new Point(0, 0),
+                    Shape = canvas
+                };
+                _radarMarkers.Add(marker);
+                MainMap.Markers.Add(marker);
+            }
         }
 
-        /// <summary>Clique no fundo do mapa fecha o leque (pinos e bolhas marcam <c>_suppressNextMapClick</c>).</summary>
+        private void UpdateBatchRoutes()
+        {
+            foreach (var r in _batchMissionRoutes) MainMap.Markers.Remove(r);
+            _batchMissionRoutes.Clear();
+
+            if (MissionsSource == null) return;
+
+            var greenBrush = (Brush)new BrushConverter().ConvertFromString("#8C10B981")!;
+            foreach (var mdi in MissionsSource.OfType<MissionDisplayItem>().Where(m => m.IsSelectedForBatch))
+            {
+                var points = BuildBatchRoutePoints(mdi);
+                if (points.Count < 2) continue;
+
+                var route = new GMapRoute(points)
+                {
+                    ZIndex = 88,
+                    Shape = new Path
+                    {
+                        Stroke = greenBrush,
+                        StrokeThickness = 2.0,
+                        IsHitTestVisible = false
+                    }
+                };
+                _batchMissionRoutes.Add(route);
+                MainMap.Markers.Add(route);
+            }
+        }
+
+        private List<PointLatLng> BuildBatchRoutePoints(MissionDisplayItem mdi)
+        {
+            var origin = GetActiveOriginPoint();
+            if (!origin.HasValue) return new List<PointLatLng>();
+
+            var stops = BriefingLegPlanner.ReadStops(mdi.Mission);
+            var stopPoints = new List<PointLatLng>();
+            foreach (var stop in stops)
+            {
+                if (stop.Lat != 0 || stop.Lon != 0)
+                    stopPoints.Add(new PointLatLng(stop.Lat, stop.Lon));
+            }
+
+            bool isLocal = MissionPinLayout.IsLocal(mdi.Mission);
+
+            if (stopPoints.Count > 0)
+            {
+                var waypoints = new List<PointLatLng> { origin.Value };
+                waypoints.AddRange(stopPoints);
+                if (isLocal)
+                    waypoints.Add(origin.Value);
+                else if (mdi.DestLat != 0 || mdi.DestLon != 0)
+                    waypoints.Add(new PointLatLng(mdi.DestLat, mdi.DestLon));
+
+                return SmoothArcs(waypoints);
+            }
+
+            if (!isLocal && (mdi.DestLat != 0 || mdi.DestLon != 0))
+            {
+                return SmoothArcs(new[] { origin.Value, new PointLatLng(mdi.DestLat, mdi.DestLon) });
+            }
+
+            return new List<PointLatLng>();
+        }
+
+        private static List<PointLatLng> SmoothArcs(IReadOnlyList<PointLatLng> waypoints)
+        {
+            if (waypoints.Count < 2) return new List<PointLatLng>();
+
+            var smooth = new List<PointLatLng>();
+            for (int i = 0; i < waypoints.Count - 1; i++)
+            {
+                var arc = GenerateGreatCircleArc(waypoints[i], waypoints[i + 1], 14);
+                if (smooth.Count > 0 && arc.Count > 0)
+                    smooth.AddRange(arc.Skip(1));
+                else
+                    smooth.AddRange(arc);
+            }
+            return smooth;
+        }
+
         private void MainMap_BackgroundMouseDown(object sender, MouseButtonEventArgs e)
         {
             if (_suppressNextMapClick)
             {
                 _suppressNextMapClick = false;
-                return;
-            }
-            if (_expandedFanCenter.HasValue)
-            {
-                _expandedFanCenter = null;
-                UpdateMissionClusters();
-            }
-        }
-
-        private void SelectMissionFromMap(object item, PointLatLng pos, string icao)
-        {
-            SelectedMission = item;
-            DestLat = pos.Lat;
-            DestLon = pos.Lng;
-            DestIcao = icao;
-            UpdateDestinationRoute();
-        }
-
-        private class MissionCluster
-        {
-            public List<(object Item, PointLatLng Pos, string Icao)> Missions { get; } = new();
-            public PointLatLng Center { get; private set; }
-            public GPoint ScreenPos { get; private set; }
-
-            public void Add((object Item, PointLatLng Pos, string Icao) mission, GPoint screenPos)
-            {
-                Missions.Add(mission);
-                double avgLat = Missions.Average(m => m.Pos.Lat);
-                double avgLng = Missions.Average(m => m.Pos.Lng);
-                Center = new PointLatLng(avgLat, avgLng);
-
-                long avgX = (long)Missions.Average(m => screenPos.X);
-                long avgY = (long)Missions.Average(m => screenPos.Y);
-                ScreenPos = new GPoint(avgX, avgY);
             }
         }
 

@@ -11,7 +11,7 @@ namespace FlightCareer.UI.Views
             InitializeComponent();
         }
 
-        private void MissionsDataGrid_PreviewKeyDown(object sender, KeyEventArgs e)
+        private void MissionsList_PreviewKeyDown(object sender, KeyEventArgs e)
         {
             if (e.Key == Key.Enter)
             {
