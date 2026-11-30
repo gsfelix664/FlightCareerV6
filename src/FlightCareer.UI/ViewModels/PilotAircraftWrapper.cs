@@ -28,6 +28,7 @@ namespace FlightCareer.UI.ViewModels
         private readonly IRelayCommand<PartRowViewModel>? _replacePartCommand;
         private readonly DifficultyEconomy _economy;
         private readonly InsuranceRules _insuranceRules;
+        private readonly HangarCategories _hangarCategories;
         private readonly List<AircraftComponent> _allApplicableComponents = new();
 
         public PilotAircraft Aircraft { get; }
@@ -69,7 +70,8 @@ namespace FlightCareer.UI.ViewModels
             bool hasConvertibleCabin = false,
             IRelayCommand<PartRowViewModel>? replacePartCommand = null,
             DifficultyMode difficulty = DifficultyMode.Medium,
-            InsuranceRules? insuranceRules = null)
+            InsuranceRules? insuranceRules = null,
+            HangarCategories? hangarCategories = null)
         {
             Aircraft = aircraft;
             _catalog = catalog;
@@ -81,6 +83,7 @@ namespace FlightCareer.UI.ViewModels
             EngineClass = catalog.ResolveEngineClass(aircraft.AircraftType);
             _economy = DifficultyEconomy.For(difficulty);
             _insuranceRules = insuranceRules ?? InsuranceRules.Default;
+            _hangarCategories = hangarCategories ?? HangarCategories.Default;
 
             var order = catalog.Components.Select(d => d.Kind).ToList();
             var applicable = new List<(AircraftComponent Comp, ComponentDefinition Def)>();
@@ -95,19 +98,62 @@ namespace FlightCareer.UI.ViewModels
             if (PartComponentBridge.HasParts(aircraft))
             {
                 var byKind = applicable.ToDictionary(x => x.Comp.Kind);
-                foreach (var group in HangarComponentGroups.All)
-                {
-                    var present = new List<(AircraftComponent Comp, ComponentDefinition Def)>();
-                    foreach (var kind in group.Kinds)
-                    {
-                        if (byKind.TryGetValue(kind, out var item))
-                            present.Add(item);
-                    }
-                    if (present.Count == 0) continue;
+                var mapping = PartComponentMapping.CreateDefault();
+                var partsByCat = new Dictionary<string, List<(AircraftPart Part, PartDefinition Def, ComponentKind? Kind)>>(StringComparer.OrdinalIgnoreCase);
 
-                    var primary = byKind.TryGetValue(group.Primary, out var p) ? p : present[0];
-                    string name = group.Name ?? primary.Def.Name;
-                    string serviceName = !string.IsNullOrEmpty(group.ServiceName) ? group.ServiceName : primary.Def.ServiceName;
+                foreach (var part in aircraft.Parts)
+                {
+                    var partDef = _partCatalog.Get(part.PartId);
+                    if (partDef == null) continue;
+                    var category = _hangarCategories.Resolve(partDef);
+                    if (category == null) continue;
+                    var kind = mapping.ResolveComponentKind(partDef.Group);
+                    if (!partsByCat.TryGetValue(category.Id, out var list))
+                    {
+                        list = new List<(AircraftPart, PartDefinition, ComponentKind?)>();
+                        partsByCat[category.Id] = list;
+                    }
+                    list.Add((part, partDef, kind));
+                }
+
+                foreach (var category in _hangarCategories.All)
+                {
+                    if (!partsByCat.TryGetValue(category.Id, out var catParts) || catParts.Count == 0) continue;
+
+                    var partKinds = catParts
+                        .Where(x => x.Kind.HasValue)
+                        .Select(x => x.Kind!.Value)
+                        .Distinct()
+                        .ToList();
+
+                    (AircraftComponent Comp, ComponentDefinition Def)? primaryOpt = null;
+                    if (byKind.TryGetValue(category.Icon, out var iconComp))
+                    {
+                        primaryOpt = iconComp;
+                    }
+                    else
+                    {
+                        foreach (var k in partKinds)
+                        {
+                            if (byKind.TryGetValue(k, out var found))
+                            {
+                                primaryOpt = found;
+                                break;
+                            }
+                        }
+                        primaryOpt ??= applicable.Count > 0 ? applicable[0] : null;
+                    }
+                    if (primaryOpt == null) continue;
+                    var primary = primaryOpt.Value;
+
+                    var groupItems = partKinds
+                        .Where(k => byKind.ContainsKey(k))
+                        .Select(k => byKind[k])
+                        .ToList();
+                    if (groupItems.Count == 0)
+                    {
+                        groupItems.Add(primary);
+                    }
 
                     Components.Add(new ComponentRowViewModel(
                         primary.Comp,
@@ -119,10 +165,9 @@ namespace FlightCareer.UI.ViewModels
                         repairCommand,
                         aircraft,
                         _economy,
-                        groupComponents: present.Select(x => x.Comp).ToList(),
-                        groupDefinitions: present.Select(x => x.Def).ToList(),
-                        nameOverride: name,
-                        serviceNameOverride: serviceName));
+                        groupComponents: groupItems.Select(x => x.Comp).ToList(),
+                        groupDefinitions: groupItems.Select(x => x.Def).ToList(),
+                        category: category));
                 }
             }
             else
@@ -234,9 +279,6 @@ namespace FlightCareer.UI.ViewModels
                 return HangarPalette.ForHealth(AirworthinessMid);
             }
         }
-
-        public GridLength AirworthinessFill => new(Math.Max(0, AirworthinessMid), GridUnitType.Star);
-        public GridLength AirworthinessEmpty => new(Math.Max(0, 100 - AirworthinessMid), GridUnitType.Star);
 
         // --- Suporte a peças no topo ---
         private PartDisplayState _partsAirworthinessState = PartDisplayState.Green;
@@ -568,28 +610,56 @@ namespace FlightCareer.UI.ViewModels
         public bool IsInterdicted => Aircraft.IsInterdicted;
         public string InterdictionReason => Aircraft.InterdictionReason;
 
-        public SolidColorBrush Brush50h => DueBrush(HoursUntilNext50hInspection, 1.2);
-        public SolidColorBrush Brush100h => DueBrush(HoursUntilNext100hInspection, 2.5);
-        public SolidColorBrush Brush500h => DueBrush(HoursUntilNext500hInspection, 12.5);
-        public SolidColorBrush BrushTbo => DueBrush(EngineTboRemainingHours, 12.5);
+        public MaintenanceBarInfo OilBar => MaintenanceBar.Oil(Aircraft.HoursUntilNext50hInspection);
+        public MaintenanceBarInfo AnnualBar => MaintenanceBar.Annual(Aircraft.HoursUntilNext100hInspection);
+        public MaintenanceBarInfo IgnitionBar => MaintenanceBar.Ignition(Aircraft.HoursUntilNext500hInspection);
+        public MaintenanceBarInfo TboBar => MaintenanceBar.Tbo(Aircraft.EngineTboRemainingHours, EngineClass);
 
-        public GridLength OilRemainingFill => RemainingBar(HoursUntilNext50hInspection, MaintenancePricing.OilChangeIntervalHours).Fill;
-        public GridLength OilRemainingEmpty => RemainingBar(HoursUntilNext50hInspection, MaintenancePricing.OilChangeIntervalHours).Empty;
-        public GridLength AnnualRemainingFill => RemainingBar(HoursUntilNext100hInspection, MaintenancePricing.AnnualInspectionIntervalHours).Fill;
-        public GridLength AnnualRemainingEmpty => RemainingBar(HoursUntilNext100hInspection, MaintenancePricing.AnnualInspectionIntervalHours).Empty;
-        public GridLength IgnitionRemainingFill => RemainingBar(HoursUntilNext500hInspection, MaintenancePricing.IgnitionRevisionIntervalHours).Fill;
-        public GridLength IgnitionRemainingEmpty => RemainingBar(HoursUntilNext500hInspection, MaintenancePricing.IgnitionRevisionIntervalHours).Empty;
-        public GridLength TboRemainingFill => RemainingBar(EngineTboRemainingHours, MaintenancePricing.TboHoursFor(EngineClass)).Fill;
-        public GridLength TboRemainingEmpty => RemainingBar(EngineTboRemainingHours, MaintenancePricing.TboHoursFor(EngineClass)).Empty;
+        public GridLength OilBarFill => BarFill(OilBar.Fraction);
+        public GridLength OilBarEmpty => BarEmpty(OilBar.Fraction);
+        public SolidColorBrush OilBarBrush => BarFillBrush(OilBar);
+        public SolidColorBrush OilBadgeBrush => BarBadgeBrush(OilBar);
 
-        private static (GridLength Fill, GridLength Empty) RemainingBar(double remaining, double interval)
+        public GridLength AnnualBarFill => BarFill(AnnualBar.Fraction);
+        public GridLength AnnualBarEmpty => BarEmpty(AnnualBar.Fraction);
+        public SolidColorBrush AnnualBarBrush => BarFillBrush(AnnualBar);
+        public SolidColorBrush AnnualBadgeBrush => BarBadgeBrush(AnnualBar);
+
+        public GridLength IgnitionBarFill => BarFill(IgnitionBar.Fraction);
+        public GridLength IgnitionBarEmpty => BarEmpty(IgnitionBar.Fraction);
+        public SolidColorBrush IgnitionBarBrush => BarFillBrush(IgnitionBar);
+        public SolidColorBrush IgnitionBadgeBrush => BarBadgeBrush(IgnitionBar);
+
+        public GridLength TboBarFill => BarFill(TboBar.Fraction);
+        public GridLength TboBarEmpty => BarEmpty(TboBar.Fraction);
+        public SolidColorBrush TboBarBrush => BarFillBrush(TboBar);
+        public SolidColorBrush TboBadgeBrush => BarBadgeBrush(TboBar);
+
+        private static GridLength BarFill(double fraction)
         {
-            double pct = Math.Clamp(interval > 0 ? remaining / interval : 0.0, 0.0, 1.0) * 100.0;
-            return (new GridLength(pct, GridUnitType.Star), new GridLength(Math.Max(0.0, 100.0 - pct), GridUnitType.Star));
+            double pct = Math.Clamp(fraction, 0.0, 1.0) * 100.0;
+            return new GridLength(pct, GridUnitType.Star);
         }
 
-        private static SolidColorBrush DueBrush(double remaining, double warn) =>
-            remaining <= 0 ? HangarPalette.Red : remaining <= warn ? HangarPalette.Amber : HangarPalette.Green;
+        private static GridLength BarEmpty(double fraction)
+        {
+            double pct = Math.Clamp(fraction, 0.0, 1.0) * 100.0;
+            return new GridLength(Math.Max(0.0, 100.0 - pct), GridUnitType.Star);
+        }
+
+        private static SolidColorBrush BarFillBrush(MaintenanceBarInfo bar) => bar.Status switch
+        {
+            MaintenanceBarStatus.Overdue => HangarPalette.Red,
+            MaintenanceBarStatus.Attention => HangarPalette.Amber,
+            _ => bar.IsElapsedBar ? HangarPalette.Cyan : HangarPalette.Green
+        };
+
+        private static SolidColorBrush BarBadgeBrush(MaintenanceBarInfo bar) => bar.Status switch
+        {
+            MaintenanceBarStatus.Overdue => HangarPalette.Red,
+            MaintenanceBarStatus.Attention => HangarPalette.Amber,
+            _ => HangarPalette.Green
+        };
 
         public double EngineLifeHours => _catalog.Get(ComponentKind.Engine).LifeHoursFor(EngineClass);
 
@@ -602,12 +672,13 @@ namespace FlightCareer.UI.ViewModels
         public string TargetConfigurationName => IsCargoConfig ? "Passageiro" : "Carga";
 
         public string TextWalkaround => "Walkaround · $0";
-        public string Text50h => $"Troca de óleo · {_economy.ApplyCost(Cost50hInspection):C0}";
-        public string Text100h => $"Inspeção anual · {_economy.ApplyCost(Cost100hInspection):C0}";
-        public string Text500h => $"Revisão de ignição · {_economy.ApplyCost(Cost500hInspection):C0}";
-        public string TextOverhaul => $"Retífica · {_economy.ApplyCost(CostOverhaul):C0}";
+        public string OilPriceText => $"{_economy.ApplyCost(Cost50hInspection):C0}";
+        public string AnnualPriceText => $"{_economy.ApplyCost(Cost100hInspection):C0}";
+        public string IgnitionPriceText => $"{_economy.ApplyCost(Cost500hInspection):C0}";
+        public string OverhaulPriceText => $"{_economy.ApplyCost(CostOverhaul):C0}";
         public string TextToggleConfiguration => $"Converter para {TargetConfigurationName} · {_economy.ApplyCost(CostToggleConfiguration):C0} · {DowntimeToggleConfiguration:F0} h";
         public string OverhaulTooltip => $"Restaura o motor como novo e o TBO para {EngineLifeHours:N0} h";
+        public string TboTooltip => $"{TboLabel} — {OverhaulTooltip}";
 
         // --- Abastecimento ---
         private static readonly SolidColorBrush AvgasBadgeBrush = FreezeSolid(0x38, 0xBD, 0xF8);
@@ -809,7 +880,9 @@ namespace FlightCareer.UI.ViewModels
             var partsList = parts?.ToList() ?? new List<AircraftPart>();
             int maxEngineCount = partsList.Select(p => p.EngineIndex).DefaultIfEmpty(0).Max();
             var mapping = PartComponentMapping.CreateDefault();
+            bool hasParts = PartComponentBridge.HasParts(Aircraft);
 
+            var flaggedByCategory = new Dictionary<string, List<FlaggedPartViewModel>>(StringComparer.OrdinalIgnoreCase);
             var flaggedByKind = new Dictionary<ComponentKind, List<FlaggedPartViewModel>>();
 
             foreach (var part in partsList)
@@ -820,9 +893,6 @@ namespace FlightCareer.UI.ViewModels
                 var def = partCatalog.Get(part.PartId);
                 if (def == null) continue;
 
-                var kind = mapping.ResolveComponentKind(def.Group);
-                if (!kind.HasValue) continue;
-
                 string name = PartHangarView.DisplayName(part, def, maxEngineCount);
 
                 var eval = PartInspectionFlags.Evaluate(part, def, CareerClock, _catalog.PartBands);
@@ -832,25 +902,50 @@ namespace FlightCareer.UI.ViewModels
 
                 var item = new FlaggedPartViewModel(name, part.Flag, reason);
 
-                if (!flaggedByKind.TryGetValue(kind.Value, out var list))
+                if (hasParts)
                 {
-                    list = new List<FlaggedPartViewModel>();
-                    flaggedByKind[kind.Value] = list;
+                    var cat = _hangarCategories.Resolve(def);
+                    if (cat == null) continue;
+                    if (!flaggedByCategory.TryGetValue(cat.Id, out var catList))
+                    {
+                        catList = new List<FlaggedPartViewModel>();
+                        flaggedByCategory[cat.Id] = catList;
+                    }
+                    catList.Add(item);
                 }
-                list.Add(item);
+                else
+                {
+                    var kind = mapping.ResolveComponentKind(def.Group);
+                    if (!kind.HasValue) continue;
+                    if (!flaggedByKind.TryGetValue(kind.Value, out var list))
+                    {
+                        list = new List<FlaggedPartViewModel>();
+                        flaggedByKind[kind.Value] = list;
+                    }
+                    list.Add(item);
+                }
             }
 
             foreach (var row in Components)
             {
-                var groupFlagged = new List<FlaggedPartViewModel>();
-                foreach (var kind in row.Kinds)
+                if (hasParts && !string.IsNullOrEmpty(row.CategoryId))
                 {
-                    if (flaggedByKind.TryGetValue(kind, out var list))
-                    {
-                        groupFlagged.AddRange(list);
-                    }
+                    row.SetFlaggedParts(flaggedByCategory.TryGetValue(row.CategoryId, out var catList)
+                        ? catList
+                        : Array.Empty<FlaggedPartViewModel>());
                 }
-                row.SetFlaggedParts(groupFlagged);
+                else
+                {
+                    var groupFlagged = new List<FlaggedPartViewModel>();
+                    foreach (var kind in row.Kinds)
+                    {
+                        if (flaggedByKind.TryGetValue(kind, out var list))
+                        {
+                            groupFlagged.AddRange(list);
+                        }
+                    }
+                    row.SetFlaggedParts(groupFlagged);
+                }
             }
 
             UpdateReplacementPlans();
@@ -874,7 +969,7 @@ namespace FlightCareer.UI.ViewModels
             }
 
             var mapping = PartComponentMapping.CreateDefault();
-            var partsByKind = new Dictionary<ComponentKind, List<AircraftPart>>();
+            var partsByCategory = new Dictionary<string, List<AircraftPart>>(StringComparer.OrdinalIgnoreCase);
             var kindByPartId = new Dictionary<Guid, ComponentKind>();
             foreach (var part in Aircraft.Parts)
             {
@@ -884,10 +979,14 @@ namespace FlightCareer.UI.ViewModels
                 if (kind.HasValue)
                 {
                     kindByPartId[part.Id] = kind.Value;
-                    if (!partsByKind.TryGetValue(kind.Value, out var list))
+                }
+                var category = _hangarCategories.Resolve(def);
+                if (category != null)
+                {
+                    if (!partsByCategory.TryGetValue(category.Id, out var list))
                     {
                         list = new List<AircraftPart>();
-                        partsByKind[kind.Value] = list;
+                        partsByCategory[category.Id] = list;
                     }
                     list.Add(part);
                 }
@@ -898,14 +997,9 @@ namespace FlightCareer.UI.ViewModels
 
             foreach (var row in Components)
             {
-                var groupParts = new List<AircraftPart>();
-                foreach (var kind in row.Kinds)
-                {
-                    if (partsByKind.TryGetValue(kind, out var kindParts))
-                    {
-                        groupParts.AddRange(kindParts);
-                    }
-                }
+                var groupParts = !string.IsNullOrEmpty(row.CategoryId) && partsByCategory.TryGetValue(row.CategoryId, out var catParts)
+                    ? catParts
+                    : new List<AircraftPart>();
 
                 if (groupParts.Count > 0)
                 {

@@ -1,0 +1,191 @@
+{
+  "categories": [
+    {
+      "id": "oil",
+      "name": "Óleo e filtros",
+      "ata": null,
+      "diagram": { "x": 66, "y": 63 },
+      "icon": "Oil",
+      "partGroups": [ "Óleo" ],
+      "partIds": []
+    },
+    {
+      "id": "fuel",
+      "name": "Combustível e indução",
+      "ata": null,
+      "diagram": { "x": 66, "y": 107 },
+      "icon": "Engine",
+      "partGroups": [ "Combustível" ],
+      "partIds": [
+        "engine.carburetor",
+        "engine.fuel_injectors",
+        "engine.turbocharger",
+        "engine.air_intake_filter"
+      ]
+    },
+    {
+      "id": "core",
+      "name": "Grupo motopropulsor / núcleo do motor",
+      "ata": null,
+      "diagram": { "x": 66, "y": 85 },
+      "icon": "Engine",
+      "partGroups": [ "Motor", "Hélice" ],
+      "partIds": []
+    },
+    {
+      "id": "hotsection",
+      "name": "Seção quente",
+      "ata": null,
+      "diagram": { "x": 110, "y": 85 },
+      "icon": "HotSection",
+      "partGroups": [ "Seção quente" ],
+      "partIds": []
+    },
+    {
+      "id": "ignition",
+      "name": "Sistema de ignição",
+      "ata": "ATA 74",
+      "diagram": { "x": 88, "y": 85 },
+      "icon": "Ignition",
+      "partGroups": [ "Ignição" ],
+      "partIds": [
+        "hotsection.igniters",
+        "hotsection.ignition_exciters"
+      ]
+    },
+    {
+      "id": "electrical",
+      "name": "Geração e distribuição elétrica",
+      "ata": "ATA 24",
+      "diagram": { "x": 110, "y": 63 },
+      "icon": "Electrical",
+      "partGroups": [ "Elétrico" ],
+      "partIds": []
+    },
+    {
+      "id": "lights",
+      "name": "Iluminação interna e externa",
+      "ata": "ATA 33",
+      "diagram": { "x": 140, "y": 24 },
+      "icon": "Electrical",
+      "partGroups": [ "Iluminação" ],
+      "partIds": []
+    },
+    {
+      "id": "instruments",
+      "name": "Instrumentos de voo e pitot-estático / vácuo",
+      "ata": null,
+      "diagram": { "x": 108, "y": 107 },
+      "icon": "Instruments",
+      "partGroups": [ "Instrumentos" ],
+      "partIds": [
+        "avionics.analog_flight_instruments",
+        "avionics.ahrs_irs",
+        "avionics.adc",
+        "avionics.standby_instruments",
+        "emergency.ice_detector"
+      ]
+    },
+    {
+      "id": "avionics",
+      "name": "Aviônicos, comunicação e navegação",
+      "ata": null,
+      "diagram": { "x": 132, "y": 85 },
+      "icon": "Electrical",
+      "partGroups": [ "Aviônicos" ],
+      "partIds": [ "fuselage.antennas" ]
+    },
+    {
+      "id": "tires",
+      "name": "Pneus e rodas",
+      "ata": null,
+      "diagram": { "x": 142, "y": 148 },
+      "icon": "Tires",
+      "partGroups": [ "Pneus" ],
+      "partIds": [ "gear.wheels_bearings" ]
+    },
+    {
+      "id": "brakes",
+      "name": "Sistema de freios",
+      "ata": null,
+      "diagram": { "x": 142, "y": 126 },
+      "icon": "Brakes",
+      "partGroups": [ "Freios" ],
+      "partIds": [ "gear.antiskid_system" ]
+    },
+    {
+      "id": "gear",
+      "name": "Amortecedores, direção e estrutura do trem",
+      "ata": null,
+      "diagram": { "x": 168, "y": 134 },
+      "icon": "LandingGear",
+      "partGroups": [ "Trem" ],
+      "partIds": []
+    },
+    {
+      "id": "fuselage",
+      "name": "Estrutura da fuselagem",
+      "ata": "ATA 53",
+      "diagram": { "x": 226, "y": 85 },
+      "icon": "Airframe",
+      "partGroups": [ "Fuselagem" ],
+      "partIds": []
+    },
+    {
+      "id": "wings",
+      "name": "Estrutura das asas e empenagem",
+      "ata": "ATA 55 / 57",
+      "diagram": { "x": 150, "y": 48 },
+      "icon": "Airframe",
+      "partGroups": [ "Asa" ],
+      "partIds": [
+        "empennage.stabilizers",
+        "empennage.hinges_counterweights"
+      ]
+    },
+    {
+      "id": "controls",
+      "name": "Superfícies de comando e acionamento",
+      "ata": "ATA 27",
+      "diagram": { "x": 255, "y": 56 },
+      "icon": "Airframe",
+      "partGroups": [ "Empenagem", "Hidráulico" ],
+      "partIds": [
+        "airframe.flaps",
+        "wing.ailerons",
+        "wing.slats",
+        "wing.spoilers"
+      ]
+    },
+    {
+      "id": "doors",
+      "name": "Portas, janelas e transparências",
+      "ata": "ATA 52 / 56",
+      "diagram": { "x": 202, "y": 85 },
+      "icon": "Airframe",
+      "partGroups": [],
+      "partIds": [
+        "fuselage.doors_seals",
+        "fuselage.windshield_windows",
+        "fuselage.cargo_doors_latches",
+        "emergency.windshield_wipers"
+      ]
+    },
+    {
+      "id": "equipment",
+      "name": "Equipamentos de cabine e segurança",
+      "ata": "ATA 25 / 26",
+      "diagram": { "x": 178, "y": 85 },
+      "icon": "Airframe",
+      "partGroups": [
+        "Cabine",
+        "Proteção contra Fogo",
+        "Emergência",
+        "Oxigênio",
+        "Pressurização",
+        "Pneumático"
+      ],
+      "partIds": []
+    }
+  ]
+}

@@ -3657,3 +3657,10 @@
 - `UI/ViewModels/PilotAircraftWrapper`: expansão inicial da sanfona, `ExpandAllGroupsCommand`/`CollapseAllGroupsCommand`, `UninspectedPartsHint`, frações das barras de revisão (`*RemainingFill`/`Empty`), atalhos de combustível (`SetFuelTargetCommand` sem drenagem) e propriedades para os cards da frota/abastecimento.
 - `UI/Views/Controls/AircraftDiagram` e `UI/Views/HangarView`: layout EFB em 3 colunas `26* | 44* | 30*` com `GridSplitter`, diagrama MRO clicável com `BringIntoView`, serviços no pátio em 3 colunas, sanfona de subsistemas em 1 coluna (e modo clássico preservado), abastecimento, seguro em 3 planos + DOC e cabine conversível.
 - Build 0 erros, 1.580/1.580 testes aprovados (7 novos em `HangarDiagramTests`). Conferência visual na tela do app e MSFS ficaram para o usuário.
+
+
+## 2026-11-30 - Hangar EFB parte 3: barras clicáveis e categorias detalhadas (HANGAR-EFB-3) (Gemini)
+- `Infrastructure/Data/hangar_categories.json` e `Domain/Parts/HangarCategories`: 17 categorias detalhadas da oficina com etiqueta `ATA`, coordenadas no diagrama MRO, ícone por categoria e exceções por `partId` vencendo o grupo; `HangarComponentGroups` removido.
+- `Domain/Components/MaintenanceBar`: cálculo puro de título, valor, selo (`OK`/`EM DIA`/`ATENÇÃO`/`VENCIDO`), estado e fração das 4 barras de revisão (intervalos de `MaintenancePricing`, barra de óleo crescente em uso).
+- `UI/ViewModels/ComponentRowViewModel`, `PilotAircraftWrapper`, `HangarViewModel`, `Views/Controls/AircraftDiagram` e `Views/HangarView.xaml`: cartão da frota só com barra de combustível; coluna ao lado do diagrama com Walkaround + `UninspectedPartsHint` + 4 barras clicáveis com preço/ToolTip/hover (removida a seção "Serviços no pátio"); slider de abastecimento âmbar (`HgFuelSlider`); anéis do diagrama ajustados (16 px) e etiqueta `ATA` na sanfona.
+- Build 0 erros, 1.610/1.610 testes aprovados (32 novos em `HangarCategoriesTests` e `MaintenanceBarTests`). Conferência visual na tela do app e MSFS ficaram para o usuário.

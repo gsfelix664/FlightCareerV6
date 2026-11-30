@@ -118,16 +118,14 @@ namespace FlightCareer.UI.ViewModels
         private double _airframeHours;
         private PilotAircraft? _aircraft;
         private readonly DifficultyEconomy _economy;
-        private readonly string? _nameOverride;
-        private readonly string? _serviceNameOverride;
+        private readonly HangarCategory? _category;
 
         public ComponentRowViewModel(AircraftComponent component, ComponentDefinition definition, ComponentCatalog catalog,
             EngineClass engineClass, double purchasePrice, double airframeHours, IRelayCommand<ComponentRowViewModel> repairCommand,
             PilotAircraft? aircraft = null, DifficultyEconomy? economy = null,
             IReadOnlyList<AircraftComponent>? groupComponents = null,
             IReadOnlyList<ComponentDefinition>? groupDefinitions = null,
-            string? nameOverride = null,
-            string? serviceNameOverride = null)
+            HangarCategory? category = null)
         {
             Component = component;
             Definition = definition;
@@ -141,8 +139,7 @@ namespace FlightCareer.UI.ViewModels
             Components = groupComponents != null && groupComponents.Count > 0 ? groupComponents : new[] { component };
             Definitions = groupDefinitions != null && groupDefinitions.Count > 0 ? groupDefinitions : new[] { definition };
             Kinds = Components.Select(c => c.Kind).Distinct().ToList();
-            _nameOverride = nameOverride;
-            _serviceNameOverride = serviceNameOverride;
+            _category = category;
         }
 
         public AircraftComponent Component { get; }
@@ -152,10 +149,15 @@ namespace FlightCareer.UI.ViewModels
         public IReadOnlyList<ComponentKind> Kinds { get; }
         public IRelayCommand<ComponentRowViewModel> RepairCommand { get; }
 
+        public string? CategoryId => _category?.Id;
+        public string? AtaBadge => _category?.Ata;
+        public bool HasAtaBadge => !string.IsNullOrEmpty(_category?.Ata);
+        public ComponentKind IconKind => _category?.Icon ?? Component.Kind;
+
         public ComponentKind Kind => Component.Kind;
-        public string Name => !string.IsNullOrEmpty(_nameOverride) ? _nameOverride : Definition.Name;
-        public string ServiceName => !string.IsNullOrEmpty(_serviceNameOverride)
-            ? _serviceNameOverride
+        public string Name => _category?.Name ?? Definition.Name;
+        public string ServiceName => _category != null
+            ? $"Serviço — {_category.Name}"
             : (string.IsNullOrEmpty(Definition.ServiceName) ? "Reparo" : Definition.ServiceName);
         public bool IsCritical => Definitions.Any(d => d.Critical);
 
@@ -163,7 +165,7 @@ namespace FlightCareer.UI.ViewModels
         public bool IsExact => Range.IsExact;
         public string RangeText => Range.ToString();
         public SolidColorBrush Brush => IsGroupPartsDriven ? GroupStateBrush : HangarPalette.ForHealth(Range.Mid);
-        public Geometry IconGeometry => HangarIcons.For(Kind);
+        public Geometry IconGeometry => HangarIcons.For(IconKind);
 
         // Barra: [preenchido 0..Min][faixa Min..Max][vazio Max..100]
         public GridLength FillWidth => new(Math.Max(0, Range.Min), GridUnitType.Star);
@@ -182,6 +184,16 @@ namespace FlightCareer.UI.ViewModels
 
         private (string Text, bool IsOverdue) ResolveGroupLifeInfo()
         {
+            if (_category != null)
+            {
+                return _category.Id switch
+                {
+                    "core" => PartHangarView.GroupLifeInfo(ComponentKind.Engine, _aircraft, _engineClass),
+                    "oil" => PartHangarView.GroupLifeInfo(ComponentKind.Oil, _aircraft, _engineClass),
+                    _ => (string.Empty, false)
+                };
+            }
+
             var texts = new List<string>();
             bool anyOverdue = false;
             foreach (var kind in Kinds)
@@ -251,10 +263,10 @@ namespace FlightCareer.UI.ViewModels
             ? DiagramTone == PartDiagramTone.Red
             : Range.Mid < 20.0;
 
-        public double DiagramX => HangarIcons.DiagramPositionFor(Kind).X;
-        public double DiagramY => HangarIcons.DiagramPositionFor(Kind).Y;
-        public double DiagramLeft => DiagramX - 11.0;
-        public double DiagramTop => DiagramY - 11.0;
+        public double DiagramX => _category?.Diagram.X ?? HangarIcons.DiagramPositionFor(Kind).X;
+        public double DiagramY => _category?.Diagram.Y ?? HangarIcons.DiagramPositionFor(Kind).Y;
+        public double DiagramLeft => DiagramX - 10.0;
+        public double DiagramTop => DiagramY - 10.0;
 
         public string DiagramTooltip => IsGroupPartsDriven && !string.IsNullOrEmpty(GroupCountsSummary)
             ? $"{Name} · {GroupCountsSummary}"

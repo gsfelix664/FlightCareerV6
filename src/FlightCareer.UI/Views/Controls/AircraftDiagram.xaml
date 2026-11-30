@@ -62,13 +62,13 @@
                         </ItemsControl.ItemContainerStyle>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Width="22" Height="22" Cursor="Hand"
+                                <Button Width="20" Height="20" Cursor="Hand"
                                         ToolTip="{Binding DiagramTooltip}"
                                         Click="Hotspot_Click">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Grid Background="Transparent">
-                                                <Ellipse x:Name="Ring" Width="18" Height="18"
+                                                <Ellipse x:Name="Ring" Width="16" Height="16"
                                                          Stroke="{Binding DiagramBrush}" StrokeThickness="1.5"
                                                          Fill="Transparent" Opacity="0.85">
                                                     <Ellipse.Style>
@@ -91,14 +91,14 @@
                                                         </Style>
                                                     </Ellipse.Style>
                                                 </Ellipse>
-                                                <Ellipse x:Name="Dot" Width="11" Height="11"
+                                                <Ellipse x:Name="Dot" Width="9" Height="9"
                                                          Fill="{Binding DiagramBrush}" Stroke="#0B0F14" StrokeThickness="1.5"/>
                                             </Grid>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
                                                     <Setter TargetName="Ring" Property="StrokeThickness" Value="2.2"/>
-                                                    <Setter TargetName="Dot" Property="Width" Value="13"/>
-                                                    <Setter TargetName="Dot" Property="Height" Value="13"/>
+                                                    <Setter TargetName="Dot" Property="Width" Value="11"/>
+                                                    <Setter TargetName="Dot" Property="Height" Value="11"/>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
