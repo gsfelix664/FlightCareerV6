@@ -1,7 +1,7 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-11-30 (51ª sessão: briefing EFB e quadro integrados, bug das escalas analisado), Claude (PC de casa). Base `feat/component-health-system`.
+**Última atualização:** 2026-11-30 (52ª sessão: correções do cheque e dos passageiros integradas), Claude (PC de casa). Base `feat/component-health-system`.
 **Próxima sessão (Gemini):** implementar a **ESCALAS-PROG** (`docs/agents/specs/spec-ESCALAS-PROG.md`, branch `fix/escalas-progresso`). Depois, **HANGAR-EFB-1 e -2** (`docs/agents/specs/spec-HANGAR-EFB.md`; decisões em `docs/plans/hangar-efb.md`). O Claude revisa; os arquivos quentes linha a linha.
 
 ## Como trabalhar (o Gemini também pode seguir sozinho; decisão do usuário, 2026-11-29)
@@ -13,7 +13,8 @@
 ## Estado
 - **Integrados na base em 2026-11-30 (OK do usuário):** quadro em 3 colunas (QUADRO-MAPA-2, 5A a 5D) e briefing EFB (BRIEF-EFB-1 e -2: contratos em cartão, roteiro, mapa com perna selecionada, METAR, W&B da perna, combustível só leitura com autonomia/alcance/custo e "Ir ao Hangar", checagem em 4 itens sem SimConnect, rodapé). Fontes do briefing +1 pt e sem o texto de bloqueio no rodapé (pedido do usuário). Barra de rolagem fina vale para o app todo (decisão do usuário).
 - **SimConnect fechado na saída do app** (`SimConnectService.Shutdown`, `App.OnExit`): integrado; não testado com o MSFS aberto.
-- Base: build 0 erros, **1.553 testes**. Worktrees de teste e branches integradas apagados; `main` está 902 commits atrás da base (não mexida).
+- **Integrados e enviados em 2026-11-30 (OK do usuário):** CHEQUE-BRIEF (roteiro e texto do cheque) e PAX-PILOTO (`PaxMax` sem o piloto, sincronizado nos bancos existentes).
+- Base: build 0 erros, **1.556 testes**. Worktrees de teste e branches integradas apagados; `main` está 902 commits atrás da base (não mexida).
 - **BRIEF-LINHA (`fix/brief-linha`) e E2C-3 (`feat/e2c-3`)** só no PC do escritório, sem push. Stash antigo `REORG-CATEGORIAS` (tarefa cancelada) ainda existe.
 
 ## Tarefas restantes (em ordem)
@@ -26,8 +27,6 @@
 7. **Fila:** AIRSIM-3, E2C-4, W&B/detecção, textos de RP. Precisam de spec; sem spec, pergunte ao usuário.
 
 ## Pendências
-- **CHEQUE-BRIEF** (`fix/cheque-briefing`, commit local, sem push): conferir o roteiro na tela e aprovar o merge.
-- **PAX-PILOTO** (`fix/pax-sem-piloto`, sai do `fix/cheque-briefing`, sem push): conferir "0 / 1 + piloto" no quadro e aprovar o merge dos dois.
 - Abertos: barra de carga do quadro não soma os 170 lb do piloto (definir se `CargaMax` o inclui); panorâmico com 2-3 pax não cabe mais no C152.
 - METAR: sem estação própria, usa a mais próxima **já em cache** (SBSJ mostrou o de SBGL) e o briefing não avisa (`MetarService.ResolveNearestReportingStationsAsync`).
 - Sincronização de aeroportos: `DbUpdateConcurrencyException` uma vez (2026-11-29 23:41) no app de teste com cópia do banco; não vista no principal. Se voltar, investigar a fila em `SimAirportSyncStore` (~linhas 330-400).
