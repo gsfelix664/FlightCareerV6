@@ -6,6 +6,8 @@
 #            FC_GEMINI_WORKTREE (pasta do worktree), FC_GEMINI_MODEL, FC_GEMINI_TIMEOUT (padrão 90m),
 #            FC_GEMINI_CLI (agy | gemini; padrão agy).
 set -euo pipefail
+# bash 5.2: sem isto, um & na spec vira o texto casado na substituição do modelo.
+shopt -u patsub_replacement 2>/dev/null || true
 
 ID=${1:?informe o ID da tarefa (ex.: F1.1)}
 BRANCH=${2:?informe a branch (ex.: feat/parts-f1)}
