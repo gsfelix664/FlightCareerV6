@@ -1,16 +1,23 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FlightCareer.Application.Services;
 using FlightCareer.Domain.Components;
+using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Enums;
 using FlightCareer.Domain.Missions;
+using FlightCareer.Domain.Services;
+using FlightCareer.Domain.Xp;
 using FlightCareer.UI.Services;
 using System.Collections.ObjectModel;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using GMap.NET;
 
@@ -18,11 +25,19 @@ namespace FlightCareer.UI.ViewModels
 {
     public partial class BriefingViewModel : ObservableObject
     {
+        private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
+
         private readonly SimConnectService _simConnect;
         private readonly Infrastructure.Persistence.AppDbContext _context;
+        private readonly MetarService _metarService;
         private DateTime _lastLookup = DateTime.MinValue;
         private string _nearestAirportICAO = string.Empty;
         private string _nearestAirportMsfsIdent = string.Empty;
+        private CancellationTokenSource? _weatherCts;
+        private AircraftType? _activeAircraftType;
+        private DifficultyMode _pilotDifficulty = DifficultyMode.Medium;
+        private readonly Dictionary<string, int> _airportTiers = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, Runway> _longestRunways = new(StringComparer.OrdinalIgnoreCase);
 
         // Status de Conexão com Simulador / Debug (Exibição Superior)
         [ObservableProperty] private string _connectionModeText = "SIMULADOR DESCONECTADO";
@@ -62,6 +77,11 @@ namespace FlightCareer.UI.ViewModels
             _ = RebuildItineraryAndValidateAsync();
         }
 
+        partial void OnHangarAircraftFuelChanged(double value)
+        {
+            UpdateSelectedLegWbAndFuel();
+        }
+
         // Voo e Rota
         [ObservableProperty] private string _flightNumber = "---";
         [ObservableProperty] private Mission? _selectedMission;
@@ -86,13 +106,6 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _gatekeeperSummaryBadgeBg = "#0D2B1E";
         [ObservableProperty] private string _gatekeeperSummaryBadgeBorder = "#1B4D3E";
         [ObservableProperty] private string _gatekeeperSummaryTextColor = "#00E676";
-
-        // Botão de Cópia W&B Contextual
-        [ObservableProperty] private string _copyWandBButtonText = "📋 COPIAR W&B P/ O SIMULADOR";
-        [ObservableProperty] private string _copyWandBButtonBg = "#1F2B37";
-        [ObservableProperty] private string _copyWandBButtonBorder = "#00E5FF";
-        [ObservableProperty] private string _copyWandBButtonColor = "#00E5FF";
-        [ObservableProperty] private bool _isWandBAlreadySynced = false;
 
         // Envelope W&B Dedicado
         [ObservableProperty] private double _towPercentage;
@@ -120,6 +133,7 @@ namespace FlightCareer.UI.ViewModels
         partial void OnHangarAircraftMtowChanged(double value)
         {
             UpdateTowEnvelope();
+            UpdateSelectedLegWbAndFuel();
         }
 
         public string GatekeeperBadgeBg => IsGatekeeperAllOk ? "#0D2B1E" : "#2E1214";
@@ -156,12 +170,74 @@ namespace FlightCareer.UI.ViewModels
 
         // Coleções do Briefing Multi-Leg e Checklist
         public ObservableCollection<Mission> AcceptedMissions { get; }
+        public ObservableCollection<BriefingContractItem> AcceptedContracts { get; } = new();
         public ObservableCollection<FlightLegModel> RouteLegs { get; } = new();
         /// <summary>Contratos desenhados no mapa (o FlightMapControl monta os visuais).</summary>
         [ObservableProperty]
         private IReadOnlyList<Mission> _contractMissions = Array.Empty<Mission>();
 
         public ObservableCollection<PreFlightCheckItem> ChecklistItems { get; } = new();
+        public ObservableCollection<GateItemView> GateItems { get; } = new();
+
+        [ObservableProperty] private string _gateCounterText = "0 / 4 OK";
+
+        // Economia e XP (rodapé EFB)
+        [ObservableProperty] private string _footerGrossText = "$0";
+        [ObservableProperty] private string _footerExpensesText = "$0";
+        [ObservableProperty] private string _footerNetText = "$0";
+        [ObservableProperty] private string _footerXpText = "≈ 0 XP";
+        [ObservableProperty] private string _footerXpBestText = "até ≈ 0 XP";
+
+        // Seleção de perna e meteorologia
+        [ObservableProperty] private FlightLegModel? _selectedLeg;
+        [ObservableProperty] private LegWeatherView? _originWeather;
+        [ObservableProperty] private LegWeatherView? _destWeather;
+
+        partial void OnSelectedLegChanged(FlightLegModel? value)
+        {
+            foreach (var leg in RouteLegs)
+            {
+                leg.IsSelected = ReferenceEquals(leg, value);
+            }
+
+            UpdateSelectedLegWbAndFuel();
+            _ = LoadLegWeatherAsync(value);
+        }
+
+        [RelayCommand]
+        private void SelectLeg(FlightLegModel? leg)
+        {
+            if (leg != null)
+            {
+                SelectedLeg = leg;
+            }
+        }
+
+        // W&B da perna selecionada e combustível (somente leitura)
+        [ObservableProperty] private string _wbLegTitle = "Nenhuma perna selecionada";
+        [ObservableProperty] private double _wbTowLbs;
+        [ObservableProperty] private double _wbMtowPercent;
+        [ObservableProperty] private double _wbOewLbs;
+        [ObservableProperty] private double _wbPayloadLbs;
+        [ObservableProperty] private double _wbFuelLbs;
+        [ObservableProperty] private double _wbOewFraction;
+        [ObservableProperty] private double _wbPayloadFraction;
+        [ObservableProperty] private double _wbFuelFraction;
+        [ObservableProperty] private bool _wbEnvelopeOk = true;
+        [ObservableProperty] private string _wbEnvelopeText = "DENTRO DO ENVELOPE";
+        [ObservableProperty] private string _fuelOnboardText = "0 lbs (0 gal)";
+        [ObservableProperty] private string _fuelTypeText = "Avgas";
+        [ObservableProperty] private double _fuelTankFraction;
+        [ObservableProperty] private string _enduranceText = "00h 00m";
+        [ObservableProperty] private string _rangeText = "0 NM";
+        [ObservableProperty] private string _fuelCostText = "$0";
+        [ObservableProperty] private string _fuelRangeWarning = string.Empty;
+
+        public double WbRemainderFraction => Math.Max(0.0, 1.0 - (WbOewFraction + WbPayloadFraction + WbFuelFraction));
+        public double FuelTankRemainderFraction => Math.Max(0.0, 1.0 - FuelTankFraction);
+        public bool HasFuelRangeWarning => !string.IsNullOrWhiteSpace(FuelRangeWarning);
+        public string WbLegPrefix => SelectedLeg != null ? "Cálculo para " : "Nenhuma perna selecionada";
+        public string WbLegRouteHighlight => SelectedLeg != null ? $"LEG {SelectedLeg.LegNumber} ({SelectedLeg.OriginICAO} ➔ {SelectedLeg.DestinationICAO})" : string.Empty;
 
         public double TotalManifestWeight => AcceptedMissions.Sum(m => m.PayloadLbs) + 170; // +170 lbs Piloto
         public int TotalPaxCount => AcceptedMissions.Sum(m => m.PassengerCount);
@@ -172,10 +248,12 @@ namespace FlightCareer.UI.ViewModels
 
         public BriefingViewModel(SimConnectService simConnect, 
             ObservableCollection<Mission> activeMissions,
-            Infrastructure.Persistence.AppDbContext context)
+            Infrastructure.Persistence.AppDbContext context,
+            MetarService metarService)
         {
             _simConnect = simConnect;
             _context = context;
+            _metarService = metarService;
             AcceptedMissions = activeMissions;
 
             AcceptedMissions.CollectionChanged += (s, e) => 
@@ -249,6 +327,8 @@ namespace FlightCareer.UI.ViewModels
             InitializeChecklistItems();
             UpdateConnectionStatus();
             UpdateTowEnvelope();
+            ValidatePreFlightConditions();
+            UpdateSelectedLegWbAndFuel();
         }
 
         public void UpdateConnectionStatus()
@@ -297,7 +377,14 @@ namespace FlightCareer.UI.ViewModels
         {
             try
             {
+                int? previousLegNumber = SelectedLeg?.LegNumber;
+                var expandedByMissionId = AcceptedContracts.ToDictionary(c => c.Mission.Id, c => c.IsExpanded);
                 RouteLegs.Clear();
+                AcceptedContracts.Clear();
+                _airportTiers.Clear();
+
+                await LoadPilotAndAircraftContextAsync();
+
                 ContractMissions = AcceptedMissions.Any()
                     ? AcceptedMissions.ToList()
                     : (SelectedMission != null ? new[] { SelectedMission } : Array.Empty<Mission>());
@@ -306,11 +393,31 @@ namespace FlightCareer.UI.ViewModels
                     ? (AcceptedMissions.FirstOrDefault()?.OriginICAO ?? "SBJD")
                     : HangarAircraftLocation;
 
+                if (!string.IsNullOrWhiteSpace(originIcao) && originIcao != "---")
+                {
+                    var originApt = await _context.Airports.AsNoTracking()
+                        .FirstOrDefaultAsync(a => a.ICAO == originIcao);
+                    if (originApt != null)
+                    {
+                        _airportTiers[originIcao] = originApt.Tier;
+                    }
+                }
+
                 if (!AcceptedMissions.Any())
                 {
                     RouteSummaryDisplay = $"{originIcao} ➔ (SEM MISSÕES)";
                     TotalRouteDistanceNM = 0;
                     TotalRouteEteFormatted = "--";
+                    FooterGrossText = "$0";
+                    FooterExpensesText = "$0";
+                    FooterNetText = "$0";
+                    FooterXpText = "≈ 0 XP";
+                    FooterXpBestText = "até ≈ 0 XP";
+                    _longestRunways.Clear();
+                    SelectedLeg = null;
+                    UpdateSelectedLegWbAndFuel();
+                    OriginWeather = null;
+                    DestWeather = null;
                     ValidatePreFlightConditions();
                     return;
                 }
@@ -323,7 +430,10 @@ namespace FlightCareer.UI.ViewModels
                 double totalDistance = 0;
                 int legIndex = 1;
                 var missionsWithCoordinates = new HashSet<Mission>();
+                var missionCoordsById = new Dictionary<Guid, IReadOnlyList<Domain.Missions.MissionCoordinatePoint>>();
+                var missionInfoCardById = new Dictionary<Guid, MissionInfoCard>();
                 var airportNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                var landings = new List<BriefingLandingInput>();
                 async System.Threading.Tasks.Task<string> GetAirportNameAsync(string? icao)
                 {
                     if (string.IsNullOrWhiteSpace(icao)) return string.Empty;
@@ -342,6 +452,8 @@ namespace FlightCareer.UI.ViewModels
                     var plan = legPlans[i];
                     var aptOrigin = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == plan.From);
                     var aptDest = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == plan.To);
+                    if (aptOrigin != null) _airportTiers[plan.From] = aptOrigin.Tier;
+                    if (aptDest != null) _airportTiers[plan.To] = aptDest.Tier;
 
                     double originLat = aptOrigin?.Latitude ?? 0;
                     double originLon = aptOrigin?.Longitude ?? 0;
@@ -455,11 +567,20 @@ namespace FlightCareer.UI.ViewModels
 
                     double legPayload = (legPax * 170.0) + legCargo + 170.0; // +170 lbs Piloto
 
-                    double emptyW = EmptyWeight > 0 ? EmptyWeight : 1400.0;
-                    double fuelW = HangarAircraftFuel > 0 ? (HangarAircraftFuel * 6.0) : 180.0;
+                    double emptyW = EmptyWeight > 0
+                        ? EmptyWeight
+                        : (_activeAircraftType != null ? AircraftWeightSpecs.GetEmptyWeight(_activeAircraftType.Model, _activeAircraftType) : 1400.0);
+                    double fuelW = HangarAircraftFuel > 0 ? (HangarAircraftFuel * 6.0) : 0.0;
                     double tow = emptyW + fuelW + legPayload;
                     double mtow = HangarAircraftMtow > 0 ? HangarAircraftMtow : 2500.0;
                     double mtowPct = Math.Round((tow / mtow) * 100.0, 1);
+
+                    landings.Add(new BriefingLandingInput(
+                        aptDest?.Tier ?? 4,
+                        plan.To,
+                        mtow,
+                        legPax,
+                        plan.IsFinalLegOfMission && plan.Mission != null));
 
                     double speed = HangarAircraftCruiseSpeed > 0 ? HangarAircraftCruiseSpeed : 110.0;
                     double legMinutes = Math.Round((dist / speed) * 60.0);
@@ -481,6 +602,8 @@ namespace FlightCareer.UI.ViewModels
                             HangarAircraftCruiseSpeed,
                             nomeOrigem,
                             nomeDestino);
+                        missionCoordsById[plan.Mission.Id] = legCoords;
+                        missionInfoCardById[plan.Mission.Id] = infoCard;
                     }
 
                     RouteLegs.Add(new FlightLegModel
@@ -527,7 +650,107 @@ namespace FlightCareer.UI.ViewModels
                 if (RouteLegs.Any())
                 {
                     var nonTglLeg = RouteLegs.FirstOrDefault(l => !l.IsTglOrLocal && !l.IsLocal) ?? RouteLegs.First();
-                    _ = UpdateDestinationCoordinatesAsync(nonTglLeg.DestinationICAO);
+                    await UpdateDestinationCoordinatesAsync(nonTglLeg.DestinationICAO);
+                }
+
+                var legIcaos = RouteLegs
+                    .SelectMany(l => new[] { l.OriginICAO, l.DestinationICAO })
+                    .Where(s => !string.IsNullOrWhiteSpace(s))
+                    .Select(s => s.Trim().ToUpperInvariant())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                var legRunways = legIcaos.Count > 0
+                    ? await _context.Runways.AsNoTracking()
+                        .Where(r => legIcaos.Contains(r.AirportIdent))
+                        .ToListAsync()
+                    : new List<Runway>();
+
+                _longestRunways.Clear();
+                foreach (var group in legRunways.GroupBy(r => r.AirportIdent, StringComparer.OrdinalIgnoreCase))
+                {
+                    var longest = group.OrderByDescending(r => r.LengthFt).FirstOrDefault();
+                    if (longest != null)
+                    {
+                        _longestRunways[group.Key] = longest;
+                    }
+                }
+
+                // Economia e XP (rodapé EFB)
+                double estSpeed = _activeAircraftType?.CruiseSpeedKts > 0
+                    ? _activeAircraftType.CruiseSpeedKts
+                    : (HangarAircraftCruiseSpeed > 0 ? HangarAircraftCruiseSpeed : 110.0);
+
+                var contracts = AcceptedMissions.Select(m =>
+                {
+                    var def = MissionCatalog.Shared.Get(m.SubId);
+                    bool isCircuitOrTgl = (def?.Generator is "local_instruction" or "tgl_circuit")
+                        || string.Equals(m.OriginICAO, m.DestinationICAO, StringComparison.OrdinalIgnoreCase);
+                    int legs = isCircuitOrTgl ? 2 : 1;
+                    bool isUrgent = m.Urgency > 1.0 || def?.Board == MissionBoardKind.Medica;
+                    int xpNormal = XpCalculator.Estimate(m.DistanceNM, estSpeed, m.SubId, null, null, legs);
+                    int xpBest = XpCalculator.EstimateBest(m.DistanceNM, estSpeed, m.SubId, null, null, legs, isUrgent: isUrgent, isLocal: isCircuitOrTgl);
+                    return new BriefingContractInput(m.RewardMoney, xpNormal, xpBest);
+                }).ToList();
+
+                double costMultiplier = DifficultyEconomy.For(_pilotDifficulty).CostMultiplier;
+                var economy = BriefingEconomy.Estimate(contracts, landings, costMultiplier);
+                FooterGrossText = economy.Gross.ToString("C0");
+                FooterExpensesText = economy.Expenses.ToString("C0");
+                FooterNetText = economy.Net.ToString("C0");
+                FooterXpText = string.Create(PtBr, $"≈ {economy.XpNormal:N0} XP");
+                FooterXpBestText = string.Create(PtBr, $"até ≈ {economy.XpBest:N0} XP");
+
+                int contractIdx = 1;
+                foreach (var mission in AcceptedMissions)
+                {
+                    if (!missionCoordsById.TryGetValue(mission.Id, out var coords))
+                        coords = Domain.Missions.MissionCoordinates.For(mission);
+
+                    if (!missionInfoCardById.TryGetValue(mission.Id, out var card))
+                    {
+                        string nomeOrigem = await GetAirportNameAsync(mission.OriginICAO);
+                        string nomeDestino = await GetAirportNameAsync(mission.DestinationICAO);
+                        card = MissionInfoCardBuilder.Build(
+                            mission,
+                            HangarAircraftPrefix,
+                            HangarAircraftModel,
+                            HangarAircraftCruiseSpeed,
+                            nomeOrigem,
+                            nomeDestino);
+                    }
+
+                    string? catalogName = MissionCatalog.Shared.Get(mission.SubId)?.Name;
+                    string flightTypeDisplay = !string.IsNullOrWhiteSpace(catalogName)
+                        ? catalogName.Trim()
+                        : mission.MissionCategoryType.Replace('_', ' ');
+
+                    bool wasExpanded = expandedByMissionId.TryGetValue(mission.Id, out bool expanded) && expanded;
+                    AcceptedContracts.Add(new BriefingContractItem(
+                        contractIdx++,
+                        mission,
+                        flightTypeDisplay,
+                        card,
+                        coords,
+                        wasExpanded));
+                }
+
+                var targetLeg = previousLegNumber.HasValue
+                    ? RouteLegs.FirstOrDefault(l => l.LegNumber == previousLegNumber.Value) ?? RouteLegs.FirstOrDefault()
+                    : RouteLegs.FirstOrDefault();
+
+                if (ReferenceEquals(SelectedLeg, targetLeg))
+                {
+                    foreach (var leg in RouteLegs)
+                    {
+                        leg.IsSelected = ReferenceEquals(leg, targetLeg);
+                    }
+                    UpdateSelectedLegWbAndFuel();
+                    _ = LoadLegWeatherAsync(targetLeg);
+                }
+                else
+                {
+                    SelectedLeg = targetLeg;
                 }
 
                 ValidatePreFlightConditions();
@@ -662,6 +885,18 @@ namespace FlightCareer.UI.ViewModels
                     true,
                     "Consumo e fluxo de combustível monitorados em tempo real.",
                     "EM USO");
+
+                string monitoringAirport = !string.IsNullOrEmpty(_nearestAirportICAO)
+                    ? _nearestAirportICAO.Trim().ToUpperInvariant()
+                    : (!string.IsNullOrEmpty(HangarAircraftLocation) ? HangarAircraftLocation : "---");
+                SyncGateItems(new[]
+                {
+                    new GateItem("aircraft", "Aeronave carregada no simulador", string.IsNullOrWhiteSpace(AircraftTitle) ? HangarAircraftModel : AircraftTitle, GateStatus.Ok),
+                    new GateItem("airport", "Posição em rota", isAirborne ? $"Em voo · {Altitude:N0} ft · {GroundSpeed:N0} kt" : monitoringAirport, GateStatus.Ok),
+                    new GateItem("payload", "Payload e PAX", string.Create(PtBr, $"{TotalPaxCount} PAX · sim {currentPayload:N0} lbs"), GateStatus.Ok),
+                    new GateItem("fuel", "Combustível", string.Create(PtBr, $"{FuelQuantity:F1} gal ({FuelQuantity * fuelWeightPerGal:N0} lbs)"), GateStatus.Ok)
+                });
+                GateCounterText = "4 / 4 OK";
 
                 return;
             }
@@ -801,11 +1036,37 @@ namespace FlightCareer.UI.ViewModels
                 cleanSim: !connectionOk ? "--" : $"{FuelQuantity:F1} gal ({FuelQuantity * 6.0:N0} lbs)",
                 toleranceBadge: fuelTolerance);
 
-            bool allChecksPassed = connectionOk && aircraftOk && locationOk && fuelOk && payloadOk;
+            string simIcaoForGate = !string.IsNullOrEmpty(simLocation)
+                ? simLocation
+                : (!string.IsNullOrEmpty(simMsfsIdent) ? simMsfsIdent : string.Empty);
+
+            var gateResult = PreFlightGate.Evaluate(new GateInput(
+                Connected: connectionOk,
+                AircraftOk: aircraftOk,
+                HangarModel: HangarAircraftModel ?? string.Empty,
+                SimTitle: AircraftTitle ?? string.Empty,
+                AirportOk: locationOk,
+                ExpectedAirport: hangarLocation,
+                SimAirportText: simIcaoForGate,
+                PayloadOk: payloadOk,
+                FuelOk: fuelOk,
+                PlannedPayloadLbs: plannedPayload,
+                SimPayloadLbs: reportedSimPayload,
+                PlannedFuelGal: HangarAircraftFuel,
+                SimFuelGal: FuelQuantity,
+                PlannedPax: TotalPaxCount,
+                PlannedPaxLbs: TotalPaxCount * 170.0,
+                PilotLbs: 170.0,
+                PlannedCargoLbs: TotalCargoWeight));
+
+            SyncGateItems(gateResult.Items);
+            GateCounterText = $"{gateResult.PassedCount} / 4 OK";
+
+            bool allChecksPassed = gateResult.CanStart;
             IsGatekeeperAllOk = allChecksPassed;
             CanStartFlight = allChecksPassed;
 
-            int passedCount = (aircraftOk ? 1 : 0) + (locationOk ? 1 : 0) + (payloadOk ? 1 : 0) + (fuelOk ? 1 : 0);
+            int passedCount = gateResult.PassedCount;
             if (!connectionOk)
             {
                 GatekeeperSummaryText = "MSFS DESCONECTADO";
@@ -831,57 +1092,38 @@ namespace FlightCareer.UI.ViewModels
                 GatekeeperSummaryTextColor = "#FFB300";
             }
 
-            IsWandBAlreadySynced = payloadOk && fuelOk;
-            CopyWandBButtonText = "📋 COPIAR W&B P/ O SIMULADOR";
-            if (IsWandBAlreadySynced)
-            {
-                CopyWandBButtonBg = "#0D2B1E";
-                CopyWandBButtonBorder = "#1B4D3E";
-                CopyWandBButtonColor = "#00E676";
-            }
-            else
-            {
-                CopyWandBButtonBg = "#1F2B37";
-                CopyWandBButtonBorder = "#00E5FF";
-                CopyWandBButtonColor = "#00E5FF";
-            }
-
             if (!connectionOk)
             {
                 WeightStatusText = _simConnect.DebugMode ? "MODO DEBUG ATIVO" : "SIMULADOR DESCONECTADO";
                 WeightStatusColor = "#EF4444";
-                GatekeeperBlockedReason = "Voo bloqueado: O simulador MSFS não está conectado.";
             }
             else if (!aircraftOk)
             {
                 WeightStatusText = $"AERONAVE DIVERGENTE ({AircraftTitle})";
                 WeightStatusColor = "#EF4444";
-                GatekeeperBlockedReason = $"Voo bloqueado: A aeronave carregada no MSFS ({AircraftTitle}) não coincide com o modelo ativo ({modelOnly}).";
             }
             else if (!locationOk)
             {
                 WeightStatusText = $"LOCALIZAÇÃO DIVERGENTE (Sim: {simLocation} / Base: {hangarLocation})";
                 WeightStatusColor = "#EF4444";
-                GatekeeperBlockedReason = $"Voo bloqueado: Sua aeronave está em {hangarLocation}, mas o simulador reportou estar em {simLocation}.";
             }
             else if (!fuelOk)
             {
                 WeightStatusText = $"COMBUSTÍVEL DIVERGENTE ({FuelQuantity:F1} gal)";
                 WeightStatusColor = "#FFB300";
-                GatekeeperBlockedReason = $"Voo bloqueado: Ajuste o combustível nos tanques do MSFS para {HangarAircraftFuel:F1} galões.";
             }
             else if (!payloadOk)
             {
                 WeightStatusText = $"PAYLOAD DIVERGENTE ({reportedSimPayload:F0} lbs)";
                 WeightStatusColor = "#FFB300";
-                GatekeeperBlockedReason = $"Voo bloqueado: Ajuste o Peso e Balanceamento (W&B) no MSFS para {plannedPayload:F0} lbs.";
             }
             else
             {
                 WeightStatusText = "DESPACHO APROVADO • PRONTO PARA DECOLAR";
                 WeightStatusColor = "#00E676";
-                GatekeeperBlockedReason = "Todos os parâmetros coincidem perfeitamente. Voo liberado para início!";
             }
+
+            GatekeeperBlockedReason = gateResult.BlockReason;
         }
 
         private void UpdateChecklistItem(int index, string icon, string paramName, string softwareVal, string simVal, bool isOk, string explanation, string diff, string cleanPlanned = "", string cleanSim = "", string toleranceBadge = "")
@@ -970,7 +1212,296 @@ Localização: {HangarAircraftLocation}
                     DestLon = airport.Longitude;
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[BriefingViewModel] Erro ao obter coordenadas de destino ({icao}): {ex.Message}");
+            }
+        }
+
+        private void SyncGateItems(IReadOnlyList<GateItem> items)
+        {
+            if (GateItems.Count != items.Count)
+            {
+                GateItems.Clear();
+                foreach (var item in items)
+                {
+                    GateItems.Add(new GateItemView
+                    {
+                        Key = item.Key,
+                        Title = item.Title,
+                        Detail = item.Detail,
+                        Status = item.Status
+                    });
+                }
+                return;
+            }
+
+            for (int idx = 0; idx < items.Count; idx++)
+            {
+                var src = items[idx];
+                var dst = GateItems[idx];
+                dst.Key = src.Key;
+                dst.Title = src.Title;
+                dst.Detail = src.Detail;
+                dst.Status = src.Status;
+            }
+        }
+
+        private async Task LoadPilotAndAircraftContextAsync()
+        {
+            try
+            {
+                Guid? pilotId = AcceptedMissions.FirstOrDefault(m => m.PilotId.HasValue)?.PilotId;
+
+                Pilot? pilot = null;
+                if (pilotId.HasValue)
+                {
+                    pilot = await _context.Pilots.AsNoTracking()
+                        .Include(p => p.Hangar)
+                        .ThenInclude(a => a.AircraftType)
+                        .FirstOrDefaultAsync(p => p.Id == pilotId.Value);
+                }
+
+                if (pilot == null && !string.IsNullOrWhiteSpace(HangarAircraftPrefix) && HangarAircraftPrefix != "---")
+                {
+                    pilot = await _context.Pilots.AsNoTracking()
+                        .Include(p => p.Hangar)
+                        .ThenInclude(a => a.AircraftType)
+                        .FirstOrDefaultAsync(p => p.Hangar.Any(a => a.Prefix == HangarAircraftPrefix));
+                }
+
+                if (pilot == null)
+                {
+                    pilot = await _context.Pilots.AsNoTracking()
+                        .Include(p => p.Hangar)
+                        .ThenInclude(a => a.AircraftType)
+                        .FirstOrDefaultAsync();
+                }
+
+                if (pilot != null)
+                {
+                    _pilotDifficulty = pilot.Difficulty;
+                    var active = pilot.ActiveAircraftId.HasValue
+                        ? pilot.Hangar.FirstOrDefault(a => a.Id == pilot.ActiveAircraftId.Value)
+                        : null;
+                    _activeAircraftType = active?.AircraftType;
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[BriefingViewModel] Erro ao ler piloto e aeronave ativa: {ex.Message}");
+            }
+        }
+
+        private void UpdateSelectedLegWbAndFuel()
+        {
+            double oew = EmptyWeight > 0
+                ? EmptyWeight
+                : (_activeAircraftType != null ? AircraftWeightSpecs.GetEmptyWeight(_activeAircraftType.Model, _activeAircraftType) : 1400.0);
+            double fuelGal = Math.Max(0.0, HangarAircraftFuel);
+            double fuelLbs = Math.Round(fuelGal * 6.0, 0);
+            double mtow = HangarAircraftMtow > 0 ? HangarAircraftMtow : 2500.0;
+            double payloadLbs = SelectedLeg?.LegPayloadLbs ?? TotalManifestWeight;
+            double towLbs = oew + fuelLbs + payloadLbs;
+
+            if (SelectedLeg != null)
+            {
+                SelectedLeg.TakeoffWeightLbs = towLbs;
+                SelectedLeg.MtowPercent = mtow > 0 ? Math.Round((towLbs / mtow) * 100.0, 1) : 0.0;
+                SelectedLeg.IsOverweight = towLbs > mtow;
+                WbLegTitle = $"Cálculo para LEG {SelectedLeg.LegNumber} ({SelectedLeg.OriginICAO} ➔ {SelectedLeg.DestinationICAO})";
+            }
+            else
+            {
+                WbLegTitle = "Nenhuma perna selecionada";
+            }
+
+            WbOewLbs = oew;
+            WbPayloadLbs = payloadLbs;
+            WbFuelLbs = fuelLbs;
+            WbTowLbs = towLbs;
+            WbMtowPercent = mtow > 0 ? Math.Round((towLbs / mtow) * 100.0, 1) : 0.0;
+
+            double denom = Math.Max(mtow, towLbs);
+            if (denom > 0)
+            {
+                WbOewFraction = Math.Clamp(oew / denom, 0.0, 1.0);
+                WbPayloadFraction = Math.Clamp(payloadLbs / denom, 0.0, 1.0);
+                WbFuelFraction = Math.Clamp(fuelLbs / denom, 0.0, 1.0);
+            }
+            else
+            {
+                WbOewFraction = 0.0;
+                WbPayloadFraction = 0.0;
+                WbFuelFraction = 0.0;
+            }
+
+            WbEnvelopeOk = towLbs <= mtow;
+            WbEnvelopeText = WbEnvelopeOk ? "DENTRO DO ENVELOPE" : "ACIMA DO MTOW";
+
+            double tankGal = _activeAircraftType?.FuelTankGallons ?? 0.0;
+            double gph = _activeAircraftType?.FuelConsumptionGPH ?? 0.0;
+            double cruiseKts = _activeAircraftType?.CruiseSpeedKts > 0
+                ? _activeAircraftType.CruiseSpeedKts
+                : HangarAircraftCruiseSpeed;
+            double legNm = SelectedLeg?.DistanceNM ?? 0.0;
+            string fuelTypeRaw = _activeAircraftType?.FuelType ?? "AVGAS";
+            string tierIcao = SelectedLeg?.OriginICAO ?? HangarAircraftLocation;
+            int originTier = (!string.IsNullOrWhiteSpace(tierIcao) && _airportTiers.TryGetValue(tierIcao, out int t)) ? t : 3;
+            double pricePerGal = FuelPriceService.GetCurrentPrice(fuelTypeRaw, originTier);
+
+            var endurance = FuelEndurance.Compute(fuelGal, tankGal, gph, cruiseKts, legNm, pricePerGal);
+            FuelOnboardText = string.Create(PtBr, $"{fuelLbs:N0} lbs ({fuelGal:0.#} gal)");
+            FuelTypeText = fuelTypeRaw.Contains("JET", StringComparison.OrdinalIgnoreCase) ? "Jet-A1" : "Avgas";
+            FuelTankFraction = Math.Clamp(endurance.TankPercent, 0.0, 1.0);
+
+            int totalMin = (int)Math.Round(endurance.EnduranceHours * 60.0);
+            EnduranceText = $"{totalMin / 60:D2}h {totalMin % 60:D2}m";
+            RangeText = string.Create(PtBr, $"{Math.Round(endurance.RangeNm):N0} NM");
+            FuelCostText = endurance.FuelCost.ToString("C0");
+            FuelRangeWarning = (SelectedLeg != null && !endurance.LegFitsWithReserve)
+                ? string.Create(PtBr, $"Alcance insuficiente para a perna ({SelectedLeg.DistanceNM:N0} NM) com reserva de 45 min.")
+                : string.Empty;
+
+            OnPropertyChanged(nameof(WbRemainderFraction));
+            OnPropertyChanged(nameof(FuelTankRemainderFraction));
+            OnPropertyChanged(nameof(HasFuelRangeWarning));
+            OnPropertyChanged(nameof(WbLegPrefix));
+            OnPropertyChanged(nameof(WbLegRouteHighlight));
+        }
+
+        private async Task LoadLegWeatherAsync(FlightLegModel? leg)
+        {
+            var previousCts = _weatherCts;
+            _weatherCts = new CancellationTokenSource();
+            if (previousCts != null)
+            {
+                previousCts.Cancel();
+                previousCts.Dispose();
+            }
+
+            CancellationToken ct = _weatherCts.Token;
+
+            if (leg == null)
+            {
+                OriginWeather = null;
+                DestWeather = null;
+                return;
+            }
+
+            try
+            {
+                string originIcao = (leg.OriginICAO ?? string.Empty).Trim().ToUpperInvariant();
+                string destIcao = (leg.DestinationICAO ?? string.Empty).Trim().ToUpperInvariant();
+
+                var cachedRunways = new List<Runway>(2);
+                if (!string.IsNullOrWhiteSpace(originIcao) && _longestRunways.TryGetValue(originIcao, out var originRunway))
+                    cachedRunways.Add(originRunway);
+                if (!string.IsNullOrWhiteSpace(destIcao)
+                    && !string.Equals(originIcao, destIcao, StringComparison.OrdinalIgnoreCase)
+                    && _longestRunways.TryGetValue(destIcao, out var destRunway))
+                    cachedRunways.Add(destRunway);
+
+                var originMetar = string.IsNullOrWhiteSpace(originIcao)
+                    ? null
+                    : await _metarService.GetMetarAsync(originIcao, ct);
+                var destMetar = string.IsNullOrWhiteSpace(destIcao)
+                    ? null
+                    : (string.Equals(originIcao, destIcao, StringComparison.OrdinalIgnoreCase)
+                        ? originMetar
+                        : await _metarService.GetMetarAsync(destIcao, ct));
+
+                if (ct.IsCancellationRequested)
+                    return;
+
+                OriginWeather = BuildWeatherView(originIcao, originMetar, cachedRunways);
+                DestWeather = BuildWeatherView(destIcao, destMetar, cachedRunways);
+            }
+            catch (OperationCanceledException)
+            {
+                // Cancelamento esperado ao trocar de perna rapidamente.
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[BriefingViewModel] Erro ao carregar meteorologia/pista da perna: {ex.Message}");
+            }
+        }
+
+        private static LegWeatherView BuildWeatherView(string icao, MetarInfo? metar, IReadOnlyList<Runway> runways)
+        {
+            var longestRunway = runways
+                .Where(r => string.Equals(r.AirportIdent, icao, StringComparison.OrdinalIgnoreCase))
+                .OrderByDescending(r => r.LengthFt)
+                .FirstOrDefault();
+
+            string runwayText = FormatRunwayText(longestRunway);
+
+            if (metar == null || string.IsNullOrWhiteSpace(metar.RawMetar))
+            {
+                return new LegWeatherView(
+                    Icao: icao,
+                    RawMetar: "METAR indisponível",
+                    Category: "---",
+                    CategoryColor: "#94A3B8",
+                    WindText: "—",
+                    VisibilityText: "—",
+                    QnhText: "QNH —",
+                    RunwayText: runwayText);
+            }
+
+            string windText = FormatWindText(metar.WindDir, metar.WindSpeedKt, metar.WindGustKt);
+            string visibilityText = string.IsNullOrWhiteSpace(metar.VisibilityStr) ? "—" : metar.VisibilityStr;
+            string qnhText = metar.AltimeterHpa.HasValue ? $"QNH {metar.AltimeterHpa.Value:F0}" : "QNH —";
+
+            return new LegWeatherView(
+                Icao: icao,
+                RawMetar: metar.RawMetar,
+                Category: metar.FlightCategory,
+                CategoryColor: metar.CategoryColor,
+                WindText: windText,
+                VisibilityText: visibilityText,
+                QnhText: qnhText,
+                RunwayText: runwayText);
+        }
+
+        private static string FormatWindText(int? dirDeg, int? speedKt, int? gustKt)
+        {
+            if (speedKt is null)
+                return "—";
+            if (speedKt.Value <= 0)
+                return "Calmo";
+
+            string dir = dirDeg.HasValue ? $"{dirDeg.Value:000}°" : "VRB";
+            return gustKt.HasValue && gustKt.Value > 0
+                ? $"{dir} {speedKt.Value} kt G{gustKt.Value}"
+                : $"{dir} {speedKt.Value} kt";
+        }
+
+        private static string FormatRunwayText(Runway? runway)
+        {
+            if (runway == null || runway.LengthFt <= 0)
+                return "Pista sem dados";
+
+            string surfaceRaw = runway.Surface ?? string.Empty;
+            string surfaceUpper = surfaceRaw.Trim().ToUpperInvariant();
+            string surfaceLabel;
+            if (surfaceUpper.Contains("ASP") || surfaceUpper.Contains("BIT") || surfaceUpper.Contains("TAR"))
+                surfaceLabel = "asfalto";
+            else if (surfaceUpper.Contains("CON"))
+                surfaceLabel = "concreto";
+            else if (surfaceUpper.Contains("GRAV") || surfaceUpper.Contains("GRV") || surfaceUpper.Contains("GVL") || surfaceUpper.Contains("MAC"))
+                surfaceLabel = "cascalho";
+            else if (surfaceUpper.Contains("TURF") || surfaceUpper.Contains("GRS") || surfaceUpper.Contains("GRASS"))
+                surfaceLabel = "grama";
+            else if (surfaceUpper.Contains("DIRT") || surfaceUpper.Contains("EARTH") || surfaceUpper.Contains("CLAY") || surfaceUpper.Contains("SAND"))
+                surfaceLabel = "terra";
+            else if (RunwaySurface.IsHard(surfaceRaw))
+                surfaceLabel = "pavimentada";
+            else
+                surfaceLabel = "não pavimentada";
+
+            string lightLabel = runway.IsLighted ? "iluminada" : "sem balizamento";
+            return string.Create(PtBr, $"Pista {runway.LengthFt:N0} ft · {surfaceLabel} · {lightLabel}");
         }
     }
 }

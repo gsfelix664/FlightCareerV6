@@ -100,6 +100,12 @@ namespace FlightCareer.UI.Utils
             typeof(FlightMapControl),
             new PropertyMetadata(true));
 
+        public static readonly DependencyProperty SelectedLegNumberProperty = DependencyProperty.Register(
+            nameof(SelectedLegNumber),
+            typeof(int),
+            typeof(FlightMapControl),
+            new PropertyMetadata(0, OnSelectedLegNumberChanged));
+
         public System.Collections.IEnumerable? RecordedPath { get => (System.Collections.IEnumerable?)GetValue(RecordedPathProperty); set => SetValue(RecordedPathProperty, value); }
         public System.Collections.IEnumerable? RouteLegs { get => (System.Collections.IEnumerable?)GetValue(RouteLegsProperty); set => SetValue(RouteLegsProperty, value); }
         public double AircraftLat { get => (double)GetValue(AircraftLatProperty); set => SetValue(AircraftLatProperty, value); }
@@ -122,6 +128,7 @@ namespace FlightCareer.UI.Utils
         public object? ContractMissions { get => GetValue(ContractMissionsProperty); set => SetValue(ContractMissionsProperty, value); }
         public bool ShowContractLabels { get => (bool)GetValue(ShowContractLabelsProperty); set => SetValue(ShowContractLabelsProperty, value); }
         public bool AutoFrameOnRouteChange { get => (bool)GetValue(AutoFrameOnRouteChangeProperty); set => SetValue(AutoFrameOnRouteChangeProperty, value); }
+        public int SelectedLegNumber { get => (int)GetValue(SelectedLegNumberProperty); set => SetValue(SelectedLegNumberProperty, value); }
 
         private const double AircraftAnchorToleranceDeg = 0.05; // ~3 NM
         private ContractMapVisuals _contractVisuals = new();
@@ -331,6 +338,14 @@ namespace FlightCareer.UI.Utils
         private void RouteLegs_CollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
             UpdateMultiLegRoute();
+        }
+
+        private static void OnSelectedLegNumberChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (d is FlightMapControl map && map.RouteLegs != null && map.RouteLegs.OfType<object>().Any())
+            {
+                map.UpdateMultiLegRoute(reframe: false);
+            }
         }
 
         private static void OnContractMissionsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -1019,7 +1034,7 @@ namespace FlightCareer.UI.Utils
             };
         }
 
-        public void UpdateMultiLegRoute()
+        public void UpdateMultiLegRoute(bool reframe = true)
         {
             _routeFramingPoints.Clear();
             ClearMultiLegVisuals();
@@ -1027,7 +1042,7 @@ namespace FlightCareer.UI.Utils
             if (RouteLegs == null)
             {
                 UpdateDestinationRoute();
-                ApplyCombinedFraming();
+                if (reframe) ApplyCombinedFraming();
                 return;
             }
 
@@ -1035,7 +1050,7 @@ namespace FlightCareer.UI.Utils
             if (!legs.Any())
             {
                 UpdateDestinationRoute();
-                ApplyCombinedFraming();
+                if (reframe) ApplyCombinedFraming();
                 return;
             }
 
@@ -1050,12 +1065,15 @@ namespace FlightCareer.UI.Utils
             }
 
             var plottedIcaos = new HashSet<string>();
+            int selectedLegNumber = SelectedLegNumber;
+            bool hasSelectedLeg = selectedLegNumber > 0;
 
             for (int i = 0; i < legs.Count; i++)
             {
                 var leg = legs[i];
                 bool isFirstLeg = (i == 0);
                 bool isLastLeg = (i == legs.Count - 1);
+                bool isSelectedLeg = hasSelectedLeg && leg.LegNumber == selectedLegNumber;
 
                 // 1. Circuito de Tráfego / Toque e Arremetida (TGL)
                 if (leg.IsTglOrLocal)
@@ -1079,12 +1097,13 @@ namespace FlightCareer.UI.Utils
 
                     var tglRoute = new GMapRoute(circuitPoints)
                     {
+                        ZIndex = hasSelectedLeg ? (isSelectedLeg ? 90 : 80) : 0,
                         Shape = new Path
                         {
                             Stroke = (Brush)new BrushConverter().ConvertFromString("#FFB300")!, // Âmbar para Instrução/TGL
-                            StrokeThickness = 2.8,
+                            StrokeThickness = hasSelectedLeg ? (isSelectedLeg ? 3.5 : 1.8) : 2.8,
                             StrokeDashArray = new DoubleCollection { 3, 2 },
-                            Opacity = 0.95
+                            Opacity = hasSelectedLeg ? (isSelectedLeg ? 1.0 : 0.45) : 0.95
                         }
                     };
                     _multiLegRoutes.Add(tglRoute);
@@ -1135,12 +1154,13 @@ namespace FlightCareer.UI.Utils
 
                     var legRoute = new GMapRoute(arcPoints)
                     {
+                        ZIndex = hasSelectedLeg ? (isSelectedLeg ? 90 : 80) : 0,
                         Shape = new Path
                         {
                             Stroke = (Brush)new BrushConverter().ConvertFromString("#00E5FF")!, // Ciano Aviônica
-                            StrokeThickness = 3,
+                            StrokeThickness = hasSelectedLeg ? (isSelectedLeg ? 3.5 : 1.8) : 3,
                             StrokeDashArray = new DoubleCollection { 4, 2 },
-                            Opacity = 0.95
+                            Opacity = hasSelectedLeg ? (isSelectedLeg ? 1.0 : 0.45) : 0.95
                         }
                     };
                     _multiLegRoutes.Add(legRoute);
@@ -1166,7 +1186,8 @@ namespace FlightCareer.UI.Utils
                 }
             }
 
-            ApplyCombinedFraming();
+            if (reframe)
+                ApplyCombinedFraming();
         }
 
         private void ApplyCombinedFraming(bool force = false)
