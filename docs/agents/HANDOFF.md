@@ -1,9 +1,11 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-11-30 (54ª sessão: merge das branches aprovadas na base), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** escalas, cadeia do Hangar (até `feat/hangar-blueprint`) e quadro-limpeza **integrados**; build 0 erros, **1.614 testes**. Falta conferir no app real e no MSFS (escalas).
-**Próxima tarefa:** revisar **MERCADO-EFB** (Gemini terminou; branch `feat/mercado-efb`); depois delegar **PESO-SIM** (`docs/agents/specs/spec-PESO-SIM.md`). Antes: integrar `fix/brief-aeronave-ativa` (cartão da aeronave no briefing, aguarda OK do usuário). Spec do mercado: (`docs/agents/specs/spec-MERCADO-EFB.md`, plano `docs/plans/mercado-efb.md`; só visual, nada some) e revisar. BLUEPRINT-MODELO **adiado** (2026-11-30).
+**Última atualização:** 2026-11-30 (55ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** integrados na base: **MERCADO-EFB** (mercado no estilo EFB, só visual), cartão da aeronave ativa no briefing (`fix/brief-aeronave-ativa`) e **PESO-SIM** (payload pelas estações `PAYLOAD STATION WEIGHT:1..15` e combustível total por `FUEL TOTAL QUANTITY EX1`). Build 0 erros, **1.636 testes**.
+**Conferir no app/MSFS (usuário):** Twin Otter no pátio com carga do EFB → briefing "Payload e PAX" verde (548) e combustível = EFB; repetir num C152/C172; mercado (compra/venda/anúncio reais) e o cartão do briefing com nome longo.
+**Achado (medido na sonda, 2026-11-30):** `FUEL TOTAL QUANTITY` já inclui o não utilizável também no sistema moderno (Twin Otter: = EX1); somar `UNUSABLE` era contagem dupla.
+**Próxima tarefa:** a definir pelo usuário. BLUEPRINT-MODELO **adiado** (2026-11-30).
 
 ## BLUEPRINT-MODELO (adiado; quando voltar: spec/arquitetura → Opus)
 - Um desenho vetorial exclusivo para cada modelo do catálogo, o mais fiel possível às referências; desenhos próprios, sem copiar/vetorizar imagem de terceiros.
