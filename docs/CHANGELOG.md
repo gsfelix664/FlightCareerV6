@@ -3569,3 +3569,8 @@
 - Bolha de missões no mesmo ponto (locais na origem) abre um leque radial no mapa, com tipo e título em cada pino; o centro (×), um clique no fundo ou um filtro novo fecha. Geometria pura em `MissionPinFan` (8 testes, vizinhos a ≥ 110 px). Decisão do usuário no plano `quadro-mapa.md` § 4.7; spec da QUADRO-MAPA-2 revisada para manter o leque e o clique no `Down`.
 - Revisão e integração da barra lateral de XP (XP-BARRA, outra sessão): contas de `XpToNextLevel`/`ProgressPercent` conferidas; a barra antiga usava `TotalHours % 100`.
 - Base com tudo: build 0 erros, 1.462 testes. Seleção pelo mapa conferida pelo usuário; leque e barra de XP não conferidos na tela; nada no MSFS.
+
+## 2026-11-29 - SimConnect fechado na saída do app (Claude)
+- O processo do FlightCareer às vezes continuava aberto depois de fechar a janela (relato do usuário). Nada fechava a ligação com o simulador na saída: o temporizador de reconexão (5 s, thread do pool) seguia vivo e podia chamar `Connect` com a janela já destruída.
+- `SimConnectService.Shutdown()` para e descarta o temporizador, solta o hook da janela e chama `Disconnect`; a flag `_shuttingDown` impede `Connect` e o religamento por Quit. Chamado em `App.OnExit` (novo).
+- Build 0 erros, 1.462 testes. Sem o MSFS, o processo sai em 0,3 s antes e depois (não reproduzido sem simulador). **Não testado com o MSFS aberto.**

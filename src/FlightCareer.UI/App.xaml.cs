@@ -165,6 +165,20 @@ namespace FlightCareer.UI
             base.OnStartup(e);
         }
 
+        protected override void OnExit(ExitEventArgs e)
+        {
+            // Fecha a ligação com o simulador e o timer de reconexão, senão o processo continua vivo
+            try
+            {
+                (ServiceProvider as IServiceProvider)?.GetService<SimConnectService>()?.Shutdown();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[App] Falha ao encerrar o SimConnect: {ex.Message}");
+            }
+            base.OnExit(e);
+        }
+
         private void ConfigureServices(IServiceCollection services)
         {
             services.AddDbContextFactory<AppDbContext>(options =>
