@@ -4067,10 +4067,10 @@
         "country": "same",
         "runway": "any",
         "maxNm": null,
-        "maxMultiplier": 100,
+        "maxMultiplier": 10,
         "profiles": {
-          "saude:hospital_referencia": 100,
-          "saude": 30
+          "saude:hospital_referencia": 10,
+          "saude": 3
         }
       },
       "profiles": [
@@ -4152,9 +4152,9 @@
         "country": "other",
         "runway": "paved",
         "maxNm": null,
-        "maxMultiplier": 100,
+        "maxMultiplier": 10,
         "profiles": {
-          "saude:hospital_referencia": 100
+          "saude:hospital_referencia": 10
         }
       },
       "profiles": [
