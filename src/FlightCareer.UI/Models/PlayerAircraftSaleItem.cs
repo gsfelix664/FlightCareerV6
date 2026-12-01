@@ -1,3 +1,4 @@
+using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
 using System;
 
@@ -14,6 +15,21 @@ namespace FlightCareer.UI.Models
         public double AirframeCondition => Aircraft.AirframeCondition;
         public double AvionicsCondition => Aircraft.AvionicsCondition;
         public double AverageCondition => (EngineCondition + TiresCondition + AirframeCondition + AvionicsCondition) / 4.0;
+
+        public string AirframeConditionText => MarketConditionHelper.ConditionText(AirframeCondition);
+        public string AirframeConditionColor => MarketConditionHelper.ConditionColor(AirframeCondition);
+        public string EngineConditionText => MarketConditionHelper.ConditionText(EngineCondition);
+        public string EngineConditionColor => MarketConditionHelper.ConditionColor(EngineCondition);
+        public string TiresConditionText => MarketConditionHelper.ConditionText(TiresCondition);
+        public string TiresConditionColor => MarketConditionHelper.ConditionColor(TiresCondition);
+        public string AvionicsConditionText => MarketConditionHelper.ConditionText(AvionicsCondition);
+        public string AvionicsConditionColor => MarketConditionHelper.ConditionColor(AvionicsCondition);
+
+        public int AirframeLevel => MarketDisplayMath.ConditionLevel(AirframeCondition);
+        public int EngineLevel => MarketDisplayMath.ConditionLevel(EngineCondition);
+        public int TiresLevel => MarketDisplayMath.ConditionLevel(TiresCondition);
+        public int AvionicsLevel => MarketDisplayMath.ConditionLevel(AvionicsCondition);
+        public int AverageLevel => MarketDisplayMath.ConditionLevel(AverageCondition);
         
         public double BasePurchasePrice => Aircraft?.AircraftType?.PurchasePrice ?? 0;
         

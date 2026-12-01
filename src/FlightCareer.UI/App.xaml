@@ -3,9 +3,13 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:FlightCareer.UI"
              xmlns:utils="clr-namespace:FlightCareer.UI.Utils"
-             ShutdownMode="OnLastWindowClose">
+             ShutdownMode="OnMainWindowClose">
     <Application.Resources>
-         <!-- Ícones Vetoriais Padrão SVG / Avionics (Path StreamGeometry) -->
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Quadro.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <!-- Ícones Vetoriais Padrão SVG / Avionics (Path StreamGeometry) -->
          <StreamGeometry x:Key="IconMissions">M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z</StreamGeometry>
          <StreamGeometry x:Key="IconBriefing">M2.5 19h19v2h-19v-2zm19.57-9.36c-.21-.8-1.04-1.28-1.84-1.06L14.9 10 8.35 3.45 6.47 3.95l3.86 6.39-4.39 1.18-2.07-1.55-1.42.38 1.41 2.45 2.15 3.73 1.48-.4 14.07-3.77c.8-.21 1.28-1.04 1.06-1.84z</StreamGeometry>
          <StreamGeometry x:Key="IconMarket">M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z</StreamGeometry>
@@ -50,6 +54,7 @@
          <utils:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter"/>
          <utils:InverseBooleanConverter x:Key="InverseBooleanConverter"/>
          <utils:InverseBooleanToOpacityConverter x:Key="InverseBooleanToOpacityConverter"/>
+         <utils:FractionToGridLengthConverter x:Key="FractionToGridLengthConverter"/>
 
          <!-- Estilo Botão Menu / Geral -->
          <Style x:Key="NavButton" TargetType="Button">
@@ -256,5 +261,6 @@
              <Setter Property="BorderThickness" Value="0,0,0,1"/>
              <Setter Property="BorderBrush" Value="#263545"/>
          </Style>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>
