@@ -2478,13 +2478,31 @@
       },
       "profiles": [
         {
-          "weight": 70,
+          "weight": 40,
           "rangeNm": [
             15,
             60
           ],
           "pax": [
             1,
+            1
+          ],
+          "cargoLbs": [
+            0,
+            0
+          ],
+          "bigAirport": false,
+          "minRunwayFt": 0,
+          "paved": false
+        },
+        {
+          "weight": 30,
+          "rangeNm": [
+            15,
+            60
+          ],
+          "pax": [
+            2,
             3
           ],
           "cargoLbs": [
@@ -2497,6 +2515,7 @@
         },
         {
           "weight": 30,
+          "phase": 3,
           "rangeNm": [
             30,
             80
@@ -5108,6 +5127,7 @@
         },
         {
           "weight": 35,
+          "phase": 2,
           "rangeNm": [
             150,
             600
@@ -5126,6 +5146,7 @@
         },
         {
           "weight": 10,
+          "phase": 3,
           "rangeNm": [
             600,
             1500
