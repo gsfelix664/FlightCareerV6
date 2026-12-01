@@ -53,6 +53,24 @@ namespace FlightCareer.Tests.Missions
         }
 
         [Fact]
+        public void LimitCandidates_MantemTodosOsDistantesTier1e2()
+        {
+            var origin = new Airport { ICAO = "ORIG", Latitude = 0, Longitude = 0 };
+            var airports = new List<Airport>();
+            for (int i = 0; i < 2600; i++)
+                airports.Add(new Airport { ICAO = $"N{i:D4}", Tier = 3, Latitude = (i % 50) * 0.1, Longitude = (i / 50) * 0.1 });
+            for (int i = 0; i < 5000; i++)
+                airports.Add(new Airport { ICAO = $"F{i:D4}", Tier = i < 800 ? 2 : 4, Latitude = 20 + (i % 100) * 0.3, Longitude = 20 + (i / 100) * 0.3 });
+
+            var result = MissionGenerator.LimitCandidates(origin, airports, new Random(7));
+
+            // Os 800 distantes tier 2 entram todos, mesmo passando do limite; tier 4 distante completa só o que sobra
+            Assert.Equal(800, result.Count(a => a.ICAO.StartsWith("F") && a.Tier == 2));
+            int near = result.Count(a => a.ICAO.StartsWith("N"));
+            Assert.Equal(Math.Max(0, MissionGenerator.MaxCandidates - near - 800), result.Count(a => a.Tier == 4));
+        }
+
+        [Fact]
         public void MatchTag_Exclamacao_CasaSoAEtiquetaExata()
         {
             Assert.True(FlightCareer.Domain.Missions.AirportProfileCatalog.MatchTag("militar!", "militar"));

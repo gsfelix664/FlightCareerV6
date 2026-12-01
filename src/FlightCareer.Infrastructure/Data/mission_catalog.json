@@ -3909,10 +3909,10 @@
         "country": "same",
         "runway": "paved",
         "maxNm": null,
-        "maxMultiplier": 100,
+        "maxMultiplier": 10,
         "profiles": {
-          "saude:orgaos": 100,
-          "saude:hospital_referencia": 100
+          "saude:orgaos": 10,
+          "saude:hospital_referencia": 10
         }
       },
       "profiles": [

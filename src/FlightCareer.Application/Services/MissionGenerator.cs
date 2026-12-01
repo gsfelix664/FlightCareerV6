@@ -275,10 +275,16 @@ namespace FlightCareer.Application.Services
             var result = near.Count > nearQuota
                 ? near.OrderBy(_ => random.Next()).Take(nearQuota).ToList()
                 : near;
+            // Distantes tier 1-2 entram sempre: são quase os únicos destinos dos tipos de longo alcance e,
+            // sorteados entre dezenas de milhares de tier 3-4, cada um aparecia em ~4% dos quadros (2026-12-01).
+            // A lista pode passar de MaxCandidates pela quantidade desses aeroportos (~3 mil numa caixa continental).
+            var farMajor = far.Where(a => a.Tier is 1 or 2).ToList();
+            var farMinor = far.Where(a => a.Tier is not (1 or 2)).ToList();
+            result.AddRange(farMajor);
             int farQuota = MaxCandidates - result.Count;
-            if (farQuota > 0 && far.Count > 0)
+            if (farQuota > 0 && farMinor.Count > 0)
             {
-                result.AddRange(far.Count > farQuota ? far.OrderBy(_ => random.Next()).Take(farQuota) : far);
+                result.AddRange(farMinor.Count > farQuota ? farMinor.OrderBy(_ => random.Next()).Take(farQuota) : farMinor);
             }
             return result;
         }

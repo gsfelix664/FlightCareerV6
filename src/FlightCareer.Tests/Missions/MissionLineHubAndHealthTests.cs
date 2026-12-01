@@ -77,14 +77,15 @@ namespace FlightCareer.Tests.Missions
         }
 
         [Theory]
-        [InlineData("orgaos")]
-        [InlineData("uti_longa_distancia")]
-        [InlineData("medevac_remoto")]
-        public void Saude_DestinoHospitalDeReferencia_TemPesoForte(string id)
+        // orgaos: ×10 (2026-12-01) — com ×100 os 9 centros de transplante levavam ~95% dos sorteios em SBMT
+        [InlineData("orgaos", 10)]
+        [InlineData("uti_longa_distancia", 100)]
+        [InlineData("medevac_remoto", 100)]
+        public void Saude_DestinoHospitalDeReferencia_TemPesoForte(string id, double minWeight)
         {
             var profiles = MissionCatalog.Shared.Get(id)!.Destination.Profiles;
-            Assert.True(profiles.TryGetValue("saude:hospital_referencia", out var w) && w >= 100,
-                $"{id}: peso do hospital de referência deve ser >= 100");
+            Assert.True(profiles.TryGetValue("saude:hospital_referencia", out var w) && w >= minWeight,
+                $"{id}: peso do hospital de referência deve ser >= {minWeight}");
         }
 
         [Fact]
