@@ -91,6 +91,7 @@ Uma linha por armadilha. **Antes de mexer na área, leia o detalhe:** `docs/sist
 ### Banco de dados
 - Sem migrations EF: coluna ou tabela nova vai também em `EnsureSchemaUpdatedAsync` (idempotente).
 - Contexto longo guarda cache e sobrescreve dados: código novo usa `IDbContextFactory<AppDbContext>` com contexto curto.
+- Guid gravado por SQL direto vai no formato do EF (`ToString().ToUpperInvariant()`); outro formato faz UPDATE/DELETE do EF afetarem 0 linhas.
 
 ### MSFS 2024 nativo
 - O addon é a fonte da verdade da saúde; `WEAR AND TEAR *` é só sensor (somente leitura) e nunca vai ao Hangar.

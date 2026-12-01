@@ -228,6 +228,7 @@ namespace FlightCareer.Replay
             Console.WriteLine("     FlightCareer.Replay career-stab [--days <n>] [--bots <n>] [--seed <n>] [--difficulty easy|medium|hard|all] [--policy all|cauteloso|equilibrado|agressivo] [--fast] [--out <pasta>]");
             Console.WriteLine("     FlightCareer.Replay coverage [--out <caminho>]");
             Console.WriteLine("     FlightCareer.Replay board-report [--boards <n>] [--seed <n>] [--airports <lista>] [--level <n>] [--coverage] [--out <pasta>]");
+            Console.WriteLine("     FlightCareer.Replay board-report --radius-coverage [--airports SBMT] [--boards 50] [--seed 7] [--level <n>] [--types <ids>] [--db <flightcareer.db>] [--out <pasta>]");
             Console.WriteLine("     FlightCareer.Replay tier-report [--lnm <caminho>] [--csv <caminho>] [--out <pasta>]");
             Console.WriteLine();
             Console.WriteLine("Opções de Replay:");

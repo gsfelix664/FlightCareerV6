@@ -77,10 +77,10 @@ namespace FlightCareer.Tests.Missions
         }
 
         [Theory]
-        // orgaos: ×10 (2026-12-01) — com ×100 os 9 centros de transplante levavam ~95% dos sorteios em SBMT
+        // ×10 (2026-12-01): com ×100 os poucos hospitais de referência levavam quase todos os sorteios
         [InlineData("orgaos", 10)]
-        [InlineData("uti_longa_distancia", 100)]
-        [InlineData("medevac_remoto", 100)]
+        [InlineData("uti_longa_distancia", 10)]
+        [InlineData("medevac_remoto", 10)]
         public void Saude_DestinoHospitalDeReferencia_TemPesoForte(string id, double minWeight)
         {
             var profiles = MissionCatalog.Shared.Get(id)!.Destination.Profiles;

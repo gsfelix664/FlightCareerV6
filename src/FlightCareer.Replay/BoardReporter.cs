@@ -30,6 +30,11 @@ namespace FlightCareer.Replay
     {
         public static int Run(string[] args)
         {
+            if (args.Any(a => a.Equals("--radius-coverage", StringComparison.OrdinalIgnoreCase)))
+            {
+                return RadiusCoverageReporter.Run(args);
+            }
+
             var options = new BoardReportOptions();
 
             for (int i = 0; i < args.Length; i++)
@@ -72,48 +77,9 @@ namespace FlightCareer.Replay
             Console.WriteLine($"Diretório de saída: {options.OutputDirectory}");
             Console.WriteLine();
 
-            string tempDbFile = Path.Combine(Path.GetTempPath(), $"board_report_{Guid.NewGuid():N}.db");
-            var dbOptions = new DbContextOptionsBuilder<AppDbContext>()
-                .UseSqlite($"Data Source={tempDbFile}")
-                .Options;
-
-            List<Airport> allAirports;
-            List<Runway> allRunways;
-
             var seedSw = System.Diagnostics.Stopwatch.StartNew();
-            try
-            {
-                Console.WriteLine("[BOARD-REPORT] Semeando banco temporário para dados de aeroportos e pistas...");
-                using (var setupDb = new AppDbContext(dbOptions))
-                {
-                    setupDb.Database.EnsureCreated();
-                    setupDb.EnsureSchemaUpdatedAsync().GetAwaiter().GetResult();
-                    var seeder = new DataSeeder(setupDb);
-                    seeder.SeedAsync((msg, pct) => { }).GetAwaiter().GetResult();
-                }
-
-                using (var db = new AppDbContext(dbOptions))
-                {
-                    // Ordem fixa: o seed gera Ids novos a cada execução e a ordem do banco mudaria o sorteio da mesma semente
-                    allAirports = db.Airports.AsNoTracking().ToList()
-                        .OrderBy(a => a.ICAO, StringComparer.Ordinal)
-                        .ToList();
-                    allRunways = db.Runways.AsNoTracking().ToList()
-                        .OrderBy(r => r.AirportIdent, StringComparer.Ordinal)
-                        .ThenByDescending(r => r.LengthFt)
-                        .ThenBy(r => r.Surface, StringComparer.Ordinal)
-                        .ThenByDescending(r => r.IsLighted)
-                        .ToList();
-                }
-            }
-            finally
-            {
-                try
-                {
-                    if (File.Exists(tempDbFile)) File.Delete(tempDbFile);
-                }
-                catch { }
-            }
+            Console.WriteLine("[BOARD-REPORT] Semeando banco temporário para dados de aeroportos e pistas...");
+            var (allAirports, allRunways) = LoadSeedData();
             seedSw.Stop();
             Console.WriteLine($"[BOARD-REPORT] Seed concluído em {seedSw.Elapsed.TotalSeconds:F2} s.");
 
@@ -380,6 +346,67 @@ namespace FlightCareer.Replay
             Console.WriteLine($"[BOARD-REPORT] Relatório gerado com sucesso em {mdPath}!");
 
             return 0;
+        }
+
+        /// <summary>
+        /// Aeroportos e pistas do seed (banco SQLite temporário), em ordem fixa: o seed gera Ids novos a cada
+        /// execução e a ordem do banco mudaria o sorteio da mesma semente.
+        /// </summary>
+        internal static (List<Airport> Airports, List<Runway> Runways) LoadSeedData()
+        {
+            string tempDbFile = Path.Combine(Path.GetTempPath(), $"board_report_{Guid.NewGuid():N}.db");
+            var dbOptions = new DbContextOptionsBuilder<AppDbContext>()
+                .UseSqlite($"Data Source={tempDbFile}")
+                .Options;
+            try
+            {
+                using (var setupDb = new AppDbContext(dbOptions))
+                {
+                    setupDb.Database.EnsureCreated();
+                    setupDb.EnsureSchemaUpdatedAsync().GetAwaiter().GetResult();
+                    var seeder = new DataSeeder(setupDb);
+                    seeder.SeedAsync((msg, pct) => { }).GetAwaiter().GetResult();
+                }
+
+                using var db = new AppDbContext(dbOptions);
+                return ReadOrdered(db);
+            }
+            finally
+            {
+                Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+                try
+                {
+                    if (File.Exists(tempDbFile)) File.Delete(tempDbFile);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[BOARD-REPORT] Banco temporário não apagado: {ex.Message}");
+                }
+            }
+        }
+
+        /// <summary>Aeroportos e pistas de um banco existente (ex.: cópia do <c>flightcareer.db</c> do jogador), somente leitura.</summary>
+        internal static (List<Airport> Airports, List<Runway> Runways) LoadDatabase(string path)
+        {
+            var dbOptions = new DbContextOptionsBuilder<AppDbContext>()
+                .UseSqlite($"Data Source={path};Mode=ReadOnly")
+                .Options;
+            using var db = new AppDbContext(dbOptions);
+            return ReadOrdered(db);
+        }
+
+        private static (List<Airport>, List<Runway>) ReadOrdered(AppDbContext db)
+        {
+            var airports = db.Airports.AsNoTracking().ToList()
+                .OrderBy(a => a.ICAO, StringComparer.Ordinal)
+                .ToList();
+            var runways = db.Runways.AsNoTracking().ToList()
+                .OrderBy(r => r.AirportIdent, StringComparer.Ordinal)
+                .ThenByDescending(r => r.LengthFt)
+                .ThenBy(r => r.Surface, StringComparer.Ordinal)
+                .ThenByDescending(r => r.IsLighted)
+                .ToList();
+            return (airports, runways);
         }
 
         private static List<string> LoadProfileAirportIcaos()

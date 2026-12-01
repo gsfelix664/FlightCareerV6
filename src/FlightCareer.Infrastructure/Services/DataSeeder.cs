@@ -447,7 +447,7 @@ namespace FlightCareer.Infrastructure.Services
 
                     foreach (var a in airportsToInsert)
                     {
-                        pId.Value = a.Id.ToString("N");
+                        pId.Value = a.Id.ToString().ToUpperInvariant(); // formato do EF Core (ver AppDbContext.GuidIdNormalizationSql)
                         pIcao.Value = a.ICAO;
                         pName.Value = a.Name;
                         pCity.Value = a.City;
@@ -512,6 +512,13 @@ namespace FlightCareer.Infrastructure.Services
                       AND r.length >= 800;
                 ";
                 await cmd.ExecuteNonQueryAsync();
+
+                // Pistas saem com hex(randomblob(16)): converter para o formato do EF Core, senão o EF não as apaga
+                foreach (var sql in AppDbContext.GuidIdNormalizationSql)
+                {
+                    cmd.CommandText = sql;
+                    await cmd.ExecuteNonQueryAsync();
+                }
 
                 // 4. Desconectar LNM
                 cmd.CommandText = "DETACH DATABASE lnm;";

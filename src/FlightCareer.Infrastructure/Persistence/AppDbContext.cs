@@ -125,6 +125,19 @@ namespace FlightCareer.Infrastructure.Persistence
             base.OnModelCreating(modelBuilder);
         }
 
+        /// <summary>
+        /// Converte Ids de Airports/Runways gravados por SQL direto (32 hex sem hífen ou minúsculos) para o formato
+        /// em que o EF Core grava e compara Guid no SQLite (maiúsculas com hífens). Sem isso, UPDATE/DELETE pelo EF
+        /// afetam 0 linhas e lançam DbUpdateConcurrencyException (sincronização de aeroportos, 2026-12-01). Idempotente.
+        /// </summary>
+        internal static readonly string[] GuidIdNormalizationSql =
+        {
+            "UPDATE Airports SET Id = upper(substr(Id,1,8)||'-'||substr(Id,9,4)||'-'||substr(Id,13,4)||'-'||substr(Id,17,4)||'-'||substr(Id,21,12)) WHERE length(Id) = 32;",
+            "UPDATE Airports SET Id = upper(Id) WHERE length(Id) = 36 AND Id <> upper(Id);",
+            "UPDATE Runways SET Id = upper(substr(Id,1,8)||'-'||substr(Id,9,4)||'-'||substr(Id,13,4)||'-'||substr(Id,17,4)||'-'||substr(Id,21,12)) WHERE length(Id) = 32;",
+            "UPDATE Runways SET Id = upper(Id) WHERE length(Id) = 36 AND Id <> upper(Id);"
+        };
+
         public async Task EnsureSchemaUpdatedAsync()
         {
             var connection = Database.GetDbConnection();
@@ -383,7 +396,7 @@ namespace FlightCareer.Infrastructure.Persistence
                 );"
             };
 
-            foreach (var stmt in migrationStatements)
+            foreach (var stmt in migrationStatements.Concat(GuidIdNormalizationSql))
             {
                 try
                 {
