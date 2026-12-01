@@ -1471,7 +1471,8 @@ namespace FlightCareer.Application.Services
             else
             {
                 int poolSize = profile?.RepeatPool ?? 3;
-                var pool = VfrOneWayDestinations.BeginnerPool(origin, candidates, minRange, maxRange, poolSize);
+                int rotationSeed = VfrOneWayDestinations.WeeklyRotationSeed(origin.ICAO, referenceTime);
+                var pool = VfrOneWayDestinations.BeginnerPool(origin, candidates, minRange, maxRange, poolSize, rotationSeed);
                 dest = pool.Count > 0 ? pool[random.Next(pool.Count)] : null;
             }
 

@@ -52,7 +52,8 @@ namespace FlightCareer.Application.Services
             IReadOnlyList<AirportCandidate> candidates,
             int minNm,
             int maxNm,
-            int poolSize)
+            int poolSize,
+            int? rotationSeed = null)
         {
             if (origin == null || candidates == null || candidates.Count == 0)
                 return Array.Empty<AirportCandidate>();
@@ -101,8 +102,8 @@ namespace FlightCareer.Application.Services
                 }
             }
 
-            // 3. Ordena por distância crescente e depois ICAO (ordinal) e pega os poolSize primeiros
-            return selectedPoolCandidates
+            // 3. Ordena por distância crescente e depois ICAO (ordinal): ordem estável, independente da entrada
+            var ordered = selectedPoolCandidates
                 .Select(c => new
                 {
                     Candidate = c,
@@ -110,9 +111,42 @@ namespace FlightCareer.Application.Services
                 })
                 .OrderBy(x => x.Distance)
                 .ThenBy(x => x.Candidate.Airport.ICAO, StringComparer.Ordinal)
-                .Take(effectivePoolSize)
-                .Select(x => x.Candidate)
                 .ToList();
+
+            // Sem semente de rodízio: os poolSize mais próximos (comportamento original)
+            if (rotationSeed == null || ordered.Count <= effectivePoolSize)
+                return ordered.Take(effectivePoolSize).Select(x => x.Candidate).ToList();
+
+            // Com semente: sorteio sem reposição ponderado por 1/distância (próximos mais frequentes,
+            // mas todo o degrau aparece ao longo das semanas), devolvido em ordem de distância.
+            var rnd = new Random(rotationSeed.Value);
+            var remaining = ordered.ToList();
+            var picked = new List<(AirportCandidate Candidate, double Distance)>(effectivePoolSize);
+            while (picked.Count < effectivePoolSize && remaining.Count > 0)
+            {
+                double total = remaining.Sum(x => 1.0 / Math.Max(1.0, x.Distance));
+                double roll = rnd.NextDouble() * total;
+                int idx = remaining.Count - 1;
+                for (int i = 0; i < remaining.Count; i++)
+                {
+                    roll -= 1.0 / Math.Max(1.0, remaining[i].Distance);
+                    if (roll <= 0) { idx = i; break; }
+                }
+                picked.Add((remaining[idx].Candidate, remaining[idx].Distance));
+                remaining.RemoveAt(idx);
+            }
+
+            return picked.OrderBy(x => x.Distance).Select(x => x.Candidate).ToList();
+        }
+
+        /// <summary>
+        /// Semente estável do rodízio semanal do pool de iniciante: mesma origem e mesma semana de
+        /// carreira geram o mesmo conjunto de destinos ("rotas da escola"); a semana seguinte muda.
+        /// </summary>
+        public static int WeeklyRotationSeed(string originIcao, DateTime referenceTime)
+        {
+            long week = (long)Math.Floor((referenceTime.Date - DateTime.UnixEpoch.Date).TotalDays / 7.0);
+            return FlightCareer.Domain.Missions.CargoKindCatalog.StableSeed("vfr_ida_pool", originIcao.ToUpperInvariant(), week.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
         /// <summary>
