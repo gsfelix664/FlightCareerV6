@@ -754,7 +754,7 @@
   "panoramico-turistico": [
     {
       "title": "Circuito Panorâmico: {scenic_name}",
-      "description": "Voo panorâmico sobrevoando {poi_list}. {scenic_note} Mantenha sobrevoo a até 1,5 NM e no máximo 3.000 ft acima do aeródromo mais próximo de cada ponto nos pontos visuais, com retorno e pouso em {origin} ({distance_nm} NM)."
+      "description": "Voo panorâmico sobrevoando {poi_list}. {scenic_note} Mantenha sobrevoo a até 1,5 NM e no máximo 3.000 ft acima do aeródromo mais próximo de cada ponto, com retorno e pouso em {origin} ({distance_nm} NM)."
     },
     {
       "title": "Excursão Aérea Guiada: {scenic_name}",
@@ -768,7 +768,7 @@
   "voo_panoramico-turistico": [
     {
       "title": "Circuito Panorâmico: {scenic_name}",
-      "description": "Voo panorâmico sobrevoando {poi_list}. {scenic_note} Mantenha sobrevoo a até 1,5 NM e no máximo 3.000 ft acima do aeródromo mais próximo de cada ponto nos pontos visuais, com retorno e pouso em {origin} ({distance_nm} NM)."
+      "description": "Voo panorâmico sobrevoando {poi_list}. {scenic_note} Mantenha sobrevoo a até 1,5 NM e no máximo 3.000 ft acima do aeródromo mais próximo de cada ponto, com retorno e pouso em {origin} ({distance_nm} NM)."
     },
     {
       "title": "Excursão Aérea Guiada: {scenic_name}",
