@@ -1,34 +1,32 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-11-30 (55ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** integrados na base: **MERCADO-EFB** (mercado no estilo EFB, só visual), cartão da aeronave ativa no briefing (`fix/brief-aeronave-ativa`) e **PESO-SIM** (payload pelas estações `PAYLOAD STATION WEIGHT:1..15` e combustível total por `FUEL TOTAL QUANTITY EX1`). Build 0 erros, **1.636 testes**.
-**Conferir no app/MSFS (usuário):** Twin Otter no pátio com carga do EFB → briefing "Payload e PAX" verde (548) e combustível = EFB; repetir num C152/C172; mercado (compra/venda/anúncio reais) e o cartão do briefing com nome longo.
-**Achado (medido na sonda, 2026-11-30):** `FUEL TOTAL QUANTITY` já inclui o não utilizável também no sistema moderno (Twin Otter: = EX1); somar `UNUSABLE` era contagem dupla.
+**Última atualização:** 2026-12-01 (56ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** integrados na base (`db93d59`): rodízio semanal do pool de **Navegação VFR iniciante** (sorteio ponderado 1/distância, semente origem + semana), **`LimitCandidates`** mantendo sempre os tier 1-2 além de 600 NM e **`orgaos`** com destino de saúde ×10. Build 0 erros, **1.638 testes**.
+**Simulação de cobertura (SBMT, 50 quadros):** programa descartável no scratchpad (não versionado). Depois das correções: `vip_internacional` 94%, `executivo_corporativo` 96%, `orgaos` 52%, VFR ida 21/21 em 50 semanas.
 **Próxima tarefa:** a definir pelo usuário. BLUEPRINT-MODELO **adiado** (2026-11-30).
 
-## BLUEPRINT-MODELO (adiado; quando voltar: spec/arquitetura → Opus)
-- Um desenho vetorial exclusivo para cada modelo do catálogo, o mais fiel possível às referências; desenhos próprios, sem copiar/vetorizar imagem de terceiros.
-- Hoje: `tools/blueprints/gen_blueprints.py` (`SPECS`, `MODELS`) gera `Infrastructure/Data/blueprints.json`, 22 silhuetas para 46 modelos; app em `AircraftDiagram` + `Domain/Parts/HangarBlueprints.cs`. Testes exigem âncora de toda categoria, distância ≥ 20.
-- Referências: `referencias/blueprints/INDICE.md` (local, fora do git). **Faltam salvar:** Grand Caravan, NXCub, Twin Otter, Flight Design CT, ES-30.
-- Melhorar também: nos monomotores os pontos ficam amontoados no nariz/raiz da asa. Prévia: renderizar o JSON num programa WPF no scratchpad e mostrar ao usuário.
+## Decisões abertas (usuário)
+- `uti_longa_distancia` (e `medevac_remoto`) seguem com hospital ×100: com os distantes sempre presentes, `uti_longa_distancia` caiu para 17% de cobertura. Baixar para ×10 também?
+- Versionar a simulação de cobertura como comando do Replay (`board-report --radius-coverage`)?
+- Ideias de repos analisados: filtro por aproximação (ILS/RNAV) e crédito/hora no quadro (msfs2024-mission-companion); "modos" `.md` e script `doctor` para os agentes (career-ops).
 
-## Git
-- Push da base **não feito** (usuário pede; o classificador do Claude Code já recusou). Branches integradas e `preview/conferencia-noite` + worktree `..\FLIGHTCAREERV6-gemini` podem ser apagadas com OK do usuário.
+## Conferir no app/MSFS (usuário)
+- Quadro novo em SBMT: destinos VFR variando entre semanas de carreira; tipos de longo alcance com destinos distantes.
+- Twin Otter/C152 com carga do EFB → briefing "Payload e PAX" e combustível = EFB; mercado e cartão do briefing.
+- Hangar: pontos, turbina/jato, avião sem peças, "Seguro vencido (NO-GO)" (status segue "PRONTA PARA VOO").
+- Destino de hidráulico, pneumático/pressurização/oxigênio/fogo, hélice, antenas.
 
-## Conferir/decidir (usuário)
-- Hangar no app real: clique nos pontos, turbina/jato, avião sem peças, diálogo "Seguro vencido (NO-GO)". Visto só C152 e CAP-4 em capturas.
-- Confirmar destino de hidráulico (comandos), pneumático/pressurização/oxigênio/fogo/emergência (equipamentos), hélice (motor), antenas (aviônicos).
-- Com seguro vencido o status segue "PRONTA PARA VOO"; selo "CRÍTICO" aparece em grupo não inspecionado.
-- Antigos: briefing com MSFS (checagem, METAR), cheque, "0 / 1 + piloto", destinos novos, barra de XP; AIRSIM-2 (copiar o banco, `logs/airport-sync.log`).
-- PC do escritório: `git push origin fix/brief-linha feat/e2c-3`. Fila sem spec: AIRSIM-3, E2C-4, W&B/detecção, textos de RP.
+## BLUEPRINT-MODELO (adiado; spec/arquitetura → Opus)
+- Desenho vetorial próprio por modelo; hoje `tools/blueprints/gen_blueprints.py` → `blueprints.json` (22 silhuetas, 46 modelos). Referências em `referencias/blueprints/INDICE.md` (faltam Grand Caravan, NXCub, Twin Otter, CT, ES-30). Monomotores com pontos amontoados.
 
 ## Pendências
-- Hangar: tirar os chips amarelos `FlaggedParts` das categorias (redundantes com as barras; plano `hangar-efb.md` § 7). Mudança pequena, fazer quando houver oportunidade.
-- Escalas: `DistanceNM` após parada vira reta; duas missões multi-escala juntas dividem o rastreador; ponto restaurado vale para outra missão com o mesmo identificador.
-- Aeroportos: `SDNY` como "Aeroclube de Ushuaia" perto de SJJR; SBJF sem `mro`; países sem oficina. `DbUpdateConcurrencyException` uma vez (`SimAirportSyncStore` ~330-400).
-- Barra de carga sem os 170 lb do piloto; panorâmico 2-3 pax no C152; METAR usa estação em cache sem avisar; combustível fixo 6,0 lbs/gal; `wear_rules.json` sem `description`; inspeção diferida pode ficar aberta; sensores do C152; `SimPauseDetector` no solo.
-- SimConnect fechado na saída não testado com MSFS; branches `fix/*` antigas integradas podem ser apagadas; stash `REORG-CATEGORIAS`; `main` atrás.
+- Panorâmico gera 2-3 pax para o C152 (máx. 1 pax/530 lb); traslado de posicionamento de 279 NM na fase 1.
+- Hangar: tirar chips `FlaggedParts` das categorias (plano `hangar-efb.md` § 7).
+- Escalas: `DistanceNM` após parada vira reta; duas multi-escala dividem o rastreador; ponto restaurado vale para outra missão com o mesmo ICAO.
+- Aeroportos: `SDNY` nome errado; SBJF sem `mro`; `DbUpdateConcurrencyException` (`SimAirportSyncStore` ~330-400). SBST (base militar) sem torre no banco.
+- Barra de carga sem os 170 lb do piloto; METAR em cache sem aviso; combustível fixo 6,0 lbs/gal; `SimPauseDetector` no solo.
+- Git: branches integradas (`feat/vfr-ida-rodizio`, `fix/*`, `preview/conferencia-noite`) e worktree `..\FLIGHTCAREERV6-gemini` podem ser apagadas com OK; `main` atrás.
 
 ## Notas
 - App aberto trava o build: `-p:OutDir=<pasta temporária>`. SDK 2024 em `C:\MSFS 2024 SDK`. PC do escritório: 4 GB, sem MSFS.
