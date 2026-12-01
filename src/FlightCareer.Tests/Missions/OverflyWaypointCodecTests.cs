@@ -140,6 +140,58 @@ namespace FlightCareer.Tests.Missions
             var parsedOld = OverflyWaypointCodec.Parse(wpOld);
             Assert.Single(parsedOld);
             Assert.Equal(0.0, parsedOld[0].MinAglFt);
+            Assert.Null(parsedOld[0].RefElevationFt);
+        }
+
+        [Fact]
+        public void Codec_RefElevation_ComMinZero_IdaEVolta()
+        {
+            string wpCoord = OverflyWaypointCodec.FormatCoordinatePoint("Ponto de Reporte VFR", -23.1, -46.5, refElevationFt: 2700.0);
+            Assert.Equal("P:Ponto de Reporte VFR@-23.10000,-46.50000,2.0,3000,0,2700", wpCoord);
+
+            var parsed = OverflyWaypointCodec.Parse(wpCoord);
+            Assert.Single(parsed);
+            Assert.Equal(2.0, parsed[0].RadiusNm);
+            Assert.Equal(3000.0, parsed[0].MaxAglFt);
+            Assert.Equal(0.0, parsed[0].MinAglFt);
+            Assert.Equal(2700.0, parsed[0].RefElevationFt);
+
+            string formatted = OverflyWaypointCodec.Format(parsed);
+            Assert.Equal(wpCoord, formatted);
+        }
+
+        [Fact]
+        public void Codec_RefElevation_ComMinPositivo_IdaEVolta()
+        {
+            string wpCoord = OverflyWaypointCodec.FormatCoordinatePoint("Área Norte", -23.1, -46.5, 3.5, 4500.0, 2500.0, 3000.0);
+            Assert.Equal("P:Área Norte@-23.10000,-46.50000,3.5,4500,2500,3000", wpCoord);
+
+            var parsed = OverflyWaypointCodec.Parse(wpCoord);
+            Assert.Single(parsed);
+            Assert.Equal(3.5, parsed[0].RadiusNm);
+            Assert.Equal(4500.0, parsed[0].MaxAglFt);
+            Assert.Equal(2500.0, parsed[0].MinAglFt);
+            Assert.Equal(3000.0, parsed[0].RefElevationFt);
+
+            string formatted = OverflyWaypointCodec.Format(parsed);
+            Assert.Equal(wpCoord, formatted);
+        }
+
+        [Fact]
+        public void Codec_SemRefElevation_SaidaNaoMuda()
+        {
+            Assert.Equal(
+                "P:Ponto@-23.10000,-46.50000,2.0,3000",
+                OverflyWaypointCodec.FormatCoordinatePoint("Ponto", -23.1, -46.5, 2.0, 3000.0));
+            Assert.Equal(
+                "P:Ponto@-23.10000,-46.50000",
+                OverflyWaypointCodec.FormatCoordinatePoint("Ponto", -23.1, -46.5));
+            Assert.Equal(
+                "P:Área@-23.10000,-46.50000,3.0,4500,2500",
+                OverflyWaypointCodec.FormatCoordinatePoint("Área", -23.1, -46.5, 3.0, 4500.0, 2500.0));
+
+            var itemSemRef = new OverflyWaypointItem("Ponto", false, -23.1, -46.5, 2.0, 3000.0, 0.0);
+            Assert.Equal("P:Ponto@-23.10000,-46.50000", OverflyWaypointCodec.Format(new[] { itemSemRef }));
         }
     }
 }

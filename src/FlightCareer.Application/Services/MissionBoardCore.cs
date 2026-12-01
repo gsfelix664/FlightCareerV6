@@ -184,15 +184,17 @@ namespace FlightCareer.Application.Services
             if (def.Generator == "local_instruction")
             {
                 var nearbyAirports = cache?.Tier1And2Airports ?? candidates.Where(c => c.Airport.Tier <= 2).Select(c => c.Airport).ToList();
+                var referenceAirports = candidates.Select(c => c.Airport).ToList();
                 return WithPersonLuggage(MissionGenerator.CreateLocalInstructionMissionSync(
-                    origin, def, random, referenceTime, nearbyAirports, payMultiplier, payTable, textCatalog, placesService), def, random);
+                    origin, def, random, referenceTime, nearbyAirports, payMultiplier, payTable, textCatalog, placesService, referenceAirports), def, random);
             }
 
             if (def.Generator == "checkride")
             {
                 var nearbyAirports = cache?.Tier1And2Airports ?? candidates.Where(c => c.Airport.Tier <= 2).Select(c => c.Airport).ToList();
+                var referenceAirports = candidates.Select(c => c.Airport).ToList();
                 return WithPersonLuggage(MissionGenerator.CreateCheckrideMissionSync(
-                    origin, def, random, referenceTime, nearbyAirports, payMultiplier, payTable, textCatalog, placesService), def, random);
+                    origin, def, random, referenceTime, nearbyAirports, payMultiplier, payTable, textCatalog, placesService, referenceAirports), def, random);
             }
 
             if (def.Generator == "scenic_tour")

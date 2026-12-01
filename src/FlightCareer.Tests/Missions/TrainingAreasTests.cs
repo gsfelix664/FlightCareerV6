@@ -159,5 +159,89 @@ namespace FlightCareer.Tests.Missions
             Assert.Contains(areas, a => a.Id == "SBR806");
             Assert.DoesNotContain(areas, a => string.Equals(a.Kind, "acrobacia", StringComparison.OrdinalIgnoreCase));
         }
+
+        [Fact]
+        public void ResolveReferenceElevationFt_EscolheMaisProximoIgnoraZeroEArredondaParaCima()
+        {
+            var origin = new Airport { ICAO = "ORIG", Latitude = -23.0, Longitude = -47.0, ElevationFt = 100 };
+            var zeroElevNear = new Airport { ICAO = "ZERO", Latitude = -23.10, Longitude = -47.0, ElevationFt = 0 };
+            var highNear = new Airport { ICAO = "HIGH", Latitude = -23.11, Longitude = -47.0, ElevationFt = 2625 };
+            var far = new Airport { ICAO = "FAR", Latitude = -23.50, Longitude = -47.0, ElevationFt = 5000 };
+
+            // Ponto próximo a (-23.10, -47.0): deve ignorar ZERO (elev 0) e escolher HIGH (2625 -> 2700)
+            int refElev = MissionGenerator.ResolveReferenceElevationFt(
+                -23.10, -47.0, origin, new[] { zeroElevNear, highNear, far });
+            Assert.Equal(2700, refElev);
+
+            // Sem candidatos válidos (null ou apenas elevação 0), usa a origem arredondada para cima
+            var originOdd = new Airport { ICAO = "ORIG2", Latitude = -23.0, Longitude = -47.0, ElevationFt = 2484 };
+            Assert.Equal(2500, MissionGenerator.ResolveReferenceElevationFt(-23.10, -47.0, originOdd, null));
+            Assert.Equal(2500, MissionGenerator.ResolveReferenceElevationFt(-23.10, -47.0, originOdd, new[] { zeroElevNear }));
+
+            // Múltiplo exato de 100 permanece igual
+            var exact = new Airport { ICAO = "EXACT", Latitude = -23.10, Longitude = -47.0, ElevationFt = 3000 };
+            Assert.Equal(3000, MissionGenerator.ResolveReferenceElevationFt(-23.10, -47.0, origin, new[] { exact }));
+        }
+
+        [Fact]
+        public void LocalInstruction_WithRealAreaNearHighAirport_UsesNearestRef3000AndMslText()
+        {
+            var origin = new Airport
+            {
+                ICAO = "SLOW",
+                Name = "Origem Baixa",
+                Country = "BR",
+                Tier = 2,
+                Latitude = -23.00,
+                Longitude = -47.00,
+                ElevationFt = 100
+            };
+            var highAirport = new Airport
+            {
+                ICAO = "SHGH",
+                Name = "Aeroporto Alto",
+                Country = "BR",
+                Tier = 4,
+                Latitude = -23.25,
+                Longitude = -47.00,
+                ElevationFt = 3000
+            };
+            var area = new TrainingAreaInfo(
+                "SBR999", "Planalto", "instrucao", -23.25, -47.00, 4.0, 0, "SFC", 20000, "MSL");
+            var service = PlacesDataService.FromData(null, null, null, null, new[] { area });
+            var sub = GetSubConfig("instrucao_local");
+
+            var mission = MissionGenerator.CreateLocalInstructionMissionSync(
+                origin, sub, new Random(42), DateTime.UtcNow, placesService: service, referenceAirports: new[] { highAirport });
+
+            var wps = OverflyWaypointCodec.Parse(mission.OverflyWaypoints);
+            Assert.Single(wps);
+            Assert.Equal(1500.0, wps[0].MinAglFt);
+            Assert.Equal(3000.0, wps[0].MaxAglFt);
+            Assert.Equal(3000.0, wps[0].RefElevationFt);
+            Assert.Contains("4.500 a 6.000 ft MSL", mission.Description);
+        }
+
+        [Fact]
+        public void Checkride_TextoPadrao_UsaMslSemAcimaDaElevacao()
+        {
+            var origin = new Airport
+            {
+                ICAO = "SLOW",
+                Name = "Origem Baixa",
+                Country = "BR",
+                Tier = 2,
+                Latitude = -23.00,
+                Longitude = -47.00,
+                ElevationFt = 100
+            };
+            var sub = GetSubConfig("cheque");
+
+            var mission = MissionGenerator.CreateCheckrideMissionSync(
+                origin, sub, new Random(42), DateTime.UtcNow);
+
+            Assert.DoesNotContain("acima da elevação", mission.Description);
+            Assert.Contains("ft MSL", mission.Description);
+        }
     }
 }

@@ -696,7 +696,7 @@
     "DistanceNm": 37,
     "Title": "Voo de Cheque / Revalidação (KJFK)",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área de instrução W@40.60574,-74.07491,3.0,4500,3500",
+    "OverflyWaypoints": "P:Área de instrução W@40.60574,-74.07491,3.0,4500,3500,100",
     "ContractData": null
   },
   {
@@ -1200,7 +1200,7 @@
     "DistanceNm": 38,
     "Title": "Treinamento em Voo: Setor NE e Toques em SBRP",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área de instrução NE@-21.03904,-47.54847,3.0,4500,3500",
+    "OverflyWaypoints": "P:Área de instrução NE@-21.03904,-47.54847,3.0,4500,3500,1800",
     "ContractData": null
   },
   {
@@ -1256,7 +1256,7 @@
     "DistanceNm": 39,
     "Title": "Instrução Local: Manobras no Setor NE (2 TGL)",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área de instrução NE@-20.93037,-47.64011,3.0,4500,3500",
+    "OverflyWaypoints": "P:Área de instrução NE@-20.93037,-47.64011,3.0,4500,3500,1800",
     "ContractData": null
   },
   {
@@ -1368,7 +1368,7 @@
     "DistanceNm": 39,
     "Title": "Voo de Cheque / Revalidação (SBRP)",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área de instrução SW@-21.29907,-47.97018,3.0,4500,3500",
+    "OverflyWaypoints": "P:Área de instrução SW@-21.29907,-47.97018,3.0,4500,3500,1800",
     "ContractData": null
   },
   {
@@ -1396,7 +1396,7 @@
     "DistanceNm": 26,
     "Title": "Instrução de Manobras: Área N (8 NM)",
     "RequiredTouchAndGoes": 1,
-    "OverflyWaypoints": "P:Área de instrução N@-21.00609,-47.75298,3.0,4500,3000",
+    "OverflyWaypoints": "P:Área de instrução N@-21.00609,-47.75298,3.0,4500,3000,1800",
     "ContractData": null
   },
   {
@@ -1410,7 +1410,7 @@
     "DistanceNm": 35,
     "Title": "Treinamento em Voo: Setor NW e Toques em SBJR",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área de instrução NW@-22.82082,-43.51338,3.0,4500,3500",
+    "OverflyWaypoints": "P:Área de instrução NW@-22.82082,-43.51338,3.0,4500,3500,100",
     "ContractData": null
   },
   {
@@ -1424,7 +1424,7 @@
     "DistanceNm": 69,
     "Title": "Primeiras Navegações VFR: SBJR → SDRS",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.79667,-43.96118,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.79667,-43.96118,2.0,3000,0,100",
     "ContractData": null
   },
   {
@@ -1438,7 +1438,7 @@
     "DistanceNm": 28,
     "Title": "Instrução Local: Manobras no Setor W (1 TGL)",
     "RequiredTouchAndGoes": 1,
-    "OverflyWaypoints": "P:Área de instrução W@-22.95154,-43.52549,3.0,4500,3500",
+    "OverflyWaypoints": "P:Área de instrução W@-22.95154,-43.52549,3.0,4500,3500,100",
     "ContractData": null
   },
   {
@@ -1480,7 +1480,7 @@
     "DistanceNm": 33,
     "Title": "Instrução Local: Manobras no Setor SE (2 TGL)",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área de instrução SE@-23.16514,-43.28539,3.0,4000,2500",
+    "OverflyWaypoints": "P:Área de instrução SE@-23.16514,-43.28539,3.0,4000,2500,100",
     "ContractData": null
   },
   {
@@ -1508,7 +1508,7 @@
     "DistanceNm": 144,
     "Title": "Treinamento em Rota Visual: SDVG",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.37206,-44.48756,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.37206,-44.48756,2.0,3000,0,1400",
     "ContractData": null
   },
   {
@@ -1564,7 +1564,7 @@
     "DistanceNm": 69,
     "Title": "Primeiras Navegações VFR: SBJR → SDRS",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.61915,-43.86586,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.61915,-43.86586,2.0,3000,0,100",
     "ContractData": null
   },
   {
@@ -1620,7 +1620,7 @@
     "DistanceNm": 138,
     "Title": "Navegação VFR de Ida e Volta (SDRS)",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.80768,-43.96709,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.80768,-43.96709,2.0,3000,0,100",
     "ContractData": "{\u0022Stops\u0022:[{\u0022Icao\u0022:\u0022SDRS\u0022,\u0022Lat\u0022:-22.4789,\u0022Lon\u0022:-44.4839,\u0022ElevationFt\u0022:1319}],\u0022RequireNoRefuel\u0022:false,\u0022StopMode\u0022:\u0022full_stop\u0022}"
   },
   {
@@ -1662,7 +1662,7 @@
     "DistanceNm": 30,
     "Title": "Voo de Cheque / Revalidação (SBJR)",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área de instrução SE@-23.08906,-43.22699,3.0,4000,2500",
+    "OverflyWaypoints": "P:Área de instrução SE@-23.08906,-43.22699,3.0,4000,2500,100",
     "ContractData": null
   },
   {
@@ -1746,7 +1746,7 @@
     "DistanceNm": 184,
     "Title": "Navegação Triangular Longa: SBMT - SBSJ - SDCO",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-23.26648,-46.29416,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-23.26648,-46.29416,2.0,3000,0,2500",
     "ContractData": "{\u0022Stops\u0022:[{\u0022Icao\u0022:\u0022SBSJ\u0022,\u0022Lat\u0022:-23.2289,\u0022Lon\u0022:-45.8625,\u0022ElevationFt\u0022:2120},{\u0022Icao\u0022:\u0022SDCO\u0022,\u0022Lat\u0022:-23.4808,\u0022Lon\u0022:-47.4897,\u0022ElevationFt\u0022:2077}],\u0022RequireNoRefuel\u0022:false,\u0022StopMode\u0022:\u0022full_stop\u0022}"
   },
   {
@@ -1914,7 +1914,7 @@
     "DistanceNm": 46,
     "Title": "Primeiras Navegações VFR: SBMT → SBSJ",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-23.30624,-46.27710,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-23.30624,-46.27710,2.0,3000,0,2500",
     "ContractData": null
   },
   {
@@ -1984,7 +1984,7 @@
     "DistanceNm": 91,
     "Title": "Navegação VFR Inicial (SBSJ)",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-23.27310,-46.69111,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-23.27310,-46.69111,2.0,3000,0,2400",
     "ContractData": null
   },
   {
@@ -2040,7 +2040,7 @@
     "DistanceNm": 91,
     "Title": "Navegação VFR Inicial (SBSJ)",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-23.26764,-46.69212,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-23.26764,-46.69212,2.0,3000,0,2500",
     "ContractData": null
   },
   {
@@ -2054,7 +2054,7 @@
     "DistanceNm": 91,
     "Title": "Primeiras Navegações VFR: SDCO → SBSJ",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-23.47443,-46.65414,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-23.47443,-46.65414,2.0,3000,0,2400",
     "ContractData": null
   },
   {
@@ -2110,7 +2110,7 @@
     "DistanceNm": 56,
     "Title": "Instrução Local: Manobras no Setor W (Aeroclube de Tatuí) (1 TGL)",
     "RequiredTouchAndGoes": 1,
-    "OverflyWaypoints": "P:Área SBR806 Aeroclube de Tatuí@-23.34887,-47.88198,3.4,3000,1500",
+    "OverflyWaypoints": "P:Área SBR806 Aeroclube de Tatuí@-23.34887,-47.88198,3.4,3000,1500,2100",
     "ContractData": null
   },
   {
@@ -2124,7 +2124,7 @@
     "DistanceNm": 56,
     "Title": "Instrução de Manobras: Área W (Aeroclube de Tatuí) (23 NM)",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área SBR806 Aeroclube de Tatuí@-23.34887,-47.88198,3.4,3000,1500",
+    "OverflyWaypoints": "P:Área SBR806 Aeroclube de Tatuí@-23.34887,-47.88198,3.4,3000,1500,2100",
     "ContractData": null
   },
   {
@@ -2180,7 +2180,7 @@
     "DistanceNm": 56,
     "Title": "Instrução Local: Manobras no Setor W (Aeroclube de Tatuí) (2 TGL)",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área SBR806 Aeroclube de Tatuí@-23.34887,-47.88198,3.4,3000,1500",
+    "OverflyWaypoints": "P:Área SBR806 Aeroclube de Tatuí@-23.34887,-47.88198,3.4,3000,1500,2100",
     "ContractData": null
   },
   {
@@ -2194,7 +2194,7 @@
     "DistanceNm": 56,
     "Title": "Instrução Local: Manobras no Setor W (Aeroclube de Tatuí) (1 TGL)",
     "RequiredTouchAndGoes": 1,
-    "OverflyWaypoints": "P:Área SBR806 Aeroclube de Tatuí@-23.34887,-47.88198,3.4,3000,1500",
+    "OverflyWaypoints": "P:Área SBR806 Aeroclube de Tatuí@-23.34887,-47.88198,3.4,3000,1500,2100",
     "ContractData": null
   },
   {
@@ -2236,7 +2236,7 @@
     "DistanceNm": 91,
     "Title": "Primeiras Navegações VFR: SDCO → SBSJ",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-23.43145,-46.66203,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-23.43145,-46.66203,2.0,3000,0,2400",
     "ContractData": null
   },
   {
@@ -2292,7 +2292,7 @@
     "DistanceNm": 136,
     "Title": "Navegação VFR Intermediária: SBDN → SBRP",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-21.75143,-48.80187,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-21.75143,-48.80187,2.0,3000,0,1800",
     "ContractData": null
   },
   {
@@ -2418,7 +2418,7 @@
     "DistanceNm": 31,
     "Title": "Treinamento em Voo: Setor S e Toques em SBDN",
     "RequiredTouchAndGoes": 1,
-    "OverflyWaypoints": "P:Área de instrução S@-22.37440,-49.95099,3.0,4500,3000",
+    "OverflyWaypoints": "P:Área de instrução S@-22.37440,-49.95099,3.0,4500,3000,1500",
     "ContractData": null
   },
   {
@@ -2642,7 +2642,7 @@
     "DistanceNm": 37,
     "Title": "Treinamento em Voo: Setor W e Toques em SBSJ",
     "RequiredTouchAndGoes": 1,
-    "OverflyWaypoints": "P:Área de instrução W@-23.23482,-46.10904,3.0,4500,3500",
+    "OverflyWaypoints": "P:Área de instrução W@-23.23482,-46.10904,3.0,4500,3500,2200",
     "ContractData": null
   },
   {
@@ -2670,7 +2670,7 @@
     "DistanceNm": 34,
     "Title": "Voo de Cheque / Revalidação (SBSJ)",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área de instrução N@-23.03087,-45.89757,3.0,4500,3500",
+    "OverflyWaypoints": "P:Área de instrução N@-23.03087,-45.89757,3.0,4500,3500,2200",
     "ContractData": null
   },
   {
@@ -2740,7 +2740,7 @@
     "DistanceNm": 89,
     "Title": "Primeiras Navegações VFR: SBSJ → SDRS",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.95566,-45.10800,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.95566,-45.10800,2.0,3000,0,100",
     "ContractData": null
   },
   {
@@ -2796,7 +2796,7 @@
     "DistanceNm": 165,
     "Title": "Navegação por Referências Visuais: SBSJ - SDAA - SBSJ",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.91358,-46.53277,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.91358,-46.53277,2.0,3000,0,2500",
     "ContractData": "{\u0022Stops\u0022:[{\u0022Icao\u0022:\u0022SDAA\u0022,\u0022Lat\u0022:-22.7561,\u0022Lon\u0022:-47.2658,\u0022ElevationFt\u0022:1886}],\u0022RequireNoRefuel\u0022:false,\u0022StopMode\u0022:\u0022full_stop\u0022}"
   },
   {
@@ -3146,7 +3146,7 @@
     "DistanceNm": 39,
     "Title": "Instrução de Manobras: Área NE (14 NM)",
     "RequiredTouchAndGoes": 1,
-    "OverflyWaypoints": "P:Área de instrução NE@-23.28267,-44.87848,3.0,4500,3000",
+    "OverflyWaypoints": "P:Área de instrução NE@-23.28267,-44.87848,3.0,4500,3000,100",
     "ContractData": null
   },
   {
@@ -3244,7 +3244,7 @@
     "DistanceNm": 128,
     "Title": "Navegação VFR Intermediária: SDUB → SDAA",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-23.00757,-46.13647,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-23.00757,-46.13647,2.0,3000,0,2200",
     "ContractData": null
   },
   {
@@ -3258,7 +3258,7 @@
     "DistanceNm": 26,
     "Title": "Treinamento em Voo: Setor W e Toques em SDUB",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área de instrução W@-23.40886,-45.21889,3.0,4500,3500",
+    "OverflyWaypoints": "P:Área de instrução W@-23.40886,-45.21889,3.0,4500,3500,100",
     "ContractData": null
   },
   {
@@ -3328,7 +3328,7 @@
     "DistanceNm": 66,
     "Title": "Primeiras Navegações VFR: SDUB → SDRS",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.90213,-44.89112,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.90213,-44.89112,2.0,3000,0,100",
     "ContractData": null
   },
   {
@@ -3370,7 +3370,7 @@
     "DistanceNm": 84,
     "Title": "Navegação VFR de Ida e Volta (SDAA)",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.46210,-47.03452,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.46210,-47.03452,2.0,3000,0,1900",
     "ContractData": "{\u0022Stops\u0022:[{\u0022Icao\u0022:\u0022SDAA\u0022,\u0022Lat\u0022:-22.7561,\u0022Lon\u0022:-47.2658,\u0022ElevationFt\u0022:1886}],\u0022RequireNoRefuel\u0022:false,\u0022StopMode\u0022:\u0022full_stop\u0022}"
   },
   {
@@ -3384,7 +3384,7 @@
     "DistanceNm": 42,
     "Title": "Treinamento em Rota Visual: SDAA",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.44772,-47.07608,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.44772,-47.07608,2.0,3000,0,1900",
     "ContractData": null
   },
   {
@@ -3552,7 +3552,7 @@
     "DistanceNm": 175,
     "Title": "Triângulo VFR de Aeroclube (SWCA)",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.76922,-47.31511,2.0,3000",
+    "OverflyWaypoints": "P:Ponto de Reporte VFR@-22.76922,-47.31511,2.0,3000,0,1900",
     "ContractData": "{\u0022Stops\u0022:[{\u0022Icao\u0022:\u0022SDCO\u0022,\u0022Lat\u0022:-23.4808,\u0022Lon\u0022:-47.4897,\u0022ElevationFt\u0022:2077},{\u0022Icao\u0022:\u0022SDAA\u0022,\u0022Lat\u0022:-22.7561,\u0022Lon\u0022:-47.2658,\u0022ElevationFt\u0022:1886}],\u0022RequireNoRefuel\u0022:false,\u0022StopMode\u0022:\u0022full_stop\u0022}"
   },
   {
@@ -3804,7 +3804,7 @@
     "DistanceNm": 35,
     "Title": "Instrução de Manobras: Área W (12 NM)",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área de instrução W@-15.44219,-55.70366,3.0,4000,2500",
+    "OverflyWaypoints": "P:Área de instrução W@-15.44219,-55.70366,3.0,4000,2500,1300",
     "ContractData": null
   },
   {

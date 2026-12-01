@@ -130,7 +130,7 @@
   "cheque": [
     {
       "title": "Voo de Cheque / Revalidação ({dest})",
-      "description": "Voo de cheque com examinador a bordo, saindo de {origin}. Vá à área de exame no setor {area_dir}, a {area_nm} NM, e passe por ela na faixa de {alt_band} (medida acima da elevação de {origin}). Depois retorne para {tgl} toques e arremetidas e pouso completo em {origin}."
+      "description": "Voo de cheque com examinador a bordo, saindo de {origin}. Vá à área de exame no setor {area_dir}, a {area_nm} NM, e passe por ela na faixa de {alt_band}. Depois retorne para {tgl} toques e arremetidas e pouso completo em {origin}."
     }
   ],
   "instrucao_stol": [

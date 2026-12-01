@@ -395,15 +395,48 @@ namespace FlightCareer.Application.Services
             };
         }
 
-        public static bool TryResolveRealAreaBand(TrainingAreaInfo area, int originElevFt, out int minAgl, out int maxAgl)
+        public static int ResolveReferenceElevationFt(
+            double lat,
+            double lon,
+            Airport origin,
+            IEnumerable<Airport>? airports)
+        {
+            double bestDist = double.MaxValue;
+            int? bestElev = null;
+
+            if (origin != null && origin.ElevationFt != 0)
+            {
+                bestDist = CalculateDistance(lat, lon, origin.Latitude, origin.Longitude);
+                bestElev = origin.ElevationFt;
+            }
+
+            if (airports != null)
+            {
+                foreach (var a in airports)
+                {
+                    if (a == null || a.ElevationFt == 0) continue;
+                    double dist = CalculateDistance(lat, lon, a.Latitude, a.Longitude);
+                    if (dist < bestDist)
+                    {
+                        bestDist = dist;
+                        bestElev = a.ElevationFt;
+                    }
+                }
+            }
+
+            int chosenElev = bestElev ?? origin?.ElevationFt ?? 0;
+            return (int)Math.Ceiling(chosenElev / 100.0) * 100;
+        }
+
+        public static bool TryResolveRealAreaBand(TrainingAreaInfo area, int refElevFt, out int minAgl, out int maxAgl)
         {
             int pisoAgl = string.Equals(area.FloorRef, "SFC", StringComparison.OrdinalIgnoreCase)
                 ? area.FloorFt
-                : area.FloorFt - originElevFt;
+                : area.FloorFt - refElevFt;
 
             int tetoAgl = string.Equals(area.CeilRef, "SFC", StringComparison.OrdinalIgnoreCase)
                 ? area.CeilFt
-                : area.CeilFt - originElevFt;
+                : area.CeilFt - refElevFt;
 
             int baseAgl = (int)Math.Ceiling(Math.Max(pisoAgl, 1500) / 500.0) * 500;
             int topAgl = (int)Math.Floor(Math.Min(tetoAgl, baseAgl + 1500) / 500.0) * 500;
@@ -422,9 +455,9 @@ namespace FlightCareer.Application.Services
 
         private static readonly System.Globalization.CultureInfo s_altitudeCulture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
 
-        /// <summary>Faixa de altitude do texto do contrato, sempre no formato pt-BR (independe da cultura do Windows).</summary>
-        private static string FormatAltitudeBand(int minAgl, int maxAgl) =>
-            string.Format(s_altitudeCulture, "{0:N0} a {1:N0} ft AGL", minAgl, maxAgl);
+        /// <summary>Faixa de altitude do texto do contrato em ft MSL, sempre no formato pt-BR (independe da cultura do Windows).</summary>
+        private static string FormatAltitudeBand(int refElevFt, int minAgl, int maxAgl) =>
+            string.Format(s_altitudeCulture, "{0:N0} a {1:N0} ft MSL", refElevFt + minAgl, refElevFt + maxAgl);
 
         public static double CalculateInitialBearing(double lat1, double lon1, double lat2, double lon2)
         {
@@ -447,30 +480,33 @@ namespace FlightCareer.Application.Services
             double payMultiplier = 1.0,
             MissionPayTable? payTable = null,
             MissionTextCatalog? textCatalog = null,
-            IPlacesDataService? placesService = null)
+            IPlacesDataService? placesService = null,
+            IReadOnlyList<Airport>? referenceAirports = null)
         {
             if (placesService != null)
             {
                 var candidateAreas = placesService.FindTrainingAreas(origin.Latitude, origin.Longitude);
-                var validAreas = new List<(TrainingAreaInfo Area, int MinAgl, int MaxAgl)>();
+                var validAreas = new List<(TrainingAreaInfo Area, int MinAgl, int MaxAgl, int RefElevFt)>();
                 for (int i = 0; i < candidateAreas.Count; i++)
                 {
-                    if (TryResolveRealAreaBand(candidateAreas[i], origin.ElevationFt, out int min, out int max))
+                    var cand = candidateAreas[i];
+                    int refElev = ResolveReferenceElevationFt(cand.Lat, cand.Lon, origin, referenceAirports);
+                    if (TryResolveRealAreaBand(cand, refElev, out int min, out int max))
                     {
-                        validAreas.Add((candidateAreas[i], min, max));
+                        validAreas.Add((cand, min, max, refElev));
                     }
                 }
 
                 if (validAreas.Count > 0)
                 {
-                    var (area, minAgl, maxAgl) = validAreas[random.Next(validAreas.Count)];
+                    var (area, minAgl, maxAgl, refElevFt) = validAreas[random.Next(validAreas.Count)];
                     double realDistToArea = CalculateDistance(origin.Latitude, origin.Longitude, area.Lat, area.Lon);
                     double headingDeg = CalculateInitialBearing(origin.Latitude, origin.Longitude, area.Lat, area.Lon);
                     string realDir = GetCardinalDirection(headingDeg);
                     double radius = Math.Clamp(area.RadiusNm, 3.0, 6.0);
-                    string realAltBand = FormatAltitudeBand(minAgl, maxAgl);
+                    string realAltBand = FormatAltitudeBand(refElevFt, minAgl, maxAgl);
                     string realAreaIdent = $"Área {area.Id} {area.Name}";
-                    string realOverflyWp = OverflyWaypointCodec.FormatCoordinatePoint(realAreaIdent, area.Lat, area.Lon, radius, maxAgl, minAgl);
+                    string realOverflyWp = OverflyWaypointCodec.FormatCoordinatePoint(realAreaIdent, area.Lat, area.Lon, radius, maxAgl, minAgl, refElevFt);
 
                     int realTgl = random.Next(1, 3);
                     double realTotalDist = Math.Round((2.0 * realDistToArea) + 10.0, 0);
@@ -547,10 +583,11 @@ namespace FlightCareer.Application.Services
 
             int altBase = 2500 + (random.Next(0, 3) * 500);
             int altTop = Math.Min(4500, altBase + 1000 + (random.Next(0, 2) * 500));
-            string altBand = FormatAltitudeBand(altBase, altTop);
+            int synthRefElevFt = ResolveReferenceElevationFt(areaLat, areaLon, origin, referenceAirports);
+            string altBand = FormatAltitudeBand(synthRefElevFt, altBase, altTop);
 
             string areaIdent = $"Área de instrução {dir}";
-            string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint(areaIdent, areaLat, areaLon, 3.0, altTop, altBase);
+            string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint(areaIdent, areaLat, areaLon, 3.0, altTop, altBase, synthRefElevFt);
 
             int tgl = random.Next(1, 3);
             double totalDist = Math.Round((2.0 * distToArea) + 10.0, 0);
@@ -592,30 +629,33 @@ namespace FlightCareer.Application.Services
             double payMultiplier = 1.0,
             MissionPayTable? payTable = null,
             MissionTextCatalog? textCatalog = null,
-            IPlacesDataService? placesService = null)
+            IPlacesDataService? placesService = null,
+            IReadOnlyList<Airport>? referenceAirports = null)
         {
             if (placesService != null)
             {
                 var candidateAreas = placesService.FindTrainingAreas(origin.Latitude, origin.Longitude);
-                var validAreas = new List<(TrainingAreaInfo Area, int MinAgl, int MaxAgl)>();
+                var validAreas = new List<(TrainingAreaInfo Area, int MinAgl, int MaxAgl, int RefElevFt)>();
                 for (int i = 0; i < candidateAreas.Count; i++)
                 {
-                    if (TryResolveRealAreaBand(candidateAreas[i], origin.ElevationFt, out int min, out int max))
+                    var cand = candidateAreas[i];
+                    int refElev = ResolveReferenceElevationFt(cand.Lat, cand.Lon, origin, referenceAirports);
+                    if (TryResolveRealAreaBand(cand, refElev, out int min, out int max))
                     {
-                        validAreas.Add((candidateAreas[i], min, max));
+                        validAreas.Add((cand, min, max, refElev));
                     }
                 }
 
                 if (validAreas.Count > 0)
                 {
-                    var (area, minAgl, maxAgl) = validAreas[random.Next(validAreas.Count)];
+                    var (area, minAgl, maxAgl, refElevFt) = validAreas[random.Next(validAreas.Count)];
                     double realDistToArea = CalculateDistance(origin.Latitude, origin.Longitude, area.Lat, area.Lon);
                     double headingDeg = CalculateInitialBearing(origin.Latitude, origin.Longitude, area.Lat, area.Lon);
                     string realDir = GetCardinalDirection(headingDeg);
                     double radius = Math.Clamp(area.RadiusNm, 3.0, 6.0);
-                    string realAltBand = FormatAltitudeBand(minAgl, maxAgl);
+                    string realAltBand = FormatAltitudeBand(refElevFt, minAgl, maxAgl);
                     string realAreaIdent = $"Área {area.Id} {area.Name}";
-                    string realOverflyWp = OverflyWaypointCodec.FormatCoordinatePoint(realAreaIdent, area.Lat, area.Lon, radius, maxAgl, minAgl);
+                    string realOverflyWp = OverflyWaypointCodec.FormatCoordinatePoint(realAreaIdent, area.Lat, area.Lon, radius, maxAgl, minAgl, refElevFt);
 
                     int realTgl = 2;
                     double realTotalDist = Math.Round((2.0 * realDistToArea) + 10.0, 0);
@@ -691,10 +731,11 @@ namespace FlightCareer.Application.Services
 
             int altBase = 2500 + (random.Next(0, 3) * 500);
             int altTop = Math.Min(4500, altBase + 1000 + (random.Next(0, 2) * 500));
-            string altBand = FormatAltitudeBand(altBase, altTop);
+            int synthRefElevFt = ResolveReferenceElevationFt(areaLat, areaLon, origin, referenceAirports);
+            string altBand = FormatAltitudeBand(synthRefElevFt, altBase, altTop);
 
             string areaIdent = $"Área de instrução {dir}";
-            string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint(areaIdent, areaLat, areaLon, 3.0, altTop, altBase);
+            string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint(areaIdent, areaLat, areaLon, 3.0, altTop, altBase, synthRefElevFt);
 
             int tgl = 2;
             double totalDist = Math.Round((2.0 * distToArea) + 10.0, 0);
@@ -1290,7 +1331,8 @@ namespace FlightCareer.Application.Services
                 double pLat = midLat + (side * offsetNm * perpLat / 60.0);
                 double pLon = midLon + (side * offsetNm * perpLon / (60.0 * cosMid));
 
-                string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint("Ponto de Reporte VFR", pLat, pLon, 2.0, 3000.0);
+                int refElevFt = ResolveReferenceElevationFt(pLat, pLon, origin, candidates.Select(c => c.Airport));
+                string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint("Ponto de Reporte VFR", pLat, pLon, 2.0, 3000.0, refElevationFt: refElevFt);
 
                 var contract = new MultiStopContractData
                 {
@@ -1398,7 +1440,8 @@ namespace FlightCareer.Application.Services
                 double pLat = midLat + (side * offsetNm * perpLat / 60.0);
                 double pLon = midLon + (side * offsetNm * perpLon / (60.0 * cosMid));
 
-                string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint("Ponto de Reporte VFR", pLat, pLon, 2.0, 3000.0);
+                int refElevFt = ResolveReferenceElevationFt(pLat, pLon, origin, candidates.Select(c => c.Airport));
+                string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint("Ponto de Reporte VFR", pLat, pLon, 2.0, 3000.0, refElevationFt: refElevFt);
 
                 var contract = new MultiStopContractData
                 {
@@ -1503,7 +1546,8 @@ namespace FlightCareer.Application.Services
             double pLat = midLat + (side * offsetNm * perpLat / 60.0);
             double pLon = midLon + (side * offsetNm * perpLon / (60.0 * cosMid));
 
-            string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint("Ponto de Reporte VFR", pLat, pLon, 2.0, 3000.0);
+            int refElevFt = ResolveReferenceElevationFt(pLat, pLon, origin, candidates.Select(c => c.Airport));
+            string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint("Ponto de Reporte VFR", pLat, pLon, 2.0, 3000.0, refElevationFt: refElevFt);
 
             var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {

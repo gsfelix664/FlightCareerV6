@@ -146,5 +146,26 @@ namespace FlightCareer.Tests.Missions
             Assert.Contains("voe entre", result.Reason);
             Assert.Contains("acima da origem", result.Reason);
         }
+
+        [Fact]
+        public void MissionCompletion_ComRefElevation_MensagemEmMsl()
+        {
+            var mission = new Mission
+            {
+                SubId = "3.4.1",
+                OriginICAO = "SBJD",
+                DestinationICAO = "SBJD",
+                RequiredTouchAndGoes = 2,
+                OverflyWaypoints = "P:Área de instrução N@-23.05,-46.90,3.0,4000,2500,2500"
+            };
+
+            var visited = new HashSet<string>(System.StringComparer.OrdinalIgnoreCase);
+            var result = MissionCompletion.Evaluate(mission, "SBJD", visitedWaypoints: visited, touchAndGoCount: 2);
+
+            Assert.False(result.IsCompleted);
+            Assert.Contains("Sobrevoo incompleto", result.Reason);
+            Assert.Contains("5.000 a 6.500 ft MSL", result.Reason);
+            Assert.DoesNotContain("acima da origem", result.Reason);
+        }
     }
 }

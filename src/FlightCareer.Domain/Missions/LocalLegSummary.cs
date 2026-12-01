@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Globalization;
 using FlightCareer.Domain.Entities;
 
 namespace FlightCareer.Domain.Missions;
@@ -7,8 +6,6 @@ namespace FlightCareer.Domain.Missions;
 /// <summary>Textos do roteiro para uma perna local que exige toque e arremetida (TGL).</summary>
 public static class LocalLegSummary
 {
-    private static readonly CultureInfo s_ptBr = CultureInfo.GetCultureInfo("pt-BR");
-
     /// <summary>Verdadeiro quando, além dos TGL, a missão exige passar por uma área ou ponto.</summary>
     public static bool HasOverflyArea(Mission? mission) =>
         mission != null && OverflyWaypointCodec.Parse(mission.OverflyWaypoints).Count > 0;
@@ -25,7 +22,7 @@ public static class LocalLegSummary
         foreach (var wp in waypoints)
         {
             steps.Add(wp.MinAglFt > 0
-                ? string.Format(s_ptBr, "{0} ({1:N0} a {2:N0} ft acima da origem)", wp.Ident, wp.MinAglFt, wp.MaxAglFt)
+                ? $"{wp.Ident} ({wp.FormatAltitudeBand()})"
                 : wp.Ident);
         }
 

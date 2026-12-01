@@ -78,18 +78,16 @@ namespace FlightCareer.Tests.Missions
                 Assert.True(wp.MinAglFt >= 2500 && wp.MinAglFt <= 3500);
                 Assert.True(wp.MaxAglFt >= 3500 && wp.MaxAglFt <= 4500);
                 Assert.True(wp.MinAglFt < wp.MaxAglFt);
+                Assert.Equal(2500.0, wp.RefElevationFt);
 
-                string expectedMin = wp.MinAglFt.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
-                string expectedMax = wp.MaxAglFt.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
-                string expectedMinPt = wp.MinAglFt.ToString("N0", new System.Globalization.CultureInfo("pt-BR"));
-                string expectedMaxPt = wp.MaxAglFt.ToString("N0", new System.Globalization.CultureInfo("pt-BR"));
+                double minMsl = wp.RefElevationFt!.Value + wp.MinAglFt;
+                double maxMsl = wp.RefElevationFt!.Value + wp.MaxAglFt;
+                var ptBr = new System.Globalization.CultureInfo("pt-BR");
+                string expectedBand = string.Format(ptBr, "{0:N0} a {1:N0} ft MSL", minMsl, maxMsl);
 
                 Assert.True(
-                    mission.Description.Contains(expectedMin) || mission.Description.Contains(expectedMinPt),
-                    $"Descrição deveria conter altBase ({wp.MinAglFt}). Desc: {mission.Description}");
-                Assert.True(
-                    mission.Description.Contains(expectedMax) || mission.Description.Contains(expectedMaxPt),
-                    $"Descrição deveria conter altTop ({wp.MaxAglFt}). Desc: {mission.Description}");
+                    mission.Description.Contains(expectedBand),
+                    $"Descrição deveria conter faixa MSL '{expectedBand}'. Desc: {mission.Description}");
             }
         }
 
