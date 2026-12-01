@@ -199,8 +199,9 @@ namespace FlightCareer.Application.Services
 
             if (def.Generator == "scenic_tour")
             {
+                var referenceAirports = candidates.Select(c => c.Airport).ToList();
                 var tour = MissionGenerator.CreateScenicTourMissionSync(
-                    origin, def, random, referenceTime, payMultiplier, payTable, placesService, textCatalog);
+                    origin, def, random, referenceTime, payMultiplier, payTable, placesService, textCatalog, referenceAirports);
                 if (tour != null) return WithPersonLuggage(tour, def, random);
             }
 
@@ -264,29 +265,33 @@ namespace FlightCareer.Application.Services
 
             if (def.Generator == "patrol")
             {
+                var referenceAirports = candidates.Select(c => c.Airport).ToList();
                 var patrol = MissionGenerator.CreatePatrolMissionSync(
-                    origin, def, random, referenceTime, payMultiplier, payTable, placesService, textCatalog, paxCount, cargoLbs, profile);
+                    origin, def, random, referenceTime, payMultiplier, payTable, placesService, textCatalog, paxCount, cargoLbs, profile, referenceAirports);
                 return patrol != null ? WithPersonLuggage(patrol, def, random) : null;
             }
 
             if (def.Generator == "line_inspection")
             {
+                var referenceAirports = candidates.Select(c => c.Airport).ToList();
                 var line = MissionGenerator.CreateLineInspectionMissionSync(
-                    origin, def, random, referenceTime, payMultiplier, payTable, textCatalog, paxCount, cargoLbs, profile);
+                    origin, def, random, referenceTime, payMultiplier, payTable, textCatalog, paxCount, cargoLbs, profile, referenceAirports);
                 return line != null ? WithPersonLuggage(line, def, random) : null;
             }
 
             if (def.Generator == "traffic_orbit")
             {
+                var referenceAirports = candidates.Select(c => c.Airport).ToList();
                 var orbit = MissionGenerator.CreateTrafficOrbitMissionSync(
-                    origin, def, random, referenceTime, payMultiplier, payTable, placesService, textCatalog, paxCount, cargoLbs, profile);
+                    origin, def, random, referenceTime, payMultiplier, payTable, placesService, textCatalog, paxCount, cargoLbs, profile, referenceAirports);
                 return orbit != null ? WithPersonLuggage(orbit, def, random) : null;
             }
 
             if (def.Generator == "sar_pattern")
             {
+                var referenceAirports = candidates.Select(c => c.Airport).ToList();
                 var sar = MissionGenerator.CreateSarMissionSync(
-                    origin, def, random, referenceTime, payMultiplier, payTable, textCatalog, paxCount, cargoLbs, profile);
+                    origin, def, random, referenceTime, payMultiplier, payTable, textCatalog, paxCount, cargoLbs, profile, referenceAirports);
                 return sar != null ? WithPersonLuggage(sar, def, random) : null;
             }
 

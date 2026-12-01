@@ -501,7 +501,7 @@
     "Title": "Monitoramento de Tráfego: Rio Sul Center (12 min)",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Mode\u0022:\u0022orbit\u0022,\u0022Points\u0022:[],\u0022PointRadiusNm\u0022:1,\u0022RefElevationFt\u0022:28,\u0022MinAglFt\u0022:1000,\u0022MaxAglFt\u0022:2500,\u0022MaxIasKt\u0022:0,\u0022OrbitCenterLat\u0022:-22.9573,\u0022OrbitCenterLon\u0022:-43.176,\u0022OrbitRadiusNm\u0022:1.5,\u0022OrbitMinutes\u0022:12,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
+    "ContractData": "{\u0022Mode\u0022:\u0022orbit\u0022,\u0022Points\u0022:[],\u0022PointRadiusNm\u0022:1,\u0022RefElevationFt\u0022:100,\u0022MinAglFt\u0022:1000,\u0022MaxAglFt\u0022:2500,\u0022MaxIasKt\u0022:0,\u0022OrbitCenterLat\u0022:-22.9573,\u0022OrbitCenterLon\u0022:-43.176,\u0022OrbitRadiusNm\u0022:1.5,\u0022OrbitMinutes\u0022:12,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
   },
   {
     "Seed": 777137,
@@ -655,7 +655,7 @@
     "Title": "Busca SAR em Rota Paralela: aeronave desaparecida",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Mode\u0022:\u0022search\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022P1\u0022,\u0022Lat\u0022:41.8229,\u0022Lon\u0022:-74.3104},{\u0022Ident\u0022:\u0022P2\u0022,\u0022Lat\u0022:41.8842,\u0022Lon\u0022:-74.237},{\u0022Ident\u0022:\u0022P3\u0022,\u0022Lat\u0022:41.8063,\u0022Lon\u0022:-74.2716},{\u0022Ident\u0022:\u0022P4\u0022,\u0022Lat\u0022:41.8676,\u0022Lon\u0022:-74.1982},{\u0022Ident\u0022:\u0022P5\u0022,\u0022Lat\u0022:41.7897,\u0022Lon\u0022:-74.2328},{\u0022Ident\u0022:\u0022P6\u0022,\u0022Lat\u0022:41.851,\u0022Lon\u0022:-74.1595},{\u0022Ident\u0022:\u0022P7\u0022,\u0022Lat\u0022:41.7731,\u0022Lon\u0022:-74.194}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:13,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:160,\u0022OrbitCenterLat\u0022:41.8925,\u0022OrbitCenterLon\u0022:-74.2564,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:41.8196,\u0022TargetLon\u0022:-74.1825,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022aeronave desaparecida\u0022}"
+    "ContractData": "{\u0022Mode\u0022:\u0022search\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022P1\u0022,\u0022Lat\u0022:41.8229,\u0022Lon\u0022:-74.3104},{\u0022Ident\u0022:\u0022P2\u0022,\u0022Lat\u0022:41.8842,\u0022Lon\u0022:-74.237},{\u0022Ident\u0022:\u0022P3\u0022,\u0022Lat\u0022:41.8063,\u0022Lon\u0022:-74.2716},{\u0022Ident\u0022:\u0022P4\u0022,\u0022Lat\u0022:41.8676,\u0022Lon\u0022:-74.1982},{\u0022Ident\u0022:\u0022P5\u0022,\u0022Lat\u0022:41.7897,\u0022Lon\u0022:-74.2328},{\u0022Ident\u0022:\u0022P6\u0022,\u0022Lat\u0022:41.851,\u0022Lon\u0022:-74.1595},{\u0022Ident\u0022:\u0022P7\u0022,\u0022Lat\u0022:41.7731,\u0022Lon\u0022:-74.194}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:100,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:160,\u0022OrbitCenterLat\u0022:41.8925,\u0022OrbitCenterLon\u0022:-74.2564,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:41.8196,\u0022TargetLon\u0022:-74.1825,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022aeronave desaparecida\u0022}"
   },
   {
     "Seed": 777274,
@@ -1957,7 +1957,7 @@
     "Title": "Monitoramento e Prevenção de Queimadas (a barragem Central Hidroelétrica Henry Borden)",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Mode\u0022:\u0022sectors\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022S1\u0022,\u0022Lat\u0022:-23.8938,\u0022Lon\u0022:-46.5458},{\u0022Ident\u0022:\u0022S2\u0022,\u0022Lat\u0022:-23.7889,\u0022Lon\u0022:-46.4868},{\u0022Ident\u0022:\u0022S3\u0022,\u0022Lat\u0022:-23.8473,\u0022Lon\u0022:-46.3625},{\u0022Ident\u0022:\u0022S4\u0022,\u0022Lat\u0022:-23.9549,\u0022Lon\u0022:-46.4314}],\u0022PointRadiusNm\u0022:1,\u0022RefElevationFt\u0022:2369,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:130,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
+    "ContractData": "{\u0022Mode\u0022:\u0022sectors\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022S1\u0022,\u0022Lat\u0022:-23.8938,\u0022Lon\u0022:-46.5458},{\u0022Ident\u0022:\u0022S2\u0022,\u0022Lat\u0022:-23.7889,\u0022Lon\u0022:-46.4868},{\u0022Ident\u0022:\u0022S3\u0022,\u0022Lat\u0022:-23.8473,\u0022Lon\u0022:-46.3625},{\u0022Ident\u0022:\u0022S4\u0022,\u0022Lat\u0022:-23.9549,\u0022Lon\u0022:-46.4314}],\u0022PointRadiusNm\u0022:1,\u0022RefElevationFt\u0022:2400,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:130,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
   },
   {
     "Seed": 777959,
@@ -2321,7 +2321,7 @@
     "Title": "Busca SAR em Rota Paralela: aeronave desaparecida",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Mode\u0022:\u0022search\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022P1\u0022,\u0022Lat\u0022:-21.8742,\u0022Lon\u0022:-50.3718},{\u0022Ident\u0022:\u0022P2\u0022,\u0022Lat\u0022:-21.9558,\u0022Lon\u0022:-50.3589},{\u0022Ident\u0022:\u0022P3\u0022,\u0022Lat\u0022:-21.8856,\u0022Lon\u0022:-50.4056},{\u0022Ident\u0022:\u0022P4\u0022,\u0022Lat\u0022:-21.9672,\u0022Lon\u0022:-50.3927},{\u0022Ident\u0022:\u0022P5\u0022,\u0022Lat\u0022:-21.897,\u0022Lon\u0022:-50.4394},{\u0022Ident\u0022:\u0022P6\u0022,\u0022Lat\u0022:-21.9786,\u0022Lon\u0022:-50.4265},{\u0022Ident\u0022:\u0022P7\u0022,\u0022Lat\u0022:-21.9084,\u0022Lon\u0022:-50.4732}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:1476,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:160,\u0022OrbitCenterLat\u0022:-21.9501,\u0022OrbitCenterLon\u0022:-50.342,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:-21.9531,\u0022TargetLon\u0022:-50.4552,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022aeronave desaparecida\u0022}"
+    "ContractData": "{\u0022Mode\u0022:\u0022search\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022P1\u0022,\u0022Lat\u0022:-21.8742,\u0022Lon\u0022:-50.3718},{\u0022Ident\u0022:\u0022P2\u0022,\u0022Lat\u0022:-21.9558,\u0022Lon\u0022:-50.3589},{\u0022Ident\u0022:\u0022P3\u0022,\u0022Lat\u0022:-21.8856,\u0022Lon\u0022:-50.4056},{\u0022Ident\u0022:\u0022P4\u0022,\u0022Lat\u0022:-21.9672,\u0022Lon\u0022:-50.3927},{\u0022Ident\u0022:\u0022P5\u0022,\u0022Lat\u0022:-21.897,\u0022Lon\u0022:-50.4394},{\u0022Ident\u0022:\u0022P6\u0022,\u0022Lat\u0022:-21.9786,\u0022Lon\u0022:-50.4265},{\u0022Ident\u0022:\u0022P7\u0022,\u0022Lat\u0022:-21.9084,\u0022Lon\u0022:-50.4732}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:2200,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:160,\u0022OrbitCenterLat\u0022:-21.9501,\u0022OrbitCenterLon\u0022:-50.342,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:-21.9531,\u0022TargetLon\u0022:-50.4552,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022aeronave desaparecida\u0022}"
   },
   {
     "Seed": 778096,
@@ -2405,7 +2405,7 @@
     "Title": "Monitoramento e Prevenção de Queimadas (a barragem Barragem Ibitinga)",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Mode\u0022:\u0022sectors\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022S1\u0022,\u0022Lat\u0022:-21.7051,\u0022Lon\u0022:-49.0599},{\u0022Ident\u0022:\u0022S2\u0022,\u0022Lat\u0022:-21.7475,\u0022Lon\u0022:-48.8995},{\u0022Ident\u0022:\u0022S3\u0022,\u0022Lat\u0022:-21.8427,\u0022Lon\u0022:-49.0164}],\u0022PointRadiusNm\u0022:1,\u0022RefElevationFt\u0022:1476,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:130,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
+    "ContractData": "{\u0022Mode\u0022:\u0022sectors\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022S1\u0022,\u0022Lat\u0022:-21.7051,\u0022Lon\u0022:-49.0599},{\u0022Ident\u0022:\u0022S2\u0022,\u0022Lat\u0022:-21.7475,\u0022Lon\u0022:-48.8995},{\u0022Ident\u0022:\u0022S3\u0022,\u0022Lat\u0022:-21.8427,\u0022Lon\u0022:-49.0164}],\u0022PointRadiusNm\u0022:1,\u0022RefElevationFt\u0022:1800,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:130,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
   },
   {
     "Seed": 778096,
@@ -2447,7 +2447,7 @@
     "Title": "Patrulha Rural e Contagem de Rebanho: o lago Represa do Pari",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Mode\u0022:\u0022sectors\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022S1\u0022,\u0022Lat\u0022:-22.8312,\u0022Lon\u0022:-50.2482},{\u0022Ident\u0022:\u0022S2\u0022,\u0022Lat\u0022:-22.946,\u0022Lon\u0022:-50.3697},{\u0022Ident\u0022:\u0022S3\u0022,\u0022Lat\u0022:-22.8068,\u0022Lon\u0022:-50.4005}],\u0022PointRadiusNm\u0022:1,\u0022RefElevationFt\u0022:1476,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:130,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
+    "ContractData": "{\u0022Mode\u0022:\u0022sectors\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022S1\u0022,\u0022Lat\u0022:-22.8312,\u0022Lon\u0022:-50.2482},{\u0022Ident\u0022:\u0022S2\u0022,\u0022Lat\u0022:-22.946,\u0022Lon\u0022:-50.3697},{\u0022Ident\u0022:\u0022S3\u0022,\u0022Lat\u0022:-22.8068,\u0022Lon\u0022:-50.4005}],\u0022PointRadiusNm\u0022:1,\u0022RefElevationFt\u0022:1500,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:130,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
   },
   {
     "Seed": 778096,
@@ -2545,7 +2545,7 @@
     "Title": "Inspeção Aérea de ferrovia (10 pontos)",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Mode\u0022:\u0022route\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022L1\u0022,\u0022Lat\u0022:-23.3004,\u0022Lon\u0022:-45.8745},{\u0022Ident\u0022:\u0022L2\u0022,\u0022Lat\u0022:-23.5116,\u0022Lon\u0022:-45.8898},{\u0022Ident\u0022:\u0022L3\u0022,\u0022Lat\u0022:-23.6018,\u0022Lon\u0022:-45.9064},{\u0022Ident\u0022:\u0022L4\u0022,\u0022Lat\u0022:-23.765,\u0022Lon\u0022:-45.9346},{\u0022Ident\u0022:\u0022L5\u0022,\u0022Lat\u0022:-23.9034,\u0022Lon\u0022:-45.9502},{\u0022Ident\u0022:\u0022L6\u0022,\u0022Lat\u0022:-24.0885,\u0022Lon\u0022:-46.0645},{\u0022Ident\u0022:\u0022L7\u0022,\u0022Lat\u0022:-24.2483,\u0022Lon\u0022:-46.2349},{\u0022Ident\u0022:\u0022L8\u0022,\u0022Lat\u0022:-24.3558,\u0022Lon\u0022:-46.305},{\u0022Ident\u0022:\u0022L9\u0022,\u0022Lat\u0022:-24.4185,\u0022Lon\u0022:-46.3786},{\u0022Ident\u0022:\u0022L10\u0022,\u0022Lat\u0022:-24.5144,\u0022Lon\u0022:-46.504}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:2120,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1000,\u0022MaxIasKt\u0022:0,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
+    "ContractData": "{\u0022Mode\u0022:\u0022route\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022L1\u0022,\u0022Lat\u0022:-23.3004,\u0022Lon\u0022:-45.8745},{\u0022Ident\u0022:\u0022L2\u0022,\u0022Lat\u0022:-23.5116,\u0022Lon\u0022:-45.8898},{\u0022Ident\u0022:\u0022L3\u0022,\u0022Lat\u0022:-23.6018,\u0022Lon\u0022:-45.9064},{\u0022Ident\u0022:\u0022L4\u0022,\u0022Lat\u0022:-23.765,\u0022Lon\u0022:-45.9346},{\u0022Ident\u0022:\u0022L5\u0022,\u0022Lat\u0022:-23.9034,\u0022Lon\u0022:-45.9502},{\u0022Ident\u0022:\u0022L6\u0022,\u0022Lat\u0022:-24.0885,\u0022Lon\u0022:-46.0645},{\u0022Ident\u0022:\u0022L7\u0022,\u0022Lat\u0022:-24.2483,\u0022Lon\u0022:-46.2349},{\u0022Ident\u0022:\u0022L8\u0022,\u0022Lat\u0022:-24.3558,\u0022Lon\u0022:-46.305},{\u0022Ident\u0022:\u0022L9\u0022,\u0022Lat\u0022:-24.4185,\u0022Lon\u0022:-46.3786},{\u0022Ident\u0022:\u0022L10\u0022,\u0022Lat\u0022:-24.5144,\u0022Lon\u0022:-46.504}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:2500,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1000,\u0022MaxIasKt\u0022:0,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
   },
   {
     "Seed": 778233,
@@ -2824,7 +2824,7 @@
     "DistanceNm": 114,
     "Title": "Voos panorâmicos de Foz do Iguaçu: Voo Panorâmico com 2 Passageiro(s)",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Cataratas do Iguaçu@-25.69528,-54.43667,1.5,3000;P:Parque Nacional do Iguaçu@-25.50000,-53.95000,1.5,3000;P:Itaipu@-25.04000,-54.45000,1.5,3000;P:Marco das Três Fronteiras@-25.59250,-54.59306,1.5,3000",
+    "OverflyWaypoints": "P:Cataratas do Iguaçu@-25.69528,-54.43667,1.5,3000,0,800;P:Parque Nacional do Iguaçu@-25.50000,-53.95000,1.5,3000,0,800;P:Itaipu@-25.04000,-54.45000,1.5,3000,0,800;P:Marco das Três Fronteiras@-25.59250,-54.59306,1.5,3000,0,800",
     "ContractData": null
   },
   {
@@ -2838,7 +2838,7 @@
     "DistanceNm": 114,
     "Title": "Excursão Aérea Guiada: Voos panorâmicos de Foz do Iguaçu",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Garganta do Diabo@-25.69570,-54.43610,1.5,3000;P:Parque Nacional do Iguaçu@-25.50000,-53.95000,1.5,3000;P:Itaipu@-25.04000,-54.45000,1.5,3000;P:Marco das Três Fronteiras@-25.59250,-54.59306,1.5,3000",
+    "OverflyWaypoints": "P:Garganta do Diabo@-25.69570,-54.43610,1.5,3000,0,800;P:Parque Nacional do Iguaçu@-25.50000,-53.95000,1.5,3000,0,800;P:Itaipu@-25.04000,-54.45000,1.5,3000,0,800;P:Marco das Três Fronteiras@-25.59250,-54.59306,1.5,3000,0,800",
     "ContractData": null
   },
   {
@@ -2852,7 +2852,7 @@
     "DistanceNm": 114,
     "Title": "Excursão Aérea Guiada: Voos panorâmicos de Foz do Iguaçu",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Cataratas do Iguaçu@-25.69528,-54.43667,1.5,3000;P:Parque Nacional do Iguaçu@-25.50000,-53.95000,1.5,3000;P:Itaipu@-25.04000,-54.45000,1.5,3000;P:Marco das Três Fronteiras@-25.59250,-54.59306,1.5,3000",
+    "OverflyWaypoints": "P:Cataratas do Iguaçu@-25.69528,-54.43667,1.5,3000,0,800;P:Parque Nacional do Iguaçu@-25.50000,-53.95000,1.5,3000,0,800;P:Itaipu@-25.04000,-54.45000,1.5,3000,0,800;P:Marco das Três Fronteiras@-25.59250,-54.59306,1.5,3000,0,800",
     "ContractData": null
   },
   {
@@ -2908,7 +2908,7 @@
     "DistanceNm": 86,
     "Title": "Excursão Aérea Guiada: Voos panorâmicos de Foz do Iguaçu",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Garganta do Diabo@-25.69570,-54.43610,1.5,3000;P:Itaipu@-25.04000,-54.45000,1.5,3000;P:Marco das Três Fronteiras@-25.59250,-54.59306,1.5,3000",
+    "OverflyWaypoints": "P:Garganta do Diabo@-25.69570,-54.43610,1.5,3000,0,800;P:Itaipu@-25.04000,-54.45000,1.5,3000,0,800;P:Marco das Três Fronteiras@-25.59250,-54.59306,1.5,3000,0,800",
     "ContractData": null
   },
   {
@@ -2950,7 +2950,7 @@
     "DistanceNm": 65,
     "Title": "Circuito Panorâmico: Voos panorâmicos de Foz do Iguaçu",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Cataratas do Iguaçu@-25.69528,-54.43667,1.5,3000;P:Parque Nacional do Iguaçu@-25.50000,-53.95000,1.5,3000",
+    "OverflyWaypoints": "P:Cataratas do Iguaçu@-25.69528,-54.43667,1.5,3000,0,800;P:Parque Nacional do Iguaçu@-25.50000,-53.95000,1.5,3000,0,800",
     "ContractData": null
   },
   {
@@ -2964,7 +2964,7 @@
     "DistanceNm": 114,
     "Title": "Voos panorâmicos de Foz do Iguaçu: Voo Panorâmico com 2 Passageiro(s)",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Cataratas do Iguaçu@-25.69528,-54.43667,1.5,3000;P:Parque Nacional do Iguaçu@-25.50000,-53.95000,1.5,3000;P:Itaipu@-25.04000,-54.45000,1.5,3000;P:Marco das Três Fronteiras@-25.59250,-54.59306,1.5,3000",
+    "OverflyWaypoints": "P:Cataratas do Iguaçu@-25.69528,-54.43667,1.5,3000,0,800;P:Parque Nacional do Iguaçu@-25.50000,-53.95000,1.5,3000,0,800;P:Itaipu@-25.04000,-54.45000,1.5,3000,0,800;P:Marco das Três Fronteiras@-25.59250,-54.59306,1.5,3000,0,800",
     "ContractData": null
   },
   {
@@ -3133,7 +3133,7 @@
     "Title": "Inspeção Aérea de gasoduto (7 pontos)",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Mode\u0022:\u0022route\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022L1\u0022,\u0022Lat\u0022:-23.5057,\u0022Lon\u0022:-45.0828},{\u0022Ident\u0022:\u0022L2\u0022,\u0022Lat\u0022:-23.6202,\u0022Lon\u0022:-45.133},{\u0022Ident\u0022:\u0022L3\u0022,\u0022Lat\u0022:-23.7284,\u0022Lon\u0022:-45.1295},{\u0022Ident\u0022:\u0022L4\u0022,\u0022Lat\u0022:-23.888,\u0022Lon\u0022:-45.1064},{\u0022Ident\u0022:\u0022L5\u0022,\u0022Lat\u0022:-23.9703,\u0022Lon\u0022:-45.123},{\u0022Ident\u0022:\u0022L6\u0022,\u0022Lat\u0022:-24.0822,\u0022Lon\u0022:-45.1394},{\u0022Ident\u0022:\u0022L7\u0022,\u0022Lat\u0022:-24.218,\u0022Lon\u0022:-45.1448}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:10,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1000,\u0022MaxIasKt\u0022:0,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
+    "ContractData": "{\u0022Mode\u0022:\u0022route\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022L1\u0022,\u0022Lat\u0022:-23.5057,\u0022Lon\u0022:-45.0828},{\u0022Ident\u0022:\u0022L2\u0022,\u0022Lat\u0022:-23.6202,\u0022Lon\u0022:-45.133},{\u0022Ident\u0022:\u0022L3\u0022,\u0022Lat\u0022:-23.7284,\u0022Lon\u0022:-45.1295},{\u0022Ident\u0022:\u0022L4\u0022,\u0022Lat\u0022:-23.888,\u0022Lon\u0022:-45.1064},{\u0022Ident\u0022:\u0022L5\u0022,\u0022Lat\u0022:-23.9703,\u0022Lon\u0022:-45.123},{\u0022Ident\u0022:\u0022L6\u0022,\u0022Lat\u0022:-24.0822,\u0022Lon\u0022:-45.1394},{\u0022Ident\u0022:\u0022L7\u0022,\u0022Lat\u0022:-24.218,\u0022Lon\u0022:-45.1448}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:100,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1000,\u0022MaxIasKt\u0022:0,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
   },
   {
     "Seed": 778507,
@@ -3272,7 +3272,7 @@
     "DistanceNm": 47,
     "Title": "Litoral Norte de São Paulo: Voo Panorâmico com 1 Passageiro(s)",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Ilhabela@-23.80388,-45.21118,1.5,3000;P:Ilha Anchieta@-23.53881,-45.06851,1.5,3000",
+    "OverflyWaypoints": "P:Ilhabela@-23.80388,-45.21118,1.5,3000,0,100;P:Ilha Anchieta@-23.53881,-45.06851,1.5,3000,0,100",
     "ContractData": null
   },
   {
@@ -3399,7 +3399,7 @@
     "Title": "Inspeção Aérea de gasoduto (9 pontos)",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Mode\u0022:\u0022route\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022L1\u0022,\u0022Lat\u0022:-22.1566,\u0022Lon\u0022:-47.0415},{\u0022Ident\u0022:\u0022L2\u0022,\u0022Lat\u0022:-22.2373,\u0022Lon\u0022:-47.0988},{\u0022Ident\u0022:\u0022L3\u0022,\u0022Lat\u0022:-22.4165,\u0022Lon\u0022:-47.172},{\u0022Ident\u0022:\u0022L4\u0022,\u0022Lat\u0022:-22.5429,\u0022Lon\u0022:-47.2399},{\u0022Ident\u0022:\u0022L5\u0022,\u0022Lat\u0022:-22.6877,\u0022Lon\u0022:-47.2932},{\u0022Ident\u0022:\u0022L6\u0022,\u0022Lat\u0022:-22.8445,\u0022Lon\u0022:-47.3891},{\u0022Ident\u0022:\u0022L7\u0022,\u0022Lat\u0022:-23.0505,\u0022Lon\u0022:-47.4138},{\u0022Ident\u0022:\u0022L8\u0022,\u0022Lat\u0022:-23.261,\u0022Lon\u0022:-47.4675},{\u0022Ident\u0022:\u0022L9\u0022,\u0022Lat\u0022:-23.4268,\u0022Lon\u0022:-47.5578}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:2100,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1000,\u0022MaxIasKt\u0022:0,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
+    "ContractData": "{\u0022Mode\u0022:\u0022route\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022L1\u0022,\u0022Lat\u0022:-22.1566,\u0022Lon\u0022:-47.0415},{\u0022Ident\u0022:\u0022L2\u0022,\u0022Lat\u0022:-22.2373,\u0022Lon\u0022:-47.0988},{\u0022Ident\u0022:\u0022L3\u0022,\u0022Lat\u0022:-22.4165,\u0022Lon\u0022:-47.172},{\u0022Ident\u0022:\u0022L4\u0022,\u0022Lat\u0022:-22.5429,\u0022Lon\u0022:-47.2399},{\u0022Ident\u0022:\u0022L5\u0022,\u0022Lat\u0022:-22.6877,\u0022Lon\u0022:-47.2932},{\u0022Ident\u0022:\u0022L6\u0022,\u0022Lat\u0022:-22.8445,\u0022Lon\u0022:-47.3891},{\u0022Ident\u0022:\u0022L7\u0022,\u0022Lat\u0022:-23.0505,\u0022Lon\u0022:-47.4138},{\u0022Ident\u0022:\u0022L8\u0022,\u0022Lat\u0022:-23.261,\u0022Lon\u0022:-47.4675},{\u0022Ident\u0022:\u0022L9\u0022,\u0022Lat\u0022:-23.4268,\u0022Lon\u0022:-47.5578}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:2200,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1000,\u0022MaxIasKt\u0022:0,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
   },
   {
     "Seed": 778644,
@@ -3441,7 +3441,7 @@
     "Title": "Busca em Faixas Paralelas: aeronave desaparecida",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Mode\u0022:\u0022search\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022P1\u0022,\u0022Lat\u0022:-21.1047,\u0022Lon\u0022:-48.4022},{\u0022Ident\u0022:\u0022P2\u0022,\u0022Lat\u0022:-21.0787,\u0022Lon\u0022:-48.3183},{\u0022Ident\u0022:\u0022P3\u0022,\u0022Lat\u0022:-21.1335,\u0022Lon\u0022:-48.3844},{\u0022Ident\u0022:\u0022P4\u0022,\u0022Lat\u0022:-21.1075,\u0022Lon\u0022:-48.3005},{\u0022Ident\u0022:\u0022P5\u0022,\u0022Lat\u0022:-21.1623,\u0022Lon\u0022:-48.3666},{\u0022Ident\u0022:\u0022P6\u0022,\u0022Lat\u0022:-21.1363,\u0022Lon\u0022:-48.2827}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:2100,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:160,\u0022OrbitCenterLat\u0022:-21.0643,\u0022OrbitCenterLon\u0022:-48.3272,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:-21.1571,\u0022TargetLon\u0022:-48.3173,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022aeronave desaparecida\u0022}"
+    "ContractData": "{\u0022Mode\u0022:\u0022search\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022P1\u0022,\u0022Lat\u0022:-21.1047,\u0022Lon\u0022:-48.4022},{\u0022Ident\u0022:\u0022P2\u0022,\u0022Lat\u0022:-21.0787,\u0022Lon\u0022:-48.3183},{\u0022Ident\u0022:\u0022P3\u0022,\u0022Lat\u0022:-21.1335,\u0022Lon\u0022:-48.3844},{\u0022Ident\u0022:\u0022P4\u0022,\u0022Lat\u0022:-21.1075,\u0022Lon\u0022:-48.3005},{\u0022Ident\u0022:\u0022P5\u0022,\u0022Lat\u0022:-21.1623,\u0022Lon\u0022:-48.3666},{\u0022Ident\u0022:\u0022P6\u0022,\u0022Lat\u0022:-21.1363,\u0022Lon\u0022:-48.2827}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:1800,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:160,\u0022OrbitCenterLat\u0022:-21.0643,\u0022OrbitCenterLon\u0022:-48.3272,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:-21.1571,\u0022TargetLon\u0022:-48.3173,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022aeronave desaparecida\u0022}"
   },
   {
     "Seed": 778644,
@@ -3609,7 +3609,7 @@
     "Title": "Inspeção Aérea de gasoduto (10 pontos)",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Mode\u0022:\u0022route\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022L1\u0022,\u0022Lat\u0022:-22.2134,\u0022Lon\u0022:-47.0293},{\u0022Ident\u0022:\u0022L2\u0022,\u0022Lat\u0022:-22.3233,\u0022Lon\u0022:-47.0141},{\u0022Ident\u0022:\u0022L3\u0022,\u0022Lat\u0022:-22.5173,\u0022Lon\u0022:-46.924},{\u0022Ident\u0022:\u0022L4\u0022,\u0022Lat\u0022:-22.6434,\u0022Lon\u0022:-46.7792},{\u0022Ident\u0022:\u0022L5\u0022,\u0022Lat\u0022:-22.7108,\u0022Lon\u0022:-46.717},{\u0022Ident\u0022:\u0022L6\u0022,\u0022Lat\u0022:-22.7929,\u0022Lon\u0022:-46.6618},{\u0022Ident\u0022:\u0022L7\u0022,\u0022Lat\u0022:-22.8734,\u0022Lon\u0022:-46.638},{\u0022Ident\u0022:\u0022L8\u0022,\u0022Lat\u0022:-22.9908,\u0022Lon\u0022:-46.5785},{\u0022Ident\u0022:\u0022L9\u0022,\u0022Lat\u0022:-23.2091,\u0022Lon\u0022:-46.4776},{\u0022Ident\u0022:\u0022L10\u0022,\u0022Lat\u0022:-23.3197,\u0022Lon\u0022:-46.3821}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:2100,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1000,\u0022MaxIasKt\u0022:0,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
+    "ContractData": "{\u0022Mode\u0022:\u0022route\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022L1\u0022,\u0022Lat\u0022:-22.2134,\u0022Lon\u0022:-47.0293},{\u0022Ident\u0022:\u0022L2\u0022,\u0022Lat\u0022:-22.3233,\u0022Lon\u0022:-47.0141},{\u0022Ident\u0022:\u0022L3\u0022,\u0022Lat\u0022:-22.5173,\u0022Lon\u0022:-46.924},{\u0022Ident\u0022:\u0022L4\u0022,\u0022Lat\u0022:-22.6434,\u0022Lon\u0022:-46.7792},{\u0022Ident\u0022:\u0022L5\u0022,\u0022Lat\u0022:-22.7108,\u0022Lon\u0022:-46.717},{\u0022Ident\u0022:\u0022L6\u0022,\u0022Lat\u0022:-22.7929,\u0022Lon\u0022:-46.6618},{\u0022Ident\u0022:\u0022L7\u0022,\u0022Lat\u0022:-22.8734,\u0022Lon\u0022:-46.638},{\u0022Ident\u0022:\u0022L8\u0022,\u0022Lat\u0022:-22.9908,\u0022Lon\u0022:-46.5785},{\u0022Ident\u0022:\u0022L9\u0022,\u0022Lat\u0022:-23.2091,\u0022Lon\u0022:-46.4776},{\u0022Ident\u0022:\u0022L10\u0022,\u0022Lat\u0022:-23.3197,\u0022Lon\u0022:-46.3821}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:2500,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1000,\u0022MaxIasKt\u0022:0,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
   },
   {
     "Seed": 778644,
@@ -3679,7 +3679,7 @@
     "Title": "Vistoria Técnica de ferrovia (6 pontos)",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Mode\u0022:\u0022route\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022L1\u0022,\u0022Lat\u0022:-15.5943,\u0022Lon\u0022:-55.5497},{\u0022Ident\u0022:\u0022L2\u0022,\u0022Lat\u0022:-15.7163,\u0022Lon\u0022:-55.5797},{\u0022Ident\u0022:\u0022L3\u0022,\u0022Lat\u0022:-15.928,\u0022Lon\u0022:-55.6056},{\u0022Ident\u0022:\u0022L4\u0022,\u0022Lat\u0022:-16.039,\u0022Lon\u0022:-55.6179},{\u0022Ident\u0022:\u0022L5\u0022,\u0022Lat\u0022:-16.1247,\u0022Lon\u0022:-55.6161},{\u0022Ident\u0022:\u0022L6\u0022,\u0022Lat\u0022:-16.3299,\u0022Lon\u0022:-55.5864}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:1250,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1000,\u0022MaxIasKt\u0022:0,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
+    "ContractData": "{\u0022Mode\u0022:\u0022route\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022L1\u0022,\u0022Lat\u0022:-15.5943,\u0022Lon\u0022:-55.5497},{\u0022Ident\u0022:\u0022L2\u0022,\u0022Lat\u0022:-15.7163,\u0022Lon\u0022:-55.5797},{\u0022Ident\u0022:\u0022L3\u0022,\u0022Lat\u0022:-15.928,\u0022Lon\u0022:-55.6056},{\u0022Ident\u0022:\u0022L4\u0022,\u0022Lat\u0022:-16.039,\u0022Lon\u0022:-55.6179},{\u0022Ident\u0022:\u0022L5\u0022,\u0022Lat\u0022:-16.1247,\u0022Lon\u0022:-55.6161},{\u0022Ident\u0022:\u0022L6\u0022,\u0022Lat\u0022:-16.3299,\u0022Lon\u0022:-55.5864}],\u0022PointRadiusNm\u0022:0.5,\u0022RefElevationFt\u0022:1300,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1000,\u0022MaxIasKt\u0022:0,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
   },
   {
     "Seed": 778781,
@@ -3762,7 +3762,7 @@
     "DistanceNm": 77,
     "Title": "Voo Panorâmico (SSKW)",
     "RequiredTouchAndGoes": 0,
-    "OverflyWaypoints": "P:Parque Nacional da Chapada dos Guimarães@-15.30406,-55.86686,1.5,3000;P:Igreja da Sé de Santana@-15.45899,-55.74734,1.5,3000;P:Igreja Nossa Senhora do Rosário@-15.45779,-55.98049,1.5,3000",
+    "OverflyWaypoints": "P:Parque Nacional da Chapada dos Guimarães@-15.30406,-55.86686,1.5,3000,0,1300;P:Igreja da Sé de Santana@-15.45899,-55.74734,1.5,3000,0,1300;P:Igreja Nossa Senhora do Rosário@-15.45779,-55.98049,1.5,3000,0,1300",
     "ContractData": null
   },
   {
@@ -3791,7 +3791,7 @@
     "Title": "Patrulha Rural e Contagem de Rebanho: o lago Verde",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Mode\u0022:\u0022sectors\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022S1\u0022,\u0022Lat\u0022:-16.0856,\u0022Lon\u0022:-56.0205},{\u0022Ident\u0022:\u0022S2\u0022,\u0022Lat\u0022:-16.0398,\u0022Lon\u0022:-56.0888},{\u0022Ident\u0022:\u0022S3\u0022,\u0022Lat\u0022:-15.9812,\u0022Lon\u0022:-56.0469},{\u0022Ident\u0022:\u0022S4\u0022,\u0022Lat\u0022:-16.0265,\u0022Lon\u0022:-55.9779}],\u0022PointRadiusNm\u0022:1,\u0022RefElevationFt\u0022:1250,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:130,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
+    "ContractData": "{\u0022Mode\u0022:\u0022sectors\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022S1\u0022,\u0022Lat\u0022:-16.0856,\u0022Lon\u0022:-56.0205},{\u0022Ident\u0022:\u0022S2\u0022,\u0022Lat\u0022:-16.0398,\u0022Lon\u0022:-56.0888},{\u0022Ident\u0022:\u0022S3\u0022,\u0022Lat\u0022:-15.9812,\u0022Lon\u0022:-56.0469},{\u0022Ident\u0022:\u0022S4\u0022,\u0022Lat\u0022:-16.0265,\u0022Lon\u0022:-55.9779}],\u0022PointRadiusNm\u0022:1,\u0022RefElevationFt\u0022:1300,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:130,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
   },
   {
     "Seed": 778781,
@@ -3833,7 +3833,7 @@
     "Title": "Patrulha Rural e Contagem de Rebanho: o parque nacional Parque Nacional da Chapada dos Guimarães",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Mode\u0022:\u0022sectors\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022S1\u0022,\u0022Lat\u0022:-15.2384,\u0022Lon\u0022:-55.8956},{\u0022Ident\u0022:\u0022S2\u0022,\u0022Lat\u0022:-15.2765,\u0022Lon\u0022:-55.7988},{\u0022Ident\u0022:\u0022S3\u0022,\u0022Lat\u0022:-15.3637,\u0022Lon\u0022:-55.8265},{\u0022Ident\u0022:\u0022S4\u0022,\u0022Lat\u0022:-15.3329,\u0022Lon\u0022:-55.9344}],\u0022PointRadiusNm\u0022:1,\u0022RefElevationFt\u0022:1250,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:130,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
+    "ContractData": "{\u0022Mode\u0022:\u0022sectors\u0022,\u0022Points\u0022:[{\u0022Ident\u0022:\u0022S1\u0022,\u0022Lat\u0022:-15.2384,\u0022Lon\u0022:-55.8956},{\u0022Ident\u0022:\u0022S2\u0022,\u0022Lat\u0022:-15.2765,\u0022Lon\u0022:-55.7988},{\u0022Ident\u0022:\u0022S3\u0022,\u0022Lat\u0022:-15.3637,\u0022Lon\u0022:-55.8265},{\u0022Ident\u0022:\u0022S4\u0022,\u0022Lat\u0022:-15.3329,\u0022Lon\u0022:-55.9344}],\u0022PointRadiusNm\u0022:1,\u0022RefElevationFt\u0022:1300,\u0022MinAglFt\u0022:0,\u0022MaxAglFt\u0022:1500,\u0022MaxIasKt\u0022:130,\u0022OrbitCenterLat\u0022:0,\u0022OrbitCenterLon\u0022:0,\u0022OrbitRadiusNm\u0022:0,\u0022OrbitMinutes\u0022:0,\u0022TargetLat\u0022:0,\u0022TargetLon\u0022:0,\u0022TargetRadiusNm\u0022:0.3,\u0022TargetName\u0022:\u0022\u0022}"
   },
   {
     "Seed": 778781,

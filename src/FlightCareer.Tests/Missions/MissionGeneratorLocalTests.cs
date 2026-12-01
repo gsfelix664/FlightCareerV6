@@ -443,5 +443,121 @@ namespace FlightCareer.Tests.Missions
 
             Assert.Equal(new[] { 1, 2, 3 }, seenCounts.OrderBy(x => x).ToArray());
         }
+
+        [Fact]
+        public void ScenicTour_Curado_CadaPontoUsaRefDoAerodromoMaisProximo()
+        {
+            var origin = new Airport
+            {
+                ICAO = "SBBA",
+                Name = "Origem Baixa",
+                Country = "BR",
+                Tier = 2,
+                Latitude = -23.00,
+                Longitude = -46.00,
+                ElevationFt = 10
+            };
+            var highAirport = new Airport
+            {
+                ICAO = "SBAL",
+                Name = "Aeroporto Alto",
+                Country = "BR",
+                Tier = 2,
+                Latitude = -23.30,
+                Longitude = -46.00,
+                ElevationFt = 2910
+            };
+
+            var mockPoints = new List<ScenicPoint>
+            {
+                new("Ponto Baixo", -23.02, -46.00),
+                new("Ponto Alto", -23.29, -46.00)
+            };
+            var mockScenic = new List<ScenicAerodromeInfo>
+            {
+                new("SBBA", "Circuito Serra e Vale", "BR", "Nota do circuito.", mockPoints)
+            };
+            var places = PlacesDataService.FromData(dropZones: null, trainingAerodromes: null, pois: null, scenicAerodromes: mockScenic);
+            var sub = GetSubConfig("panoramico");
+            var emptyCatalog = new MissionTextCatalog(new Dictionary<string, List<MissionTextVariant>>());
+
+            var missionFallback = MissionGenerator.CreateScenicTourMissionSync(
+                origin, sub, new Random(10), DateTime.UtcNow,
+                placesService: places, textCatalog: emptyCatalog, referenceAirports: new[] { highAirport });
+
+            Assert.NotNull(missionFallback);
+            var parsed = OverflyWaypointCodec.Parse(missionFallback!.OverflyWaypoints);
+            Assert.Equal(2, parsed.Count);
+
+            var wpLow = parsed.Single(w => w.Ident == "Ponto Baixo");
+            var wpHigh = parsed.Single(w => w.Ident == "Ponto Alto");
+            Assert.Equal(100.0, wpLow.RefElevationFt);
+            Assert.Equal(3000.0, wpHigh.RefElevationFt);
+            Assert.All(parsed, w =>
+            {
+                Assert.Equal(1.5, w.RadiusNm);
+                Assert.Equal(3000.0, w.MaxAglFt);
+                Assert.Equal(0.0, w.MinAglFt);
+            });
+
+            Assert.DoesNotContain("3.000 ft AGL", missionFallback.Description);
+            Assert.Contains("no máximo 3.000 ft acima do aeródromo mais próximo de cada ponto", missionFallback.Description);
+
+            // Também confere variantes do catálogo padrão
+            var missionCatalog = MissionGenerator.CreateScenicTourMissionSync(
+                origin, sub, new Random(1), DateTime.UtcNow,
+                placesService: places, referenceAirports: new[] { highAirport });
+            Assert.NotNull(missionCatalog);
+            Assert.DoesNotContain("3.000 ft AGL", missionCatalog!.Description);
+        }
+
+        [Fact]
+        public void ScenicTour_LegadoPois_CadaPontoUsaRefDoAerodromoMaisProximo()
+        {
+            var origin = new Airport
+            {
+                ICAO = "SBLW",
+                Name = "Origem Baixa",
+                Country = "BR",
+                Tier = 2,
+                Latitude = -23.00,
+                Longitude = -46.00,
+                ElevationFt = 10
+            };
+            var highAirport = new Airport
+            {
+                ICAO = "SBHI",
+                Name = "Aeroporto Alto",
+                Country = "BR",
+                Tier = 2,
+                Latitude = -23.35,
+                Longitude = -46.00,
+                ElevationFt = 2450
+            };
+
+            var mockPois = new List<TouristPoiInfo>
+            {
+                new("poi1", "Lago da Baixada", -23.10, -46.00, "lago", "BR", 80),
+                new("poi2", "Pico da Serra", -23.34, -46.00, "parque_nacional", "BR", 90)
+            };
+            var places = PlacesDataService.FromData(dropZones: null, trainingAerodromes: null, pois: mockPois);
+            var sub = GetSubConfig("voo_panoramico");
+            var emptyCatalog = new MissionTextCatalog(new Dictionary<string, List<MissionTextVariant>>());
+
+            var mission = MissionGenerator.CreateScenicTourMissionSync(
+                origin, sub, new Random(15), DateTime.UtcNow,
+                placesService: places, textCatalog: emptyCatalog, referenceAirports: new[] { highAirport });
+
+            Assert.NotNull(mission);
+            var parsed = OverflyWaypointCodec.Parse(mission!.OverflyWaypoints);
+            Assert.Equal(2, parsed.Count);
+
+            var wpLow = parsed.Single(w => w.Ident == "Lago da Baixada");
+            var wpHigh = parsed.Single(w => w.Ident == "Pico da Serra");
+            Assert.Equal(100.0, wpLow.RefElevationFt);
+            Assert.Equal(2500.0, wpHigh.RefElevationFt);
+            Assert.DoesNotContain("3.000 ft AGL", mission.Description);
+            Assert.Contains("no máximo 3.000 ft acima do aeródromo mais próximo de cada ponto", mission.Description);
+        }
     }
 }
