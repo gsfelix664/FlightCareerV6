@@ -72,7 +72,7 @@ namespace FlightCareer.Domain.Missions
         public string Mode { get; set; } = "sectors"; // "sectors" | "route" | "orbit" | "search"
         public List<WorkPoint> Points { get; set; } = new();
         public double PointRadiusNm { get; set; } = 1.0;
-        public double RefElevationFt { get; set; }      // elevação da origem
+        public double RefElevationFt { get; set; }      // elevação de referência (maior entre os aeródromos mais próximos dos pontos)
         public double MinAglFt { get; set; }            // 0 = sem piso
         public double MaxAglFt { get; set; }            // teto acima de RefElevationFt
         public double MaxIasKt { get; set; }            // 0 = sem limite

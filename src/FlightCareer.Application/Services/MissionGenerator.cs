@@ -395,15 +395,71 @@ namespace FlightCareer.Application.Services
             };
         }
 
-        public static bool TryResolveRealAreaBand(TrainingAreaInfo area, int originElevFt, out int minAgl, out int maxAgl)
+        public static int ResolveReferenceElevationFt(
+            double lat,
+            double lon,
+            Airport origin,
+            IEnumerable<Airport>? airports)
+        {
+            double bestDist = double.MaxValue;
+            int? bestElev = null;
+
+            if (origin != null && origin.ElevationFt != 0)
+            {
+                bestDist = CalculateDistance(lat, lon, origin.Latitude, origin.Longitude);
+                bestElev = origin.ElevationFt;
+            }
+
+            if (airports != null)
+            {
+                foreach (var a in airports)
+                {
+                    if (a == null || a.ElevationFt == 0) continue;
+                    double dist = CalculateDistance(lat, lon, a.Latitude, a.Longitude);
+                    if (dist < bestDist)
+                    {
+                        bestDist = dist;
+                        bestElev = a.ElevationFt;
+                    }
+                }
+            }
+
+            int chosenElev = bestElev ?? origin?.ElevationFt ?? 0;
+            return (int)Math.Ceiling(chosenElev / 100.0) * 100;
+        }
+
+        public static int ResolveMaxReferenceElevationFt(
+            IEnumerable<(double Lat, double Lon)>? points,
+            double fallbackLat,
+            double fallbackLon,
+            Airport origin,
+            IEnumerable<Airport>? airports)
+        {
+            int? maxRef = null;
+            if (points != null)
+            {
+                foreach (var (lat, lon) in points)
+                {
+                    int refElev = ResolveReferenceElevationFt(lat, lon, origin, airports);
+                    if (!maxRef.HasValue || refElev > maxRef.Value)
+                    {
+                        maxRef = refElev;
+                    }
+                }
+            }
+
+            return maxRef ?? ResolveReferenceElevationFt(fallbackLat, fallbackLon, origin, airports);
+        }
+
+        public static bool TryResolveRealAreaBand(TrainingAreaInfo area, int refElevFt, out int minAgl, out int maxAgl)
         {
             int pisoAgl = string.Equals(area.FloorRef, "SFC", StringComparison.OrdinalIgnoreCase)
                 ? area.FloorFt
-                : area.FloorFt - originElevFt;
+                : area.FloorFt - refElevFt;
 
             int tetoAgl = string.Equals(area.CeilRef, "SFC", StringComparison.OrdinalIgnoreCase)
                 ? area.CeilFt
-                : area.CeilFt - originElevFt;
+                : area.CeilFt - refElevFt;
 
             int baseAgl = (int)Math.Ceiling(Math.Max(pisoAgl, 1500) / 500.0) * 500;
             int topAgl = (int)Math.Floor(Math.Min(tetoAgl, baseAgl + 1500) / 500.0) * 500;
@@ -422,9 +478,12 @@ namespace FlightCareer.Application.Services
 
         private static readonly System.Globalization.CultureInfo s_altitudeCulture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
 
-        /// <summary>Faixa de altitude do texto do contrato, sempre no formato pt-BR (independe da cultura do Windows).</summary>
-        private static string FormatAltitudeBand(int minAgl, int maxAgl) =>
-            string.Format(s_altitudeCulture, "{0:N0} a {1:N0} ft AGL", minAgl, maxAgl);
+        /// <summary>Faixa de altitude do texto do contrato em ft MSL, sempre no formato pt-BR (independe da cultura do Windows).</summary>
+        private static string FormatAltitudeBand(int refElevFt, int minAgl, int maxAgl) =>
+            string.Format(s_altitudeCulture, "{0:N0} a {1:N0} ft MSL", refElevFt + minAgl, refElevFt + maxAgl);
+
+        private static string FormatAltitudeFt(int altitudeFt) =>
+            altitudeFt.ToString("N0", s_altitudeCulture);
 
         public static double CalculateInitialBearing(double lat1, double lon1, double lat2, double lon2)
         {
@@ -447,30 +506,33 @@ namespace FlightCareer.Application.Services
             double payMultiplier = 1.0,
             MissionPayTable? payTable = null,
             MissionTextCatalog? textCatalog = null,
-            IPlacesDataService? placesService = null)
+            IPlacesDataService? placesService = null,
+            IReadOnlyList<Airport>? referenceAirports = null)
         {
             if (placesService != null)
             {
                 var candidateAreas = placesService.FindTrainingAreas(origin.Latitude, origin.Longitude);
-                var validAreas = new List<(TrainingAreaInfo Area, int MinAgl, int MaxAgl)>();
+                var validAreas = new List<(TrainingAreaInfo Area, int MinAgl, int MaxAgl, int RefElevFt)>();
                 for (int i = 0; i < candidateAreas.Count; i++)
                 {
-                    if (TryResolveRealAreaBand(candidateAreas[i], origin.ElevationFt, out int min, out int max))
+                    var cand = candidateAreas[i];
+                    int refElev = ResolveReferenceElevationFt(cand.Lat, cand.Lon, origin, referenceAirports);
+                    if (TryResolveRealAreaBand(cand, refElev, out int min, out int max))
                     {
-                        validAreas.Add((candidateAreas[i], min, max));
+                        validAreas.Add((cand, min, max, refElev));
                     }
                 }
 
                 if (validAreas.Count > 0)
                 {
-                    var (area, minAgl, maxAgl) = validAreas[random.Next(validAreas.Count)];
+                    var (area, minAgl, maxAgl, refElevFt) = validAreas[random.Next(validAreas.Count)];
                     double realDistToArea = CalculateDistance(origin.Latitude, origin.Longitude, area.Lat, area.Lon);
                     double headingDeg = CalculateInitialBearing(origin.Latitude, origin.Longitude, area.Lat, area.Lon);
                     string realDir = GetCardinalDirection(headingDeg);
                     double radius = Math.Clamp(area.RadiusNm, 3.0, 6.0);
-                    string realAltBand = FormatAltitudeBand(minAgl, maxAgl);
+                    string realAltBand = FormatAltitudeBand(refElevFt, minAgl, maxAgl);
                     string realAreaIdent = $"Área {area.Id} {area.Name}";
-                    string realOverflyWp = OverflyWaypointCodec.FormatCoordinatePoint(realAreaIdent, area.Lat, area.Lon, radius, maxAgl, minAgl);
+                    string realOverflyWp = OverflyWaypointCodec.FormatCoordinatePoint(realAreaIdent, area.Lat, area.Lon, radius, maxAgl, minAgl, refElevFt);
 
                     int realTgl = random.Next(1, 3);
                     double realTotalDist = Math.Round((2.0 * realDistToArea) + 10.0, 0);
@@ -547,10 +609,11 @@ namespace FlightCareer.Application.Services
 
             int altBase = 2500 + (random.Next(0, 3) * 500);
             int altTop = Math.Min(4500, altBase + 1000 + (random.Next(0, 2) * 500));
-            string altBand = FormatAltitudeBand(altBase, altTop);
+            int synthRefElevFt = ResolveReferenceElevationFt(areaLat, areaLon, origin, referenceAirports);
+            string altBand = FormatAltitudeBand(synthRefElevFt, altBase, altTop);
 
             string areaIdent = $"Área de instrução {dir}";
-            string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint(areaIdent, areaLat, areaLon, 3.0, altTop, altBase);
+            string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint(areaIdent, areaLat, areaLon, 3.0, altTop, altBase, synthRefElevFt);
 
             int tgl = random.Next(1, 3);
             double totalDist = Math.Round((2.0 * distToArea) + 10.0, 0);
@@ -592,30 +655,33 @@ namespace FlightCareer.Application.Services
             double payMultiplier = 1.0,
             MissionPayTable? payTable = null,
             MissionTextCatalog? textCatalog = null,
-            IPlacesDataService? placesService = null)
+            IPlacesDataService? placesService = null,
+            IReadOnlyList<Airport>? referenceAirports = null)
         {
             if (placesService != null)
             {
                 var candidateAreas = placesService.FindTrainingAreas(origin.Latitude, origin.Longitude);
-                var validAreas = new List<(TrainingAreaInfo Area, int MinAgl, int MaxAgl)>();
+                var validAreas = new List<(TrainingAreaInfo Area, int MinAgl, int MaxAgl, int RefElevFt)>();
                 for (int i = 0; i < candidateAreas.Count; i++)
                 {
-                    if (TryResolveRealAreaBand(candidateAreas[i], origin.ElevationFt, out int min, out int max))
+                    var cand = candidateAreas[i];
+                    int refElev = ResolveReferenceElevationFt(cand.Lat, cand.Lon, origin, referenceAirports);
+                    if (TryResolveRealAreaBand(cand, refElev, out int min, out int max))
                     {
-                        validAreas.Add((candidateAreas[i], min, max));
+                        validAreas.Add((cand, min, max, refElev));
                     }
                 }
 
                 if (validAreas.Count > 0)
                 {
-                    var (area, minAgl, maxAgl) = validAreas[random.Next(validAreas.Count)];
+                    var (area, minAgl, maxAgl, refElevFt) = validAreas[random.Next(validAreas.Count)];
                     double realDistToArea = CalculateDistance(origin.Latitude, origin.Longitude, area.Lat, area.Lon);
                     double headingDeg = CalculateInitialBearing(origin.Latitude, origin.Longitude, area.Lat, area.Lon);
                     string realDir = GetCardinalDirection(headingDeg);
                     double radius = Math.Clamp(area.RadiusNm, 3.0, 6.0);
-                    string realAltBand = FormatAltitudeBand(minAgl, maxAgl);
+                    string realAltBand = FormatAltitudeBand(refElevFt, minAgl, maxAgl);
                     string realAreaIdent = $"Área {area.Id} {area.Name}";
-                    string realOverflyWp = OverflyWaypointCodec.FormatCoordinatePoint(realAreaIdent, area.Lat, area.Lon, radius, maxAgl, minAgl);
+                    string realOverflyWp = OverflyWaypointCodec.FormatCoordinatePoint(realAreaIdent, area.Lat, area.Lon, radius, maxAgl, minAgl, refElevFt);
 
                     int realTgl = 2;
                     double realTotalDist = Math.Round((2.0 * realDistToArea) + 10.0, 0);
@@ -691,10 +757,11 @@ namespace FlightCareer.Application.Services
 
             int altBase = 2500 + (random.Next(0, 3) * 500);
             int altTop = Math.Min(4500, altBase + 1000 + (random.Next(0, 2) * 500));
-            string altBand = FormatAltitudeBand(altBase, altTop);
+            int synthRefElevFt = ResolveReferenceElevationFt(areaLat, areaLon, origin, referenceAirports);
+            string altBand = FormatAltitudeBand(synthRefElevFt, altBase, altTop);
 
             string areaIdent = $"Área de instrução {dir}";
-            string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint(areaIdent, areaLat, areaLon, 3.0, altTop, altBase);
+            string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint(areaIdent, areaLat, areaLon, 3.0, altTop, altBase, synthRefElevFt);
 
             int tgl = 2;
             double totalDist = Math.Round((2.0 * distToArea) + 10.0, 0);
@@ -734,7 +801,8 @@ namespace FlightCareer.Application.Services
             double payMultiplier = 1.0,
             MissionPayTable? payTable = null,
             IPlacesDataService? placesService = null,
-            MissionTextCatalog? textCatalog = null)
+            MissionTextCatalog? textCatalog = null,
+            IReadOnlyList<Airport>? referenceAirports = null)
         {
             var places = placesService ?? new PlacesDataService();
             var scenicAerodrome = places.GetScenicAerodrome(origin.ICAO);
@@ -809,7 +877,11 @@ namespace FlightCareer.Application.Services
                 totalTourDist += CalculateDistance(picked[^1].Lat, picked[^1].Lon, origin.Latitude, origin.Longitude);
                 totalTourDist = Math.Round(totalTourDist, 0);
 
-                var wpItems = picked.Select(p => $"P:{OverflyWaypointCodec.SanitizeName(p.Name)}@{p.Lat.ToString("F5", System.Globalization.CultureInfo.InvariantCulture)},{p.Lon.ToString("F5", System.Globalization.CultureInfo.InvariantCulture)},1.5,3000");
+                var wpItems = picked.Select(p =>
+                {
+                    int refElevFt = ResolveReferenceElevationFt(p.Lat, p.Lon, origin, referenceAirports);
+                    return OverflyWaypointCodec.FormatCoordinatePoint(p.Name, p.Lat, p.Lon, 1.5, 3000, null, refElevFt);
+                });
                 string wpString = string.Join(";", wpItems);
 
                 var poiNames = picked.Select(p => p.Name).ToList();
@@ -831,7 +903,7 @@ namespace FlightCareer.Application.Services
                 };
 
                 string fallbackTitle = $"{scenicAerodrome.Name} ({string.Join(" • ", picked.Select(p => p.Name))})";
-                string fallbackDesc = $"{scenicAerodrome.Note} Voo panorâmico sobrevoando {poiListStr}. Retorno para pouso em {origin.ICAO} (sobrevoo a ≤ 1,5 NM e abaixo de 3.000 ft AGL).";
+                string fallbackDesc = $"{scenicAerodrome.Note} Voo panorâmico sobrevoando {poiListStr}. Retorno para pouso em {origin.ICAO} (sobrevoo a ≤ 1,5 NM e no máximo 3.000 ft acima do aeródromo mais próximo de cada ponto).";
 
                 // Variantes com {scenic_name}/{scenic_note} só nos aeródromos turísticos (em outros o título ficaria cortado).
                 var catalog = textCatalog ?? MissionTextCatalog.Default;
@@ -895,7 +967,11 @@ namespace FlightCareer.Application.Services
             totalTourDistLegacy += CalculateDistance(pickedLegacy[^1].Lat, pickedLegacy[^1].Lon, origin.Latitude, origin.Longitude);
             totalTourDistLegacy = Math.Round(totalTourDistLegacy, 0);
 
-            var wpItemsLegacy = pickedLegacy.Select(p => $"P:{OverflyWaypointCodec.SanitizeName(p.Name)}@{p.Lat.ToString("F5", System.Globalization.CultureInfo.InvariantCulture)},{p.Lon.ToString("F5", System.Globalization.CultureInfo.InvariantCulture)},1.5,3000");
+            var wpItemsLegacy = pickedLegacy.Select(p =>
+            {
+                int refElevFt = ResolveReferenceElevationFt(p.Lat, p.Lon, origin, referenceAirports);
+                return OverflyWaypointCodec.FormatCoordinatePoint(p.Name, p.Lat, p.Lon, 1.5, 3000, null, refElevFt);
+            });
             string wpStringLegacy = string.Join(";", wpItemsLegacy);
 
             var poiNamesFormatted = pickedLegacy.Select(FormatPoiWithKind).ToList();
@@ -915,7 +991,7 @@ namespace FlightCareer.Application.Services
             };
 
             string fallbackTitleLegacy = $"Voo Panorâmico ({string.Join(" • ", pickedLegacy.Select(p => p.Name))})";
-            string fallbackDescLegacy = $"Voo panorâmico sobrevoando {poiListStrLegacy}. Retorno para pouso em {origin.ICAO} (sobrevoo a ≤ 1,5 NM e abaixo de 3.000 ft AGL).";
+            string fallbackDescLegacy = $"Voo panorâmico sobrevoando {poiListStrLegacy}. Retorno para pouso em {origin.ICAO} (sobrevoo a ≤ 1,5 NM e no máximo 3.000 ft acima do aeródromo mais próximo de cada ponto).";
 
             var catalogLegacy = textCatalog ?? MissionTextCatalog.Default;
             var renderedLegacy = catalogLegacy.Render(sub.Id, random, valuesLegacy, fallbackTitleLegacy, fallbackDescLegacy);
@@ -1290,7 +1366,8 @@ namespace FlightCareer.Application.Services
                 double pLat = midLat + (side * offsetNm * perpLat / 60.0);
                 double pLon = midLon + (side * offsetNm * perpLon / (60.0 * cosMid));
 
-                string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint("Ponto de Reporte VFR", pLat, pLon, 2.0, 3000.0);
+                int refElevFt = ResolveReferenceElevationFt(pLat, pLon, origin, candidates.Select(c => c.Airport));
+                string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint("Ponto de Reporte VFR", pLat, pLon, 2.0, 3000.0, refElevationFt: refElevFt);
 
                 var contract = new MultiStopContractData
                 {
@@ -1398,7 +1475,8 @@ namespace FlightCareer.Application.Services
                 double pLat = midLat + (side * offsetNm * perpLat / 60.0);
                 double pLon = midLon + (side * offsetNm * perpLon / (60.0 * cosMid));
 
-                string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint("Ponto de Reporte VFR", pLat, pLon, 2.0, 3000.0);
+                int refElevFt = ResolveReferenceElevationFt(pLat, pLon, origin, candidates.Select(c => c.Airport));
+                string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint("Ponto de Reporte VFR", pLat, pLon, 2.0, 3000.0, refElevationFt: refElevFt);
 
                 var contract = new MultiStopContractData
                 {
@@ -1503,7 +1581,8 @@ namespace FlightCareer.Application.Services
             double pLat = midLat + (side * offsetNm * perpLat / 60.0);
             double pLon = midLon + (side * offsetNm * perpLon / (60.0 * cosMid));
 
-            string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint("Ponto de Reporte VFR", pLat, pLon, 2.0, 3000.0);
+            int refElevFt = ResolveReferenceElevationFt(pLat, pLon, origin, candidates.Select(c => c.Airport));
+            string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint("Ponto de Reporte VFR", pLat, pLon, 2.0, 3000.0, refElevationFt: refElevFt);
 
             var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
             {
@@ -1731,7 +1810,8 @@ namespace FlightCareer.Application.Services
             MissionTextCatalog? textCatalog = null,
             int paxCount = 1,
             double cargoLbs = 0,
-            MissionProfileDefinition? profile = null)
+            MissionProfileDefinition? profile = null,
+            IReadOnlyList<Airport>? referenceAirports = null)
         {
             var places = placesService ?? new PlacesDataService();
             var eligibleKinds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -1805,12 +1885,20 @@ namespace FlightCareer.Application.Services
 
                 estimatedDist = Math.Round(estimatedDist, 0);
 
+                int refElevFt = ResolveMaxReferenceElevationFt(
+                    points.Select(p => (p.Lat, p.Lon)),
+                    centerLat,
+                    centerLon,
+                    origin,
+                    referenceAirports);
+                string maxAltStr = FormatAltitudeFt(refElevFt + 1500);
+
                 var contractData = new AerialWorkContractData
                 {
                     Mode = "sectors",
                     Points = points,
                     PointRadiusNm = 1.0,
-                    RefElevationFt = origin.ElevationFt,
+                    RefElevationFt = refElevFt,
                     MinAglFt = 0.0,
                     MaxAglFt = 1500.0,
                     MaxIasKt = 130.0
@@ -1823,7 +1911,7 @@ namespace FlightCareer.Application.Services
                     ["dest"] = origin.ICAO,
                     ["target"] = targetName,
                     ["sectors_count"] = sectorCount.ToString(),
-                    ["max_alt"] = "1500",
+                    ["max_alt"] = maxAltStr,
                     ["max_speed"] = "130",
                     ["pax"] = paxCount.ToString(),
                     ["cargo_lbs"] = Math.Round(cargoLbs, 0).ToString("F0"),
@@ -1831,7 +1919,7 @@ namespace FlightCareer.Application.Services
                 };
 
                 string fallbackTitle = $"Patrulha e Vigilância de Área ({targetName})";
-                string fallbackDesc = $"Voo de patrulha ambiental e vigilância cobrindo {sectorCount} setores sobre {targetName}. Mantenha altitude até 1.500 ft acima da origem e velocidade até 130 kt. Retorno e pouso em {origin.ICAO}.";
+                string fallbackDesc = $"Voo de patrulha ambiental e vigilância cobrindo {sectorCount} setores sobre {targetName}. Mantenha altitude até {maxAltStr} ft MSL e velocidade até 130 kt. Retorno e pouso em {origin.ICAO}.";
 
                 var catalog = textCatalog ?? MissionTextCatalog.Default;
                 var rendered = catalog.Render(sub.Id, random, values, fallbackTitle, fallbackDesc);
@@ -1860,7 +1948,8 @@ namespace FlightCareer.Application.Services
             MissionTextCatalog? textCatalog = null,
             int paxCount = 1,
             double cargoLbs = 0,
-            MissionProfileDefinition? profile = null)
+            MissionProfileDefinition? profile = null,
+            IReadOnlyList<Airport>? referenceAirports = null)
         {
             string[] lineKinds = { "linha de transmissão", "gasoduto", "ferrovia" };
             int minRange = profile?.RangeNm != null && profile.RangeNm.Length > 0 ? profile.RangeNm[0] : 40;
@@ -1913,12 +2002,20 @@ namespace FlightCareer.Application.Services
 
                 totalDist = Math.Round(totalDist, 0);
 
+                int refElevFt = ResolveMaxReferenceElevationFt(
+                    points.Select(p => (p.Lat, p.Lon)),
+                    l1Lat,
+                    l1Lon,
+                    origin,
+                    referenceAirports);
+                string maxAltStr = FormatAltitudeFt(refElevFt + 1000);
+
                 var contractData = new AerialWorkContractData
                 {
                     Mode = "route",
                     Points = points,
                     PointRadiusNm = 0.5,
-                    RefElevationFt = origin.ElevationFt,
+                    RefElevationFt = refElevFt,
                     MinAglFt = 0.0,
                     MaxAglFt = 1000.0,
                     MaxIasKt = 0.0
@@ -1931,14 +2028,14 @@ namespace FlightCareer.Application.Services
                     ["dest"] = origin.ICAO,
                     ["line_kind"] = lineKind,
                     ["points_count"] = nPoints.ToString(),
-                    ["max_alt"] = "1000",
+                    ["max_alt"] = maxAltStr,
                     ["pax"] = paxCount.ToString(),
                     ["cargo_lbs"] = Math.Round(cargoLbs, 0).ToString("F0"),
                     ["distance_nm"] = totalDist.ToString("F0")
                 };
 
                 string fallbackTitle = $"Inspeção Aérea de {lineKind} ({nPoints} pontos)";
-                string fallbackDesc = $"Inspeção visual e técnica ao longo do traçado de {lineKind} cobrindo {nPoints} pontos a até 1.000 ft acima da origem com {paxCount} inspetor. Retorno para pouso em {origin.ICAO}.";
+                string fallbackDesc = $"Inspeção visual e técnica ao longo do traçado de {lineKind} cobrindo {nPoints} pontos a até {maxAltStr} ft MSL com {paxCount} inspetor. Retorno para pouso em {origin.ICAO}.";
 
                 var catalog = textCatalog ?? MissionTextCatalog.Default;
                 var rendered = catalog.Render(sub.Id, random, values, fallbackTitle, fallbackDesc);
@@ -1968,7 +2065,8 @@ namespace FlightCareer.Application.Services
             MissionTextCatalog? textCatalog = null,
             int paxCount = 1,
             double cargoLbs = 0,
-            MissionProfileDefinition? profile = null)
+            MissionProfileDefinition? profile = null,
+            IReadOnlyList<Airport>? referenceAirports = null)
         {
             var places = placesService ?? new PlacesDataService();
             var eligibleKinds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
@@ -2023,6 +2121,10 @@ namespace FlightCareer.Application.Services
 
                 estimatedDist = Math.Round(estimatedDist, 0);
 
+                int refElevFt = ResolveReferenceElevationFt(targetLat, targetLon, origin, referenceAirports);
+                string minAltStr = FormatAltitudeFt(refElevFt + 1000);
+                string maxAltStr = FormatAltitudeFt(refElevFt + 2500);
+
                 var contractData = new AerialWorkContractData
                 {
                     Mode = "orbit",
@@ -2030,7 +2132,7 @@ namespace FlightCareer.Application.Services
                     OrbitCenterLon = Math.Round(targetLon, 4),
                     OrbitRadiusNm = 1.5,
                     OrbitMinutes = minutes,
-                    RefElevationFt = origin.ElevationFt,
+                    RefElevationFt = refElevFt,
                     MinAglFt = 1000.0,
                     MaxAglFt = 2500.0,
                     MaxIasKt = 0.0
@@ -2043,15 +2145,15 @@ namespace FlightCareer.Application.Services
                     ["dest"] = origin.ICAO,
                     ["target"] = targetName,
                     ["minutes"] = minutes.ToString(),
-                    ["min_alt"] = "1000",
-                    ["max_alt"] = "2500",
+                    ["min_alt"] = minAltStr,
+                    ["max_alt"] = maxAltStr,
                     ["pax"] = paxCount.ToString(),
                     ["cargo_lbs"] = Math.Round(cargoLbs, 0).ToString("F0"),
                     ["distance_nm"] = estimatedDist.ToString("F0")
                 };
 
                 string fallbackTitle = $"Monitoramento de Tráfego: {targetName} ({minutes} min)";
-                string fallbackDesc = $"Voo de monitoramento de tráfego sobre {targetName}. Mantenha órbita a até 1,5 NM do ponto por {minutes} minutos entre 1.000 e 2.500 ft acima da origem. Retorno para {origin.ICAO}.";
+                string fallbackDesc = $"Voo de monitoramento de tráfego sobre {targetName}. Mantenha órbita a até 1,5 NM do ponto por {minutes} minutos entre {minAltStr} e {maxAltStr} ft MSL. Retorno para {origin.ICAO}.";
 
                 var catalog = textCatalog ?? MissionTextCatalog.Default;
                 var rendered = catalog.Render(sub.Id, random, values, fallbackTitle, fallbackDesc);
@@ -2080,7 +2182,8 @@ namespace FlightCareer.Application.Services
             MissionTextCatalog? textCatalog = null,
             int paxCount = 1,
             double cargoLbs = 0,
-            MissionProfileDefinition? profile = null)
+            MissionProfileDefinition? profile = null,
+            IReadOnlyList<Airport>? referenceAirports = null)
         {
             string[] targetKinds = { "aeronave desaparecida", "embarcação à deriva", "excursionistas perdidos" };
             int minRange = profile?.RangeNm != null && profile.RangeNm.Length > 0 ? profile.RangeNm[0] : 40;
@@ -2197,6 +2300,14 @@ namespace FlightCareer.Application.Services
 
                 string targetName = targetKinds[random.Next(targetKinds.Length)];
 
+                int refElevFt = ResolveMaxReferenceElevationFt(
+                    points.Select(p => (p.Lat, p.Lon)).Append((datumLat, datumLon)),
+                    datumLat,
+                    datumLon,
+                    origin,
+                    referenceAirports);
+                string maxAltStr = FormatAltitudeFt(refElevFt + 1500);
+
                 var contractData = new AerialWorkContractData
                 {
                     Mode = "search",
@@ -2208,7 +2319,7 @@ namespace FlightCareer.Application.Services
                     TargetName = targetName,
                     OrbitCenterLat = Math.Round(datumLat, 4),
                     OrbitCenterLon = Math.Round(datumLon, 4),
-                    RefElevationFt = origin.ElevationFt,
+                    RefElevationFt = refElevFt,
                     MinAglFt = 0.0,
                     MaxAglFt = 1500.0,
                     MaxIasKt = 160.0
@@ -2222,7 +2333,7 @@ namespace FlightCareer.Application.Services
                     ["target_name"] = targetName,
                     ["pattern_kind"] = patternKind,
                     ["legs_count"] = points.Count.ToString(),
-                    ["max_alt"] = "1500",
+                    ["max_alt"] = maxAltStr,
                     ["max_speed"] = "160",
                     ["pax"] = paxCount.ToString(),
                     ["cargo_lbs"] = Math.Round(cargoLbs, 0).ToString("F0"),
@@ -2230,7 +2341,7 @@ namespace FlightCareer.Application.Services
                 };
 
                 string fallbackTitle = $"Busca e Salvamento (SAR): {targetName}";
-                string fallbackDesc = $"Operação de busca e salvamento visual ({patternKind}) visando localizar {targetName}. Mantenha altitude até 1.500 ft acima da origem e velocidade até 160 kt durante a varredura com {paxCount} observador(es). Retorno a {origin.ICAO}.";
+                string fallbackDesc = $"Operação de busca e salvamento visual ({patternKind}) visando localizar {targetName}. Mantenha altitude até {maxAltStr} ft MSL e velocidade até 160 kt durante a varredura com {paxCount} observador(es). Retorno a {origin.ICAO}.";
 
                 var catalog = textCatalog ?? MissionTextCatalog.Default;
                 string textKey = $"{sub.Id}:{variant}";

@@ -12,7 +12,16 @@ namespace FlightCareer.Domain.Missions
         double? Lon = null,
         double RadiusNm = 2.0,
         double MaxAglFt = 3000.0,
-        double MinAglFt = 0.0);
+        double MinAglFt = 0.0,
+        double? RefElevationFt = null)
+    {
+        private static readonly CultureInfo s_ptBr = CultureInfo.GetCultureInfo("pt-BR");
+
+        /// <summary>Formata a faixa de altitude do waypoint em MSL (quando há referência) ou acima da origem.</summary>
+        public string FormatAltitudeBand() => RefElevationFt.HasValue
+            ? string.Format(s_ptBr, "{0:N0} a {1:N0} ft MSL", RefElevationFt.Value + MinAglFt, RefElevationFt.Value + MaxAglFt)
+            : string.Format(s_ptBr, "{0:N0} a {1:N0} ft acima da origem", MinAglFt, MaxAglFt);
+    }
 
     public static class OverflyWaypointCodec
     {
@@ -31,7 +40,7 @@ namespace FlightCareer.Domain.Missions
             {
                 if (seg.StartsWith("P:", StringComparison.OrdinalIgnoreCase))
                 {
-                    // Formato: P:<nome>@<lat>,<lon>[,<raioNM>[,<maxAglFt>]]
+                    // Formato: P:<nome>@<lat>,<lon>[,<raioNM>[,<maxAglFt>[,<minAglFt>[,<refElevFt>]]]]
                     string body = seg.Substring(2);
                     int atIdx = body.IndexOf('@');
                     if (atIdx <= 0 || atIdx == body.Length - 1) continue;
@@ -64,7 +73,13 @@ namespace FlightCareer.Domain.Missions
                         minAglFt = minAgl;
                     }
 
-                    result.Add(new OverflyWaypointItem(name, false, lat, lon, radiusNm, maxAglFt, minAglFt));
+                    double? refElevationFt = null;
+                    if (parts.Length >= 6 && double.TryParse(parts[5], NumberStyles.Float, CultureInfo.InvariantCulture, out double refElev))
+                    {
+                        refElevationFt = refElev;
+                    }
+
+                    result.Add(new OverflyWaypointItem(name, false, lat, lon, radiusNm, maxAglFt, minAglFt, refElevationFt));
                 }
                 else
                 {
@@ -103,7 +118,18 @@ namespace FlightCareer.Domain.Missions
                     sb.Append((item.Lat ?? 0.0).ToString("F5", CultureInfo.InvariantCulture));
                     sb.Append(',');
                     sb.Append((item.Lon ?? 0.0).ToString("F5", CultureInfo.InvariantCulture));
-                    if (item.MinAglFt > 0.001)
+                    if (item.RefElevationFt.HasValue)
+                    {
+                        sb.Append(',');
+                        sb.Append(item.RadiusNm.ToString("F1", CultureInfo.InvariantCulture));
+                        sb.Append(',');
+                        sb.Append(item.MaxAglFt.ToString("F0", CultureInfo.InvariantCulture));
+                        sb.Append(',');
+                        sb.Append(item.MinAglFt.ToString("F0", CultureInfo.InvariantCulture));
+                        sb.Append(',');
+                        sb.Append(item.RefElevationFt.Value.ToString("F0", CultureInfo.InvariantCulture));
+                    }
+                    else if (item.MinAglFt > 0.001)
                     {
                         sb.Append(',');
                         sb.Append(item.RadiusNm.ToString("F1", CultureInfo.InvariantCulture));
@@ -127,7 +153,7 @@ namespace FlightCareer.Domain.Missions
             return sb.ToString();
         }
 
-        public static string FormatCoordinatePoint(string name, double lat, double lon, double? radiusNm = null, double? maxAglFt = null, double? minAglFt = null)
+        public static string FormatCoordinatePoint(string name, double lat, double lon, double? radiusNm = null, double? maxAglFt = null, double? minAglFt = null, double? refElevationFt = null)
         {
             var sb = new StringBuilder();
             sb.Append("P:");
@@ -136,7 +162,21 @@ namespace FlightCareer.Domain.Missions
             sb.Append(lat.ToString("F5", CultureInfo.InvariantCulture));
             sb.Append(',');
             sb.Append(lon.ToString("F5", CultureInfo.InvariantCulture));
-            if (minAglFt.HasValue && minAglFt.Value > 0.001)
+            if (refElevationFt.HasValue)
+            {
+                double r = radiusNm ?? 2.0;
+                double max = maxAglFt ?? 3000.0;
+                double min = minAglFt ?? 0.0;
+                sb.Append(',');
+                sb.Append(r.ToString("F1", CultureInfo.InvariantCulture));
+                sb.Append(',');
+                sb.Append(max.ToString("F0", CultureInfo.InvariantCulture));
+                sb.Append(',');
+                sb.Append(min.ToString("F0", CultureInfo.InvariantCulture));
+                sb.Append(',');
+                sb.Append(refElevationFt.Value.ToString("F0", CultureInfo.InvariantCulture));
+            }
+            else if (minAglFt.HasValue && minAglFt.Value > 0.001)
             {
                 double r = radiusNm ?? 2.0;
                 double max = maxAglFt ?? 3000.0;

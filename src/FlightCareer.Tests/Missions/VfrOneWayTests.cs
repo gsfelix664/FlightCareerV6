@@ -299,6 +299,31 @@ namespace FlightCareer.Tests.Missions
         }
 
         [Fact]
+        public void CreateVfrOneWay_PontoDeReporteUsaElevacaoDoAeroportoMaisProximo()
+        {
+            var origin = new Airport { ICAO = "ORIG", Country = "Brazil", Tier = 3, Latitude = 0.0, Longitude = 0.0, ElevationFt = 100 };
+            // Destino a ~60 NM ao norte (lat 1.0, lon 0.0) com elevação 200 ft
+            var dest = CreateCandidate("DEST", 1.0, 0.0, tier: 3, hasTower: false, runwayLength: 3000, surface: "ASPH", elev: 200);
+            // Aeródromo próximo ao ponto médio (lat 0.5, lon 0.0), dentro da faixa onde cai o ponto de reporte (desvio 3..8 NM)
+            var midHigh = CreateCandidate("MIDH", 0.5, 0.0, tier: 4, hasTower: false, runwayLength: 2000, surface: "GRAS", elev: 2625);
+            var candidates = new List<AirportCandidate> { dest, midHigh };
+
+            var def = MissionCatalog.Shared.Get("navegacao_vfr_ida")!;
+            var profile = def.Profiles.First(p => p.Variant == "iniciante");
+
+            var mission = MissionGenerator.CreateVfrOneWayMissionSync(
+                origin, def, new Random(42), DateTime.UtcNow, candidates, profile: profile);
+
+            Assert.NotNull(mission);
+            var wps = OverflyWaypointCodec.Parse(mission!.OverflyWaypoints);
+            Assert.Single(wps);
+            Assert.Equal("Ponto de Reporte VFR", wps[0].Ident);
+            Assert.Equal(0.0, wps[0].MinAglFt);
+            Assert.Equal(3000.0, wps[0].MaxAglFt);
+            Assert.Equal(2700.0, wps[0].RefElevationFt);
+        }
+
+        [Fact]
         public void CreateVfrOneWay_SemCandidato_RetornaNull()
         {
             var origin = new Airport { ICAO = "ORIG", Country = "Brazil", Tier = 3, Latitude = 0.0, Longitude = 0.0, ElevationFt = 1000 };

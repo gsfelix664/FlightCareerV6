@@ -130,7 +130,7 @@
   "cheque": [
     {
       "title": "Voo de Cheque / Revalidação ({dest})",
-      "description": "Voo de cheque com examinador a bordo, saindo de {origin}. Vá à área de exame no setor {area_dir}, a {area_nm} NM, e passe por ela na faixa de {alt_band} (medida acima da elevação de {origin}). Depois retorne para {tgl} toques e arremetidas e pouso completo em {origin}."
+      "description": "Voo de cheque com examinador a bordo, saindo de {origin}. Vá à área de exame no setor {area_dir}, a {area_nm} NM, e passe por ela na faixa de {alt_band}. Depois retorne para {tgl} toques e arremetidas e pouso completo em {origin}."
     }
   ],
   "instrucao_stol": [
@@ -552,7 +552,7 @@
   "patrulha_vigilancia": [
     {
       "title": "Patrulha e Vigilância de Área: {target}",
-      "description": "Voo de patrulha e vigilância ambiental cobrindo {sectors_count} setores sobre {target}. Voe a até {max_alt} ft e {max_speed} kt com {pax} observador(es). Retorno para pouso em {origin}."
+      "description": "Voo de patrulha e vigilância ambiental cobrindo {sectors_count} setores sobre {target}. Voe a até {max_alt} ft MSL e {max_speed} kt com {pax} observador(es). Retorno para pouso em {origin}."
     },
     {
       "title": "Monitoramento e Prevenção de Queimadas ({target})",
@@ -560,13 +560,13 @@
     },
     {
       "title": "Patrulha Rural e Contagem de Rebanho: {target}",
-      "description": "Inspeção patrimonial e contagem de rebanho cobrindo {sectors_count} setores em {target} a até {max_alt} ft e {max_speed} kt com {pax} observador(es). Decolagem e pouso em {origin}."
+      "description": "Inspeção patrimonial e contagem de rebanho cobrindo {sectors_count} setores em {target} a até {max_alt} ft MSL e {max_speed} kt com {pax} observador(es). Decolagem e pouso em {origin}."
     }
   ],
   "inspecao_linhas": [
     {
       "title": "Inspeção Aérea de {line_kind} ({points_count} pontos)",
-      "description": "Inspeção técnica e visual ao longo do traçado de {line_kind}. Siga os {points_count} marcos da rota a até {max_alt} ft com {pax} inspetor(es) e retorne para pouso em {origin}."
+      "description": "Inspeção técnica e visual ao longo do traçado de {line_kind}. Siga os {points_count} marcos da rota a até {max_alt} ft MSL com {pax} inspetor(es) e retorne para pouso em {origin}."
     },
     {
       "title": "Monitoramento de {line_kind}: {origin} ({distance_nm} NM)",
@@ -574,17 +574,17 @@
     },
     {
       "title": "Vistoria Técnica de {line_kind} ({points_count} pontos)",
-      "description": "Varredura aérea de segurança patrimonial sobre {line_kind}. Navegue estritamente ao longo dos {points_count} pontos do traçado abaixo de {max_alt} ft com {pax} tripulante(s) e retorne a {origin}."
+      "description": "Varredura aérea de segurança patrimonial sobre {line_kind}. Navegue estritamente ao longo dos {points_count} pontos do traçado abaixo de {max_alt} ft MSL com {pax} tripulante(s) e retorne a {origin}."
     }
   ],
   "monitoramento_trafego": [
     {
       "title": "Monitoramento de Tráfego: {target} ({minutes} min)",
-      "description": "Apoio aéreo e observação de fluxo viário sobre {target}. Mantenha órbita por {minutes} minutos entre {min_alt} e {max_alt} ft com {pax} observador(es) e {cargo_lbs} lbs de equipamento de transmissão. Pouso em {origin}."
+      "description": "Apoio aéreo e observação de fluxo viário sobre {target}. Mantenha órbita por {minutes} minutos entre {min_alt} e {max_alt} ft MSL com {pax} observador(es) e {cargo_lbs} lbs de equipamento de transmissão. Pouso em {origin}."
     },
     {
       "title": "Cobertura Aérea de Evento: {target}",
-      "description": "Voo de suporte à segurança e transmissão sobre {target}. Permaneça em órbita de {minutes} minutos na faixa de {min_alt} a {max_alt} ft com {pax} passageiro(s) e {cargo_lbs} lbs de carga, retornando a {origin}."
+      "description": "Voo de suporte à segurança e transmissão sobre {target}. Permaneça em órbita de {minutes} minutos na faixa de {min_alt} a {max_alt} ft MSL com {pax} passageiro(s) e {cargo_lbs} lbs de carga, retornando a {origin}."
     },
     {
       "title": "Vigilância de Malha Viária: {target} ({minutes} min)",
@@ -594,7 +594,7 @@
   "sar": [
     {
       "title": "Busca e Salvamento (SAR): {target_name}",
-      "description": "Operação de busca e salvamento visual ({pattern_kind}) visando localizar {target_name}. Cumpra as pernas do padrão a até {max_alt} ft e {max_speed} kt com {pax} observador(es). Retorno a {origin}."
+      "description": "Operação de busca e salvamento visual ({pattern_kind}) visando localizar {target_name}. Cumpra as pernas do padrão a até {max_alt} ft MSL e {max_speed} kt com {pax} observador(es). Retorno a {origin}."
     },
     {
       "title": "Missão SAR de Emergência ({target_name})",
@@ -602,7 +602,7 @@
     },
     {
       "title": "Varredura e Busca Visual: {target_name}",
-      "description": "Localização de emergência de {target_name} em operação de busca aérea com {pax} observador(es). Conduza o padrão {pattern_kind} a até {max_alt} ft e retorne a {origin}."
+      "description": "Localização de emergência de {target_name} em operação de busca aérea com {pax} observador(es). Conduza o padrão {pattern_kind} a até {max_alt} ft MSL e retorne a {origin}."
     }
   ],
   "calibracao_auxilios": [
@@ -754,7 +754,7 @@
   "panoramico-turistico": [
     {
       "title": "Circuito Panorâmico: {scenic_name}",
-      "description": "Voo panorâmico sobrevoando {poi_list}. {scenic_note} Mantenha sobrevoo a até 1,5 NM e abaixo de 3.000 ft AGL nos pontos visuais, com retorno e pouso em {origin} ({distance_nm} NM)."
+      "description": "Voo panorâmico sobrevoando {poi_list}. {scenic_note} Mantenha sobrevoo a até 1,5 NM e no máximo 3.000 ft acima do aeródromo mais próximo de cada ponto, com retorno e pouso em {origin} ({distance_nm} NM)."
     },
     {
       "title": "Excursão Aérea Guiada: {scenic_name}",
@@ -762,13 +762,13 @@
     },
     {
       "title": "{scenic_name}: Voo Panorâmico com {pax} Passageiro(s)",
-      "description": "Passeio aéreo de {scenic_name} com saída e retorno a {origin}. {scenic_note} Roteiro de {distance_nm} NM sobre {poi_list}, passando a até 1,5 NM de cada ponto e abaixo de 3.000 ft AGL, com curvas suaves para as fotos dos passageiros."
+      "description": "Passeio aéreo de {scenic_name} com saída e retorno a {origin}. {scenic_note} Roteiro de {distance_nm} NM sobre {poi_list}, passando a até 1,5 NM e no máximo 3.000 ft acima do aeródromo mais próximo de cada ponto, com curvas suaves para as fotos dos passageiros."
     }
   ],
   "voo_panoramico-turistico": [
     {
       "title": "Circuito Panorâmico: {scenic_name}",
-      "description": "Voo panorâmico sobrevoando {poi_list}. {scenic_note} Mantenha sobrevoo a até 1,5 NM e abaixo de 3.000 ft AGL nos pontos visuais, com retorno e pouso em {origin} ({distance_nm} NM)."
+      "description": "Voo panorâmico sobrevoando {poi_list}. {scenic_note} Mantenha sobrevoo a até 1,5 NM e no máximo 3.000 ft acima do aeródromo mais próximo de cada ponto, com retorno e pouso em {origin} ({distance_nm} NM)."
     },
     {
       "title": "Excursão Aérea Guiada: {scenic_name}",
@@ -776,7 +776,7 @@
     },
     {
       "title": "{scenic_name}: Voo Panorâmico com {pax} Passageiro(s)",
-      "description": "Passeio aéreo de {scenic_name} com saída e retorno a {origin}. {scenic_note} Roteiro de {distance_nm} NM sobre {poi_list}, passando a até 1,5 NM de cada ponto e abaixo de 3.000 ft AGL, com curvas suaves para as fotos dos passageiros."
+      "description": "Passeio aéreo de {scenic_name} com saída e retorno a {origin}. {scenic_note} Roteiro de {distance_nm} NM sobre {poi_list}, passando a até 1,5 NM e no máximo 3.000 ft acima do aeródromo mais próximo de cada ponto, com curvas suaves para as fotos dos passageiros."
     }
   ],
   "voo_panoramico": [
@@ -788,7 +788,7 @@
   "sar:expanding_square": [
     {
       "title": "Busca SAR em Quadrado Crescente: {target_name}",
-      "description": "Varredura visual em padrão de quadrado crescente (expanding square) para localizar {target_name}. Voe as pernas a até {max_alt} ft e {max_speed} kt com {pax} observador(es) e retorne a {origin}."
+      "description": "Varredura visual em padrão de quadrado crescente (expanding square) para localizar {target_name}. Voe as pernas a até {max_alt} ft MSL e {max_speed} kt com {pax} observador(es) e retorne a {origin}."
     },
     {
       "title": "Varredura em Expanding Square: {target_name}",
@@ -796,13 +796,13 @@
     },
     {
       "title": "Busca Concentrada em Quadrado: {target_name}",
-      "description": "Padrão de busca visual em expansão retangular a partir do datum para localização de {target_name}. Teto de {max_alt} ft com {pax} tripulante(s) e retorno a {origin}."
+      "description": "Padrão de busca visual em expansão retangular a partir do datum para localização de {target_name}. Teto de {max_alt} ft MSL com {pax} tripulante(s) e retorno a {origin}."
     }
   ],
   "sar:creeping_line": [
     {
       "title": "Busca SAR em Rota Paralela: {target_name}",
-      "description": "Varredura visual em padrão de pernas paralelas (creeping line) para busca de {target_name}. Mantenha voo a até {max_alt} ft e {max_speed} kt com {pax} observador(es) e retorne a {origin}."
+      "description": "Varredura visual em padrão de pernas paralelas (creeping line) para busca de {target_name}. Mantenha voo a até {max_alt} ft MSL e {max_speed} kt com {pax} observador(es) e retorne a {origin}."
     },
     {
       "title": "Varredura em Creeping Line: {target_name}",
@@ -810,7 +810,7 @@
     },
     {
       "title": "Busca em Faixas Paralelas: {target_name}",
-      "description": "Padrão de busca aérea em linhas paralelas sucessivas para localização de {target_name}. Varredura com {pax} especialista(s) a até {max_alt} ft e pouso final em {origin}."
+      "description": "Padrão de busca aérea em linhas paralelas sucessivas para localização de {target_name}. Varredura com {pax} especialista(s) a até {max_alt} ft MSL e pouso final em {origin}."
     }
   ]
 }

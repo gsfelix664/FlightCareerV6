@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Missions;
+using FlightCareer.Application.Interfaces;
 using FlightCareer.Application.Services;
+using FlightCareer.Infrastructure.Services;
 using Xunit;
 
 namespace FlightCareer.Tests.Missions
@@ -476,6 +479,217 @@ namespace FlightCareer.Tests.Missions
                     Math.Abs(marker.Lon - data.TargetLon) < 0.0001,
                     "Marcador do mapa não pode conter a coordenada do alvo SAR!");
             }
+        }
+
+        [Fact]
+        public void Patrol_OrigemBaixaAeroportoAltoNosPontos_UsaRefAltaEMsl()
+        {
+            var origin = CreateTestAirport("SBLW", -23.00, -46.00, 50.0);
+            var highAirport = CreateTestAirport("SBHI", -23.33, -46.00, 2950.0); // ~20 NM ao sul, arredonda para 3000
+            var pois = new List<TouristPoiInfo>
+            {
+                new("pq1", "Serra Alta", -23.33, -46.00, "parque_nacional", "BR", 100)
+            };
+            var places = PlacesDataService.FromData(dropZones: null, trainingAerodromes: null, pois: pois);
+            var def = MissionCatalog.Shared.Get("patrulha_vigilancia")!;
+
+            Mission? missionWithAltText = null;
+            for (int seed = 1; seed <= 30; seed++)
+            {
+                var m = MissionGenerator.CreatePatrolMissionSync(
+                    origin, def, new Random(seed), DateTime.UtcNow, 1.0, null, places, null, 1, 0, def.Profiles[0], new[] { highAirport });
+                if (m != null && m.Description.Contains("4.500 ft MSL"))
+                {
+                    missionWithAltText = m;
+                    break;
+                }
+            }
+
+            Assert.NotNull(missionWithAltText);
+            var contract = JsonSerializer.Deserialize<AerialWorkContractData>(missionWithAltText!.ContractData!);
+            Assert.NotNull(contract);
+            Assert.Equal(3000.0, contract!.RefElevationFt);
+            Assert.Contains("4.500 ft MSL", missionWithAltText.Description);
+            Assert.DoesNotContain("acima da origem", missionWithAltText.Description);
+
+            // Também valida fallback quando não há template no catálogo
+            var emptyCatalog = new MissionTextCatalog(new Dictionary<string, List<MissionTextVariant>>());
+            var fallbackMission = MissionGenerator.CreatePatrolMissionSync(
+                origin, def, new Random(1), DateTime.UtcNow, 1.0, null, places, emptyCatalog, 1, 0, def.Profiles[0], new[] { highAirport });
+            Assert.NotNull(fallbackMission);
+            Assert.Contains("4.500 ft MSL", fallbackMission!.Description);
+            Assert.DoesNotContain("acima da origem", fallbackMission.Description);
+        }
+
+        [Fact]
+        public void LineInspection_OrigemBaixaAeroportoAltoNosPontos_UsaRefAltaEMsl()
+        {
+            var origin = CreateTestAirport("SBLW", -23.00, -46.00, 50.0);
+            var def = MissionCatalog.Shared.Get("inspecao_linhas")!;
+
+            int chosenSeed = 0;
+            Mission? probe = null;
+            for (int seed = 1; seed <= 30; seed++)
+            {
+                var candidate = MissionGenerator.CreateLineInspectionMissionSync(
+                    origin, def, new Random(seed), DateTime.UtcNow, 1.0, null, null, 1, 0, def.Profiles[0]);
+                if (candidate != null && candidate.Description.Contains("ft MSL"))
+                {
+                    chosenSeed = seed;
+                    probe = candidate;
+                    break;
+                }
+            }
+
+            Assert.NotNull(probe);
+            var probeData = JsonSerializer.Deserialize<AerialWorkContractData>(probe!.ContractData!)!;
+            var midPoint = probeData.Points[probeData.Points.Count / 2];
+            var highAirport = CreateTestAirport("SBHI", midPoint.Lat, midPoint.Lon, 3450.0); // -> 3500
+
+            var mission = MissionGenerator.CreateLineInspectionMissionSync(
+                origin, def, new Random(chosenSeed), DateTime.UtcNow, 1.0, null, null, 1, 0, def.Profiles[0], new[] { highAirport });
+
+            Assert.NotNull(mission);
+            var contract = JsonSerializer.Deserialize<AerialWorkContractData>(mission!.ContractData!)!;
+            Assert.Equal(3500.0, contract.RefElevationFt);
+            Assert.Contains("4.500 ft MSL", mission.Description);
+            Assert.DoesNotContain("acima da origem", mission.Description);
+
+            var emptyCatalog = new MissionTextCatalog(new Dictionary<string, List<MissionTextVariant>>());
+            var fallbackMission = MissionGenerator.CreateLineInspectionMissionSync(
+                origin, def, new Random(chosenSeed), DateTime.UtcNow, 1.0, null, emptyCatalog, 1, 0, def.Profiles[0], new[] { highAirport });
+            Assert.NotNull(fallbackMission);
+            Assert.Contains("4.500 ft MSL", fallbackMission!.Description);
+            Assert.DoesNotContain("acima da origem", fallbackMission.Description);
+        }
+
+        [Fact]
+        public void TrafficOrbit_OrigemBaixaAeroportoAltoNoCentro_UsaRefAltaEMsl()
+        {
+            var origin = CreateTestAirport("SBLW", -23.00, -46.00, 50.0);
+            var highAirport = CreateTestAirport("SBHI", -23.15, -46.00, 2950.0); // ~9 NM ao sul, arredonda para 3000
+            var pois = new List<TouristPoiInfo>
+            {
+                new("est1", "Estádio da Serra", -23.15, -46.00, "estadio", "BR", 100)
+            };
+            var places = PlacesDataService.FromData(dropZones: null, trainingAerodromes: null, pois: pois);
+            var def = MissionCatalog.Shared.Get("monitoramento_trafego")!;
+
+            Mission? missionWithAltText = null;
+            for (int seed = 1; seed <= 30; seed++)
+            {
+                var m = MissionGenerator.CreateTrafficOrbitMissionSync(
+                    origin, def, new Random(seed), DateTime.UtcNow, 1.0, null, places, null, 1, 0, def.Profiles[0], new[] { highAirport });
+                if (m != null && m.Description.Contains("4.000") && m.Description.Contains("5.500 ft MSL"))
+                {
+                    missionWithAltText = m;
+                    break;
+                }
+            }
+
+            Assert.NotNull(missionWithAltText);
+            var contract = JsonSerializer.Deserialize<AerialWorkContractData>(missionWithAltText!.ContractData!)!;
+            Assert.Equal(3000.0, contract.RefElevationFt);
+            Assert.Contains("4.000", missionWithAltText.Description);
+            Assert.Contains("5.500 ft MSL", missionWithAltText.Description);
+            Assert.DoesNotContain("acima da origem", missionWithAltText.Description);
+
+            var emptyCatalog = new MissionTextCatalog(new Dictionary<string, List<MissionTextVariant>>());
+            var fallbackMission = MissionGenerator.CreateTrafficOrbitMissionSync(
+                origin, def, new Random(1), DateTime.UtcNow, 1.0, null, places, emptyCatalog, 1, 0, def.Profiles[0], new[] { highAirport });
+            Assert.NotNull(fallbackMission);
+            Assert.Contains("entre 4.000 e 5.500 ft MSL", fallbackMission!.Description);
+            Assert.DoesNotContain("acima da origem", fallbackMission.Description);
+        }
+
+        [Fact]
+        public void Sar_OrigemBaixaAeroportoAltoNosPontos_UsaRefAltaEMsl()
+        {
+            var origin = CreateTestAirport("SBLW", -23.00, -46.00, 50.0);
+            var def = MissionCatalog.Shared.Get("sar")!;
+
+            int chosenSeed = 0;
+            MissionProfileDefinition? chosenProfile = null;
+            Mission? probe = null;
+            for (int seed = 1; seed <= 30; seed++)
+            {
+                var profile = def.Profiles[seed % def.Profiles.Count];
+                var candidate = MissionGenerator.CreateSarMissionSync(
+                    origin, def, new Random(seed), DateTime.UtcNow, 1.0, null, null, 2, 0, profile);
+                if (candidate != null && candidate.Description.Contains("ft MSL"))
+                {
+                    chosenSeed = seed;
+                    chosenProfile = profile;
+                    probe = candidate;
+                    break;
+                }
+            }
+
+            Assert.NotNull(probe);
+            var probeData = JsonSerializer.Deserialize<AerialWorkContractData>(probe!.ContractData!)!;
+            var highAirport = CreateTestAirport("SBHI", probeData.OrbitCenterLat, probeData.OrbitCenterLon, 3920.0); // -> 4000
+
+            var mission = MissionGenerator.CreateSarMissionSync(
+                origin, def, new Random(chosenSeed), DateTime.UtcNow, 1.0, null, null, 2, 0, chosenProfile, new[] { highAirport });
+
+            Assert.NotNull(mission);
+            var contract = JsonSerializer.Deserialize<AerialWorkContractData>(mission!.ContractData!)!;
+            Assert.Equal(4000.0, contract.RefElevationFt);
+            Assert.Contains("5.500 ft MSL", mission.Description);
+            Assert.DoesNotContain("acima da origem", mission.Description);
+
+            var emptyCatalog = new MissionTextCatalog(new Dictionary<string, List<MissionTextVariant>>());
+            var fallbackMission = MissionGenerator.CreateSarMissionSync(
+                origin, def, new Random(chosenSeed), DateTime.UtcNow, 1.0, null, emptyCatalog, 2, 0, chosenProfile, new[] { highAirport });
+            Assert.NotNull(fallbackMission);
+            Assert.Contains("5.500 ft MSL", fallbackMission!.Description);
+            Assert.DoesNotContain("acima da origem", fallbackMission.Description);
+        }
+
+        [Fact]
+        public void AerialWork_DoisAeroportosAlturasDiferentes_UsaAMaior()
+        {
+            var origin = CreateTestAirport("SBLW", -23.00, -46.00, 50.0);
+            var def = MissionCatalog.Shared.Get("inspecao_linhas")!;
+
+            int chosenSeed = 0;
+            Mission? probe = null;
+            for (int seed = 1; seed <= 30; seed++)
+            {
+                var candidate = MissionGenerator.CreateLineInspectionMissionSync(
+                    origin, def, new Random(seed), DateTime.UtcNow, 1.0, null, null, 1, 0, def.Profiles[0]);
+                if (candidate != null)
+                {
+                    chosenSeed = seed;
+                    probe = candidate;
+                    break;
+                }
+            }
+
+            Assert.NotNull(probe);
+            var probeData = JsonSerializer.Deserialize<AerialWorkContractData>(probe!.ContractData!)!;
+            var firstPt = probeData.Points[0];
+            var lastPt = probeData.Points[^1];
+
+            var midAirport = CreateTestAirport("SBMD", firstPt.Lat, firstPt.Lon, 1850.0); // -> 1900
+            var highAirport = CreateTestAirport("SBHI", lastPt.Lat, lastPt.Lon, 4120.0);  // -> 4200
+
+            var mission = MissionGenerator.CreateLineInspectionMissionSync(
+                origin, def, new Random(chosenSeed), DateTime.UtcNow, 1.0, null, null, 1, 0, def.Profiles[0],
+                new[] { midAirport, highAirport });
+
+            Assert.NotNull(mission);
+            var contract = JsonSerializer.Deserialize<AerialWorkContractData>(mission!.ContractData!)!;
+            Assert.Equal(4200.0, contract.RefElevationFt);
+
+            // Sem pontos na lista, cai no fallback do centro da área
+            var fallbackAirport = CreateTestAirport("SBCT", -22.50, -45.50, 2710.0); // -> 2800
+            int fallbackRef = MissionGenerator.ResolveMaxReferenceElevationFt(
+                Array.Empty<(double Lat, double Lon)>(),
+                -22.50, -45.50,
+                origin,
+                new[] { fallbackAirport });
+            Assert.Equal(2800, fallbackRef);
         }
 
         private static double CalculateHeading(double lat1, double lon1, double lat2, double lon2)

@@ -852,7 +852,7 @@ namespace FlightCareer.UI.Services
                             {
                                 if (!wpList.Any(p => p.Ident.Equals(item.Ident, StringComparison.OrdinalIgnoreCase)))
                                 {
-                                    wpList.Add(new OverflyPoint(item.Ident, item.Lat.Value, item.Lon.Value, originElev, item.RadiusNm, item.MaxAglFt, item.MinAglFt));
+                                    wpList.Add(new OverflyPoint(item.Ident, item.Lat.Value, item.Lon.Value, item.RefElevationFt ?? originElev, item.RadiusNm, item.MaxAglFt, item.MinAglFt));
                                 }
                             }
                         }

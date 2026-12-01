@@ -73,7 +73,9 @@ namespace FlightCareer.Domain.Missions
                     {
                         if (wp.MinAglFt > 0)
                         {
-                            missing.Add($"{wp.Ident} (voe entre {wp.MinAglFt:N0} e {wp.MaxAglFt:N0} ft acima da origem)");
+                            missing.Add(wp.RefElevationFt.HasValue
+                                ? $"{wp.Ident} (voe na faixa {wp.FormatAltitudeBand()})"
+                                : $"{wp.Ident} (voe entre {wp.MinAglFt:N0} e {wp.MaxAglFt:N0} ft acima da origem)");
                         }
                         else
                         {
