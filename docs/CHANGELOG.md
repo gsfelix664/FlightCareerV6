@@ -3704,3 +3704,14 @@
 - `Application/Interfaces/ISimConnectService.cs`, `UI/Services/SimConnectService.cs` e `Tests/Components/TurbineDegradationTests.cs`: definição `DEFINITIONS.WeightStateRead` / `DATA_REQUESTS.RequestWeightState` (1 s, sem `PAYLOAD STATION COUNT`), evento `OnWeightStateReceived` e propriedades `CurrentWeightState` / `HasWeightState` (falsa em Debug ou desconectado).
 - `UI/ViewModels/BriefingViewModel.cs` e `UI/Services/FlightMonitor.cs`: leitura de combustível total e payload do despacho/voo via `SimLoadMath` nos pontos previstos, sem alterar `SimTelemetry.cs` nem textos/tolerâncias do checklist.
 - `Tests/Fuel/SimLoadMathTests.cs`, `AGENTS.md`, `docs/sistemas/combustivel.md` e `docs/sistemas/simconnect.md`: 10 novos testes unitários e documentação atualizada. Build 0 erros; 1.624/1.624 testes aprovados. Não testado no MSFS.
+
+## 2026-12-01 - Rodízio semanal do pool de Navegação VFR iniciante (Claude)
+- Análise do quadro de um piloto em SBMT (C152): as 10 missões `navegacao_vfr_ida` iam sempre aos mesmos 6 aeródromos (SBST, SBBP, SDIM, SDAM, SDBN, SDAI), os mais próximos do degrau preferido, embora houvesse cerca de 25 candidatos.
+- `VfrOneWayDestinations.BeginnerPool` ganhou `rotationSeed` opcional: sorteio sem repetição ponderado por 1/distância dentro do degrau, devolvido em ordem de distância; sem semente mantém o comportamento antigo. `WeeklyRotationSeed(origem, data)` fixa o pool por semana de carreira; `MissionGenerator.CreateVfrOneWayMissionSync` passa a usá-la.
+- Teste `BeginnerPool_ComRodizio_MesmaSemanaIgualEVariaEntreSemanas`. Build 0 erros; 1.637/1.637 testes. Não conferido no quadro do app.
+
+## 2026-12-01 - Destinos distantes tier 1-2 sempre candidatos e peso de órgãos ×10 (Claude)
+- Simulação de 50 quadros em SBMT (programa no scratchpad, banco do usuário): `vip_internacional` cobria 16/36 destinos e 80% dos sorteios caíam nos 4 abaixo de 600 NM. Causa: `LimitCandidates` sorteava os distantes entre ~37 mil (tier 4 em maioria), então cada um entrava em ~3,7% dos quadros.
+- `MissionGenerator.LimitCandidates`: distantes tier 1-2 entram sempre; só tier 3-4 distantes são sorteados. Teste `LimitCandidates_MantemTodosOsDistantesTier1e2`.
+- `mission_catalog.json`: `orgaos` com destino `saude:*` ×10 (antes ×100, ~95% dos sorteios em 9 aeródromos); teste de peso forte passa a ter mínimo por tipo.
+- Depois (mesma semente): `vip_internacional` 94% de cobertura, `executivo_corporativo` 96%, `orgaos` 52%; `uti_longa_distancia` caiu para 17% porque agora os hospitais ×100 distantes estão sempre presentes. Build 0 erros; 1.638/1.638 testes. Não conferido no app.

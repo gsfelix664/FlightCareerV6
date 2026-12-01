@@ -210,6 +210,35 @@ namespace FlightCareer.Tests.Missions
         }
 
         [Fact]
+        public void BeginnerPool_ComRodizio_MesmaSemanaIgualEVariaEntreSemanas()
+        {
+            var origin = new Airport { ICAO = "ORIG", Country = "Brazil", Tier = 3, Latitude = 0.0, Longitude = 0.0, ElevationFt = 1000 };
+            var candidates = Enumerable.Range(0, 20)
+                .Select(i => CreateCandidate($"A{i:00}", (32.0 + (i * 3.0)) / 60.0, 0.0, tier: 3, hasTower: false, runwayLength: 3000, surface: "ASPH"))
+                .ToList();
+
+            var semana = new DateTime(2026, 12, 3); // quinta-feira: início da semana de rodízio (época Unix)
+            int s1 = VfrOneWayDestinations.WeeklyRotationSeed("ORIG", semana);
+            Assert.Equal(s1, VfrOneWayDestinations.WeeklyRotationSeed("orig", semana.AddDays(2)));
+
+            var poolA = VfrOneWayDestinations.BeginnerPool(origin, candidates, 30, 100, 6, s1);
+            var poolB = VfrOneWayDestinations.BeginnerPool(origin, candidates.AsEnumerable().Reverse().ToList(), 30, 100, 6, s1);
+            Assert.Equal(6, poolA.Count);
+            Assert.Equal(6, poolA.Select(c => c.Airport.ICAO).Distinct().Count());
+            Assert.Equal(poolA.Select(c => c.Airport.ICAO), poolB.Select(c => c.Airport.ICAO));
+
+            // Ao longo de várias semanas, destinos além dos 6 mais próximos aparecem
+            var vistos = new HashSet<string>();
+            for (int w = 0; w < 20; w++)
+            {
+                int seed = VfrOneWayDestinations.WeeklyRotationSeed("ORIG", semana.AddDays(7 * w));
+                foreach (var c in VfrOneWayDestinations.BeginnerPool(origin, candidates, 30, 100, 6, seed))
+                    vistos.Add(c.Airport.ICAO);
+            }
+            Assert.True(vistos.Count > 10, $"Rodízio deveria variar o pool; vistos {vistos.Count}");
+        }
+
+        [Fact]
         public void BeginnerPool_ForaDoRaioOuOutroPais_Vazio()
         {
             var origin = new Airport { ICAO = "ORIG", Country = "Brazil", Tier = 3, Latitude = 0.0, Longitude = 0.0, ElevationFt = 1000 };
