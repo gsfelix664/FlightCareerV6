@@ -14,7 +14,9 @@ namespace FlightCareer.Domain.Missions
         double? LastSegmentFuelGal,
         bool RefuelViolation = false,
         bool OrderViolation = false,
-        string? FailureReason = null);
+        string? FailureReason = null,
+        string? OriginalOriginIcao = null,
+        double? OriginalDistanceNm = null);
 
     /// <summary>
     /// Serialização, desserialização e mesclagem monotônica de <see cref="MissionProgress"/>.
@@ -64,7 +66,9 @@ namespace FlightCareer.Domain.Missions
             double? lastSegmentFuelGal,
             bool refuelViolation = false,
             bool orderViolation = false,
-            string? failureReason = null)
+            string? failureReason = null,
+            string? originalOriginIcao = null,
+            double? originalDistanceNm = null)
         {
             int mergedStops = Math.Max(0, Math.Max(previous?.CompletedStops ?? 0, completedStops));
 
@@ -123,13 +127,24 @@ namespace FlightCareer.Domain.Missions
                 mergedFailureReason = prevReason ?? currReason;
             }
 
+            string? prevOrigin = string.IsNullOrWhiteSpace(previous?.OriginalOriginIcao)
+                ? null
+                : previous!.OriginalOriginIcao!.Trim();
+            string? currOrigin = string.IsNullOrWhiteSpace(originalOriginIcao)
+                ? null
+                : originalOriginIcao.Trim();
+            string? mergedOriginalOrigin = prevOrigin ?? currOrigin;
+            double? mergedOriginalDistance = previous?.OriginalDistanceNm ?? originalDistanceNm;
+
             return new MissionProgress(
                 mergedStops,
                 mergedVisited,
                 mergedFuel,
                 mergedRefuelViolation,
                 mergedOrderViolation,
-                mergedFailureReason);
+                mergedFailureReason,
+                mergedOriginalOrigin,
+                mergedOriginalDistance);
         }
     }
 }

@@ -145,5 +145,59 @@ namespace FlightCareer.Tests.Missions
             Assert.False(mergedNoViolation.OrderViolation);
             Assert.Null(mergedNoViolation.FailureReason);
         }
+
+        [Fact]
+        public void Merge_GuardaPrimeiraOrigem()
+        {
+            var first = MissionProgressCodec.Merge(
+                previous: null,
+                completedStops: 1,
+                allowedWaypoints: Array.Empty<string>(),
+                visitedWaypoints: Array.Empty<string>(),
+                lastSegmentFuelGal: 20.0,
+                originalOriginIcao: "SBSJ",
+                originalDistanceNm: 120.0);
+
+            Assert.Equal("SBSJ", first.OriginalOriginIcao);
+            Assert.Equal(120.0, first.OriginalDistanceNm);
+
+            // Novo Merge mantém o primeiro snapshot mesmo com outros valores
+            var second = MissionProgressCodec.Merge(
+                previous: first,
+                completedStops: 2,
+                allowedWaypoints: Array.Empty<string>(),
+                visitedWaypoints: Array.Empty<string>(),
+                lastSegmentFuelGal: 15.0,
+                originalOriginIcao: "SBJD",
+                originalDistanceNm: 75.0);
+
+            Assert.Equal("SBSJ", second.OriginalOriginIcao);
+            Assert.Equal(120.0, second.OriginalDistanceNm);
+
+            // Espaços em branco são ignorados como nulos
+            var blankOrigin = MissionProgressCodec.Merge(
+                previous: null,
+                completedStops: 1,
+                allowedWaypoints: Array.Empty<string>(),
+                visitedWaypoints: Array.Empty<string>(),
+                lastSegmentFuelGal: 20.0,
+                originalOriginIcao: "   ",
+                originalDistanceNm: null);
+            Assert.Null(blankOrigin.OriginalOriginIcao);
+            Assert.Null(blankOrigin.OriginalDistanceNm);
+
+            // JSON antigo sem os novos campos continua válido com nulos
+            const string legacyJson = "{\"CompletedStops\":1,\"VisitedWaypoints\":[\"SBST\"],\"LastSegmentFuelGal\":24.5}";
+            var restoredLegacy = MissionProgressCodec.Deserialize(legacyJson);
+            Assert.NotNull(restoredLegacy);
+            Assert.Null(restoredLegacy!.OriginalOriginIcao);
+            Assert.Null(restoredLegacy.OriginalDistanceNm);
+
+            // Round trip preserva os novos campos
+            var roundTrip = MissionProgressCodec.Deserialize(MissionProgressCodec.Serialize(second));
+            Assert.NotNull(roundTrip);
+            Assert.Equal("SBSJ", roundTrip!.OriginalOriginIcao);
+            Assert.Equal(120.0, roundTrip.OriginalDistanceNm);
+        }
     }
 }
