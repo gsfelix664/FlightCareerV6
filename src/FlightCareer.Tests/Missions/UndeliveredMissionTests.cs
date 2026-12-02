@@ -478,5 +478,77 @@ namespace FlightCareer.Tests.Missions
                 Assert.Equal("Reabasteceu entre escalas.", multiProg.FailureReason);
             }
         }
+
+        [Fact]
+        public async Task Escala_PousoNaPrimeiraEscala_OutcomeTrazMensagemDeEscala()
+        {
+            await using var connection = new SqliteConnection("Data Source=:memory:");
+            await connection.OpenAsync();
+
+            var contract = new MultiStopContractData
+            {
+                Stops = new List<StopPoint>
+                {
+                    new() { Icao = "SBST", Lat = -23.9250, Lon = -46.2981, ElevationFt = 10 },
+                    new() { Icao = "SDWL", Lat = -23.7500, Lon = -45.4000, ElevationFt = 15 }
+                },
+                RequireNoRefuel = false,
+                StopMode = "full_stop"
+            };
+
+            var mission = new Mission
+            {
+                Id = Guid.NewGuid(),
+                Title = "Triângulo VFR",
+                OriginICAO = "SBSJ",
+                DestinationICAO = "SBSJ",
+                RewardMoney = 900,
+                SubId = "navegacao_vfr",
+                OverflyWaypoints = "P:Ponto de Reporte VFR@-23.5,-46.0,2.0,3000",
+                ContractData = JsonSerializer.Serialize(contract)
+            };
+            var (options, pilotId, aircraftId) = await SetupAsync(connection, mission);
+
+            var tracker1 = new MultiStopTracker();
+            tracker1.Configure(contract, initialIsOnGround: true);
+            tracker1.Update(isOnGround: false, -23.2289, -45.8625, 90.0, 30.0, 10.0);
+            tracker1.Update(isOnGround: true, -23.9250, -46.2981, 1.0, 24.0, 6.0);
+
+            var visited1 = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                "Ponto de Reporte VFR"
+            };
+
+            Application.DTOs.FlightOutcome outcome;
+            await using (var db = new AppDbContext(options))
+            {
+                var m = await db.Missions.AsNoTracking().FirstAsync(x => x.Id == mission.Id);
+                outcome = await new FlightService(db, null!, null!).ProcessFlightFinishAsync(
+                    pilotId: pilotId,
+                    aircraftId: aircraftId,
+                    originIcao: "SBSJ",
+                    destinationIcao: "SBST",
+                    startTime: DateTime.Now.AddHours(-1),
+                    initialFuel: 30.0,
+                    finalFuel: 25.0,
+                    distanceNM: 45.0,
+                    activeMissions: new List<Mission> { m },
+                    qualityService: new FlightQualityService(),
+                    flightDurationMinutes: 35.0,
+                    trackers: new MissionTrackerResults(VisitedWaypoints: visited1, MultiStop: tracker1),
+                    finalFuelGal: 24.0);
+            }
+
+            Assert.True(outcome.Success);
+            Assert.Single(outcome.PartialLegMessages);
+            Assert.Contains("escala 1/2 cumprida em SBST", outcome.PartialLegMessages[0]);
+            Assert.Equal(0, outcome.CompletedMissions);
+
+            await using (var db = new AppDbContext(options))
+            {
+                var saved = await db.Missions.AsNoTracking().FirstAsync(x => x.Id == mission.Id);
+                Assert.True(saved.IsAccepted);
+            }
+        }
     }
 }

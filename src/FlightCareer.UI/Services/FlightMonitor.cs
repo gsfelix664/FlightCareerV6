@@ -76,6 +76,7 @@ namespace FlightCareer.UI.Services
         private double _simulatedFlightTimeSeconds = 0;
         private DateTime _lastTick = DateTime.MinValue;
         private DateTime? _startConditionTime;
+        private bool _stopping;
 
         private PilotAircraft? _aircraft;
         private Pilot? _pilot;
@@ -877,6 +878,7 @@ namespace FlightCareer.UI.Services
             _flightInvalidated = false;
             _flightInvalidationReason = null;
             _startConditionTime = null;
+            _stopping = false;
             IsFlightActive = false;
             _isAirborne = false;
             _landingCycle.Reset();
@@ -954,85 +956,95 @@ namespace FlightCareer.UI.Services
 
         public async Task CancelMonitoringAsync(SimTelemetry? lastData)
         {
-            if (!IsMonitoring) return;
+            if (!IsMonitoring || _stopping) return;
+            _stopping = true;
 
-            // Se o voo já estava ativo (motores ligados/PB solto), salvamos o estado atual
-            if (IsFlightActive && lastData != null && _pilot != null && _aircraft != null)
+            try
             {
-                FlushExceedanceLog();
-                _telemetryLogger.StopFlightLog("CANCELADO_PELO_PILOTO", 0, _qualityService.GetQualityScore());
-                OnStatusChanged?.Invoke("CANCELANDO E SALVANDO ESTADO...");
-                
-                try
+                // Se o voo já estava ativo (motores ligados/PB solto), salvamos o estado atual
+                if (IsFlightActive && lastData != null && _pilot != null && _aircraft != null)
                 {
-                    await using var context = await CreateDbContextAsync();
-                    // 1. Atualizar Desgaste e Combustível no Hangar
-                    var dbAircraft = await context.PilotAircrafts.FindAsync(_aircraft.Id);
-                    if (dbAircraft != null)
+                    FlushExceedanceLog();
+                    _telemetryLogger.StopFlightLog("CANCELADO_PELO_PILOTO", 0, _qualityService.GetQualityScore());
+                    OnStatusChanged?.Invoke("CANCELANDO E SALVANDO ESTADO...");
+
+                    try
                     {
-                        dbAircraft.FuelAmount = Math.Round(TotalFuelGallons(lastData.Value), 1);
-                        dbAircraft.EngineCondition = _aircraft.EngineCondition;
-                        dbAircraft.AirframeCondition = _aircraft.AirframeCondition;
-                        dbAircraft.TiresCondition = _aircraft.TiresCondition;
-                        dbAircraft.AvionicsCondition = _aircraft.AvionicsCondition;
-                        dbAircraft.MagnetosCondition = _aircraft.MagnetosCondition;
-                        dbAircraft.OilCondition = _aircraft.OilCondition;
-                        dbAircraft.LandingsCount = _aircraft.LandingsCount;
-                        await SaveComponentsAsync(context);
-
-                        // 2. Tentar localizar aeroporto mais próximo para salvar nova posição caso tenha se movido
-                        string currentIcao = await GetNearestAirportICAO(lastData.Value.Latitude, lastData.Value.Longitude);
-                        if (!string.IsNullOrEmpty(currentIcao))
+                        await using var context = await CreateDbContextAsync();
+                        // 1. Atualizar Desgaste e Combustível no Hangar
+                        var dbAircraft = await context.PilotAircrafts.FindAsync(_aircraft.Id);
+                        if (dbAircraft != null)
                         {
-                            dbAircraft.CurrentLocationICAO = currentIcao;
-                            var dbPilot = await context.Pilots.FindAsync(_pilot.Id);
-                            if (dbPilot != null) dbPilot.CurrentAirportICAO = currentIcao;
+                            dbAircraft.FuelAmount = Math.Round(TotalFuelGallons(lastData.Value), 1);
+                            dbAircraft.EngineCondition = _aircraft.EngineCondition;
+                            dbAircraft.AirframeCondition = _aircraft.AirframeCondition;
+                            dbAircraft.TiresCondition = _aircraft.TiresCondition;
+                            dbAircraft.AvionicsCondition = _aircraft.AvionicsCondition;
+                            dbAircraft.MagnetosCondition = _aircraft.MagnetosCondition;
+                            dbAircraft.OilCondition = _aircraft.OilCondition;
+                            dbAircraft.LandingsCount = _aircraft.LandingsCount;
+                            await SaveComponentsAsync(context);
 
-                            // ATUALIZAR MISSÕES: A carga parou aqui
-                            foreach (var mission in _activeMissions)
+                            // 2. Tentar localizar aeroporto mais próximo para salvar nova posição caso tenha se movido
+                            string currentIcao = await GetNearestAirportICAO(lastData.Value.Latitude, lastData.Value.Longitude);
+                            if (!string.IsNullOrEmpty(currentIcao))
                             {
-                                mission.OriginICAO = currentIcao; // Atualiza em memória
-                                var dbMission = await context.Missions.FindAsync(mission.Id);
-                                if (dbMission != null)
+                                dbAircraft.CurrentLocationICAO = currentIcao;
+                                var dbPilot = await context.Pilots.FindAsync(_pilot.Id);
+                                if (dbPilot != null) dbPilot.CurrentAirportICAO = currentIcao;
+
+                                // ATUALIZAR MISSÕES: A carga parou aqui
+                                foreach (var mission in _activeMissions)
                                 {
-                                    dbMission.OriginICAO = currentIcao;
-                                    
-                                    // Recalcular distância restante
-                                    var destAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == dbMission.DestinationICAO);
-                                    var curAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == currentIcao);
-                                    if (destAirp != null && curAirp != null)
+                                    mission.OriginICAO = currentIcao; // Atualiza em memória
+                                    var dbMission = await context.Missions.FindAsync(mission.Id);
+                                    if (dbMission != null)
                                     {
-                                        double newDist = LocationUtils.CalculateDistance(curAirp.Latitude, curAirp.Longitude, destAirp.Latitude, destAirp.Longitude);
-                                        dbMission.DistanceNM = Math.Round(newDist, 0);
-                                        mission.DistanceNM = dbMission.DistanceNM; // Atualiza em memória
+                                        dbMission.OriginICAO = currentIcao;
+
+                                        // Recalcular distância restante
+                                        var destAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == dbMission.DestinationICAO);
+                                        var curAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == currentIcao);
+                                        if (destAirp != null && curAirp != null)
+                                        {
+                                            double newDist = LocationUtils.CalculateDistance(curAirp.Latitude, curAirp.Longitude, destAirp.Latitude, destAirp.Longitude);
+                                            dbMission.DistanceNM = Math.Round(newDist, 0);
+                                            mission.DistanceNM = dbMission.DistanceNM; // Atualiza em memória
+                                        }
                                     }
                                 }
                             }
+
+                            await context.SaveChangesAsync();
                         }
-                        
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"Error saving state: {ex.Message}");
+                        AppErrorLog.Write("FlightMonitor.CancelMonitoringAsync (salvar estado)", ex);
+                    }
+
+                    // Voo cancelado também passa o tempo de carreira (tempo simulado voado + solo), como o fim de voo normal
+                    await _flightService.ProcessFlightCancellationAsync(_pilot.Id, _simulatedFlightTimeSeconds / 3600.0);
+                }
+                else if (!IsFlightActive && _parts.HasPreflightChanges && _aircraft != null)
+                {
+                    try
+                    {
+                        await using var context = await CreateDbContextAsync();
+                        await SaveComponentsAsync(context);
                         await context.SaveChangesAsync();
                     }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"Error saving preflight parts state on cancel: {ex.Message}");
+                        AppErrorLog.Write("FlightMonitor.CancelMonitoringAsync (salvar peças pré-voo)", ex);
+                    }
                 }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"Error saving state: {ex.Message}");
-                }
-
-                // Voo cancelado também passa o tempo de carreira (tempo simulado voado + solo), como o fim de voo normal
-                await _flightService.ProcessFlightCancellationAsync(_pilot.Id, _simulatedFlightTimeSeconds / 3600.0);
             }
-            else if (!IsFlightActive && _parts.HasPreflightChanges && _aircraft != null)
+            catch (Exception ex)
             {
-                try
-                {
-                    await using var context = await CreateDbContextAsync();
-                    await SaveComponentsAsync(context);
-                    await context.SaveChangesAsync();
-                }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine($"Error saving preflight parts state on cancel: {ex.Message}");
-                }
+                AppErrorLog.Write("FlightMonitor.CancelMonitoringAsync", ex);
             }
 
             StopMonitoring();
@@ -1184,7 +1196,7 @@ namespace FlightCareer.UI.Services
 
         private void OnSimDataReceived(object? sender, SimTelemetry data)
         {
-            if (!IsMonitoring) return;
+            if (!IsMonitoring || _stopping) return;
             _lastData = data;
 
             _touchAndGoCounter.Update(data.IsOnGround, data.GroundSpeed, _simulatedFlightTimeSeconds);
@@ -1866,252 +1878,278 @@ namespace FlightCareer.UI.Services
 
         private async Task FinalizeFlightAsync(SimTelemetry data)
         {
-            FlushExceedanceLog();
-            StopMonitoring();
-
-            if (_pilot == null || _aircraft == null)
-            {
-                // Sem piloto/aeronave não há como saber se foi fora de pista: fecha o blackbox mesmo assim
-                _telemetryLogger.StopFlightLog("VOO_CONCLUIDO", _qualityService.TouchdownFPM, _qualityService.GetQualityScore());
-                return;
-            }
-
-            // Encontrar ICAO de destino (o mais próximo das coordenadas atuais)
-            string destinationIcao = _originIcao;
-            double nearestDistance = 0.0;
-            bool isOffFieldLanding = false;
+            if (_stopping) return;
+            _stopping = true;
+            bool finishedRaised = false;
 
             try
             {
-                var lat = data.Latitude;
-                var lon = data.Longitude;
-                double range = 1.0;
-                
-                await using var context = await CreateDbContextAsync();
-                var nearbyAirports = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(context.Airports.Where(a => 
-                        a.Latitude > lat - range && a.Latitude < lat + range &&
-                        a.Longitude > lon - range && a.Longitude < lon + range));
+                FlushExceedanceLog();
+                StopMonitoring();
 
-                var nearest = nearbyAirports
-                    .Select(a => new { Airport = a, Distance = LocationUtils.CalculateDistance(lat, lon, a.Latitude, a.Longitude) })
-                    .OrderBy(x => x.Distance)
-                    .FirstOrDefault();
-
-                if (nearest != null)
+                if (_pilot == null || _aircraft == null)
                 {
-                    destinationIcao = nearest.Airport.ICAO;
-                    nearestDistance = nearest.Distance;
-                    if (nearestDistance > 3.0)
-                    {
-                        isOffFieldLanding = true;
-                    }
+                    // Sem piloto/aeronave não há como saber se foi fora de pista: fecha o blackbox mesmo assim
+                    _telemetryLogger.StopFlightLog("VOO_CONCLUIDO", _qualityService.TouchdownFPM, _qualityService.GetQualityScore());
+                    return;
                 }
-                else
+
+                // Encontrar ICAO de destino (o mais próximo das coordenadas atuais)
+                string destinationIcao = _originIcao;
+                double nearestDistance = 0.0;
+                bool isOffFieldLanding = false;
+
+                try
                 {
-                    var allAirports = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(context.Airports);
-                    var globalNearest = allAirports
+                    var lat = data.Latitude;
+                    var lon = data.Longitude;
+                    double range = 1.0;
+
+                    await using var context = await CreateDbContextAsync();
+                    var nearbyAirports = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(context.Airports.Where(a =>
+                            a.Latitude > lat - range && a.Latitude < lat + range &&
+                            a.Longitude > lon - range && a.Longitude < lon + range));
+
+                    var nearest = nearbyAirports
                         .Select(a => new { Airport = a, Distance = LocationUtils.CalculateDistance(lat, lon, a.Latitude, a.Longitude) })
                         .OrderBy(x => x.Distance)
                         .FirstOrDefault();
 
-                    if (globalNearest != null)
+                    if (nearest != null)
                     {
-                        destinationIcao = globalNearest.Airport.ICAO;
-                        nearestDistance = globalNearest.Distance;
-                        isOffFieldLanding = true;
+                        destinationIcao = nearest.Airport.ICAO;
+                        nearestDistance = nearest.Distance;
+                        if (nearestDistance > 3.0)
+                        {
+                            isOffFieldLanding = true;
+                        }
                     }
                     else
                     {
-                        isOffFieldLanding = true;
-                        nearestDistance = 99.0;
+                        var allAirports = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(context.Airports);
+                        var globalNearest = allAirports
+                            .Select(a => new { Airport = a, Distance = LocationUtils.CalculateDistance(lat, lon, a.Latitude, a.Longitude) })
+                            .OrderBy(x => x.Distance)
+                            .FirstOrDefault();
+
+                        if (globalNearest != null)
+                        {
+                            destinationIcao = globalNearest.Airport.ICAO;
+                            nearestDistance = globalNearest.Distance;
+                            isOffFieldLanding = true;
+                        }
+                        else
+                        {
+                            isOffFieldLanding = true;
+                            nearestDistance = 99.0;
+                        }
                     }
                 }
-            }
-            catch { }
-
-            _telemetryLogger.StopFlightLog(isOffFieldLanding ? "POUSO_FORCADO" : "VOO_CONCLUIDO", _qualityService.TouchdownFPM, _qualityService.GetQualityScore());
-
-            if (isOffFieldLanding)
-            {
-                var s = _catalog.Landing;
-                Damage(ComponentKind.Tires, s.OffFieldTireDamagePct);
-                Damage(ComponentKind.LandingGear, s.OffFieldGearDamagePct);
-                Damage(ComponentKind.Airframe, s.OffFieldAirframeDamagePct);
-            }
-
-            double flightDurationMinutes = _simulatedFlightTimeSeconds / 60.0;
-            double finalFuel = Math.Round(TotalFuelGallons(data), 1);
-            double realFuelUsed = _fuelAccumulator.TotalGallons(data.FuelWeightPerGallon);
-
-            // Componentes primeiro: o FlightService grava as colunas antigas (já sincronizadas) e as horas
-            try
-            {
-                SyncLegacyConditions();
-                await using var componentContext = await CreateDbContextAsync();
-                await SaveComponentsAsync(componentContext);
-                await componentContext.SaveChangesAsync();
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Error saving components at flight end: {ex.Message}");
-            }
-
-            RunwayFacts? originFacts = null;
-            RunwayFacts? destFacts = null;
-            try
-            {
-                await using var rwyCtx = await CreateDbContextAsync();
-                var origAirp = await rwyCtx.Airports.FirstOrDefaultAsync(a => a.ICAO == _originIcao);
-                var destAirp = await rwyCtx.Airports.FirstOrDefaultAsync(a => a.ICAO == destinationIcao);
-
-                var origRwys = await rwyCtx.Runways.Where(r => r.AirportIdent == _originIcao).ToListAsync();
-                var destRwys = await rwyCtx.Runways.Where(r => r.AirportIdent == destinationIcao).ToListAsync();
-
-                double minRunwayReq = _aircraft?.AircraftType?.MinRunwayLength ?? 0.0;
-
-                if (origAirp != null && origRwys.Count > 0)
+                catch (Exception ex)
                 {
-                    var best = origRwys.OrderByDescending(r => r.LengthFt).First();
-                    bool unpaved = RunwaySurface.IsUnpaved(best.Surface);
-                    originFacts = new RunwayFacts(best.LengthFt, minRunwayReq, unpaved, origAirp.ElevationFt);
+                    AppErrorLog.Write("FlightMonitor.FinalizeFlightAsync (aeródromo do pouso)", ex);
                 }
-                if (destAirp != null && destRwys.Count > 0)
+
+                _telemetryLogger.StopFlightLog(isOffFieldLanding ? "POUSO_FORCADO" : "VOO_CONCLUIDO", _qualityService.TouchdownFPM, _qualityService.GetQualityScore());
+
+                if (isOffFieldLanding)
                 {
-                    var best = destRwys.OrderByDescending(r => r.LengthFt).First();
-                    bool unpaved = RunwaySurface.IsUnpaved(best.Surface);
-                    destFacts = new RunwayFacts(best.LengthFt, minRunwayReq, unpaved, destAirp.ElevationFt);
+                    var s = _catalog.Landing;
+                    Damage(ComponentKind.Tires, s.OffFieldTireDamagePct);
+                    Damage(ComponentKind.LandingGear, s.OffFieldGearDamagePct);
+                    Damage(ComponentKind.Airframe, s.OffFieldAirframeDamagePct);
+                }
+
+                double flightDurationMinutes = _simulatedFlightTimeSeconds / 60.0;
+                double finalFuel = Math.Round(TotalFuelGallons(data), 1);
+                double realFuelUsed = _fuelAccumulator.TotalGallons(data.FuelWeightPerGallon);
+
+                // Componentes primeiro: o FlightService grava as colunas antigas (já sincronizadas) e as horas
+                try
+                {
+                    SyncLegacyConditions();
+                    await using var componentContext = await CreateDbContextAsync();
+                    await SaveComponentsAsync(componentContext);
+                    await componentContext.SaveChangesAsync();
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Error saving components at flight end: {ex.Message}");
+                    AppErrorLog.Write("FlightMonitor.FinalizeFlightAsync (salvar componentes)", ex);
+                }
+
+                RunwayFacts? originFacts = null;
+                RunwayFacts? destFacts = null;
+                try
+                {
+                    await using var rwyCtx = await CreateDbContextAsync();
+                    var origAirp = await rwyCtx.Airports.FirstOrDefaultAsync(a => a.ICAO == _originIcao);
+                    var destAirp = await rwyCtx.Airports.FirstOrDefaultAsync(a => a.ICAO == destinationIcao);
+
+                    var origRwys = await rwyCtx.Runways.Where(r => r.AirportIdent == _originIcao).ToListAsync();
+                    var destRwys = await rwyCtx.Runways.Where(r => r.AirportIdent == destinationIcao).ToListAsync();
+
+                    double minRunwayReq = _aircraft?.AircraftType?.MinRunwayLength ?? 0.0;
+
+                    if (origAirp != null && origRwys.Count > 0)
+                    {
+                        var best = origRwys.OrderByDescending(r => r.LengthFt).First();
+                        bool unpaved = RunwaySurface.IsUnpaved(best.Surface);
+                        originFacts = new RunwayFacts(best.LengthFt, minRunwayReq, unpaved, origAirp.ElevationFt);
+                    }
+                    if (destAirp != null && destRwys.Count > 0)
+                    {
+                        var best = destRwys.OrderByDescending(r => r.LengthFt).First();
+                        bool unpaved = RunwaySurface.IsUnpaved(best.Surface);
+                        destFacts = new RunwayFacts(best.LengthFt, minRunwayReq, unpaved, destAirp.ElevationFt);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Error resolving runway facts for XP: {ex.Message}");
+                    AppErrorLog.Write("FlightMonitor.FinalizeFlightAsync (dados de pista)", ex);
+                }
+
+                // ENGINE TYPE: 0 pistão, 1 jato, 5 turboélice. Turboélice usa o limite de vento cruzado do monomotor (12 kt).
+                bool isJet = data.EngineType == 1.0;
+
+                var landingEnv = new EnvFacts(
+                    CrosswindKt: _landingCrosswindKt,
+                    IsJet: isJet,
+                    GustSpreadKt: _landingGustSpreadKt,
+                    DensityAltitudeFt: _landingDensityAltitudeFt,
+                    Night: _landingNight,
+                    VisibilityM: _landingVisibilityM,
+                    InCloud: _landingInCloud
+                );
+
+                double cruiseSpeed = _aircraft?.AircraftType?.CruiseSpeedKts ?? 100.0;
+                if (cruiseSpeed <= 0) cruiseSpeed = 100.0;
+                // ETE pela distância direta origem → destino (a distância voada inclui desvios e deixaria quase todo voo "no prazo")
+                double plannedNm = _distanceTraveled;
+                try
+                {
+                    await using var etaCtx = await CreateDbContextAsync();
+                    var o = await etaCtx.Airports.AsNoTracking().FirstOrDefaultAsync(a => a.ICAO == _originIcao);
+                    var d = await etaCtx.Airports.AsNoTracking().FirstOrDefaultAsync(a => a.ICAO == destinationIcao);
+                    if (o != null && d != null)
+                        plannedNm = LocationUtils.CalculateDistance(o.Latitude, o.Longitude, d.Latitude, d.Longitude);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"Error computing planned distance for ETE: {ex.Message}");
+                    AppErrorLog.Write("FlightMonitor.FinalizeFlightAsync (distância ETE)", ex);
+                }
+                double eteMinutes = (plannedNm / cruiseSpeed) * 60.0 + 15.0;
+
+                var firstMission = _activeMissions.FirstOrDefault();
+                string? missionFamilyId = firstMission != null ? MissionPayTable.Shared.Resolve(firstMission.SubId)?.Id : null;
+                bool isFerry = _activeMissions.Count == 0;
+                bool isUrgent = _activeMissions.Any(m => m.Urgency > 1.0 || (m.SubId != null && MissionCatalog.Shared.Get(m.SubId)?.Board == MissionBoardKind.Medica));
+
+                int gPaxViolations = (_qualityService.IsPaxFlight && (_qualityService.MaxGForce > 2.2 || _qualityService.MinGForce < -0.5)) ? 1 : 0;
+                double airborneMin = _airborneSeconds > 0 ? _airborneSeconds / 60.0 : flightDurationMinutes;
+
+                var xpInputs = new XpFlightInputs(
+                    AirborneMinutes: airborneMin,
+                    DistanceNm: _distanceTraveled,
+                    LegsCompleted: Math.Max(1, _landingCycle.CompletedLegs),
+                    MissionFamilyId: missionFamilyId,
+                    IsFerryOrNoMission: isFerry,
+                    UsedTimeAcceleration: _usedTimeAcceleration,
+                    CrashDetectionOn: data.IsCrashDetectionOn,
+                    AutoCoordinationOn: data.IsAutoCoordinationOn,
+                    RealismPct: data.Realism > 0 ? data.Realism : 100.0,
+                    AutoStartUsed: _autoStartUsed,
+                    WorstTouchdownFpm: _worstTouchdownFpm,
+                    WorstTouchdownG: _worstTouchdownG,
+                    TouchdownCount: Math.Max(1, _flightTouchdowns),
+                    VneOrStallInfractions: _infractionTracker.VneOrStallInfractions,
+                    GExcessInfractionsWithPax: gPaxViolations,
+                    LightsOrSpeedInfractions: _infractionTracker.LightsOrSpeedInfractions,
+                    OffRunwayOrExcursion: isOffFieldLanding,
+                    Origin: originFacts,
+                    Destination: destFacts,
+                    Landing: landingEnv,
+                    BlockMinutes: flightDurationMinutes,
+                    EteMinutes: eteMinutes,
+                    IsUrgentMission: isUrgent
+                );
+
+                var outcome = await _flightService.ProcessFlightFinishAsync(
+                    _pilot.Id,
+                    _aircraft.Id,
+                    _originIcao,
+                    destinationIcao,
+                    _startTime,
+                    _initialFuel,
+                    finalFuel,
+                    _distanceTraveled,
+                    _activeMissions,
+                    _qualityService,
+                    _aircraft.EngineCondition,
+                    _aircraft.TiresCondition,
+                    _aircraft.AirframeCondition,
+                    _aircraft.AvionicsCondition,
+                    _aircraft.LandingsCount,
+                    isOffFieldLanding,
+                    nearestDistance,
+                    flightDurationMinutes,
+                    _aircraft.MagnetosCondition,
+                    _aircraft.OilCondition,
+                    realFuelUsed: realFuelUsed,
+                    isFlightInvalidated: _flightInvalidated,
+                    invalidationReason: _flightInvalidationReason,
+                    autoStartUsed: _autoStartUsed,
+                    xpInputs: xpInputs,
+                    visitedWaypoints: _overflyTracker.VisitedWaypoints,
+                    touchAndGoCount: _touchAndGoCounter.Count,
+                    surveyLegsCompleted: _surveyTracker.CompletedLegs,
+                    skydiveDropCompleted: _skydiveTracker.DropCompleted,
+                    skydiveThermalShock: _skydiveTracker.ThermalShockDetected,
+                    skydiveMaxCoolingRate: _skydiveTracker.MaxCoolingRateObserved,
+                    trackers: new MissionTrackerResults(
+                        VisitedWaypoints: _overflyTracker.VisitedWaypoints,
+                        TouchAndGoCount: _touchAndGoCounter.Count,
+                        SurveyLegsCompleted: _surveyTracker.CompletedLegs,
+                        SkydiveDropCompleted: _skydiveTracker.DropCompleted,
+                        SkydiveThermalShock: _skydiveTracker.ThermalShockDetected,
+                        SkydiveMaxCoolingRate: _skydiveTracker.MaxCoolingRateObserved,
+                        MultiStop: _multiStopTracker,
+                        Stol: _stolTracker,
+                        CheckFlight: _checkFlightTracker,
+                        Ferry: _ferryMonitor,
+                        AerialWork: _aerialWorkTracker
+                    ),
+                    terrainDamageApplied: true,
+                    finalFuelGal: data.FuelTotalGallons
+                );
+
+                List<string> inspections;
+                lock (_flightInspections)
+                {
+                    inspections = _flightInspections.Distinct().ToList();
+                }
+                if (inspections.Count > 0)
+                {
+                    outcome.Message += "\nInspeções pendentes no Hangar: " + string.Join(", ", inspections);
+                }
+
+                finishedRaised = true;
+                OnFlightFinished?.Invoke(outcome);
+            }
+            catch (Exception ex)
+            {
+                AppErrorLog.Write("FlightMonitor.FinalizeFlightAsync", ex);
+                if (!finishedRaised)
+                {
+                    OnFlightFinished?.Invoke(new FlightOutcome
+                    {
+                        Success = false,
+                        Message = $"Erro ao registrar o fim do voo: {ex.Message}. Detalhes em logs/app-errors.log."
+                    });
                 }
             }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Error resolving runway facts for XP: {ex.Message}");
-            }
-
-            // ENGINE TYPE: 0 pistão, 1 jato, 5 turboélice. Turboélice usa o limite de vento cruzado do monomotor (12 kt).
-            bool isJet = data.EngineType == 1.0;
-
-            var landingEnv = new EnvFacts(
-                CrosswindKt: _landingCrosswindKt,
-                IsJet: isJet,
-                GustSpreadKt: _landingGustSpreadKt,
-                DensityAltitudeFt: _landingDensityAltitudeFt,
-                Night: _landingNight,
-                VisibilityM: _landingVisibilityM,
-                InCloud: _landingInCloud
-            );
-
-            double cruiseSpeed = _aircraft?.AircraftType?.CruiseSpeedKts ?? 100.0;
-            if (cruiseSpeed <= 0) cruiseSpeed = 100.0;
-            // ETE pela distância direta origem → destino (a distância voada inclui desvios e deixaria quase todo voo "no prazo")
-            double plannedNm = _distanceTraveled;
-            try
-            {
-                await using var etaCtx = await CreateDbContextAsync();
-                var o = await etaCtx.Airports.AsNoTracking().FirstOrDefaultAsync(a => a.ICAO == _originIcao);
-                var d = await etaCtx.Airports.AsNoTracking().FirstOrDefaultAsync(a => a.ICAO == destinationIcao);
-                if (o != null && d != null)
-                    plannedNm = LocationUtils.CalculateDistance(o.Latitude, o.Longitude, d.Latitude, d.Longitude);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Error computing planned distance for ETE: {ex.Message}");
-            }
-            double eteMinutes = (plannedNm / cruiseSpeed) * 60.0 + 15.0;
-
-            var firstMission = _activeMissions.FirstOrDefault();
-            string? missionFamilyId = firstMission != null ? MissionPayTable.Shared.Resolve(firstMission.SubId)?.Id : null;
-            bool isFerry = _activeMissions.Count == 0;
-            bool isUrgent = _activeMissions.Any(m => m.Urgency > 1.0 || (m.SubId != null && MissionCatalog.Shared.Get(m.SubId)?.Board == MissionBoardKind.Medica));
-
-            int gPaxViolations = (_qualityService.IsPaxFlight && (_qualityService.MaxGForce > 2.2 || _qualityService.MinGForce < -0.5)) ? 1 : 0;
-            double airborneMin = _airborneSeconds > 0 ? _airborneSeconds / 60.0 : flightDurationMinutes;
-
-            var xpInputs = new XpFlightInputs(
-                AirborneMinutes: airborneMin,
-                DistanceNm: _distanceTraveled,
-                LegsCompleted: Math.Max(1, _landingCycle.CompletedLegs),
-                MissionFamilyId: missionFamilyId,
-                IsFerryOrNoMission: isFerry,
-                UsedTimeAcceleration: _usedTimeAcceleration,
-                CrashDetectionOn: data.IsCrashDetectionOn,
-                AutoCoordinationOn: data.IsAutoCoordinationOn,
-                RealismPct: data.Realism > 0 ? data.Realism : 100.0,
-                AutoStartUsed: _autoStartUsed,
-                WorstTouchdownFpm: _worstTouchdownFpm,
-                WorstTouchdownG: _worstTouchdownG,
-                TouchdownCount: Math.Max(1, _flightTouchdowns),
-                VneOrStallInfractions: _infractionTracker.VneOrStallInfractions,
-                GExcessInfractionsWithPax: gPaxViolations,
-                LightsOrSpeedInfractions: _infractionTracker.LightsOrSpeedInfractions,
-                OffRunwayOrExcursion: isOffFieldLanding,
-                Origin: originFacts,
-                Destination: destFacts,
-                Landing: landingEnv,
-                BlockMinutes: flightDurationMinutes,
-                EteMinutes: eteMinutes,
-                IsUrgentMission: isUrgent
-            );
-
-            var outcome = await _flightService.ProcessFlightFinishAsync(
-                _pilot.Id,
-                _aircraft.Id,
-                _originIcao,
-                destinationIcao,
-                _startTime,
-                _initialFuel,
-                finalFuel,
-                _distanceTraveled,
-                _activeMissions,
-                _qualityService,
-                _aircraft.EngineCondition,
-                _aircraft.TiresCondition,
-                _aircraft.AirframeCondition,
-                _aircraft.AvionicsCondition,
-                _aircraft.LandingsCount,
-                isOffFieldLanding,
-                nearestDistance,
-                flightDurationMinutes,
-                _aircraft.MagnetosCondition,
-                _aircraft.OilCondition,
-                realFuelUsed: realFuelUsed,
-                isFlightInvalidated: _flightInvalidated,
-                invalidationReason: _flightInvalidationReason,
-                autoStartUsed: _autoStartUsed,
-                xpInputs: xpInputs,
-                visitedWaypoints: _overflyTracker.VisitedWaypoints,
-                touchAndGoCount: _touchAndGoCounter.Count,
-                surveyLegsCompleted: _surveyTracker.CompletedLegs,
-                skydiveDropCompleted: _skydiveTracker.DropCompleted,
-                skydiveThermalShock: _skydiveTracker.ThermalShockDetected,
-                skydiveMaxCoolingRate: _skydiveTracker.MaxCoolingRateObserved,
-                trackers: new MissionTrackerResults(
-                    VisitedWaypoints: _overflyTracker.VisitedWaypoints,
-                    TouchAndGoCount: _touchAndGoCounter.Count,
-                    SurveyLegsCompleted: _surveyTracker.CompletedLegs,
-                    SkydiveDropCompleted: _skydiveTracker.DropCompleted,
-                    SkydiveThermalShock: _skydiveTracker.ThermalShockDetected,
-                    SkydiveMaxCoolingRate: _skydiveTracker.MaxCoolingRateObserved,
-                    MultiStop: _multiStopTracker,
-                    Stol: _stolTracker,
-                    CheckFlight: _checkFlightTracker,
-                    Ferry: _ferryMonitor,
-                    AerialWork: _aerialWorkTracker
-                ),
-                terrainDamageApplied: true,
-                finalFuelGal: data.FuelTotalGallons
-            );
-
-            List<string> inspections;
-            lock (_flightInspections)
-            {
-                inspections = _flightInspections.Distinct().ToList();
-            }
-            if (inspections.Count > 0)
-            {
-                outcome.Message += "\nInspeções pendentes no Hangar: " + string.Join(", ", inspections);
-            }
-
-            OnFlightFinished?.Invoke(outcome);
         }
 
         private void FlushExceedanceLog()

@@ -19,5 +19,7 @@ namespace FlightCareer.Application.DTOs
         public System.Collections.Generic.IReadOnlyList<string>? XpBreakdownLines { get; set; }
         /// <summary>Contratos que pousaram no destino sem cumprir a exigência ("título: motivo").</summary>
         public System.Collections.Generic.IReadOnlyList<string> IncompleteReasons { get; set; } = System.Array.Empty<string>();
+        /// <summary>Mensagens de progresso em pernas intermediárias de contratos com escalas.</summary>
+        public System.Collections.Generic.List<string> PartialLegMessages { get; set; } = new();
     }
 }

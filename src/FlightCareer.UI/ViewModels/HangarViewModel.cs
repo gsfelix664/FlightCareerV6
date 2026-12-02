@@ -210,6 +210,11 @@ namespace FlightCareer.UI.ViewModels
             if (SelectedAircraft == null) return false;
             if (IsMonitoring)
             {
+                if (_flightMonitor != null && !_flightMonitor.IsFlightActive)
+                {
+                    ThemedDialog.Info("Voo em preparação", "O monitoramento do voo já foi iniciado no briefing, mas o voo ainda não começou. Para usar o hangar, clique em CANCELAR VOO no briefing: os contratos e as escalas já voadas continuam aceitos. Depois, inicie o voo de novo.", DialogKind.Warning);
+                    return false;
+                }
                 ThemedDialog.Info("Voo em andamento", "Serviços do hangar não podem ser feitos durante um voo.", DialogKind.Warning);
                 return false;
             }
