@@ -1,5 +1,7 @@
 # Contratos com escala: pouso parcial, cancelamento e bug de interface
 
+> **Estado (2026-12-02, sessão 59): entregue e integrado na base** (CES-1 e CES-2, revisões em `docs/reviews/CES-1-revisao.md` e `CES-2-revisao.md`). Falta só a conferência no app/MSFS. Do § 5.7 ficou fixo "`DistanceNM` após parada vira reta"; seguem pendentes "duas multi-escala dividem o rastreador" e "ponto restaurado vale para outra missão com o mesmo ICAO".
+>
 > Decisões do usuário em 2026-12-02 (sessão 58). Spec, arquitetura e arquivos quentes → Opus; implementação pode ir ao Gemini com spec detalhada (`docs/agents/MODELO-SPEC.md`). Nada disto foi testado no MSFS.
 
 ## 1. Cenário que originou a tarefa (teste do usuário, C152 PT-UPO)
