@@ -402,11 +402,7 @@ namespace FlightCareer.UI.ViewModels
 
             _flightMonitor.OnStatusChanged += (msg) => {
                 MonitorStatus = msg;
-                IsMonitoring = _flightMonitor.IsMonitoring;
-                _briefingViewModel.IsMonitoring = IsMonitoring;
-                _hangarViewModel.IsMonitoring = IsMonitoring;
-                OnPropertyChanged(nameof(StartFlightButtonText));
-                OnPropertyChanged(nameof(StartFlightButtonColor));
+                SyncMonitoringState();
             };
             _flightMonitor.OnAlert += (title, msg, isError) => {
                 // Overlay por cima do simulador (não modal): o alerta não trava o monitor de voo nem tira o foco do MSFS
@@ -439,16 +435,28 @@ namespace FlightCareer.UI.ViewModels
             }
         }
 
+        /// <summary>Main, Briefing e Hangar sempre refletem o FlightMonitor (fonte da verdade do estado do voo).</summary>
+        private void SyncMonitoringState()
+        {
+            IsMonitoring = _flightMonitor.IsMonitoring;
+            _briefingViewModel.IsMonitoring = IsMonitoring;
+            _hangarViewModel.IsMonitoring = IsMonitoring;
+            OnPropertyChanged(nameof(StartFlightButtonText));
+            OnPropertyChanged(nameof(StartFlightButtonColor));
+        }
+
         private void OnMonitoringCancelled()
         {
             System.Windows.Application.Current.Dispatcher.Invoke(async () => {
-                IsMonitoring = false;
-                _briefingViewModel.IsMonitoring = false;
-                _hangarViewModel.IsMonitoring = false;
-                OnPropertyChanged(nameof(StartFlightButtonText));
-                OnPropertyChanged(nameof(StartFlightButtonColor));
-
-                await InitializeForPilotAsync(PilotName);
+                try
+                {
+                    SyncMonitoringState();
+                    await InitializeForPilotAsync(PilotName);
+                }
+                catch (Exception ex)
+                {
+                    Services.AppErrorLog.Write("MainViewModel.OnMonitoringCancelled", ex);
+                }
             });
         }
 
@@ -1047,11 +1055,7 @@ namespace FlightCareer.UI.ViewModels
             }
 
             if (!_flightMonitor.StartMonitoring(pilot, aircraft, ActiveMissions.ToList())) return;
-            IsMonitoring = true;
-            _briefingViewModel.IsMonitoring = true;
-            _hangarViewModel.IsMonitoring = true;
-            OnPropertyChanged(nameof(StartFlightButtonText));
-            OnPropertyChanged(nameof(StartFlightButtonColor));
+            SyncMonitoringState();
         }
 
         private async Task PromoteCompanyTierAsync()
@@ -1136,7 +1140,8 @@ namespace FlightCareer.UI.ViewModels
         {
             var result = System.Windows.MessageBox.Show(
                 "ATENÇÃO: Você deseja CANCELAR o monitoramento deste voo?\n\n" +
-                "Caso você já tenha iniciado a decolagem ou movido a aeronave, sua localização atual, combustível e desgaste serão SALVOS no banco de dados.", 
+                "Caso você já tenha iniciado a decolagem ou movido a aeronave, sua localização atual, combustível e desgaste serão SALVOS no banco de dados." +
+                "\n\nContratos aceitos e escalas já voadas continuam no manifesto. Para desistir de um contrato, remova a missão do manifesto.", 
                 "Confirmar Cancelamento", 
                 System.Windows.MessageBoxButton.YesNo, 
                 System.Windows.MessageBoxImage.Warning);
@@ -1152,11 +1157,7 @@ namespace FlightCareer.UI.ViewModels
                 _flightMonitor.StopMonitoring();
             }
 
-            IsMonitoring = false;
-            _briefingViewModel.IsMonitoring = false;
-            _hangarViewModel.IsMonitoring = false;
-            OnPropertyChanged(nameof(StartFlightButtonText));
-            OnPropertyChanged(nameof(StartFlightButtonColor));
+            SyncMonitoringState();
             
             // Recarregar dados do piloto caso a localização tenha mudado
             await InitializeForPilotAsync(PilotName);
@@ -1165,31 +1166,41 @@ namespace FlightCareer.UI.ViewModels
         private void OnFlightFinished(FlightOutcome outcome)
         {
             System.Windows.Application.Current.Dispatcher.Invoke(async () => {
-                IsMonitoring = false;
-                _briefingViewModel.IsMonitoring = false;
-                _hangarViewModel.IsMonitoring = false;
-                OnPropertyChanged(nameof(StartFlightButtonText));
-                OnPropertyChanged(nameof(StartFlightButtonColor));
-
-                if (outcome.Success)
+                try
                 {
-                    string summary = $"Recompensa: {outcome.Revenue:C2} · XP: {outcome.XP} · Missões: {outcome.CompletedMissions}";
-                    if (outcome.IncompleteReasons.Count > 0)
+                    SyncMonitoringState();
+
+                    if (outcome.Success)
                     {
-                        // Sem o motivo, o piloto vê $0 com qualidade alta e não sabe por quê
-                        ShowFlightMessage("CONTRATO NÃO CUMPRIDO", $"{summary}\n{string.Join("\n", outcome.IncompleteReasons)}\nO contrato voltou ao mercado, sem multa.", AlertKind.Warning, sticky: true);
+                        string summary = $"Recompensa: {outcome.Revenue:C2} · XP: {outcome.XP} · Missões: {outcome.CompletedMissions}";
+                        string partialBlock = outcome.PartialLegMessages.Count > 0
+                            ? "\n" + string.Join("\n", outcome.PartialLegMessages)
+                            : string.Empty;
+                        if (outcome.IncompleteReasons.Count > 0)
+                        {
+                            // Sem o motivo, o piloto vê $0 com qualidade alta e não sabe por quê
+                            ShowFlightMessage("CONTRATO NÃO CUMPRIDO", $"{summary}{partialBlock}\n{string.Join("\n", outcome.IncompleteReasons)}\nO contrato voltou ao mercado, sem multa.", AlertKind.Warning, sticky: true);
+                        }
+                        else if (outcome.CompletedMissions == 0 && outcome.PartialLegMessages.Count > 0)
+                        {
+                            ShowFlightMessage("ESCALA CONCLUÍDA", $"{summary}{partialBlock}", AlertKind.Info, sticky: true);
+                        }
+                        else
+                        {
+                            ShowFlightMessage("VOO CONCLUÍDO", $"{summary}{partialBlock}", AlertKind.Info, sticky: true);
+                        }
+
+                        // Recarregar tudo do banco (isso vai atualizar as missões ativas restantes)
+                        await InitializeForPilotAsync(PilotName);
                     }
                     else
                     {
-                        ShowFlightMessage("VOO CONCLUÍDO", summary, AlertKind.Info, sticky: true);
+                        ShowFlightMessage("VOO NÃO REGISTRADO", outcome.Message, AlertKind.Warning, sticky: true);
                     }
-                    
-                    // Recarregar tudo do banco (isso vai atualizar as missões ativas restantes)
-                    await InitializeForPilotAsync(PilotName);
                 }
-                else
+                catch (Exception ex)
                 {
-                    ShowFlightMessage("VOO NÃO REGISTRADO", outcome.Message, AlertKind.Warning, sticky: true);
+                    Services.AppErrorLog.Write("MainViewModel.OnFlightFinished", ex);
                 }
             });
         }

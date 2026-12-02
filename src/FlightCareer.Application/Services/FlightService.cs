@@ -10,7 +10,9 @@ using FlightCareer.Application.Interfaces;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace FlightCareer.Application.Services
@@ -296,6 +298,7 @@ namespace FlightCareer.Application.Services
                 int passengersCompleted = 0;
                 var uncompletedMissionReasons = new List<string>();
                 var missionWarnings = new List<string>();
+                var partialLegMessages = new List<string>();
 
                 foreach (var mission in activeMissions)
                 {
@@ -382,6 +385,30 @@ namespace FlightCareer.Application.Services
                                 if (dbMission != null)
                                 {
                                     dbMission.ProgressData = serialized;
+                                }
+
+                                if (isMultiStop && !string.IsNullOrWhiteSpace(mission.ContractData))
+                                {
+                                    try
+                                    {
+                                        var contract = JsonSerializer.Deserialize<MultiStopContractData>(mission.ContractData);
+                                        if (contract != null)
+                                        {
+                                            int totalStops = contract.Stops?.Count ?? 0;
+                                            bool advanced = merged.CompletedStops > (previous?.CompletedStops ?? 0);
+                                            partialLegMessages.Add(ContractLegText.PartialLeg(
+                                                mission.Title,
+                                                merged.CompletedStops,
+                                                totalStops,
+                                                destinationIcao,
+                                                contract.RequireNoRefuel,
+                                                advanced: advanced));
+                                        }
+                                    }
+                                    catch (JsonException ex)
+                                    {
+                                        Debug.WriteLine($"[FlightService] Erro ao desserializar MultiStopContractData da missão {mission.Id}: {ex.Message}");
+                                    }
                                 }
                             }
                         }
@@ -533,6 +560,7 @@ namespace FlightCareer.Application.Services
                     }
                 }
                 outcome.IncompleteReasons = uncompletedMissionReasons;
+                outcome.PartialLegMessages = partialLegMessages;
                 if (uncompletedMissionReasons.Count > 0)
                 {
                     outcome.Message += $" | Contrato(s) não concluído(s): {string.Join(" • ", uncompletedMissionReasons)}";
