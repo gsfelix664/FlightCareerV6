@@ -550,5 +550,327 @@ namespace FlightCareer.Tests.Missions
                 Assert.True(saved.IsAccepted);
             }
         }
+
+        [Fact]
+        public async Task Escala_PrimeiraPerna_GuardaOrigemEDistanciaRestantePelasEscalas()
+        {
+            await using var connection = new SqliteConnection("Data Source=:memory:");
+            await connection.OpenAsync();
+
+            var contract = new MultiStopContractData
+            {
+                Stops = new List<StopPoint>
+                {
+                    new() { Icao = "SBST", Lat = -23.9250, Lon = -46.2981, ElevationFt = 10 },
+                    new() { Icao = "SDWL", Lat = -23.7500, Lon = -45.4000, ElevationFt = 15 }
+                },
+                RequireNoRefuel = false,
+                StopMode = "full_stop"
+            };
+
+            const double sbsjLat = -23.2289;
+            const double sbsjLon = -45.8625;
+            double originalDistance = Math.Round(MultiLegContract.RouteDistanceNm(sbsjLat, sbsjLon, contract.Stops, sbsjLat, sbsjLon), 0);
+
+            var mission = new Mission
+            {
+                Id = Guid.NewGuid(),
+                Title = "Triângulo VFR",
+                OriginICAO = "SBSJ",
+                DestinationICAO = "SBSJ",
+                DistanceNM = originalDistance,
+                RewardMoney = 900,
+                SubId = "navegacao_vfr",
+                OverflyWaypoints = "P:Ponto de Reporte VFR@-23.5,-46.0,2.0,3000",
+                ContractData = JsonSerializer.Serialize(contract)
+            };
+            var (options, pilotId, aircraftId) = await SetupAsync(connection, mission);
+
+            double initialBalance;
+            int initialXp;
+            await using (var db = new AppDbContext(options))
+            {
+                db.Airports.AddRange(
+                    new Airport { Id = Guid.NewGuid(), ICAO = "SBSJ", Name = "São José dos Campos", Latitude = sbsjLat, Longitude = sbsjLon, ElevationFt = 2120 },
+                    new Airport { Id = Guid.NewGuid(), ICAO = "SBST", Name = "Base Aérea de Santos", Latitude = -23.9250, Longitude = -46.2981, ElevationFt = 10 },
+                    new Airport { Id = Guid.NewGuid(), ICAO = "SDWL", Name = "Ilhabela", Latitude = -23.7500, Longitude = -45.4000, ElevationFt = 15 });
+                await db.SaveChangesAsync();
+
+                var pilot = await db.Pilots.AsNoTracking().FirstAsync(p => p.Id == pilotId);
+                initialBalance = pilot.Balance;
+                initialXp = pilot.ExperiencePoints;
+            }
+
+            var tracker1 = new MultiStopTracker();
+            tracker1.Configure(contract, initialIsOnGround: true);
+            tracker1.Update(isOnGround: false, sbsjLat, sbsjLon, 90.0, 30.0, 10.0);
+            tracker1.Update(isOnGround: true, -23.9250, -46.2981, 1.0, 24.0, 6.0);
+
+            Application.DTOs.FlightOutcome outcome;
+            await using (var db = new AppDbContext(options))
+            {
+                var m = await db.Missions.AsNoTracking().FirstAsync(x => x.Id == mission.Id);
+                outcome = await new FlightService(db, null!, null!).ProcessFlightFinishAsync(
+                    pilotId: pilotId,
+                    aircraftId: aircraftId,
+                    originIcao: "SBSJ",
+                    destinationIcao: "SBST",
+                    startTime: DateTime.Now.AddHours(-1),
+                    initialFuel: 30.0,
+                    finalFuel: 25.0,
+                    distanceNM: 45.0,
+                    activeMissions: new List<Mission> { m },
+                    qualityService: new FlightQualityService(),
+                    flightDurationMinutes: 35.0,
+                    trackers: new MissionTrackerResults(
+                        VisitedWaypoints: new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Ponto de Reporte VFR" },
+                        MultiStop: tracker1),
+                    finalFuelGal: 24.0);
+            }
+
+            double expectedRemaining = Math.Round(
+                MultiLegContract.RouteDistanceNm(
+                    -23.9250, -46.2981,
+                    new[] { contract.Stops[1] },
+                    sbsjLat, sbsjLon),
+                0);
+            double directStraight = Math.Round(
+                Domain.Utils.LocationUtils.CalculateDistance(-23.9250, -46.2981, sbsjLat, sbsjLon),
+                0);
+            Assert.NotEqual(directStraight, expectedRemaining);
+
+            await using (var db = new AppDbContext(options))
+            {
+                var saved = await db.Missions.AsNoTracking().FirstAsync(x => x.Id == mission.Id);
+                Assert.True(saved.IsAccepted);
+                Assert.Equal("SBST", saved.OriginICAO);
+                Assert.Equal(expectedRemaining, saved.DistanceNM);
+
+                var progress = MissionProgressCodec.Deserialize(saved.ProgressData);
+                Assert.NotNull(progress);
+                Assert.Equal("SBSJ", progress!.OriginalOriginIcao);
+                Assert.Equal(originalDistance, progress.OriginalDistanceNm);
+
+                var pilot = await db.Pilots.AsNoTracking().FirstAsync(p => p.Id == pilotId);
+                Assert.True(pilot.ExperiencePoints > initialXp);
+                Assert.Equal(0.0, outcome.Revenue);
+                Assert.True(pilot.Balance <= initialBalance);
+            }
+        }
+
+        [Fact]
+        public async Task Escala_SegundaPerna_MantemOrigemOriginal()
+        {
+            await using var connection = new SqliteConnection("Data Source=:memory:");
+            await connection.OpenAsync();
+
+            var contract = new MultiStopContractData
+            {
+                Stops = new List<StopPoint>
+                {
+                    new() { Icao = "SBST", Lat = -23.9250, Lon = -46.2981, ElevationFt = 10 },
+                    new() { Icao = "SDWL", Lat = -23.7500, Lon = -45.4000, ElevationFt = 15 }
+                },
+                RequireNoRefuel = false,
+                StopMode = "full_stop"
+            };
+
+            const double sbsjLat = -23.2289;
+            const double sbsjLon = -45.8625;
+            double originalDistance = Math.Round(MultiLegContract.RouteDistanceNm(sbsjLat, sbsjLon, contract.Stops, sbsjLat, sbsjLon), 0);
+
+            var mission = new Mission
+            {
+                Id = Guid.NewGuid(),
+                Title = "Triângulo VFR",
+                OriginICAO = "SBSJ",
+                DestinationICAO = "SBSJ",
+                DistanceNM = originalDistance,
+                RewardMoney = 900,
+                SubId = "navegacao_vfr",
+                OverflyWaypoints = "P:Ponto de Reporte VFR@-23.5,-46.0,2.0,3000",
+                ContractData = JsonSerializer.Serialize(contract)
+            };
+            var (options, pilotId, aircraftId) = await SetupAsync(connection, mission);
+
+            await using (var db = new AppDbContext(options))
+            {
+                db.Airports.AddRange(
+                    new Airport { Id = Guid.NewGuid(), ICAO = "SBSJ", Name = "São José dos Campos", Latitude = sbsjLat, Longitude = sbsjLon, ElevationFt = 2120 },
+                    new Airport { Id = Guid.NewGuid(), ICAO = "SBST", Name = "Base Aérea de Santos", Latitude = -23.9250, Longitude = -46.2981, ElevationFt = 10 },
+                    new Airport { Id = Guid.NewGuid(), ICAO = "SDWL", Name = "Ilhabela", Latitude = -23.7500, Longitude = -45.4000, ElevationFt = 15 });
+                await db.SaveChangesAsync();
+            }
+
+            var tracker1 = new MultiStopTracker();
+            tracker1.Configure(contract, initialIsOnGround: true);
+            tracker1.Update(isOnGround: false, sbsjLat, sbsjLon, 90.0, 30.0, 10.0);
+            tracker1.Update(isOnGround: true, -23.9250, -46.2981, 1.0, 24.0, 6.0);
+
+            await using (var db = new AppDbContext(options))
+            {
+                var m = await db.Missions.AsNoTracking().FirstAsync(x => x.Id == mission.Id);
+                await new FlightService(db, null!, null!).ProcessFlightFinishAsync(
+                    pilotId: pilotId,
+                    aircraftId: aircraftId,
+                    originIcao: "SBSJ",
+                    destinationIcao: "SBST",
+                    startTime: DateTime.Now.AddHours(-2),
+                    initialFuel: 30.0,
+                    finalFuel: 24.0,
+                    distanceNM: 45.0,
+                    activeMissions: new List<Mission> { m },
+                    qualityService: new FlightQualityService(),
+                    flightDurationMinutes: 35.0,
+                    trackers: new MissionTrackerResults(
+                        VisitedWaypoints: new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Ponto de Reporte VFR" },
+                        MultiStop: tracker1),
+                    finalFuelGal: 24.0);
+            }
+
+            var tracker2 = new MultiStopTracker();
+            tracker2.Configure(contract, initialIsOnGround: true);
+            tracker2.RestoreProgress(1, 24.0);
+            tracker2.Update(isOnGround: false, -23.9250, -46.2981, 90.0, 24.0, 10.0);
+            tracker2.Update(isOnGround: true, -23.7500, -45.4000, 1.0, 19.0, 6.0);
+
+            await using (var db = new AppDbContext(options))
+            {
+                var m = await db.Missions.AsNoTracking().FirstAsync(x => x.Id == mission.Id);
+                await new FlightService(db, null!, null!).ProcessFlightFinishAsync(
+                    pilotId: pilotId,
+                    aircraftId: aircraftId,
+                    originIcao: "SBST",
+                    destinationIcao: "SDWL",
+                    startTime: DateTime.Now.AddHours(-1),
+                    initialFuel: 24.0,
+                    finalFuel: 19.0,
+                    distanceNM: 50.0,
+                    activeMissions: new List<Mission> { m },
+                    qualityService: new FlightQualityService(),
+                    flightDurationMinutes: 35.0,
+                    trackers: new MissionTrackerResults(
+                        VisitedWaypoints: new HashSet<string>(),
+                        MultiStop: tracker2),
+                    finalFuelGal: 19.0);
+            }
+
+            await using (var db = new AppDbContext(options))
+            {
+                var saved = await db.Missions.AsNoTracking().FirstAsync(x => x.Id == mission.Id);
+                Assert.Equal("SDWL", saved.OriginICAO);
+                var progress = MissionProgressCodec.Deserialize(saved.ProgressData);
+                Assert.NotNull(progress);
+                Assert.Equal(2, progress!.CompletedStops);
+                Assert.Equal("SBSJ", progress.OriginalOriginIcao);
+                Assert.Equal(originalDistance, progress.OriginalDistanceNm);
+            }
+        }
+
+        [Fact]
+        public async Task MultiStop_PousoNoDestinoSemEscalas_VoltaAoMercadoNaOrigemOriginal()
+        {
+            await using var connection = new SqliteConnection("Data Source=:memory:");
+            await connection.OpenAsync();
+
+            var contract = new MultiStopContractData
+            {
+                Stops = new List<StopPoint>
+                {
+                    new() { Icao = "SBST", Lat = -23.9250, Lon = -46.2981, ElevationFt = 10 },
+                    new() { Icao = "SDWL", Lat = -23.7500, Lon = -45.4000, ElevationFt = 15 }
+                },
+                RequireNoRefuel = false,
+                StopMode = "full_stop"
+            };
+
+            const double sbsjLat = -23.2289;
+            const double sbsjLon = -45.8625;
+            const double sbgrLat = -23.4356;
+            const double sbgrLon = -46.4731;
+            double originalDistance = Math.Round(MultiLegContract.RouteDistanceNm(sbsjLat, sbsjLon, contract.Stops, sbgrLat, sbgrLon), 0);
+
+            var mission = new Mission
+            {
+                Id = Guid.NewGuid(),
+                Title = "Pinga-Pinga Regional",
+                OriginICAO = "SBSJ",
+                DestinationICAO = "SBGR",
+                DistanceNM = originalDistance,
+                RewardMoney = 1200,
+                SubId = "pinga_pinga",
+                ContractData = JsonSerializer.Serialize(contract)
+            };
+            var (options, pilotId, aircraftId) = await SetupAsync(connection, mission);
+
+            await using (var db = new AppDbContext(options))
+            {
+                db.Airports.AddRange(
+                    new Airport { Id = Guid.NewGuid(), ICAO = "SBSJ", Name = "São José dos Campos", Latitude = sbsjLat, Longitude = sbsjLon, ElevationFt = 2120 },
+                    new Airport { Id = Guid.NewGuid(), ICAO = "SBST", Name = "Base Aérea de Santos", Latitude = -23.9250, Longitude = -46.2981, ElevationFt = 10 },
+                    new Airport { Id = Guid.NewGuid(), ICAO = "SDWL", Name = "Ilhabela", Latitude = -23.7500, Longitude = -45.4000, ElevationFt = 15 },
+                    new Airport { Id = Guid.NewGuid(), ICAO = "SBGR", Name = "Guarulhos", Latitude = sbgrLat, Longitude = sbgrLon, ElevationFt = 2461 });
+                await db.SaveChangesAsync();
+            }
+
+            // Perna 1: pousa na escala SBST e grava snapshot da origem original SBSJ
+            var tracker1 = new MultiStopTracker();
+            tracker1.Configure(contract, initialIsOnGround: true);
+            tracker1.Update(isOnGround: false, sbsjLat, sbsjLon, 90.0, 30.0, 10.0);
+            tracker1.Update(isOnGround: true, -23.9250, -46.2981, 1.0, 25.0, 6.0);
+
+            await using (var db = new AppDbContext(options))
+            {
+                var m = await db.Missions.AsNoTracking().FirstAsync(x => x.Id == mission.Id);
+                await new FlightService(db, null!, null!).ProcessFlightFinishAsync(
+                    pilotId: pilotId,
+                    aircraftId: aircraftId,
+                    originIcao: "SBSJ",
+                    destinationIcao: "SBST",
+                    startTime: DateTime.Now.AddHours(-2),
+                    initialFuel: 30.0,
+                    finalFuel: 25.0,
+                    distanceNM: 45.0,
+                    activeMissions: new List<Mission> { m },
+                    qualityService: new FlightQualityService(),
+                    flightDurationMinutes: 35.0,
+                    trackers: new MissionTrackerResults(VisitedWaypoints: new HashSet<string>(), MultiStop: tracker1),
+                    finalFuelGal: 25.0);
+            }
+
+            // Perna 2: pousa no destino SBGR sem cumprir a segunda escala SDWL -> volta ao mercado em SBSJ
+            var tracker2 = new MultiStopTracker();
+            tracker2.Configure(contract, initialIsOnGround: true);
+            tracker2.RestoreProgress(1, 25.0);
+
+            await using (var db = new AppDbContext(options))
+            {
+                var m = await db.Missions.AsNoTracking().FirstAsync(x => x.Id == mission.Id);
+                await new FlightService(db, null!, null!).ProcessFlightFinishAsync(
+                    pilotId: pilotId,
+                    aircraftId: aircraftId,
+                    originIcao: "SBST",
+                    destinationIcao: "SBGR",
+                    startTime: DateTime.Now.AddHours(-1),
+                    initialFuel: 25.0,
+                    finalFuel: 20.0,
+                    distanceNM: 40.0,
+                    activeMissions: new List<Mission> { m },
+                    qualityService: new FlightQualityService(),
+                    flightDurationMinutes: 30.0,
+                    trackers: new MissionTrackerResults(VisitedWaypoints: new HashSet<string>(), MultiStop: tracker2),
+                    finalFuelGal: 20.0);
+            }
+
+            await using (var db = new AppDbContext(options))
+            {
+                var saved = await db.Missions.AsNoTracking().FirstAsync(x => x.Id == mission.Id);
+                Assert.False(saved.IsAccepted);
+                Assert.Null(saved.PilotId);
+                Assert.Null(saved.ProgressData);
+                Assert.Equal("SBSJ", saved.OriginICAO);
+                Assert.Equal(originalDistance, saved.DistanceNM);
+            }
+        }
     }
 }

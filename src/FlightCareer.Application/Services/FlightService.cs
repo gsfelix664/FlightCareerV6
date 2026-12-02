@@ -348,88 +348,121 @@ namespace FlightCareer.Application.Services
                         var dbMission = await _context.Missions.FindAsync(mission.Id);
                         string? existingProgressJson = dbMission?.ProgressData ?? mission.ProgressData;
 
-                        if (returnToMarket)
-                        {
-                            mission.IsAccepted = false;
-                            mission.PilotId = null;
-                            mission.ProgressData = null;
-                        }
-                        else if (!isFlightInvalidated)
-                        {
-                            var missionDef = MissionCatalog.Shared.Get(mission.SubId);
-                            string missionGen = missionDef?.Generator ?? string.Empty;
-                            bool isMultiStop = missionGen is "multi_stop" or "vfr_triangle" or "round_trip";
-                            var missionWaypoints = OverflyWaypointCodec.Parse(mission.OverflyWaypoints);
-                            if (isMultiStop || missionWaypoints.Count > 0 || !string.IsNullOrWhiteSpace(existingProgressJson))
-                            {
-                                var previous = MissionProgressCodec.Deserialize(existingProgressJson);
-                                int completedStops = isMultiStop ? (trackers?.MultiStop?.CompletedStopsCount ?? 0) : 0;
-                                bool refuelViolation = isMultiStop && (trackers?.MultiStop?.RefuelViolationDetected ?? false);
-                                bool orderViolation = isMultiStop && (trackers?.MultiStop?.OrderViolationDetected ?? false);
-                                string? failureReason = (refuelViolation || orderViolation)
-                                    ? trackers?.MultiStop?.ViolationReason
-                                    : null;
-                                var currentVisited = trackers?.VisitedWaypoints ?? visitedWaypoints;
-                                double? segmentFuel = finalFuelGal ?? finalFuel;
-                                var merged = MissionProgressCodec.Merge(
-                                    previous,
-                                    completedStops,
-                                    missionWaypoints.Select(w => w.Ident),
-                                    currentVisited,
-                                    segmentFuel,
-                                    refuelViolation,
-                                    orderViolation,
-                                    failureReason);
-                                string serialized = MissionProgressCodec.Serialize(merged);
-                                mission.ProgressData = serialized;
-                                if (dbMission != null)
-                                {
-                                    dbMission.ProgressData = serialized;
-                                }
+                        var missionDef = MissionCatalog.Shared.Get(mission.SubId);
+                        string missionGen = missionDef?.Generator ?? string.Empty;
+                        bool isMultiStop = MultiLegContract.IsMultiLeg(missionGen);
+                        string originBeforeUpdate = mission.OriginICAO;
+                        double distanceBeforeUpdate = dbMission?.DistanceNM ?? mission.DistanceNM;
+                        MissionProgress? merged = null;
+                        MultiStopContractData? parsedContract = null;
 
-                                if (isMultiStop && !string.IsNullOrWhiteSpace(mission.ContractData))
+                        if (returnToMarket && isMultiStop)
+                        {
+                            var previous = MissionProgressCodec.Deserialize(existingProgressJson);
+                            string originalOrigin = MultiLegContract.ResolveOriginalOrigin(missionGen, originBeforeUpdate, mission.DestinationICAO, previous);
+                            double? originalDist = await ResolveCancelledMultiLegDistanceAsync(
+                                previous,
+                                dbMission?.ContractData ?? mission.ContractData,
+                                originalOrigin,
+                                mission.DestinationICAO);
+                            int maxExpHours = missionDef?.MaxExpHours ?? 24;
+                            DateTime now = DateTime.Now;
+                            MultiLegContract.ApplyCancellation(mission, originalOrigin, originalDist, now, maxExpHours);
+                            if (dbMission != null)
+                            {
+                                MultiLegContract.ApplyCancellation(dbMission, originalOrigin, originalDist, now, maxExpHours);
+                            }
+                        }
+                        else
+                        {
+                            if (returnToMarket)
+                            {
+                                mission.IsAccepted = false;
+                                mission.PilotId = null;
+                                mission.ProgressData = null;
+                            }
+                            else if (!isFlightInvalidated)
+                            {
+                                var missionWaypoints = OverflyWaypointCodec.Parse(mission.OverflyWaypoints);
+                                if (isMultiStop || missionWaypoints.Count > 0 || !string.IsNullOrWhiteSpace(existingProgressJson))
                                 {
-                                    try
+                                    var previous = MissionProgressCodec.Deserialize(existingProgressJson);
+                                    int completedStops = isMultiStop ? (trackers?.MultiStop?.CompletedStopsCount ?? 0) : 0;
+                                    bool refuelViolation = isMultiStop && (trackers?.MultiStop?.RefuelViolationDetected ?? false);
+                                    bool orderViolation = isMultiStop && (trackers?.MultiStop?.OrderViolationDetected ?? false);
+                                    string? failureReason = (refuelViolation || orderViolation)
+                                        ? trackers?.MultiStop?.ViolationReason
+                                        : null;
+                                    var currentVisited = trackers?.VisitedWaypoints ?? visitedWaypoints;
+                                    double? segmentFuel = finalFuelGal ?? finalFuel;
+                                    merged = MissionProgressCodec.Merge(
+                                        previous,
+                                        completedStops,
+                                        missionWaypoints.Select(w => w.Ident),
+                                        currentVisited,
+                                        segmentFuel,
+                                        refuelViolation,
+                                        orderViolation,
+                                        failureReason,
+                                        originalOriginIcao: isMultiStop && previous == null ? originBeforeUpdate : null,
+                                        originalDistanceNm: isMultiStop && previous == null ? distanceBeforeUpdate : null);
+                                    string serialized = MissionProgressCodec.Serialize(merged);
+                                    mission.ProgressData = serialized;
+                                    if (dbMission != null)
                                     {
-                                        var contract = JsonSerializer.Deserialize<MultiStopContractData>(mission.ContractData);
-                                        if (contract != null)
+                                        dbMission.ProgressData = serialized;
+                                    }
+
+                                    if (isMultiStop)
+                                    {
+                                        parsedContract = MultiLegContract.ParseContract(mission.ContractData);
+                                        if (parsedContract != null)
                                         {
-                                            int totalStops = contract.Stops?.Count ?? 0;
+                                            int totalStops = parsedContract.Stops?.Count ?? 0;
                                             bool advanced = merged.CompletedStops > (previous?.CompletedStops ?? 0);
                                             partialLegMessages.Add(ContractLegText.PartialLeg(
                                                 mission.Title,
                                                 merged.CompletedStops,
                                                 totalStops,
                                                 destinationIcao,
-                                                contract.RequireNoRefuel,
+                                                parsedContract.RequireNoRefuel,
                                                 advanced: advanced));
                                         }
                                     }
-                                    catch (JsonException ex)
-                                    {
-                                        Debug.WriteLine($"[FlightService] Erro ao desserializar MultiStopContractData da missão {mission.Id}: {ex.Message}");
-                                    }
                                 }
                             }
-                        }
 
-                        mission.OriginICAO = destinationIcao;
-                        if (dbMission != null)
-                        {
-                            if (returnToMarket)
+                            mission.OriginICAO = destinationIcao;
+                            if (dbMission != null)
                             {
-                                dbMission.IsAccepted = false;
-                                dbMission.PilotId = null;
-                                dbMission.ProgressData = null;
-                            }
-                            dbMission.OriginICAO = destinationIcao;
-                            var destAirp = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == dbMission.DestinationICAO);
-                            var curAirp = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == destinationIcao);
-                            if (destAirp != null && curAirp != null)
-                            {
-                                double newDist = LocationUtils.CalculateDistance(curAirp.Latitude, curAirp.Longitude, destAirp.Latitude, destAirp.Longitude);
-                                dbMission.DistanceNM = Math.Round(newDist, 0);
-                                mission.DistanceNM = dbMission.DistanceNM;
+                                if (returnToMarket)
+                                {
+                                    dbMission.IsAccepted = false;
+                                    dbMission.PilotId = null;
+                                    dbMission.ProgressData = null;
+                                }
+                                dbMission.OriginICAO = destinationIcao;
+                                var destAirp = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == dbMission.DestinationICAO);
+                                var curAirp = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == destinationIcao);
+                                if (destAirp != null && curAirp != null)
+                                {
+                                    double newDist;
+                                    if (!returnToMarket && isMultiStop && parsedContract != null && merged != null)
+                                    {
+                                        IReadOnlyList<StopPoint> stops = (IReadOnlyList<StopPoint>?)parsedContract.Stops ?? Array.Empty<StopPoint>();
+                                        var remainingStops = MultiLegContract.RemainingStops(stops, merged.CompletedStops);
+                                        newDist = MultiLegContract.RouteDistanceNm(
+                                            curAirp.Latitude, curAirp.Longitude,
+                                            remainingStops,
+                                            destAirp.Latitude, destAirp.Longitude);
+                                    }
+                                    else
+                                    {
+                                        newDist = LocationUtils.CalculateDistance(curAirp.Latitude, curAirp.Longitude, destAirp.Latitude, destAirp.Longitude);
+                                    }
+                                    dbMission.DistanceNM = Math.Round(newDist, 0);
+                                    mission.DistanceNM = dbMission.DistanceNM;
+                                }
                             }
                         }
                         missionsRemaining++;
@@ -661,32 +694,86 @@ namespace FlightCareer.Application.Services
             {
                 foreach (var mission in activeMissions)
                 {
-                    mission.IsAccepted = false;
-                    mission.PilotId = null;
-                    mission.OriginICAO = originIcao;
-                    mission.ProgressData = null;
-
                     var dbMission = await _context.Missions.FindAsync(mission.Id);
-                    if (dbMission != null)
-                    {
-                        dbMission.IsAccepted = false;
-                        dbMission.PilotId = null;
-                        dbMission.OriginICAO = originIcao;
-                        dbMission.ProgressData = null;
+                    var missionDef = MissionCatalog.Shared.Get(mission.SubId);
+                    string missionGen = missionDef?.Generator ?? string.Empty;
 
-                        var destAirp = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == dbMission.DestinationICAO);
-                        var curAirp = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == originIcao);
-                        if (destAirp != null && curAirp != null)
+                    if (MultiLegContract.IsMultiLeg(missionGen))
+                    {
+                        var previous = MissionProgressCodec.Deserialize(dbMission?.ProgressData ?? mission.ProgressData);
+                        string currentOrigin = !string.IsNullOrWhiteSpace(dbMission?.OriginICAO)
+                            ? dbMission!.OriginICAO
+                            : (!string.IsNullOrWhiteSpace(mission.OriginICAO) ? mission.OriginICAO : originIcao);
+                        string originalOrigin = MultiLegContract.ResolveOriginalOrigin(
+                            missionGen,
+                            currentOrigin,
+                            mission.DestinationICAO,
+                            previous);
+                        double? originalDist = await ResolveCancelledMultiLegDistanceAsync(
+                            previous,
+                            dbMission?.ContractData ?? mission.ContractData,
+                            originalOrigin,
+                            mission.DestinationICAO);
+                        int maxExpHours = missionDef?.MaxExpHours ?? 24;
+                        DateTime now = DateTime.Now;
+                        MultiLegContract.ApplyCancellation(mission, originalOrigin, originalDist, now, maxExpHours);
+                        if (dbMission != null)
                         {
-                            double newDist = LocationUtils.CalculateDistance(curAirp.Latitude, curAirp.Longitude, destAirp.Latitude, destAirp.Longitude);
-                            dbMission.DistanceNM = Math.Round(newDist, 0);
-                            mission.DistanceNM = dbMission.DistanceNM;
+                            MultiLegContract.ApplyCancellation(dbMission, originalOrigin, originalDist, now, maxExpHours);
+                        }
+                    }
+                    else
+                    {
+                        mission.IsAccepted = false;
+                        mission.PilotId = null;
+                        mission.OriginICAO = originIcao;
+                        mission.ProgressData = null;
+
+                        if (dbMission != null)
+                        {
+                            dbMission.IsAccepted = false;
+                            dbMission.PilotId = null;
+                            dbMission.OriginICAO = originIcao;
+                            dbMission.ProgressData = null;
+
+                            var destAirp = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == dbMission.DestinationICAO);
+                            var curAirp = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == originIcao);
+                            if (destAirp != null && curAirp != null)
+                            {
+                                double newDist = LocationUtils.CalculateDistance(curAirp.Latitude, curAirp.Longitude, destAirp.Latitude, destAirp.Longitude);
+                                dbMission.DistanceNM = Math.Round(newDist, 0);
+                                mission.DistanceNM = dbMission.DistanceNM;
+                            }
                         }
                     }
                 }
             }
 
             await _context.SaveChangesAsync();
+        }
+
+        private async Task<double?> ResolveCancelledMultiLegDistanceAsync(
+            MissionProgress? progress,
+            string? contractData,
+            string originalOriginIcao,
+            string destinationIcao)
+        {
+            if (progress?.OriginalDistanceNm != null)
+            {
+                return progress.OriginalDistanceNm;
+            }
+
+            var contract = MultiLegContract.ParseContract(contractData);
+            if (contract == null) return null;
+
+            var origAirp = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == originalOriginIcao);
+            var destAirp = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == destinationIcao);
+            if (origAirp == null || destAirp == null) return null;
+
+            return MultiLegContract.RouteDistanceNm(
+                origAirp.Latitude, origAirp.Longitude,
+                contract.Stops,
+                destAirp.Latitude, destAirp.Longitude);
         }
     }
 }

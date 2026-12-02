@@ -1102,6 +1102,32 @@ namespace FlightCareer.UI.ViewModels
         private async Task Refuel()
         {
             if (!CanOperate() || SelectedAircraft == null || !SelectedAircraft.CanRefuel) return;
+
+            if (_pilotId != Guid.Empty)
+            {
+                await using var ctx = await _contextFactory.CreateDbContextAsync();
+                var activeWithProgress = await ctx.Missions
+                    .AsNoTracking()
+                    .Where(m => m.PilotId == _pilotId && m.IsAccepted && m.ProgressData != null)
+                    .ToListAsync();
+
+                var blockedMission = activeWithProgress.FirstOrDefault(m =>
+                {
+                    string? gen = Domain.Missions.MissionCatalog.Shared.Get(m.SubId)?.Generator;
+                    return Domain.Missions.MultiLegContract.RefuelBreaksContract(gen, m.ContractData, m.ProgressData);
+                });
+
+                if (blockedMission != null)
+                {
+                    bool proceed = ThemedDialog.Confirm(
+                        "Contrato sem reabastecimento",
+                        $"O contrato \"{blockedMission.Title}\" proíbe reabastecer entre escalas. Abastecer agora invalida o contrato (sem pagamento no fim). Abastecer mesmo assim?",
+                        "Abastecer",
+                        DialogKind.Warning);
+                    if (!proceed) return;
+                }
+            }
+
             double target = SelectedAircraft.TargetFuel;
             double gallons = SelectedAircraft.RefuelGallons;
             await RunPaidServiceAsync(
