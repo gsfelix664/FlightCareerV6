@@ -78,7 +78,11 @@
     "impactSpeedLossKnots": 20.0,
     "impactWindowSec": 0.5,
     "impactConfirmSec": 1.0,
-    "impactRearmSec": 5.0
+    "impactRearmSec": 5.0,
+    // Raio do aeródromo para pouso normal vs fora de pista (CONTRATO-CICLO)
+    "airportRadiusNm": 1.5,
+    "largeAirportRadiusNm": 3.0,
+    "largeAirportRunwayFt": 8000
   },
 
   // Dano frontal proporcional em colisão com obstáculo (ImpactDamageModel): 60 kt = gravidade máxima

@@ -437,6 +437,15 @@ namespace FlightCareer.Domain.Components
         public double ImpactConfirmSec { get; set; } = 1.0;
         /// <summary>Tempo mínimo sem nova perda brusca para rearmar o detector após uma colisão (s).</summary>
         public double ImpactRearmSec { get; set; } = 5.0;
+
+        /// <summary>Raio padrão do aeródromo para pouso normal (NM).</summary>
+        public double AirportRadiusNm { get; set; } = 1.5;
+
+        /// <summary>Raio ampliado para aeródromos grandes com pista longa (NM).</summary>
+        public double LargeAirportRadiusNm { get; set; } = 3.0;
+
+        /// <summary>Comprimento mínimo da maior pista (ft) para aplicar o raio ampliado.</summary>
+        public int LargeAirportRunwayFt { get; set; } = 8000;
     }
 
     /// <summary>Configuração de dano frontal proporcional em colisão com obstáculo (carregada de 'impact').</summary>

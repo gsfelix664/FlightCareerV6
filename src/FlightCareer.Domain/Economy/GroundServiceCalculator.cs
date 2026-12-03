@@ -142,5 +142,28 @@ namespace FlightCareer.Domain.Economy
 
             return lines;
         }
+
+        /// <summary>
+        /// Calcula o custo de resgate/transporte da aeronave após pouso fora de pista até o aeródromo mais próximo.
+        /// </summary>
+        public static FeeLine CalculateRecoveryFee(
+            double distanceNm,
+            string nearestIcao,
+            double costMultiplier = 1.0,
+            AirportFeeCatalog? catalog = null)
+        {
+            catalog ??= AirportFeeCatalog.Default;
+
+            double clampedDistance = Math.Max(0.0, distanceNm);
+            double raw = catalog.Recovery.BaseUsd + (clampedDistance * catalog.Recovery.PerNmUsd);
+            double total = Math.Round(raw * costMultiplier, 2);
+
+            return new FeeLine(
+                "RECOVERY",
+                $"Transporte da aeronave até {nearestIcao} ({clampedDistance:F1} NM)",
+                clampedDistance,
+                catalog.Recovery.PerNmUsd,
+                total);
+        }
     }
 }

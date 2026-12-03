@@ -12,6 +12,7 @@ using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Limits;
+using FlightCareer.Domain.Missions;
 using FlightCareer.Domain.Parts;
 using FlightCareer.Domain.Replay;
 using FlightCareer.Domain.Replay.Synthetic;
@@ -368,6 +369,7 @@ namespace FlightCareer.Application.Simulation
                                     var dbMission = await accDb.Missions.FindAsync(chosen.Id);
                                     if (dbMission != null)
                                     {
+                                        ContractLifecycle.CaptureOriginalSnapshot(dbMission);
                                         dbMission.IsAccepted = true;
                                         await accDb.SaveChangesAsync();
                                     }

@@ -990,34 +990,59 @@ namespace FlightCareer.UI.Services
                             dbAircraft.LandingsCount = _aircraft.LandingsCount;
                             await SaveComponentsAsync(context);
 
-                            // 2. Tentar localizar aeroporto mais próximo para salvar nova posição caso tenha se movido
+                            // 2. Localizar aeroporto mais próximo caso o avião tenha se movido: o avião fica nele e todo contrato aceito acompanha o avião.
                             string currentIcao = await GetNearestAirportICAO(lastData.Value.Latitude, lastData.Value.Longitude);
                             if (!string.IsNullOrEmpty(currentIcao))
                             {
                                 dbAircraft.CurrentLocationICAO = currentIcao;
+                                _aircraft.CurrentLocationICAO = currentIcao;
+                                _pilot.CurrentAirportICAO = currentIcao;
                                 var dbPilot = await context.Pilots.FindAsync(_pilot.Id);
                                 if (dbPilot != null) dbPilot.CurrentAirportICAO = currentIcao;
 
-                                // ATUALIZAR MISSÕES: A carga parou aqui (só contratos simples ainda aceitos)
+                                var curAirp = await context.Airports.AsNoTracking().FirstOrDefaultAsync(a => a.ICAO == currentIcao);
                                 foreach (var mission in _activeMissions)
                                 {
                                     var dbMission = await context.Missions.FindAsync(mission.Id);
-                                    if (dbMission == null) continue;
+                                    if (dbMission == null || !dbMission.IsAccepted) continue;
 
                                     string? generator = MissionCatalog.Shared.Get(mission.SubId)?.Generator;
-                                    if (!MultiLegContract.FollowsAircraft(generator, dbMission.IsAccepted)) continue;
+                                    ContractLifecycle.CaptureOriginalSnapshot(dbMission, generator);
+                                    mission.OriginalOriginICAO = dbMission.OriginalOriginICAO;
+                                    mission.OriginalDistanceNM = dbMission.OriginalDistanceNM;
+                                    mission.OriginalExperienceGain = dbMission.OriginalExperienceGain;
 
-                                    mission.OriginICAO = currentIcao; // Atualiza em memória
+                                    mission.OriginICAO = currentIcao;
                                     dbMission.OriginICAO = currentIcao;
 
-                                    // Recalcular distância restante
-                                    var destAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == dbMission.DestinationICAO);
-                                    var curAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == currentIcao);
+                                    var destAirp = await context.Airports.AsNoTracking().FirstOrDefaultAsync(a => a.ICAO == dbMission.DestinationICAO);
                                     if (destAirp != null && curAirp != null)
                                     {
-                                        double newDist = LocationUtils.CalculateDistance(curAirp.Latitude, curAirp.Longitude, destAirp.Latitude, destAirp.Longitude);
+                                        double newDist;
+                                        if (MultiLegContract.IsMultiLeg(generator))
+                                        {
+                                            var contract = MultiLegContract.ParseContract(dbMission.ContractData ?? mission.ContractData);
+                                            var progress = MissionProgressCodec.Deserialize(dbMission.ProgressData ?? mission.ProgressData);
+                                            if (contract != null)
+                                            {
+                                                IReadOnlyList<StopPoint> stops = (IReadOnlyList<StopPoint>?)contract.Stops ?? Array.Empty<StopPoint>();
+                                                var remaining = MultiLegContract.RemainingStops(stops, progress?.CompletedStops ?? 0);
+                                                newDist = MultiLegContract.RouteDistanceNm(
+                                                    curAirp.Latitude, curAirp.Longitude,
+                                                    remaining,
+                                                    destAirp.Latitude, destAirp.Longitude);
+                                            }
+                                            else
+                                            {
+                                                newDist = LocationUtils.CalculateDistance(curAirp.Latitude, curAirp.Longitude, destAirp.Latitude, destAirp.Longitude);
+                                            }
+                                        }
+                                        else
+                                        {
+                                            newDist = LocationUtils.CalculateDistance(curAirp.Latitude, curAirp.Longitude, destAirp.Latitude, destAirp.Longitude);
+                                        }
                                         dbMission.DistanceNM = Math.Round(newDist, 0);
-                                        mission.DistanceNM = dbMission.DistanceNM; // Atualiza em memória
+                                        mission.DistanceNM = dbMission.DistanceNM;
                                     }
                                 }
                             }
@@ -1572,7 +1597,8 @@ namespace FlightCareer.UI.Services
                 _flightInvalidated,
                 data.Latitude,
                 data.Longitude,
-                _destinationCandidateAirports);
+                _destinationCandidateAirports,
+                _catalog.Landing);
 
             // Gravar Blackbox de Telemetria Contínua
             string destIcao = _activeMissions.FirstOrDefault()?.DestinationICAO ?? "DEST";
@@ -1910,40 +1936,10 @@ namespace FlightCareer.UI.Services
                     dbAircraft.LandingsCount = _aircraft.LandingsCount;
                     await SaveComponentsAsync(context);
 
-                    // Atualizar também o objeto local para garantir sincronia
+                    // Atualizar também o objeto local para garantir sincronia.
+                    // Durante o voo em curso não reescrevemos localização nem origem/distância de contratos (só no fim do voo ou no cancelamento).
                     _aircraft.FuelAmount = dbAircraft.FuelAmount;
                     _aircraft.CurrentLocationICAO = dbAircraft.CurrentLocationICAO;
-
-                    // Tentar localizar aeroporto mais próximo para salvar posição em tempo real
-                    string currentIcao = await GetNearestAirportICAO(data.Latitude, data.Longitude);
-                    if (!string.IsNullOrEmpty(currentIcao))
-                    {
-                        dbAircraft.CurrentLocationICAO = currentIcao;
-                        if (dbPilot != null) dbPilot.CurrentAirportICAO = currentIcao;
-
-                        // ATUALIZAR MISSÕES: A carga está se movendo com o avião (só contratos simples ainda aceitos)
-                        foreach (var mission in _activeMissions)
-                        {
-                            var dbMission = await context.Missions.FindAsync(mission.Id);
-                            if (dbMission == null) continue;
-
-                            string? generator = MissionCatalog.Shared.Get(mission.SubId)?.Generator;
-                            if (!MultiLegContract.FollowsAircraft(generator, dbMission.IsAccepted)) continue;
-
-                            mission.OriginICAO = currentIcao; // Atualiza em memória
-                            dbMission.OriginICAO = currentIcao;
-                            
-                            // Atualizar distância restante
-                            var destAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == dbMission.DestinationICAO);
-                            var curAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == currentIcao);
-                            if (destAirp != null && curAirp != null)
-                            {
-                                double newDist = LocationUtils.CalculateDistance(curAirp.Latitude, curAirp.Longitude, destAirp.Latitude, destAirp.Longitude);
-                                dbMission.DistanceNM = Math.Round(newDist, 0);
-                                mission.DistanceNM = dbMission.DistanceNM; // Atualiza em memória
-                            }
-                        }
-                    }
 
                     await context.SaveChangesAsync();
                 }
@@ -2020,43 +2016,31 @@ namespace FlightCareer.UI.Services
                     double range = 1.0;
 
                     await using var context = await CreateDbContextAsync();
-                    var nearbyAirports = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(context.Airports.Where(a =>
-                            a.Latitude > lat - range && a.Latitude < lat + range &&
-                            a.Longitude > lon - range && a.Longitude < lon + range));
+                    var nearbyAirports = await context.Airports
+                        .AsNoTracking()
+                        .Where(a => a.Latitude > lat - range && a.Latitude < lat + range
+                                 && a.Longitude > lon - range && a.Longitude < lon + range)
+                        .Select(a => new AirportPosition(a.ICAO, a.Latitude, a.Longitude, a.LongestRunwayFt))
+                        .ToListAsync();
 
-                    var nearest = nearbyAirports
-                        .Select(a => new { Airport = a, Distance = LocationUtils.CalculateDistance(lat, lon, a.Latitude, a.Longitude) })
-                        .OrderBy(x => x.Distance)
-                        .FirstOrDefault();
+                    var candidatePositions = nearbyAirports.Count > 0
+                        ? nearbyAirports
+                        : await context.Airports
+                            .AsNoTracking()
+                            .Select(a => new AirportPosition(a.ICAO, a.Latitude, a.Longitude, a.LongestRunwayFt))
+                            .ToListAsync();
 
-                    if (nearest != null)
+                    var resolvedLanding = AirportLandingResolver.Resolve(lat, lon, candidatePositions, _catalog.Landing);
+                    if (resolvedLanding != null)
                     {
-                        destinationIcao = nearest.Airport.ICAO;
-                        nearestDistance = nearest.Distance;
-                        if (nearestDistance > 3.0)
-                        {
-                            isOffFieldLanding = true;
-                        }
+                        destinationIcao = resolvedLanding.Icao;
+                        nearestDistance = resolvedLanding.DistanceNm;
+                        isOffFieldLanding = resolvedLanding.IsOffField;
                     }
                     else
                     {
-                        var allAirports = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(context.Airports);
-                        var globalNearest = allAirports
-                            .Select(a => new { Airport = a, Distance = LocationUtils.CalculateDistance(lat, lon, a.Latitude, a.Longitude) })
-                            .OrderBy(x => x.Distance)
-                            .FirstOrDefault();
-
-                        if (globalNearest != null)
-                        {
-                            destinationIcao = globalNearest.Airport.ICAO;
-                            nearestDistance = globalNearest.Distance;
-                            isOffFieldLanding = true;
-                        }
-                        else
-                        {
-                            isOffFieldLanding = true;
-                            nearestDistance = 99.0;
-                        }
+                        isOffFieldLanding = true;
+                        nearestDistance = 99.0;
                     }
                 }
                 catch (Exception ex)
@@ -2331,7 +2315,7 @@ namespace FlightCareer.UI.Services
 
                 foreach (var dest in destAirports)
                 {
-                    byIcao[dest.ICAO] = new AirportPosition(dest.ICAO, dest.Latitude, dest.Longitude);
+                    byIcao[dest.ICAO] = new AirportPosition(dest.ICAO, dest.Latitude, dest.Longitude, dest.LongestRunwayFt);
 
                     var nearby = destContext.Airports
                         .AsNoTracking()
@@ -2341,7 +2325,7 @@ namespace FlightCareer.UI.Services
 
                     foreach (var airport in nearby)
                     {
-                        byIcao.TryAdd(airport.ICAO, new AirportPosition(airport.ICAO, airport.Latitude, airport.Longitude));
+                        byIcao.TryAdd(airport.ICAO, new AirportPosition(airport.ICAO, airport.Latitude, airport.Longitude, airport.LongestRunwayFt));
                     }
                 }
 

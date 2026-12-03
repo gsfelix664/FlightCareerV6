@@ -21,6 +21,7 @@ namespace FlightCareer.Domain.Economy
         public Dictionary<int, HandlingTierConfig> HandlingTiers { get; } = new();
         public NavTerminalConfig NavTerminal { get; private set; } = new();
         public ParkingConfig Parking { get; private set; } = new();
+        public RecoveryConfig Recovery { get; private set; } = new();
 
         public AircraftSizeClass Classify(double mtowLbs) => AircraftSizeClassifier.Classify(mtowLbs);
 
@@ -110,6 +111,13 @@ namespace FlightCareer.Domain.Economy
                 parkingTiers
             );
 
+            catalog.Recovery = dto.Recovery != null
+                ? new RecoveryConfig(
+                    dto.Recovery.BaseUsd,
+                    dto.Recovery.PerNmUsd,
+                    dto.Recovery.OffFieldDeliveryPayFactor)
+                : new RecoveryConfig();
+
             return catalog;
         }
 
@@ -143,6 +151,7 @@ namespace FlightCareer.Domain.Economy
         public record NavTerminalConfig(double FeePerThousandLbs = 3.0, List<int>? ApplicableTiers = null, List<string>? ApplicableSizeClasses = null);
         public record ParkingTierRates(double Light, double Medium, double Heavy);
         public record ParkingConfig(double FreeHours = 2.0, Dictionary<int, ParkingTierRates>? Tiers = null);
+        public record RecoveryConfig(double BaseUsd = 300.0, double PerNmUsd = 10.0, double OffFieldDeliveryPayFactor = 0.5);
 
         private class AirportFeeCatalogDto
         {
@@ -155,6 +164,7 @@ namespace FlightCareer.Domain.Economy
             public HandlingSectionDto? Handling { get; set; }
             public NavTerminalDto? NavTerminal { get; set; }
             public ParkingSectionDto? Parking { get; set; }
+            public RecoverySectionDto? Recovery { get; set; }
             public Dictionary<string, object>? CountryOverrides { get; set; }
             public Dictionary<string, object>? IcaoOverrides { get; set; }
         }
@@ -211,6 +221,13 @@ namespace FlightCareer.Domain.Economy
             public double Light { get; set; }
             public double Medium { get; set; }
             public double Heavy { get; set; }
+        }
+
+        private class RecoverySectionDto
+        {
+            public double BaseUsd { get; set; } = 300.0;
+            public double PerNmUsd { get; set; } = 10.0;
+            public double OffFieldDeliveryPayFactor { get; set; } = 0.5;
         }
     }
 }

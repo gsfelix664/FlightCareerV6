@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Entities;
-using FlightCareer.Domain.Utils;
 
 namespace FlightCareer.Domain.Missions
 {
-    public sealed record AirportPosition(string Icao, double Latitude, double Longitude);
+    public sealed record AirportPosition(string Icao, double Latitude, double Longitude, int LongestRunwayFt = 0);
 
     public sealed record ObjectiveCardMission(string Title, string Route);
 
@@ -16,8 +16,6 @@ namespace FlightCareer.Domain.Missions
 
     public static class ObjectiveCardBuilder
     {
-        public const double MaxLandingAirportRadiusNm = 3.0;
-
         /// <summary>
         /// Determina o ICAO do aeroporto mais próximo quando a aeronave já realizou o toque
         /// e permanece no solo dentro do raio de tolerância, sem invalidação do voo.
@@ -28,32 +26,16 @@ namespace FlightCareer.Domain.Missions
             bool isFlightInvalidated,
             double latitude,
             double longitude,
-            IReadOnlyList<AirportPosition>? candidateAirports)
+            IReadOnlyList<AirportPosition>? candidateAirports,
+            LandingSettings? landingSettings = null)
         {
             if (!isOnGround || !hasTouchedDown || isFlightInvalidated || candidateAirports == null || candidateAirports.Count == 0)
             {
                 return null;
             }
 
-            string? nearestIcao = null;
-            double minDistance = double.MaxValue;
-
-            for (int i = 0; i < candidateAirports.Count; i++)
-            {
-                var airport = candidateAirports[i];
-                if (string.IsNullOrWhiteSpace(airport.Icao)) continue;
-
-                double distance = LocationUtils.CalculateDistance(latitude, longitude, airport.Latitude, airport.Longitude);
-                if (distance < minDistance)
-                {
-                    minDistance = distance;
-                    nearestIcao = airport.Icao;
-                }
-            }
-
-            return nearestIcao != null && minDistance <= MaxLandingAirportRadiusNm
-                ? nearestIcao
-                : null;
+            var resolved = AirportLandingResolver.Resolve(latitude, longitude, candidateAirports, landingSettings);
+            return resolved is { IsOffField: false } ? resolved.Icao : null;
         }
 
         public static ObjectiveCardContent Build(

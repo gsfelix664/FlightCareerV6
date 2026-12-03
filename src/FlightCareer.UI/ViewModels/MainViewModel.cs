@@ -643,113 +643,22 @@ namespace FlightCareer.UI.ViewModels
             if (!ActiveMissions.Contains(mission)) return;
 
             var missionDef = MissionCatalog.Shared.Get(mission.SubId);
-            bool isMultiLeg = MultiLegContract.IsMultiLeg(missionDef?.Generator);
+            string missionGen = missionDef?.Generator ?? string.Empty;
+            var progress = MissionProgressCodec.Deserialize(mission.ProgressData);
+            string originalOrigin = ContractLifecycle.ResolveOriginalOrigin(mission, missionGen);
+            int completedStops = progress?.CompletedStops ?? 0;
+            bool isMoved = ContractLifecycle.HasMoved(mission, CurrentAirportICAO);
 
-            if (isMultiLeg)
+            if (isMoved)
             {
-                var progress = MissionProgressCodec.Deserialize(mission.ProgressData);
-                string originalOrigin = MultiLegContract.ResolveOriginalOrigin(
-                    missionDef?.Generator,
-                    mission.OriginICAO,
-                    mission.DestinationICAO,
-                    progress);
-                int n = progress?.CompletedStops ?? 0;
-                bool hasFlownLegs = n > 0 || !string.Equals(mission.OriginICAO, originalOrigin, StringComparison.OrdinalIgnoreCase);
-
-                if (hasFlownLegs)
-                {
-                    var result = System.Windows.MessageBox.Show(
-                        $"Cancelar o contrato \"{mission.Title}\"?\n\n" +
-                        $"As {n} escala(s) já voadas serão perdidas e não há pagamento. O XP já ganho nas pernas fica.\n\n" +
-                        $"O contrato volta ao quadro de {originalOrigin}, com todas as pernas zeradas, e só aparece lá: para aceitá-lo de novo, leve o avião até {originalOrigin}. O avião fica onde está.",
-                        "Cancelar contrato",
-                        System.Windows.MessageBoxButton.YesNo,
-                        System.Windows.MessageBoxImage.Warning);
-
-                    if (result != System.Windows.MessageBoxResult.Yes) return;
-                }
-                else
-                {
-                    var result = System.Windows.MessageBox.Show(
-                        "Deseja remover esta missão do seu manifesto?",
-                        "Remover Missão",
-                        System.Windows.MessageBoxButton.YesNo,
-                        System.Windows.MessageBoxImage.Question);
-
-                    if (result != System.Windows.MessageBoxResult.Yes) return;
-                }
-
-                ActiveMissions.Remove(mission);
-
-                double? originalDist = progress?.OriginalDistanceNm;
-                if (!originalDist.HasValue)
-                {
-                    var contract = MultiLegContract.ParseContract(mission.ContractData);
-                    if (contract != null)
-                    {
-                        var origAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == originalOrigin);
-                        var destAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == mission.DestinationICAO);
-                        if (origAirport != null && destAirport != null)
-                        {
-                            originalDist = MultiLegContract.RouteDistanceNm(
-                                origAirport.Latitude, origAirport.Longitude,
-                                contract.Stops,
-                                destAirport.Latitude, destAirport.Longitude);
-                        }
-                    }
-                }
-
-                MultiLegContract.ApplyCancellation(
-                    mission,
-                    originalOrigin,
-                    originalDist,
-                    DateTime.Now,
-                    missionDef?.MaxExpHours ?? 24);
-
-                bool atCurrentAirport = string.Equals(mission.OriginICAO, CurrentAirportICAO, StringComparison.OrdinalIgnoreCase);
-                if (atCurrentAirport)
-                {
-                    AvailableMissions.Add(mission);
-                }
-
-                await StageMissionStateAsync(mission);
-                await _context.SaveChangesAsync();
-
-                if (atCurrentAirport)
-                {
-                    try
-                    {
-                        var pilots = await _pilotRepository.GetAllAsync();
-                        var p = pilots.FirstOrDefault(x => x.Name == PilotName);
-                        var activeAircraft = p?.Hangar.FirstOrDefault(a => a.Id == p.ActiveAircraftId);
-                        var pPhase = p?.CareerPhase ?? CareerPhase.Phase1_FlightSchool;
-                        var originAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == mission.OriginICAO);
-                        var destAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == mission.DestinationICAO);
-                        var item = new MissionDisplayItem(mission, destAirport, activeAircraft, pPhase, originAirport);
-                        if (p != null)
-                            item.CareerClockUtc = p.CareerClockUtc;
-                        item.BatchSelectionChanged += (s, sel) => UpdateBatchCount();
-                        _allMissionDisplayItems.Add(item);
-                        ApplyMissionFilters();
-                    }
-                    catch (Exception ex)
-                    {
-                        Services.AppErrorLog.Write("MainViewModel.RemoveMission", ex);
-                    }
-                }
-
-                System.Windows.MessageBox.Show($"Contrato cancelado. Ele voltou ao quadro de {originalOrigin}, com as pernas zeradas.");
-                return;
-            }
-
-            // Verificar se a carga foi movida
-            if (mission.OriginICAO != CurrentAirportICAO)
-            {
+                string legsNote = completedStops > 0
+                    ? $"As {completedStops} escala(s) e o transporte feito serão perdidos, sem pagamento (o XP já ganho nas pernas fica)."
+                    : "O transporte feito até aqui será perdido, sem pagamento.";
                 var result = System.Windows.MessageBox.Show(
-                    $"ATENÇÃO: Esta carga foi transportada de {mission.OriginICAO} até {CurrentAirportICAO}.\n\n" +
-                    "Se você descarregar agora, você NÃO receberá o pagamento por este transporte e a missão voltará ao mercado local, com o mesmo valor, saindo daqui.\n\n" +
-                    "Deseja realmente descarregar e cancelar?",
-                    "Confirmar Descarregamento",
+                    $"Cancelar o contrato \"{mission.Title}\"?\n\n" +
+                    $"{legsNote}\n\n" +
+                    $"O contrato volta ao quadro de {originalOrigin} como se não tivesse sido voado: para aceitá-lo de novo, leve o avião até {originalOrigin}. O avião fica em {CurrentAirportICAO}.",
+                    "Cancelar contrato",
                     System.Windows.MessageBoxButton.YesNo,
                     System.Windows.MessageBoxImage.Warning);
 
@@ -767,51 +676,83 @@ namespace FlightCareer.UI.ViewModels
             }
 
             ActiveMissions.Remove(mission);
-            mission.IsAccepted = false;
-            mission.PilotId = null;
-            mission.ProgressData = null;
 
-            // Persistência: A carga agora está no aeroporto atual
-            mission.OriginICAO = CurrentAirportICAO;
-
-            // Distância restante a partir do aeroporto atual. O valor da missão NÃO é recalculado: antes ele era
-            // sorteado de novo (flutuação de mercado) e com a família errada (título no lugar do subId), e remover
-            // e aceitar de novo mudava o pagamento.
-            var origin = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == mission.OriginICAO);
-            var dest = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == mission.DestinationICAO);
-
-            if (origin != null && dest != null)
+            double? fallbackDistance = null;
+            if (!mission.OriginalDistanceNM.HasValue && progress?.OriginalDistanceNm == null)
             {
-                double newDist = Domain.Utils.LocationUtils.CalculateDistance(origin.Latitude, origin.Longitude, dest.Latitude, dest.Longitude);
-                mission.DistanceNM = Math.Round(newDist, 0);
-                mission.ExperienceGain = (int)(newDist * 0.5 * mission.Urgency);
+                if (MultiLegContract.IsMultiLeg(missionGen))
+                {
+                    var contract = MultiLegContract.ParseContract(mission.ContractData);
+                    if (contract != null)
+                    {
+                        var origAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == originalOrigin);
+                        var destAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == mission.DestinationICAO);
+                        if (origAirport != null && destAirport != null)
+                        {
+                            fallbackDistance = MultiLegContract.RouteDistanceNm(
+                                origAirport.Latitude, origAirport.Longitude,
+                                contract.Stops,
+                                destAirport.Latitude, destAirport.Longitude);
+                        }
+                    }
+                }
+                else if (!string.IsNullOrWhiteSpace(originalOrigin)
+                    && !string.IsNullOrWhiteSpace(mission.DestinationICAO)
+                    && !string.Equals(originalOrigin, mission.DestinationICAO, StringComparison.OrdinalIgnoreCase))
+                {
+                    var origAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == originalOrigin);
+                    var destAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == mission.DestinationICAO);
+                    if (origAirport != null && destAirport != null)
+                    {
+                        fallbackDistance = Domain.Utils.LocationUtils.CalculateDistance(
+                            origAirport.Latitude, origAirport.Longitude,
+                            destAirport.Latitude, destAirport.Longitude);
+                    }
+                }
             }
 
-            AvailableMissions.Add(mission);
+            ContractLifecycle.ReturnToBoard(
+                mission,
+                DateTime.Now,
+                missionDef?.MaxExpHours ?? 24,
+                fallbackDistance);
+
+            bool atCurrentAirport = string.Equals(mission.OriginICAO, CurrentAirportICAO, StringComparison.OrdinalIgnoreCase);
+            if (atCurrentAirport)
+            {
+                AvailableMissions.Add(mission);
+            }
+
             await StageMissionStateAsync(mission);
             await _context.SaveChangesAsync();
 
-            try
+            if (atCurrentAirport)
             {
-                var pilots = await _pilotRepository.GetAllAsync();
-                var p = pilots.FirstOrDefault(x => x.Name == PilotName);
-                var activeAircraft = p?.Hangar.FirstOrDefault(a => a.Id == p.ActiveAircraftId);
-                var pPhase = p?.CareerPhase ?? CareerPhase.Phase1_FlightSchool;
-                var originAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == mission.OriginICAO);
-                var destAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == mission.DestinationICAO);
-                var item = new MissionDisplayItem(mission, destAirport, activeAircraft, pPhase, originAirport);
-                if (p != null)
-                    item.CareerClockUtc = p.CareerClockUtc;
-                item.BatchSelectionChanged += (s, sel) => UpdateBatchCount();
-                _allMissionDisplayItems.Add(item);
-                ApplyMissionFilters();
-            }
-            catch (Exception ex)
-            {
-                Services.AppErrorLog.Write("MainViewModel.RemoveMission", ex);
+                try
+                {
+                    var pilots = await _pilotRepository.GetAllAsync();
+                    var p = pilots.FirstOrDefault(x => x.Name == PilotName);
+                    var activeAircraft = p?.Hangar.FirstOrDefault(a => a.Id == p.ActiveAircraftId);
+                    var pPhase = p?.CareerPhase ?? CareerPhase.Phase1_FlightSchool;
+                    var originAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == mission.OriginICAO);
+                    var destAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == mission.DestinationICAO);
+                    var item = new MissionDisplayItem(mission, destAirport, activeAircraft, pPhase, originAirport);
+                    if (p != null)
+                        item.CareerClockUtc = p.CareerClockUtc;
+                    item.BatchSelectionChanged += (s, sel) => UpdateBatchCount();
+                    _allMissionDisplayItems.Add(item);
+                    ApplyMissionFilters();
+                }
+                catch (Exception ex)
+                {
+                    Services.AppErrorLog.Write("MainViewModel.RemoveMission", ex);
+                }
             }
 
-            System.Windows.MessageBox.Show($"Missão para {mission.DestinationICAO} removida. A carga foi deixada em {CurrentAirportICAO} e a recompensa foi atualizada.");
+            string doneMsg = isMoved
+                ? $"Contrato cancelado. Ele voltou ao quadro de {originalOrigin}. O avião fica em {CurrentAirportICAO}."
+                : $"Contrato removido do manifesto. Ele voltou ao quadro de {originalOrigin}.";
+            System.Windows.MessageBox.Show(doneMsg);
         }
 
         public void ApplyMissionFilters(Guid? preferredSelectedId = null)
@@ -1040,6 +981,7 @@ namespace FlightCareer.UI.ViewModels
                     ActiveMissions.Add(mission);
                     AvailableMissions.Remove(mission);
                     _allMissionDisplayItems.Remove(item);
+                    ContractLifecycle.CaptureOriginalSnapshot(mission);
                     mission.IsAccepted = true;
                     mission.PilotId = pilot.Id;
                     await StageMissionStateAsync(mission);
@@ -1073,6 +1015,9 @@ namespace FlightCareer.UI.ViewModels
             db.ExperienceGain = mission.ExperienceGain;
             db.ProgressData = mission.ProgressData;
             db.ExpirationTime = mission.ExpirationTime;
+            db.OriginalOriginICAO = mission.OriginalOriginICAO;
+            db.OriginalDistanceNM = mission.OriginalDistanceNM;
+            db.OriginalExperienceGain = mission.OriginalExperienceGain;
         }
 
         private async void AcceptMission()
@@ -1300,7 +1245,12 @@ namespace FlightCareer.UI.ViewModels
                     }
                     else
                     {
-                        ShowFlightMessage("VOO NÃO REGISTRADO", outcome.Message, AlertKind.Warning, sticky: true);
+                        string title = outcome.IsOffFieldLanding ? "POUSO FORA DE PISTA" : "VOO NÃO REGISTRADO";
+                        ShowFlightMessage(title, outcome.Message, AlertKind.Warning, sticky: true);
+                        if (outcome.IsOffFieldLanding || outcome.DistanceNM >= 0.01)
+                        {
+                            await InitializeForPilotAsync(PilotName);
+                        }
                     }
                 }
                 catch (Exception ex)
