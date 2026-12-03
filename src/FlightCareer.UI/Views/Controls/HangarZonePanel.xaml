@@ -94,6 +94,41 @@
             <Setter Property="Padding" Value="0"/>
             <Setter Property="FontSize" Value="12"/>
         </Style>
+
+        <Style x:Key="ZpLinkButton" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource ZpCyan}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="4,2"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <TextBlock x:Name="lbl"
+                                       Text="{TemplateBinding Content}"
+                                       Foreground="{TemplateBinding Foreground}"
+                                       FontFamily="{TemplateBinding FontFamily}"
+                                       FontSize="{TemplateBinding FontSize}"
+                                       FontWeight="{TemplateBinding FontWeight}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="lbl" Property="TextDecorations" Value="Underline"/>
+                                <Setter TargetName="lbl" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="lbl" Property="Opacity" Value="0.35"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <Border Background="{StaticResource ZpSurfaceDeep}" BorderBrush="{StaticResource ZpBorder}" BorderThickness="1" CornerRadius="10">
@@ -418,17 +453,24 @@
                 </StackPanel>
             </ScrollViewer>
 
-            <!-- Rodapé fixo: só quando há peças recomendadas na zona -->
-            <Border Grid.Row="2" BorderBrush="{StaticResource ZpBorder}" BorderThickness="0,1,0,0" Padding="10,8"
-                    Visibility="{Binding Zone.CanRepair, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
-                <Button Style="{StaticResource ZpPrimaryButton}"
-                        HorizontalAlignment="Stretch"
-                        IsEnabled="{Binding CanService, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                        Command="{Binding RepairZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                        CommandParameter="{Binding Zone, RelativeSource={RelativeSource AncestorType=UserControl}}">
-                    <TextBlock Text="{Binding Zone.RepairText, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                               TextWrapping="Wrap" TextAlignment="Center"/>
-                </Button>
+            <!-- Rodapé fixo: reparo da zona (quando há recomendadas) + link para lista completa -->
+            <Border Grid.Row="2" BorderBrush="{StaticResource ZpBorder}" BorderThickness="0,1,0,0" Padding="10,8">
+                <StackPanel>
+                    <Button Style="{StaticResource ZpPrimaryButton}"
+                            HorizontalAlignment="Stretch"
+                            Margin="0,0,0,6"
+                            Visibility="{Binding Zone.CanRepair, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"
+                            IsEnabled="{Binding CanService, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            Command="{Binding RepairZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                            CommandParameter="{Binding Zone, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                        <TextBlock Text="{Binding Zone.RepairText, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                   TextWrapping="Wrap" TextAlignment="Center"/>
+                    </Button>
+                    <Button Style="{StaticResource ZpLinkButton}"
+                            Content="Ver todas as peças ↓"
+                            HorizontalAlignment="Center"
+                            Command="{Binding ViewAllPartsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                </StackPanel>
             </Border>
         </Grid>
     </Border>
