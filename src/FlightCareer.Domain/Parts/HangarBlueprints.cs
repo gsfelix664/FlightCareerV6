@@ -22,13 +22,15 @@ namespace FlightCareer.Domain.Parts
         string Id,
         string Name,
         IReadOnlyDictionary<string, BlueprintPoint> Anchors,
-        IReadOnlyList<BlueprintShape> Shapes)
+        IReadOnlyList<BlueprintShape> Shapes,
+        string EngineLayout = "nose")
     {
         public static readonly AircraftBlueprint Empty = new(
             string.Empty,
             string.Empty,
             new Dictionary<string, BlueprintPoint>(StringComparer.OrdinalIgnoreCase),
-            Array.Empty<BlueprintShape>());
+            Array.Empty<BlueprintShape>(),
+            "nose");
 
         public BlueprintPoint? TryGetAnchor(string? categoryId)
         {
@@ -78,6 +80,9 @@ namespace FlightCareer.Domain.Parts
         public static readonly IReadOnlySet<string> KnownShapeKinds =
             new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "body", "thin", "prop", "dim" };
 
+        public static readonly IReadOnlySet<string> KnownEngineLayouts =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "nose", "wing", "aft" };
+
         public static readonly HangarBlueprints Empty = new(
             new BlueprintCanvas(360, 300),
             new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
@@ -125,7 +130,8 @@ namespace FlightCareer.Domain.Parts
                     bp.Id?.Trim() ?? string.Empty,
                     bp.Name?.Trim() ?? string.Empty,
                     anchors,
-                    bp.Shapes ?? Array.Empty<BlueprintShape>());
+                    bp.Shapes ?? Array.Empty<BlueprintShape>(),
+                    bp.EngineLayout?.Trim().ToLowerInvariant() ?? string.Empty);
 
                 list.Add(normalized);
                 if (!string.IsNullOrEmpty(normalized.Id))
@@ -212,7 +218,8 @@ namespace FlightCareer.Domain.Parts
                         item.Id?.Trim() ?? string.Empty,
                         item.Name?.Trim() ?? string.Empty,
                         anchors,
-                        shapes));
+                        shapes,
+                        item.EngineLayout?.Trim().ToLowerInvariant() ?? string.Empty));
                 }
 
                 return new HangarBlueprints(canvas, models, list);
@@ -293,6 +300,7 @@ namespace FlightCareer.Domain.Parts
         {
             public string? Id { get; set; }
             public string? Name { get; set; }
+            public string? EngineLayout { get; set; }
             public Dictionary<string, PointDto>? Anchors { get; set; }
             public List<ShapeDto>? Shapes { get; set; }
         }

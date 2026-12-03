@@ -24,6 +24,9 @@ namespace FlightCareer.Domain.Services
             ["COLD_OIL_OVERSTRESS_INSPECTION"] = new(
                 "Inspeção do motor por alta potência com óleo frio",
                 "O motor operou em alta potência com o óleo ainda frio"),
+            ["COLLISION_INSPECTION"] = new(
+                "Inspeção da frente do avião após colisão",
+                "O avião bateu em um obstáculo"),
             ["COOLANT_SYSTEM_INSPECTION"] = new(
                 "Inspeção do sistema de arrefecimento por superaquecimento",
                 "O líquido de arrefecimento passou da temperatura máxima"),

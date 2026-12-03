@@ -3778,3 +3778,12 @@
 - `Infrastructure/Data/wear_rules.json`: adicionada restrição `"appliesTo": { "none": ["tailwheel"] }` na regra `touchdown_tailstrike` (confirmado que `cap-4.json` já possui `"tailwheel"`).
 - `Tests/Components/DefectTextTests.cs` e `ComponentPersistenceTests.cs`: testes ajustados ao contrato e adicionados `InspectionTexts_CobreTodosOsCodigosDasRegras`, `Textos_SemIdInterno`, `Friendly_ToqueSalvoComoVoando_NaoDizEmVoo` e `Tailstrike_NaoSeAplicaABequilha`. Build 0 erros; 1.722/1.722 testes aprovados. Não testado na UI do app nem no MSFS.
 - `docs/sistemas/panes-persistentes.md`: atualizado com `DefectText` e `InspectionTexts`.
+
+
+## 2026-12-03 - Colisão por parada brusca com dano frontal proporcional (COLISAO) (Gemini)
+- `Domain/Components/ImpactDetector.cs`, `ComponentCatalog.cs` (`LandingSettings` + `ImpactSettings`) e `Infrastructure/Data/component_catalog.json`: detecção pura de parada brusca na leitura rápida (`GroundSpeed`, confirmação por 1,0 s, filtro de salto > 0,25 s, pausa/slew/freeze, NaN, `simRate`, exigência de queda de `IndicatedKnots` no ar e rearme de 5 s) e tabela `impact` (`fullDamageKnots = 60`, `common` e `byLayout`: `nose`, `wing`, `aft`).
+- `Infrastructure/Data/blueprints.json` e `Domain/Parts/HangarBlueprints.cs`: adicionado `engineLayout` em todos os 22 blueprints (`AircraftBlueprint.EngineLayout` e `KnownEngineLayouts`).
+- `Domain/Parts/ImpactDamageModel.cs` e `UI/Services/PartFlightSession.cs`: dano frontal proporcional nas peças instaladas (inclusive todos os motores para peças `perEngine`), zerando/quebrando quando saúde ≤ 0 (`IsBroken`, `BrokenAtUtc`) e ignorando peças já quebradas.
+- `Domain/Services/InspectionTexts.cs`, `Domain/Parts/InspectionReveal.cs` e `UI/ViewModels/HangarViewModel.cs`: suporte à inspeção `COLLISION_INSPECTION` com texto amigável e revelação das peças atingidas do layout na inspeção paga.
+- `UI/Services/FlightMonitor.cs`: integração em `OnFastFlight` (após `_touchdown`, respeitando prioridade de `_impactCrashHandled`), `HandleImpact` (sem perda total: aplica dano, loga `COLISAO`/`COLISAO_TRACE`, grava `COLLISION_INSPECTION` impeditiva e emite alerta) e log `CONFIG_SIM` (`IsCrashDetectionOn`).
+- Testes e docs: novos `ImpactDetectorTests` (13 casos) e `ImpactDamageModelTests` (7 casos), atualizados `HangarBlueprintsTests`, `InspectionRevealTests` e `DefectTextTests`; atualizados `docs/sistemas/voo-integridade.md` e `docs/sistemas/simconnect.md`. Build 0 erros; 1.744/1.744 testes aprovados. Não testado no MSFS.

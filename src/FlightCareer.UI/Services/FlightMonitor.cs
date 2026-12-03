@@ -96,6 +96,8 @@ namespace FlightCareer.UI.Services
 
         // Leitura rápida (a cada 2 frames): toque e crash medidos pelo addon, independem do aviso de crash do sim
         private readonly TouchdownDetector _touchdown;
+        private readonly ImpactDetector _impact;
+        private bool? _lastCrashDetectionOn;
         private readonly Stopwatch _fastClock = Stopwatch.StartNew();
         private DateTime _lastFastSample = DateTime.MinValue;
         private bool _impactCrashHandled;
@@ -156,6 +158,7 @@ namespace FlightCareer.UI.Services
             _failures = new ComponentFlightSession(simConnect, catalog, _random);
             _failures.OnFailure += OnAircraftFailureTriggered;
             _touchdown = new TouchdownDetector(catalog.Landing);
+            _impact = new ImpactDetector(catalog.Landing);
             _landingCycle = new LandingCycleTracker(catalog.Landing.TakeoffBounceMaxAirborneSec);
 
             _partCatalog = partCatalog;
@@ -910,6 +913,8 @@ namespace FlightCareer.UI.Services
             _landingNight = false;
 
             _touchdown.Reset();
+            _impact.Reset();
+            _lastCrashDetectionOn = null;
             _impactCrashHandled = false;
             _totalLossInProgress = false;
             _simConnect.OnDataReceived += OnSimDataReceived;
@@ -1310,6 +1315,12 @@ namespace FlightCareer.UI.Services
                 return;
             }
 
+            if (_lastCrashDetectionOn != data.IsCrashDetectionOn)
+            {
+                _lastCrashDetectionOn = data.IsCrashDetectionOn;
+                _telemetryLogger.LogEvent("CONFIG_SIM", $"danos de colisão: {(data.IsCrashDetectionOn ? "ligado" : "desligado")}");
+            }
+
             // --- CONTAGEM DE TEMPO DE VOO SIMULADO COM PAUSA E SIM RATE ---
             DateTime now = DateTime.Now;
             double dt = _lastTick == DateTime.MinValue ? 0 : (now - _lastTick).TotalSeconds;
@@ -1620,17 +1631,114 @@ namespace FlightCareer.UI.Services
             }
         }
 
-        /// <summary>Leitura rápida: alimenta o detector de toque; o evento sai 0,5 s depois do contato.</summary>
+        /// <summary>Leitura rápida: alimenta o detector de toque e o detector de colisão por parada brusca.</summary>
         private void OnFastFlight(SimFastFlightState s)
         {
             if (!IsMonitoring) return;
             _lastFastSample = DateTime.Now;
             if (!IsFlightActive || _impactCrashHandled) return;
 
-            var ev = _touchdown.Update(new FastFlightSample(
+            var sample = new FastFlightSample(
                 _fastClock.Elapsed.TotalSeconds, s.OnGround >= 0.5, s.VerticalSpeed, s.BodyVertical, s.GForce,
-                -s.Pitch, s.Bank, s.Airspeed, s.GroundSpeed, s.TouchdownNormalVelocity));
+                -s.Pitch, s.Bank, s.Airspeed, s.GroundSpeed, s.TouchdownNormalVelocity);
+
+            var ev = _touchdown.Update(sample);
             if (ev != null) HandleTouchdown(ev);
+            if (_impactCrashHandled) return;
+
+            var integrity = _simConnect.CurrentIntegrityState;
+            bool motionPaused = _simConnect.IsSimPaused
+                || integrity.IsSlewActive > 0.5
+                || integrity.IsAltitudeFreezeOn > 0.5
+                || integrity.IsAttitudeFreezeOn > 0.5
+                || integrity.IsLatitudeLongitudeFreezeOn > 0.5;
+            double simRate = _lastData?.SimulationRate ?? 1.0;
+
+            var impact = _impact.Update(sample, motionPaused, simRate);
+            if (impact != null) HandleImpact(impact);
+        }
+
+        private void HandleImpact(ImpactEvent ev)
+        {
+            var inv = CultureInfo.InvariantCulture;
+            string layout = HangarBlueprints.Default
+                .Resolve(_aircraft?.AircraftType?.Model, _catalog.ResolveEngineClass(_aircraft?.AircraftType))
+                .EngineLayout;
+            if (string.IsNullOrWhiteSpace(layout)) layout = "nose";
+
+            ImpactDamageResult? damage = null;
+            if (_aircraft != null && _parts.IsActive)
+            {
+                damage = _parts.ProcessImpact(ev, layout);
+                _parts.SyncComponents(_aircraft, _failures.Components);
+                SyncLegacyConditions();
+            }
+
+            double speedLost = Math.Max(0.0, ev.SpeedBeforeKnots - ev.SpeedAfterKnots);
+            double severity = ImpactDamageModel.CalculateSeverity(speedLost, _catalog.Impact);
+            string damagedSummary = damage != null && damage.Damages.Count > 0
+                ? string.Join(", ", damage.Damages.Select(d => string.Format(
+                    inv,
+                    "{0}{1}:-{2:F1}%{3}",
+                    d.Part.PartId,
+                    d.Part.EngineIndex > 0 ? $"#{d.Part.EngineIndex}" : string.Empty,
+                    d.LossPct,
+                    d.Broke ? " [QUEBROU]" : string.Empty)))
+                : "sem peças individuais";
+
+            _telemetryLogger.LogEvent(
+                "COLISAO",
+                string.Format(
+                    inv,
+                    "{0:F0}->{1:F0} kt ({2}), gravidade {3:P0}, layout {4}, {5}",
+                    ev.SpeedBeforeKnots,
+                    ev.SpeedAfterKnots,
+                    ev.OnGround ? "solo" : "ar",
+                    severity,
+                    layout,
+                    damagedSummary));
+
+            string trace = string.Join(" | ", ev.Trace.Select(x => string.Format(
+                inv,
+                "{0:F2}s {1}GS {2:F1} IAS {3:F1} {4:F2}G",
+                x.TimeSec - ev.TimeSec,
+                x.OnGround ? "S " : "A ",
+                x.GroundSpeedKnots,
+                x.IndicatedKnots,
+                x.GForce)));
+            _telemetryLogger.LogEvent("COLISAO_TRACE", trace);
+
+            string title = InspectionTexts.TryGet(InspectionReveal.CollisionInspectionCode, out var inspText)
+                ? inspText.Title
+                : "Inspeção da frente do avião após colisão";
+            string description = string.Format(
+                inv,
+                "Parada brusca de {0:F0} para {1:F0} kt ({2}).",
+                ev.SpeedBeforeKnots,
+                ev.SpeedAfterKnots,
+                ev.OnGround ? "no solo" : "em voo");
+
+            _persistentFailures.Record(
+                InspectionReveal.CollisionInspectionCode,
+                DefectOrigin.Addon,
+                "[Colisão] parada brusca",
+                title: title,
+                description: description,
+                isGrounding: true);
+
+            lock (_flightInspections)
+            {
+                _flightInspections.Add(title);
+            }
+
+            OnAlert?.Invoke(
+                "COLISÃO",
+                string.Format(
+                    inv,
+                    "Parada brusca de {0:F0} para {1:F0} kt. Frente do avião danificada; a aeronave fica interditada até a inspeção.",
+                    ev.SpeedBeforeKnots,
+                    ev.SpeedAfterKnots),
+                true);
         }
 
         private void HandleTouchdown(TouchdownEvent ev)
@@ -1856,6 +1964,8 @@ namespace FlightCareer.UI.Services
             _failures.Reset(clearSimState: true);
             _qualityService.Reset();
             _touchdown.Reset();
+            _impact.Reset();
+            _lastCrashDetectionOn = null;
             _impactCrashHandled = false;
             _totalLossInProgress = false;
             _startTime = DateTime.Now;

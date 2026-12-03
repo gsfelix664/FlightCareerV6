@@ -162,5 +162,22 @@ namespace FlightCareer.Tests.Parts
                 Assert.NotNull(sample.TryGetAnchor(catId));
             }
         }
+
+        [Fact]
+        public void TodoBlueprint_TemEngineLayoutValidoEMapeamentosPrincipaisCorretos()
+        {
+            var blueprints = LoadBlueprintsFromOutput();
+            Assert.NotEmpty(blueprints.All);
+
+            foreach (var bp in blueprints.All)
+            {
+                Assert.True(HangarBlueprints.KnownEngineLayouts.Contains(bp.EngineLayout),
+                    $"Blueprint '{bp.Id}' com engineLayout inválido '{bp.EngineLayout}'.");
+            }
+
+            Assert.Equal("nose", blueprints.Resolve("CAP-4", EngineClass.Piston).EngineLayout);
+            Assert.Equal("aft", blueprints.Resolve("Cessna Citation CJ4", EngineClass.Jet).EngineLayout);
+            Assert.Equal("wing", blueprints.Resolve("A320neo", EngineClass.Jet).EngineLayout);
+        }
     }
 }

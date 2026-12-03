@@ -214,5 +214,19 @@ namespace FlightCareer.UI.Services
                 part.BrokenAtUtc = DateTime.UtcNow;
             }
         }
+
+        public ImpactDamageResult ProcessImpact(ImpactEvent ev, string? engineLayout)
+        {
+            if (ev == null || !_tracker.IsActive)
+            {
+                return new ImpactDamageResult(0.0, 0.0, engineLayout ?? string.Empty, Array.Empty<ImpactPartDamage>());
+            }
+
+            double speedLost = Math.Max(0.0, ev.SpeedBeforeKnots - ev.SpeedAfterKnots);
+            lock (_frameLock)
+            {
+                return ImpactDamageModel.Apply(_tracker.Parts, speedLost, engineLayout, _componentCatalog.Impact, DateTime.UtcNow);
+            }
+        }
     }
 }
