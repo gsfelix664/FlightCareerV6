@@ -149,6 +149,17 @@ namespace FlightCareer.UI
                             });
                         });
                     }
+
+                    // Nomes de aeroportos com acentos quebrados (depois da sincronização, que traz nomes novos)
+                    try
+                    {
+                        int repaired = await seeder.RepairAirportTextAsync();
+                        System.Diagnostics.Debug.WriteLine($"[Aeroportos] Nomes com acentos corrigidos: {repaired}");
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[Aeroportos] Falha ao corrigir acentos: {ex.Message}");
+                    }
                 }
 
                 // 3. Fechar Splash e abrir Login
