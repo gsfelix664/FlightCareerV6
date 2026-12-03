@@ -17,6 +17,7 @@ namespace FlightCareer.Domain.Components
         public FlightCareer.Domain.Parts.PartBandSettings PartBands { get; set; } = new();
         public VisibilitySettings Visibility { get; set; } = new();
         public LandingSettings Landing { get; set; } = new();
+        public ImpactSettings Impact { get; set; } = new();
 
         /// <summary>Abaixo deste valor o componente começa a apresentar sintomas (pré-pane).</summary>
         public double SymptomThreshold { get; set; } = 30.0;
@@ -123,6 +124,27 @@ namespace FlightCareer.Domain.Components
             {
                 LimitOverrides.Validate<EngineLimits>(over.EngineLimits);
                 LimitOverrides.Validate<AirframeLimits>(over.AirframeLimits);
+            }
+
+            if (Impact != null && (Impact.Common.Count > 0 || Impact.ByLayout.Count > 0))
+            {
+                if (Impact.FullDamageKnots <= 0)
+                    throw new InvalidDataException("Configuração 'impact.fullDamageKnots' deve ser maior que zero.");
+
+                foreach (var kv in Impact.Common)
+                {
+                    if (kv.Value < 0)
+                        throw new InvalidDataException($"Dano negativo em 'impact.common.{kv.Key}': {kv.Value}.");
+                }
+
+                foreach (var layout in Impact.ByLayout)
+                {
+                    foreach (var kv in layout.Value)
+                    {
+                        if (kv.Value < 0)
+                            throw new InvalidDataException($"Dano negativo em 'impact.byLayout.{layout.Key}.{kv.Key}': {kv.Value}.");
+                    }
+                }
             }
         }
     }
@@ -406,6 +428,70 @@ namespace FlightCareer.Domain.Components
         public double OffFieldTireDamagePct { get; set; } = 35.0;
         public double OffFieldGearDamagePct { get; set; } = 20.0;
         public double OffFieldAirframeDamagePct { get; set; } = 20.0;
+
+        /// <summary>Perda de GroundSpeed na janela curta que caracteriza candidata a colisão frontal (kt).</summary>
+        public double ImpactSpeedLossKnots { get; set; } = 20.0;
+        /// <summary>Janela de detecção da queda brusca de velocidade para colisão (s).</summary>
+        public double ImpactWindowSec { get; set; } = 0.5;
+        /// <summary>Tempo contínuo em que a velocidade deve permanecer reduzida para confirmar a colisão (s).</summary>
+        public double ImpactConfirmSec { get; set; } = 1.0;
+        /// <summary>Tempo mínimo sem nova perda brusca para rearmar o detector após uma colisão (s).</summary>
+        public double ImpactRearmSec { get; set; } = 5.0;
+    }
+
+    /// <summary>Configuração de dano frontal proporcional em colisão com obstáculo (carregada de 'impact').</summary>
+    public class ImpactSettings
+    {
+        /// <summary>Perda de velocidade que resulta em gravidade máxima 1,0 (kt).</summary>
+        public double FullDamageKnots { get; set; } = 60.0;
+
+        /// <summary>Dano percentual em gravidade 1,0 aplicado a qualquer layout de aeronave.</summary>
+        public Dictionary<string, double> Common { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Dano percentual adicional em gravidade 1,0 por layout do motor (nose, wing, aft).</summary>
+        public Dictionary<string, Dictionary<string, double>> ByLayout { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Mapa consolidado de dano (Common + ByLayout[engineLayout]) comparando IDs sem diferenciar maiúsculas.</summary>
+        public IReadOnlyDictionary<string, double> DamageMapFor(string? engineLayout)
+        {
+            var map = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kv in Common)
+            {
+                map[kv.Key] = kv.Value;
+            }
+
+            if (!string.IsNullOrWhiteSpace(engineLayout))
+            {
+                string key = engineLayout.Trim();
+                foreach (var layoutEntry in ByLayout)
+                {
+                    if (string.Equals(layoutEntry.Key, key, StringComparison.OrdinalIgnoreCase))
+                    {
+                        foreach (var kv in layoutEntry.Value)
+                        {
+                            map[kv.Key] = kv.Value;
+                        }
+                        break;
+                    }
+                }
+            }
+
+            return map;
+        }
+
+        /// <summary>União de todos os IDs de peças referenciados em Common e em todos os layouts.</summary>
+        public IReadOnlySet<string> AllPartIds()
+        {
+            var ids = new HashSet<string>(Common.Keys, StringComparer.OrdinalIgnoreCase);
+            foreach (var layout in ByLayout.Values)
+            {
+                foreach (var id in layout.Keys)
+                {
+                    ids.Add(id);
+                }
+            }
+            return ids;
+        }
     }
 
     public class EngineLimits

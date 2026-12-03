@@ -260,6 +260,10 @@ namespace FlightCareer.Tests.Components
                 Assert.False(string.IsNullOrWhiteSpace(text.Title));
                 Assert.False(string.IsNullOrWhiteSpace(text.Event));
             }
+
+            Assert.True(InspectionTexts.TryGet("COLLISION_INSPECTION", out var collisionText));
+            Assert.Equal("Inspeção da frente do avião após colisão", collisionText.Title);
+            Assert.Equal("O avião bateu em um obstáculo", collisionText.Event);
         }
 
         [Fact]

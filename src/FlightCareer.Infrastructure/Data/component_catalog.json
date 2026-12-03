@@ -73,7 +73,53 @@
     // Dano de pouso fora de pista em terreno despreparado (D1)
     "offFieldTireDamagePct": 35.0,
     "offFieldGearDamagePct": 20.0,
-    "offFieldAirframeDamagePct": 20.0
+    "offFieldAirframeDamagePct": 20.0,
+    // Colisão por parada brusca (ImpactDetector): perda de velocidade em janela curta + confirmação
+    "impactSpeedLossKnots": 20.0,
+    "impactWindowSec": 0.5,
+    "impactConfirmSec": 1.0,
+    "impactRearmSec": 5.0
+  },
+
+  // Dano frontal proporcional em colisão com obstáculo (ImpactDamageModel): 60 kt = gravidade máxima
+  "impact": {
+    "fullDamageKnots": 60.0,
+    "common": {
+      "fuselage.radome": 160.0,
+      "fuselage.windshield_windows": 80.0,
+      "fuselage.frames_bulkheads": 60.0,
+      "fuselage.skin_fairings": 90.0,
+      "fuselage.longerons_stringers": 40.0,
+      "gear.nose_strut": 80.0,
+      "gear.main_struts": 40.0,
+      "instruments.pitot_tube": 60.0,
+      "wing.ribs_skin": 40.0,
+      "wing.tips_winglets": 40.0
+    },
+    "byLayout": {
+      "nose": {
+        "propeller.blades": 200.0,
+        "engine.cowling_nacelle": 140.0,
+        "engine.mounts_trusses": 100.0,
+        "engine.crankshaft": 90.0,
+        "engine.reduction_gearbox": 110.0,
+        "engine.air_intake_filter": 100.0,
+        "oil.cooler": 80.0,
+        "engine.cylinders": 40.0,
+        "engine.compressor": 60.0,
+        "propeller.governor": 60.0
+      },
+      "wing": {
+        "propeller.blades": 100.0,
+        "engine.cowling_nacelle": 60.0,
+        "engine.mounts_trusses": 50.0,
+        "engine.crankshaft": 45.0,
+        "engine.reduction_gearbox": 55.0,
+        "engine.fan": 70.0,
+        "engine.compressor": 40.0
+      },
+      "aft": {}
+    }
   },
 
   // Limites padrão por classe de motor (sobrescritos por modelo em "aircraftOverrides")

@@ -3786,3 +3786,12 @@
 ## 2026-12-03 - Acentos nos nomes de aeroportos (ACENTOS-AEROPORTOS) (Claude)
 - Causa: a base do Little Navmap traz parte dos nomes do MSFS em UTF-8 lido como Latin-1/Windows-1252 ("PindÃ³").
 - `MojibakeRepair` (Domain, puro) aplicado na importação; `DataSeeder.RepairAirportTextAsync` corrige os bancos existentes na inicialização, depois da sincronização de cenários (idempotente; nome correto não muda).
+
+
+## 2026-12-03 - Colisão por parada brusca com dano frontal proporcional (COLISAO) (Gemini)
+- `Domain/Components/ImpactDetector.cs`, `ComponentCatalog.cs` (`LandingSettings` + `ImpactSettings`) e `Infrastructure/Data/component_catalog.json`: detecção pura de parada brusca na leitura rápida (`GroundSpeed`, confirmação por 1,0 s, filtro de salto > 0,25 s, pausa/slew/freeze, NaN, `simRate`, exigência de queda de `IndicatedKnots` no ar e rearme de 5 s) e tabela `impact` (`fullDamageKnots = 60`, `common` e `byLayout`: `nose`, `wing`, `aft`).
+- `Infrastructure/Data/blueprints.json` e `Domain/Parts/HangarBlueprints.cs`: adicionado `engineLayout` em todos os 22 blueprints (`AircraftBlueprint.EngineLayout` e `KnownEngineLayouts`).
+- `Domain/Parts/ImpactDamageModel.cs` e `UI/Services/PartFlightSession.cs`: dano frontal proporcional nas peças instaladas (inclusive todos os motores para peças `perEngine`), zerando/quebrando quando saúde ≤ 0 (`IsBroken`, `BrokenAtUtc`) e ignorando peças já quebradas.
+- `Domain/Services/InspectionTexts.cs`, `Domain/Parts/InspectionReveal.cs` e `UI/ViewModels/HangarViewModel.cs`: suporte à inspeção `COLLISION_INSPECTION` com texto amigável e revelação das peças atingidas do layout na inspeção paga.
+- `UI/Services/FlightMonitor.cs`: integração em `OnFastFlight` (após `_touchdown`, respeitando prioridade de `_impactCrashHandled`), `HandleImpact` (sem perda total: aplica dano, loga `COLISAO`/`COLISAO_TRACE`, grava `COLLISION_INSPECTION` impeditiva e emite alerta) e log `CONFIG_SIM` (`IsCrashDetectionOn`).
+- Testes e docs: novos `ImpactDetectorTests` (13 casos) e `ImpactDamageModelTests` (7 casos), atualizados `HangarBlueprintsTests`, `InspectionRevealTests` e `DefectTextTests`; atualizados `docs/sistemas/voo-integridade.md` e `docs/sistemas/simconnect.md`. Build 0 erros; 1.744/1.744 testes aprovados. Não testado no MSFS.

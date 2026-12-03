@@ -821,7 +821,8 @@ namespace FlightCareer.UI.ViewModels
         private int RevealInspectedParts(PilotAircraft aircraft, IEnumerable<AircraftDefect> defects)
         {
             var codes = defects.Where(d => DefectCatalog.IsInspection(d.Code)).Select(d => d.Code);
-            var partIds = InspectionReveal.PartIdsFor(_wearRules, codes);
+            string layout = _hangarBlueprints.Resolve(aircraft.AircraftType?.Model, _catalog.ResolveEngineClass(aircraft.AircraftType)).EngineLayout;
+            var partIds = InspectionReveal.PartIdsFor(_wearRules, codes, _catalog.Impact, layout);
             if (partIds.Count == 0) return 0;
 
             PartKnowledge.Reveal(aircraft.Parts, def => partIds.Contains(def.Id), _partCatalog, Hours(aircraft));

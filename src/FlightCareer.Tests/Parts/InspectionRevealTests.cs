@@ -1,3 +1,4 @@
+using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Parts;
 using Xunit;
 
@@ -6,6 +7,7 @@ namespace FlightCareer.Tests.Parts
     public class InspectionRevealTests
     {
         private static readonly WearRuleCatalog Rules = WearRuleCatalog.LoadDefault();
+        private static readonly ComponentCatalog Catalog = ComponentCatalog.LoadDefault();
 
         [Fact]
         public void PartIdsFor_SobrerrotacaoDoMotor_IncluiHeliceEMotor()
@@ -32,6 +34,20 @@ namespace FlightCareer.Tests.Parts
         public void PartIdsFor_CodigoSemRegra_Vazio()
         {
             Assert.Empty(InspectionReveal.PartIdsFor(Rules, new[] { "ENGINE_FAILURE" }));
+        }
+
+        [Fact]
+        public void PartIdsFor_Colisao_RevelaPecasDoLayout()
+        {
+            var aftIds = InspectionReveal.PartIdsFor(Rules, new[] { InspectionReveal.CollisionInspectionCode }, Catalog.Impact, "aft");
+            Assert.Contains("fuselage.radome", aftIds);
+            Assert.Contains("gear.nose_strut", aftIds);
+            Assert.DoesNotContain("propeller.blades", aftIds);
+            Assert.DoesNotContain("engine.cowling_nacelle", aftIds);
+
+            var allIds = InspectionReveal.PartIdsFor(Rules, new[] { InspectionReveal.CollisionInspectionCode }, Catalog.Impact);
+            Assert.Contains("propeller.blades", allIds);
+            Assert.Contains("engine.fan", allIds);
         }
     }
 }
