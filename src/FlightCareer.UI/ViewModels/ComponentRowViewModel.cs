@@ -431,7 +431,9 @@ namespace FlightCareer.UI.ViewModels
 
         public PartDisplayInfo Display => Row.Display;
         public PartDisplayState DisplayState => Display.State;
-        public string ZoneStateLabel => HangarZoneSummary.StateLabel(DisplayState);
+        public string ZoneStateLabel => DisplayState == PartDisplayState.Uncertain && !IsUninspectedHidden
+            ? "Inspeção antiga"
+            : HangarZoneSummary.StateLabel(DisplayState);
         public SolidColorBrush ZoneStateBrush => HangarPalette.ForDiagramTone(PartHangarView.DiagramTone(DisplayState));
 
         public Geometry StateIconGeometry => HangarIcons.ForDisplayState(DisplayState);

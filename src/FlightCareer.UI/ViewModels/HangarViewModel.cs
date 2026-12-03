@@ -173,8 +173,10 @@ namespace FlightCareer.UI.ViewModels
 
         partial void OnSelectedAircraftChanged(PilotAircraftWrapper? value)
         {
+            // Ao recarregar a frota, a ListBox passa SelectedAircraft por null antes do wrapper novo:
+            // null não é troca de avião, então a zona aberta é mantida.
             var newId = value?.Aircraft.Id;
-            if (newId != _lastSelectedAircraftId)
+            if (newId != null && newId != _lastSelectedAircraftId)
             {
                 _lastSelectedAircraftId = newId;
                 SelectedZoneId = null;
@@ -191,7 +193,6 @@ namespace FlightCareer.UI.ViewModels
         {
             if (SelectedAircraft == null)
             {
-                if (SelectedZoneId != null) SelectedZoneId = null;
                 OnPropertyChanged(nameof(SelectedZone));
                 OnPropertyChanged(nameof(HasSelectedZone));
                 return;
