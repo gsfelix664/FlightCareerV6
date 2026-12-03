@@ -114,7 +114,7 @@ namespace FlightCareer.Tests.Components
                     legacyId, aircraftId);
 
                 var loaded = await db.AircraftDefects.SingleAsync(d => d.Id == legacyId);
-                Assert.Equal("Inspeção de freios, rodas e pneus após frenagem de alta energia", loaded.Title);
+                Assert.Equal("Inspeção de freios, rodas e pneus", loaded.Title);
 
                 loaded.IsResolved = true;
                 loaded.ResolvedAtUtc = DateTime.UtcNow;
@@ -125,7 +125,7 @@ namespace FlightCareer.Tests.Components
             {
                 var resolved = await db.AircraftDefects.Where(d => d.PilotAircraftId == aircraftId && d.IsResolved).ToListAsync();
                 Assert.Single(resolved);
-                Assert.Equal("Inspeção de freios, rodas e pneus após frenagem de alta energia", resolved[0].Title);
+                Assert.Equal("Inspeção de freios, rodas e pneus", resolved[0].Title);
             }
         }
 

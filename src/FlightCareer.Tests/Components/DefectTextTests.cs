@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.Parts;
 using FlightCareer.Domain.Services;
 using Xunit;
 
@@ -52,14 +55,21 @@ namespace FlightCareer.Tests.Components
         [Fact]
         public void DefectText_Friendly_Inspecao()
         {
-            var defect = new AircraftDefect
+            var known = new AircraftDefect
             {
                 Code = "HARD_LANDING_INSPECTION",
                 FlightPhase = "POUSO"
             };
 
-            var text = DefectText.Friendly(defect);
-            Assert.Equal("Inspeção pendente após uma ocorrência no pouso.", text);
+            Assert.Equal("O toque na pista foi forte demais.", DefectText.Friendly(known));
+
+            var unknown = new AircraftDefect
+            {
+                Code = "CUSTOM_UNKNOWN_INSPECTION",
+                FlightPhase = "POUSO"
+            };
+
+            Assert.Equal("Inspeção pendente após uma ocorrência no pouso.", DefectText.Friendly(unknown));
         }
 
         [Fact]
@@ -106,14 +116,27 @@ namespace FlightCareer.Tests.Components
         {
             var fullDefect = new AircraftDefect
             {
+                Code = DefectCatalog.EngineDamage,
                 Origin = DefectOrigin.Native,
                 FlightPhase = "VOANDO",
-                Cause = "WEAR",
-                Description = "Desgaste excessivo no motor"
+                Cause = "[Desgaste] Desgaste excessivo no motor",
+                Description = "Dano interno de motor acumulado no simulador."
             };
 
             var fullText = DefectText.Technical(fullDefect);
-            Assert.Equal("Origem: SIMULADOR\nFase: VOANDO\nCausa: WEAR\nDesgaste excessivo no motor", fullText);
+            Assert.Equal("Origem: Simulador\nFase: Em voo\nCausa: Desgaste excessivo no motor\nDano interno de motor acumulado no simulador.", fullText);
+
+            var nativeWearDefect = new AircraftDefect
+            {
+                Code = DefectCatalog.EngineFailure,
+                Origin = DefectOrigin.Native,
+                FlightPhase = "OUTRA_FASE",
+                Cause = NativeWearFailureMap.CauseFor(39, "PISTON ENGINE"),
+                Description = "O desgaste do próprio simulador (wear and tear) quebrou esta peça."
+            };
+
+            var nativeWearText = DefectText.Technical(nativeWearDefect);
+            Assert.Equal("Origem: Simulador\nO desgaste do próprio simulador quebrou esta peça.", nativeWearText);
 
             var partialDefect = new AircraftDefect
             {
@@ -124,45 +147,47 @@ namespace FlightCareer.Tests.Components
             };
 
             var partialText = DefectText.Technical(partialDefect);
-            Assert.Equal("Origem: ADDON\nPane injetada", partialText);
+            Assert.Equal("Origem: Add-on\nPane injetada", partialText);
 
             var emptyDefect = new AircraftDefect
             {
                 Origin = DefectOrigin.Addon,
                 FlightPhase = "",
-                Cause = "",
+                Cause = "WEAR",
                 Description = ""
             };
 
             var emptyText = DefectText.Technical(emptyDefect);
-            Assert.Equal("Origem: ADDON", emptyText);
+            Assert.Equal("Origem: Add-on", emptyText);
         }
 
         [Fact]
         public void DefectText_CleanTitle_CorrigeRegistrosAntigos()
         {
-            Assert.Equal("Inspeção pós-pouso duro",
+            Assert.Equal("Inspeção do trem de pouso e dos pneus",
                 DefectText.CleanTitle("Inspeção: Inspeção pós-pouso duro", "HARD_LANDING_INSPECTION"));
-            Assert.Equal("Inspeção de freios, rodas e pneus após frenagem de alta energia",
+            Assert.Equal("Inspeção de freios, rodas e pneus",
                 DefectText.CleanTitle("Inspeção: HIGH_ENERGY_BRAKING_INSPECTION", "HIGH_ENERGY_BRAKING_INSPECTION"));
-            Assert.Equal("Inspeção pendente após uma ocorrência",
+            Assert.Equal("Inspeção do trem de pouso e dos pneus",
                 DefectText.CleanTitle("Inspeção: HARD_LANDING_INSPECTION", "HARD_LANDING_INSPECTION"));
             Assert.Equal("Motor #1 inoperante",
                 DefectText.CleanTitle("Motor #1 inoperante", DefectCatalog.EngineFailure));
+            Assert.Equal("Inspeção pendente após uma ocorrência",
+                DefectText.CleanTitle("Inspeção: UNKNOWN_INSPECTION", "UNKNOWN_INSPECTION"));
 
             var legacyBraking = new AircraftDefect
             {
                 Code = "HIGH_ENERGY_BRAKING_INSPECTION",
                 Title = "Inspeção: HIGH_ENERGY_BRAKING_INSPECTION"
             };
-            Assert.Equal("Inspeção de freios, rodas e pneus após frenagem de alta energia", legacyBraking.Title);
+            Assert.Equal("Inspeção de freios, rodas e pneus", legacyBraking.Title);
 
             var duplicatedPrefix = new AircraftDefect
             {
                 Code = "FLAP_OVERSPEED_INSPECTION",
                 Title = "Inspeção: Inspeção de flaps por excesso de velocidade"
             };
-            Assert.Equal("Inspeção de flaps por excesso de velocidade", duplicatedPrefix.Title);
+            Assert.Equal("Inspeção dos flaps por excesso de velocidade", duplicatedPrefix.Title);
         }
 
         [Fact]
@@ -215,6 +240,179 @@ namespace FlightCareer.Tests.Components
 
             Assert.False(DefectText.AllInspectionOnly(new[] { onlyInspection, standardDefect }, parts));
             Assert.Equal("Reparar panes e inspecionar", DefectText.AllActionButtonLabel(new[] { onlyInspection, standardDefect }, parts));
+        }
+
+        [Fact]
+        public void InspectionTexts_CobreTodosOsCodigosDasRegras()
+        {
+            var catalog = WearRuleCatalog.LoadDefault();
+            var codes = catalog.Rules
+                .SelectMany(r => r.Bands.Select(b => b.Inspection).Concat(new[] { r.Inspection }))
+                .Where(i => i != null)
+                .Select(i => i!.DefectCode)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            Assert.NotEmpty(codes);
+            foreach (var code in codes)
+            {
+                Assert.True(InspectionTexts.TryGet(code, out var text), $"Código de inspeção sem texto em InspectionTexts: {code}");
+                Assert.False(string.IsNullOrWhiteSpace(text.Title));
+                Assert.False(string.IsNullOrWhiteSpace(text.Event));
+            }
+        }
+
+        [Fact]
+        public void Textos_SemIdInterno()
+        {
+            var catalog = WearRuleCatalog.LoadDefault();
+            var forbiddenInspectionWords = new[]
+            {
+                "mandatória", "mandante", "SB ", "FAR", "ITT", "TIT", "EGT", "CHT",
+                "Vfe", "Vle", "Vlo", "N1", "flat spot", "tailstrike", "crab"
+            };
+
+            void AssertCleanText(string text, bool isInspection)
+            {
+                Assert.DoesNotContain("_", text);
+                Assert.DoesNotContain("INSPECTION", text, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain("WEAR AND TEAR", text, StringComparison.OrdinalIgnoreCase);
+                Assert.DoesNotContain(DefectText.DefaultInspectionTitle, text, StringComparison.OrdinalIgnoreCase);
+
+                if (isInspection)
+                {
+                    foreach (var term in forbiddenInspectionWords)
+                    {
+                        if (Regex.IsMatch(term, @"^[A-Za-z0-9]+$"))
+                        {
+                            Assert.False(
+                                Regex.IsMatch(text, $@"\b{Regex.Escape(term)}\b"),
+                                $"Termo proibido '{term}' encontrado em: {text}");
+                        }
+                        else
+                        {
+                            Assert.DoesNotContain(term, text, StringComparison.OrdinalIgnoreCase);
+                        }
+                    }
+                }
+            }
+
+            var inspections = catalog.Rules
+                .SelectMany(r => r.Bands.Select(b => b.Inspection).Concat(new[] { r.Inspection })
+                    .Where(i => i != null)
+                    .Select(i => (RuleId: r.Id, Inspection: i!)))
+                .GroupBy(x => x.Inspection.DefectCode, StringComparer.OrdinalIgnoreCase)
+                .Select(g => g.First());
+
+            foreach (var (ruleId, insp) in inspections)
+            {
+                var defect = new AircraftDefect
+                {
+                    Code = insp.DefectCode,
+                    Origin = DefectOrigin.Addon,
+                    Title = $"Inspeção: {insp.DefectCode}",
+                    Description = insp.Description,
+                    Cause = $"[Inspeção] {ruleId}",
+                    FlightPhase = "VOANDO"
+                };
+
+                AssertCleanText(defect.Title, isInspection: true);
+                AssertCleanText(DefectText.Friendly(defect), isInspection: true);
+                AssertCleanText(DefectText.Technical(defect), isInspection: true);
+            }
+
+            var defectCodes = typeof(DefectCatalog)
+                .GetFields(BindingFlags.Public | BindingFlags.Static)
+                .Where(f => f.IsLiteral && !f.IsInitOnly && f.FieldType == typeof(string))
+                .Select(f => (string)f.GetValue(null)!)
+                .ToList();
+
+            var nativeCauses = new[]
+            {
+                NativeWearFailureMap.CauseFor(39, "PISTON ENGINE"),
+                "ENG FAILED:1 passou de 0 para 1 (falha do simulador)",
+                "ENG ON FIRE:1 ativo",
+                "GENERAL ENG DAMAGE PERCENT passou do limite de dano",
+                "FLAP DAMAGE BY SPEED (flaps estendidos acima da velocidade)",
+                "GEAR DAMAGE BY SPEED (trem estendido acima da velocidade)",
+                "BRAKE WEIGHT REMAINING abaixo do limite de serviço",
+                "SUCTION PRESSURE 1.5 inHg com motor funcionando"
+            };
+
+            foreach (var code in defectCodes)
+            {
+                foreach (var cause in nativeCauses)
+                {
+                    var defect = new AircraftDefect
+                    {
+                        Code = code,
+                        Origin = DefectOrigin.Native,
+                        Title = DefectCatalog.Get(code).Title,
+                        Description = "O desgaste do próprio simulador (wear and tear) quebrou esta peça.",
+                        Cause = cause,
+                        FlightPhase = "VOANDO"
+                    };
+
+                    AssertCleanText(defect.Title, isInspection: false);
+                    AssertCleanText(DefectText.Friendly(defect), isInspection: false);
+                    AssertCleanText(DefectText.Technical(defect), isInspection: false);
+                }
+            }
+        }
+
+        [Theory]
+        [InlineData("TAILSTRIKE_INSPECTION")]
+        [InlineData("WINGTIP_STRIKE_INSPECTION")]
+        [InlineData("CROSSWIND_LANDING_LOAD_INSPECTION")]
+        [InlineData("HARD_LANDING_INSPECTION")]
+        public void Friendly_ToqueSalvoComoVoando_NaoDizEmVoo(string code)
+        {
+            foreach (var phase in new[] { "VOANDO", "VOANDO (PLANANDO / MOTOR CORTADO)" })
+            {
+                var defect = new AircraftDefect
+                {
+                    Code = code,
+                    Origin = DefectOrigin.Addon,
+                    FlightPhase = phase,
+                    Cause = "[Inspeção] touchdown_rule"
+                };
+
+                var friendly = DefectText.Friendly(defect);
+                var technical = DefectText.Technical(defect);
+
+                Assert.DoesNotContain("em voo", friendly, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("Fase: No pouso", technical);
+                Assert.DoesNotContain("Fase: Em voo", technical);
+            }
+        }
+
+        [Fact]
+        public void Tailstrike_NaoSeAplicaABequilha()
+        {
+            var partCatalog = PartCatalog.LoadDefault();
+            var wearCatalog = WearRuleCatalog.LoadDefault();
+            var engine = new PartWearEngine(partCatalog, wearCatalog);
+
+            static List<AircraftPart> CreateTailParts() => new()
+            {
+                new AircraftPart { Id = Guid.NewGuid(), PartId = "empennage.stabilizers", Health = 100.0 },
+                new AircraftPart { Id = Guid.NewGuid(), PartId = "fuselage.longerons_stringers", Health = 100.0 },
+                new AircraftPart { Id = Guid.NewGuid(), PartId = "fuselage.skin_fairings", Health = 100.0 }
+            };
+
+            var tailwheelParts = CreateTailParts();
+            var tailwheelFeatures = new[] { AircraftFeatures.Piston, AircraftFeatures.SingleEngine, AircraftFeatures.FixedGear, AircraftFeatures.Tailwheel };
+            var tailwheelResult = engine.ApplyEvent(tailwheelParts, WearRuleMetrics.TouchdownPitchDegrees, 10.0, tailwheelFeatures);
+
+            Assert.Empty(tailwheelResult.Inspections);
+            Assert.Equal(0.0, tailwheelResult.TotalDamageApplied);
+
+            var tricycleParts = CreateTailParts();
+            var tricycleFeatures = new[] { AircraftFeatures.Piston, AircraftFeatures.SingleEngine, AircraftFeatures.FixedGear, AircraftFeatures.NoseWheelSteering };
+            var tricycleResult = engine.ApplyEvent(tricycleParts, WearRuleMetrics.TouchdownPitchDegrees, 10.0, tricycleFeatures);
+
+            Assert.Contains(tricycleResult.Inspections, i => i.DefectCode == "TAILSTRIKE_INSPECTION");
+            Assert.True(tricycleResult.TotalDamageApplied > 0.0);
         }
     }
 }

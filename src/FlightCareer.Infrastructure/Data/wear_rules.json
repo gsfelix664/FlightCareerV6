@@ -2532,7 +2532,11 @@
         "gear-plane-touchdown-normal-velocity"
       ],
       "nativeOverstress": null,
-      "appliesTo": {},
+      "appliesTo": {
+        "none": [
+          "tailwheel"
+        ]
+      },
       "source": "estimativa — revisar (referência usual: Boeing / Airbus Tailstrike Maintenance Manual)",
       "bands": [
         {
