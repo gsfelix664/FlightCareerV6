@@ -3778,3 +3778,7 @@
 - `Infrastructure/Data/wear_rules.json`: adicionada restrição `"appliesTo": { "none": ["tailwheel"] }` na regra `touchdown_tailstrike` (confirmado que `cap-4.json` já possui `"tailwheel"`).
 - `Tests/Components/DefectTextTests.cs` e `ComponentPersistenceTests.cs`: testes ajustados ao contrato e adicionados `InspectionTexts_CobreTodosOsCodigosDasRegras`, `Textos_SemIdInterno`, `Friendly_ToqueSalvoComoVoando_NaoDizEmVoo` e `Tailstrike_NaoSeAplicaABequilha`. Build 0 erros; 1.722/1.722 testes aprovados. Não testado na UI do app nem no MSFS.
 - `docs/sistemas/panes-persistentes.md`: atualizado com `DefectText` e `InspectionTexts`.
+
+## 2026-12-03 - Quadro de contratos: filtro do mapa e largura da lista (QUADRO-FILTROS) (Claude)
+- `MissionsView`: a etiqueta "Filtro do mapa" saiu do cabeçalho e virou um botão compacto ("Mapa · ICAO ✕") ao lado de LIMPAR, visível só com o filtro ativo.
+- Largura inicial da lista de 460 a 700 px conforme a janela (preserva 480 px de mapa). Não conferido na tela.
