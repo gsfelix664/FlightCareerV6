@@ -71,3 +71,9 @@
 
 ## 7. Decisão do usuário (2026-11-30) — a fazer em alguma oportunidade
 - **Tirar os chips amarelos de peças sinalizadas** no cabeçalho de cada categoria da oficina (`HangarView.xaml` ~1003, `ItemsSource="{Binding FlaggedParts}"`, com "!" e o nome da peça): são redundantes, porque as linhas das peças já mostram as barras de condição. Manter a linha do TBO e os contadores (⚠ n / ✓ n) do cabeçalho. Conferir com grep se `FlaggedParts` tem outro uso antes de removê-la do VM.
+
+## 8. Decisão do usuário (2026-12-03) — HANGAR-ZONAS
+O usuário não gostou do clique nos pontos do diagrama (rola até a sanfona e o avião sai da tela) e aprovou o protótipo: **peças ao lado do avião, por zona**. Spec: `docs/agents/specs/spec-HANGAR-ZONAS.md`, em 2 tarefas.
+- **6 zonas com etiqueta** (Motor, Cabine, Asas, Trem, Fuselagem, Cauda) no lugar dos 17 pontos; problemas primeiro, boas recolhidas, uma ação por peça; lista completa recolhida embaixo, com busca; panes no topo. As 17 categorias (§ 5.4) continuam como subtítulos.
+- Propostas do Claude na spec, **a confirmar com o usuário**: luzes e hidráulico na Fuselagem; elétrica e equipamentos de segurança na Cabine; todo o grupo Combustível no Motor; bimotores e jatos com uma etiqueta "Motores" só (o nome da peça diz o motor), em vez de um marcador por motor; a troca preventiva de peça boa fica no menu "⋯".
+- O § 7 (tirar os chips) entra na HANGAR-ZONAS-2.

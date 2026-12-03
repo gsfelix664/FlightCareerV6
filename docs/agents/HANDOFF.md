@@ -1,9 +1,9 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-12-02 (59ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** integrados na base os contratos com escala (CES-1 e CES-2, plano `docs/plans/contratos-escala-cancelamento.md`): a interface não fica mais em "ATIVO" após a perna, o overlay diz "ESCALA CONCLUÍDA", o hangar explica o voo "em preparação", os erros vão para `logs/app-errors.log`, remover do manifesto um contrato com escalas o zera e o devolve ao quadro da origem original. Build 0 erros, **1.683 testes**. Não testado no MSFS.
-**Próxima tarefa:** a definir pelo usuário. Sugestão: conferir os contratos com escala no app/MSFS (abaixo). BLUEPRINT-MODELO **adiado** (2026-11-30).
+**Última atualização:** 2026-12-03 (60ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** spec do novo painel de peças do Hangar escrita (só documentos; código igual ao da 59ª sessão: CES-1/CES-2 integrados, build 0 erros, 1.683 testes). Não testado no MSFS.
+**Próxima tarefa:** delegar `HANGAR-ZONAS-1` ao Gemini (`docs/agents/specs/spec-HANGAR-ZONAS.md`, branch `feat/hangar-zonas-1`); revisar e só depois `HANGAR-ZONAS-2`. BLUEPRINT-MODELO **adiado** (2026-11-30).
 
 ## Conferir no app/MSFS (usuário)
 - **Escalas (CES):** Triângulo VFR SBSJ → SBJD → SBST → SBSJ. Perna 1 e corte do motor em SBJD → overlay "ESCALA CONCLUÍDA", botão "INICIAR VOO AGORA", hangar abastece. Remover a missão do manifesto → aviso; some do quadro de SBJD; ferry a SBSJ → aparece lá zerada. Se travar, mande o `logs/app-errors.log` (pasta do app).
@@ -15,6 +15,7 @@
 - Destino de hidráulico, pneumático/pressurização/oxigênio/fogo, hélice, antenas.
 
 ## Decisões abertas (usuário)
+- Hangar: confirmar a divisão das zonas (`hangar-efb.md` § 8) antes ou durante a HANGAR-ZONAS-1.
 - Relevo: sem dado de terreno (nem função no SimConnect instalado). Mapa de altitude máxima por célula a partir de base pública seria tarefa própria.
 - `SDNY`: o cenário do MSFS chama Nova Iguaçu de "Aeroclube de Ushuaia". Tabela de correção de nomes no seed?
 - `SBJF` sem `mro`: sem fonte de oficina em Juiz de Fora; não incluído no `mro_hubs_curated.csv`.
@@ -24,7 +25,7 @@
 - Desenho vetorial próprio por modelo; hoje `tools/blueprints/gen_blueprints.py` → `blueprints.json` (22 silhuetas, 46 modelos). Referências em `referencias/blueprints/INDICE.md` (faltam Grand Caravan, NXCub, Twin Otter, CT, ES-30).
 
 ## Pendências
-- Hangar: tirar chips `FlaggedParts` das categorias (plano `hangar-efb.md` § 7).
+- Hangar: os chips `FlaggedParts` saem na HANGAR-ZONAS-2.
 - Escalas: duas multi-escala dividem o rastreador; ponto restaurado vale para outra missão com o mesmo ICAO; 1ª perna invalidada não guarda a origem original (`multi_stop` cai na origem atual). Limites em `docs/reviews/CES-2-revisao.md`.
 - SBST (base militar) sem torre no banco (o cenário não tem objeto de torre).
 - Barra de carga sem os 170 lb do piloto; METAR em cache sem aviso; combustível fixo 6,0 lbs/gal; `SimPauseDetector` no solo.
