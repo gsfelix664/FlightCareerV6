@@ -143,10 +143,10 @@
             </Button>
         </Grid>
 
-        <!-- ÁREA PRINCIPAL EM 3 COLUNAS: LISTA (460) | MAPA (*) | PAINEL DIREITO (440) -->
+        <!-- ÁREA PRINCIPAL EM 3 COLUNAS: LISTA (460–700, conforme a janela) | MAPA (*) | PAINEL DIREITO (440) -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="460" MinWidth="300"/>
+                <ColumnDefinition x:Name="ContractsColumn" Width="460" MinWidth="300"/>
                 <ColumnDefinition Width="12"/>
                 <ColumnDefinition Width="*" MinWidth="260"/>
                 <ColumnDefinition Width="12"/>
@@ -196,31 +196,6 @@
                                 <Run Text="{Binding SelectedBatchCount, Mode=OneWay}" FontFamily="JetBrains Mono, Consolas, monospace" Foreground="#00E5FF"/>
                                 <Run Text=" no lote"/>
                             </TextBlock>
-                            <Border HorizontalAlignment="Left" Margin="0,5,0,0"
-                                    Background="#2D220D" BorderBrush="#FFB300" BorderThickness="1" CornerRadius="4" Padding="6,2"
-                                    Cursor="Hand" ToolTip="Missões com destino, escala ou bate e volta neste aeródromo">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Visibility" Value="Visible"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding MapAirportFilterIcao}" Value="">
-                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                            </DataTrigger>
-                                            <DataTrigger Binding="{Binding MapAirportFilterIcao}" Value="{x:Null}">
-                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
-                                <Border.InputBindings>
-                                    <MouseBinding MouseAction="LeftClick" Command="{Binding ClearMapAirportFilterCommand}"/>
-                                </Border.InputBindings>
-                                <TextBlock FontSize="11" Foreground="#FFB300" FontFamily="Inter, Segoe UI, sans-serif">
-                                    <Run Text="Filtro do mapa: "/>
-                                    <Run Text="{Binding MapAirportFilterIcao, Mode=OneWay}" FontFamily="JetBrains Mono, Consolas, monospace" FontWeight="Bold"/>
-                                    <Run Text=" ✕"/>
-                                </TextBlock>
-                            </Border>
                             <TextBlock Margin="0,4,0,0"
                                        Text="{Binding ActiveAircraftSpecsDisplay}"
                                        FontFamily="JetBrains Mono, Consolas, monospace"
@@ -269,7 +244,33 @@
                                     </ToggleButton.Style>
                                 </ToggleButton>
 
-                                <Button Content="LIMPAR" Command="{Binding ResetFiltersCommand}" HorizontalAlignment="Right" VerticalAlignment="Center" Background="#1F2B37" Foreground="#8B9BAE" BorderBrush="#263545" BorderThickness="1" Padding="10,5" FontSize="11.5" FontWeight="Bold" Cursor="Hand" FontFamily="Inter, Segoe UI, sans-serif">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                <Border
+                                    Background="#1F2B37" BorderBrush="#FFB300" BorderThickness="1" CornerRadius="4" Padding="10,5" Margin="0,0,8,0" VerticalAlignment="Center"
+                                    Cursor="Hand" ToolTip="Filtro do mapa: missões com destino, escala ou bate e volta neste aeródromo. Clique para remover.">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding MapAirportFilterIcao}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding MapAirportFilterIcao}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <Border.InputBindings>
+                                    <MouseBinding MouseAction="LeftClick" Command="{Binding ClearMapAirportFilterCommand}"/>
+                                </Border.InputBindings>
+                                <TextBlock FontSize="11.5" Foreground="#FFB300" FontFamily="Inter, Segoe UI, sans-serif">
+                                    <Run Text="Mapa · "/>
+                                    <Run Text="{Binding MapAirportFilterIcao, Mode=OneWay}" FontFamily="JetBrains Mono, Consolas, monospace" FontWeight="Bold"/>
+                                    <Run Text=" ✕"/>
+                                </TextBlock>
+                            </Border>
+                                <Button Content="LIMPAR" Command="{Binding ResetFiltersCommand}" VerticalAlignment="Center" Background="#1F2B37" Foreground="#8B9BAE" BorderBrush="#263545" BorderThickness="1" Padding="10,5" FontSize="11.5" FontWeight="Bold" Cursor="Hand" FontFamily="Inter, Segoe UI, sans-serif">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
@@ -278,6 +279,7 @@
                                         </ControlTemplate>
                                     </Button.Template>
                                 </Button>
+                                </StackPanel>
                             </Grid>
 
                             <Grid Margin="0,8,0,0">
