@@ -3815,7 +3815,7 @@
 - Testes e docs: adicionados 9 casos em `BriefingLegPlannerTests` cobrindo agrupamento, multi-perna, carga em trânsito, retomada (0/1/2 escalas), embarque intermediário, origens distintas e contrato único; atualizado `docs/sistemas/missoes-quadro.md`. Não testado na UI ao vivo nem no MSFS.
 
 ## 2026-12-03 - Plano de multipernas e consolidação de contratos (Claude)
-- `docs/plans/multipernas-manifesto.md`: análise da proposta do usuário e tarefas MP-1 a MP-7 (nada implementado); spec das fontes em `docs/plans/fontes-padrao.md`; passagem atualizada.
+- `docs/plans/multipernas-manifesto.md`: análise da proposta do usuário e tarefas MP-1 a MP-7 (nada implementado); passagem atualizada.
 
 ## 2026-12-03 - Ciclo único do contrato aceito (CONTRATO-CICLO) (Gemini)
 - `Domain/Entities/Mission.cs` e `Infrastructure/Persistence/AppDbContext.cs`: adicionadas colunas `OriginalOriginICAO`, `OriginalDistanceNM` e `OriginalExperienceGain` (com `ALTER TABLE` idempotente em `EnsureSchemaUpdatedAsync`).
