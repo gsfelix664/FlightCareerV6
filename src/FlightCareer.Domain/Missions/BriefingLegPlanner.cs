@@ -23,11 +23,25 @@ public sealed record BriefingLegPlan(
     string StopMode,            // "full_stop" | "touch_and_go" (só relevante em ContractStop; senão "full_stop")
     bool IsFinalLegOfMission,   // true na última perna de cada missão (TouchAndGo/Local: true)
     double? ToLat,
-    double? ToLon               // coordenada da escala vinda do StopPoint (null se não houver)
+    double? ToLon,              // coordenada da escala vinda do StopPoint (null se não houver)
+    IReadOnlyList<Mission> Delivered,
+    IReadOnlyList<Mission> Onboard
 );
 
 public static class BriefingLegPlanner
 {
+    private sealed record DraftLeg(
+        string From,
+        string To,
+        BriefingLegKind Kind,
+        Mission? Mission,
+        string StopMode,
+        bool IsFinalLegOfMission,
+        double? ToLat,
+        double? ToLon,
+        IReadOnlyList<Mission> Delivered
+    );
+
     public static IReadOnlyList<StopPoint> ReadStops(Mission m)
     {
         if (m == null || string.IsNullOrWhiteSpace(m.ContractData))
@@ -47,6 +61,22 @@ public static class BriefingLegPlanner
         }
 
         return Array.Empty<StopPoint>();
+    }
+
+    private static bool IsMultiStopContract(Mission m) => ReadStops(m).Count > 0;
+
+    private static int ReadCompletedStops(Mission m) =>
+        MissionProgressCodec.Deserialize(m.ProgressData)?.CompletedStops ?? 0;
+
+    private static IReadOnlyList<StopPoint> ReadRemainingStops(Mission m)
+    {
+        var stops = ReadStops(m);
+        if (stops.Count == 0)
+        {
+            return Array.Empty<StopPoint>();
+        }
+
+        return MultiLegContract.RemainingStops(stops, ReadCompletedStops(m));
     }
 
     private static string ReadStopMode(Mission m)
@@ -82,17 +112,17 @@ public static class BriefingLegPlanner
         //    Vira uma perna (originIcao, originIcao): TouchAndGo se RequiredTouchAndGoes > 0, senão Local.
         var localMissionsAtOrigin = accepted
             .Where(m => string.Equals(m.OriginICAO, originIcao, StringComparison.OrdinalIgnoreCase)
-                     && ReadStops(m).Count == 0
+                     && !IsMultiStopContract(m)
                      && (string.Equals(m.DestinationICAO, originIcao, StringComparison.OrdinalIgnoreCase)
                          || (!string.IsNullOrEmpty(m.MissionCategoryType) && m.MissionCategoryType.Contains("Local", StringComparison.OrdinalIgnoreCase))))
             .ToList();
 
-        var legs = new List<BriefingLegPlan>();
+        var drafts = new List<DraftLeg>();
 
         foreach (var lm in localMissionsAtOrigin)
         {
             var kind = lm.RequiredTouchAndGoes > 0 ? BriefingLegKind.TouchAndGo : BriefingLegKind.Local;
-            legs.Add(new BriefingLegPlan(
+            drafts.Add(new DraftLeg(
                 From: originIcao,
                 To: originIcao,
                 Kind: kind,
@@ -100,16 +130,23 @@ public static class BriefingLegPlanner
                 StopMode: "full_stop",
                 IsFinalLegOfMission: true,
                 ToLat: null,
-                ToLon: null
+                ToLon: null,
+                Delivered: new[] { lm }
             ));
         }
 
-        // 2. Demais missões: encadeamento
+        // 2. Demais missões: encadeamento e agrupamento
         var remainingCrossMissions = accepted
             .Where(m => !localMissionsAtOrigin.Contains(m))
             .ToList();
 
         string currentHop = originIcao;
+        var visitedDepartures = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(originIcao))
+        {
+            visitedDepartures.Add(originIcao);
+        }
+
         int safetyGuard = 0;
 
         while (remainingCrossMissions.Any() && safetyGuard++ < 50)
@@ -117,26 +154,42 @@ public static class BriefingLegPlanner
             // 1. Encontrar missão que decola do aeroporto atual
             var nextMission = remainingCrossMissions.FirstOrDefault(m =>
                 string.Equals(m.OriginICAO, currentHop, StringComparison.OrdinalIgnoreCase) &&
-                (!string.Equals(m.DestinationICAO, currentHop, StringComparison.OrdinalIgnoreCase) || ReadStops(m).Count > 0));
+                (!string.Equals(m.DestinationICAO, currentHop, StringComparison.OrdinalIgnoreCase) || IsMultiStopContract(m)));
 
             if (nextMission == null && !string.Equals(currentHop, originIcao, StringComparison.OrdinalIgnoreCase))
             {
-                // 2. Se currentHop != originIcao, verificar se há outra missão para o mesmo destino
+                // 2. Se currentHop != originIcao, verificar se há contrato simples para o mesmo destino
                 var sameDestMission = remainingCrossMissions.FirstOrDefault(m =>
+                    !IsMultiStopContract(m) &&
                     string.Equals(m.DestinationICAO, currentHop, StringComparison.OrdinalIgnoreCase));
                 if (sameDestMission != null)
                 {
-                    legs.Add(new BriefingLegPlan(
-                        From: originIcao,
+                    var groupedSameDest = remainingCrossMissions
+                        .Where(m => !IsMultiStopContract(m)
+                                 && string.Equals(m.OriginICAO, sameDestMission.OriginICAO, StringComparison.OrdinalIgnoreCase)
+                                 && string.Equals(m.DestinationICAO, sameDestMission.DestinationICAO, StringComparison.OrdinalIgnoreCase))
+                        .ToList();
+
+                    string legFrom = !string.IsNullOrWhiteSpace(sameDestMission.OriginICAO)
+                        ? sameDestMission.OriginICAO
+                        : originIcao;
+
+                    drafts.Add(new DraftLeg(
+                        From: legFrom,
                         To: currentHop,
                         Kind: BriefingLegKind.Navigation,
                         Mission: sameDestMission,
                         StopMode: "full_stop",
                         IsFinalLegOfMission: true,
                         ToLat: null,
-                        ToLon: null
+                        ToLon: null,
+                        Delivered: groupedSameDest
                     ));
-                    remainingCrossMissions.Remove(sameDestMission);
+
+                    foreach (var gm in groupedSameDest)
+                    {
+                        remainingCrossMissions.Remove(gm);
+                    }
                     continue;
                 }
 
@@ -151,10 +204,33 @@ public static class BriefingLegPlanner
                 nextMission = remainingCrossMissions.First();
             }
 
-            var stops = ReadStops(nextMission);
-            if (stops.Count == 0)
+            if (!string.IsNullOrWhiteSpace(currentHop))
             {
-                legs.Add(new BriefingLegPlan(
+                visitedDepartures.Add(currentHop);
+            }
+
+            if (!IsMultiStopContract(nextMission))
+            {
+                var grouped = new List<Mission> { nextMission };
+                foreach (var candidate in remainingCrossMissions)
+                {
+                    if (ReferenceEquals(candidate, nextMission) || IsMultiStopContract(candidate))
+                        continue;
+
+                    if (!string.Equals(candidate.DestinationICAO, nextMission.DestinationICAO, StringComparison.OrdinalIgnoreCase))
+                        continue;
+
+                    bool sameOrigin = string.Equals(candidate.OriginICAO, nextMission.OriginICAO, StringComparison.OrdinalIgnoreCase);
+                    bool alreadyBoarded = !string.IsNullOrWhiteSpace(candidate.OriginICAO)
+                                       && visitedDepartures.Contains(candidate.OriginICAO);
+
+                    if (sameOrigin || alreadyBoarded)
+                    {
+                        grouped.Add(candidate);
+                    }
+                }
+
+                drafts.Add(new DraftLeg(
                     From: currentHop,
                     To: nextMission.DestinationICAO,
                     Kind: BriefingLegKind.Navigation,
@@ -162,19 +238,25 @@ public static class BriefingLegPlanner
                     StopMode: "full_stop",
                     IsFinalLegOfMission: true,
                     ToLat: null,
-                    ToLon: null
+                    ToLon: null,
+                    Delivered: grouped
                 ));
-                remainingCrossMissions.Remove(nextMission);
+
+                foreach (var gm in grouped)
+                {
+                    remainingCrossMissions.Remove(gm);
+                }
                 currentHop = nextMission.DestinationICAO;
             }
             else
             {
                 string stopMode = ReadStopMode(nextMission);
+                var remainingStops = ReadRemainingStops(nextMission);
 
-                // hops = ICAOs das Stops em ordem e por fim DestinationICAO;
+                // hops = ICAOs das escalas restantes em ordem e por fim DestinationICAO;
                 // descarte um hop igual ao anterior (inclusive a primeira escala igual ao hop atual e a última escala igual ao destino).
                 var candidates = new List<(string Icao, double? Lat, double? Lon)>();
-                foreach (var s in stops)
+                foreach (var s in remainingStops)
                 {
                     candidates.Add((s.Icao, s.Lat, s.Lon));
                 }
@@ -200,11 +282,16 @@ public static class BriefingLegPlanner
                 string legFrom = currentHop;
                 for (int i = 0; i < filtered.Count; i++)
                 {
+                    if (!string.IsNullOrWhiteSpace(legFrom))
+                    {
+                        visitedDepartures.Add(legFrom);
+                    }
+
                     var target = filtered[i];
                     bool isLast = (i == filtered.Count - 1);
                     if (isLast)
                     {
-                        legs.Add(new BriefingLegPlan(
+                        drafts.Add(new DraftLeg(
                             From: legFrom,
                             To: target.Icao,
                             Kind: BriefingLegKind.Navigation,
@@ -212,12 +299,13 @@ public static class BriefingLegPlanner
                             StopMode: "full_stop",
                             IsFinalLegOfMission: true,
                             ToLat: null,
-                            ToLon: null
+                            ToLon: null,
+                            Delivered: new[] { nextMission }
                         ));
                     }
                     else
                     {
-                        legs.Add(new BriefingLegPlan(
+                        drafts.Add(new DraftLeg(
                             From: legFrom,
                             To: target.Icao,
                             Kind: BriefingLegKind.ContractStop,
@@ -225,7 +313,8 @@ public static class BriefingLegPlanner
                             StopMode: stopMode,
                             IsFinalLegOfMission: false,
                             ToLat: target.Lat,
-                            ToLon: target.Lon
+                            ToLon: target.Lon,
+                            Delivered: Array.Empty<Mission>()
                         ));
                     }
                     legFrom = target.Icao;
@@ -234,6 +323,110 @@ public static class BriefingLegPlanner
                 remainingCrossMissions.Remove(nextMission);
                 currentHop = nextMission.DestinationICAO;
             }
+        }
+
+        // 3. Cálculo de Onboard e materialização
+        var onboardByLeg = new List<Mission>[drafts.Count];
+        for (int k = 0; k < drafts.Count; k++)
+        {
+            onboardByLeg[k] = new List<Mission>();
+        }
+
+        var deliveryIndex = new Dictionary<Mission, int>(ReferenceEqualityComparer.Instance);
+        var firstOwnedLegIndex = new Dictionary<Mission, int>(ReferenceEqualityComparer.Instance);
+        int firstNonLocalIndex = -1;
+
+        for (int k = 0; k < drafts.Count; k++)
+        {
+            var draft = drafts[k];
+            if (draft.Kind != BriefingLegKind.TouchAndGo && draft.Kind != BriefingLegKind.Local && firstNonLocalIndex < 0)
+            {
+                firstNonLocalIndex = k;
+            }
+
+            if (draft.Mission != null)
+            {
+                firstOwnedLegIndex.TryAdd(draft.Mission, k);
+            }
+
+            foreach (var delivered in draft.Delivered)
+            {
+                deliveryIndex[delivered] = k;
+            }
+        }
+
+        foreach (var m in accepted)
+        {
+            if (!deliveryIndex.TryGetValue(m, out int d))
+                continue;
+
+            if (drafts[d].Kind == BriefingLegKind.TouchAndGo || drafts[d].Kind == BriefingLegKind.Local)
+            {
+                onboardByLeg[d].Add(m);
+                continue;
+            }
+
+            int ownFirst = firstOwnedLegIndex.TryGetValue(m, out int f) ? Math.Min(f, d) : d;
+            int boardIndex;
+
+            if (IsMultiStopContract(m) && ReadCompletedStops(m) > 0)
+            {
+                boardIndex = firstNonLocalIndex >= 0 ? Math.Min(firstNonLocalIndex, ownFirst) : ownFirst;
+            }
+            else
+            {
+                int foundOriginLeg = -1;
+                for (int k = 0; k <= ownFirst; k++)
+                {
+                    if (drafts[k].Kind == BriefingLegKind.TouchAndGo || drafts[k].Kind == BriefingLegKind.Local)
+                        continue;
+
+                    if (string.Equals(drafts[k].From, m.OriginICAO, StringComparison.OrdinalIgnoreCase))
+                    {
+                        foundOriginLeg = k;
+                        break;
+                    }
+                }
+
+                if (foundOriginLeg >= 0)
+                {
+                    boardIndex = foundOriginLeg;
+                }
+                else if (string.Equals(m.OriginICAO, originIcao, StringComparison.OrdinalIgnoreCase) && firstNonLocalIndex >= 0)
+                {
+                    boardIndex = Math.Min(firstNonLocalIndex, ownFirst);
+                }
+                else
+                {
+                    boardIndex = ownFirst;
+                }
+            }
+
+            for (int k = boardIndex; k <= d; k++)
+            {
+                if (drafts[k].Kind == BriefingLegKind.TouchAndGo || drafts[k].Kind == BriefingLegKind.Local)
+                    continue;
+
+                onboardByLeg[k].Add(m);
+            }
+        }
+
+        var legs = new List<BriefingLegPlan>(drafts.Count);
+        for (int k = 0; k < drafts.Count; k++)
+        {
+            var draft = drafts[k];
+            legs.Add(new BriefingLegPlan(
+                From: draft.From,
+                To: draft.To,
+                Kind: draft.Kind,
+                Mission: draft.Mission,
+                StopMode: draft.StopMode,
+                IsFinalLegOfMission: draft.IsFinalLegOfMission,
+                ToLat: draft.ToLat,
+                ToLon: draft.ToLon,
+                Delivered: draft.Delivered,
+                Onboard: onboardByLeg[k]
+            ));
         }
 
         return legs;

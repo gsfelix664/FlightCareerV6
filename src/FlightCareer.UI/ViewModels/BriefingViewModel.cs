@@ -513,25 +513,21 @@ namespace FlightCareer.UI.ViewModels
 
                     // Ações e carga nesta perna
                     string actionText;
-                    int legPax;
-                    double legCargo;
-                    decimal reward = 0m;
+                    int onboardPax = plan.Onboard.Sum(m => m.PassengerCount);
+                    double onboardCargo = plan.Onboard.Sum(m => m.CargoWeightLbs + m.LuggageWeightLbs);
+                    int deliveredPax = plan.Delivered.Sum(m => m.PassengerCount);
+                    double deliveredCargo = plan.Delivered.Sum(m => m.CargoWeightLbs + m.LuggageWeightLbs);
+                    decimal reward = plan.Delivered.Sum(m => (decimal)m.RewardMoney);
                     string fallbackTitle = "Escala Técnica / Translado";
 
                     if (plan.Kind == BriefingLegKind.TouchAndGo)
                     {
                         actionText = Domain.Missions.LocalLegSummary.TglAction(plan.Mission, plan.To);
-                        legPax = plan.Mission?.PassengerCount ?? 0;
-                        legCargo = (plan.Mission?.CargoWeightLbs ?? 0) + (plan.Mission?.LuggageWeightLbs ?? 0);
-                        reward = (decimal)(plan.Mission?.RewardMoney ?? 0);
                         fallbackTitle = "Instrução Local / TGL";
                     }
                     else if (plan.Kind == BriefingLegKind.Local)
                     {
                         actionText = $"↳ Voo local com retorno a {plan.To}";
-                        legPax = plan.Mission?.PassengerCount ?? 0;
-                        legCargo = (plan.Mission?.CargoWeightLbs ?? 0) + (plan.Mission?.LuggageWeightLbs ?? 0);
-                        reward = (decimal)(plan.Mission?.RewardMoney ?? 0);
                         fallbackTitle = "Voo Local";
                     }
                     else if (plan.Kind == BriefingLegKind.ContractStop)
@@ -539,49 +535,21 @@ namespace FlightCareer.UI.ViewModels
                         actionText = plan.StopMode == "touch_and_go"
                             ? $"↳ Toque e arremetida em {plan.To} (escala do contrato)"
                             : $"↳ Pouso completo em {plan.To} (escala do contrato)";
-                        legPax = plan.Mission?.PassengerCount ?? 0;
-                        legCargo = (plan.Mission?.CargoWeightLbs ?? 0) + (plan.Mission?.LuggageWeightLbs ?? 0);
-                        reward = 0m;
                     }
                     else
                     {
                         // Navigation
-                        if (plan.Mission != null)
-                        {
-                            legPax = plan.Mission.PassengerCount;
-                            legCargo = plan.Mission.CargoWeightLbs + plan.Mission.LuggageWeightLbs;
-                        }
-                        else
-                        {
-                            var localMissionSet = legPlans
-                                .Where(p => p.Kind == BriefingLegKind.TouchAndGo || p.Kind == BriefingLegKind.Local)
-                                .Select(p => p.Mission)
-                                .Where(m => m != null)
-                                .ToHashSet();
-
-                            var deliveringMissions = AcceptedMissions
-                                .Where(m => m.DestinationICAO == plan.To && !localMissionSet.Contains(m))
-                                .ToList();
-                            legPax = deliveringMissions.Sum(m => m.PassengerCount);
-                            legCargo = deliveringMissions.Sum(m => m.CargoWeightLbs + m.LuggageWeightLbs);
-                        }
-
-                        if (legPax > 0 && legCargo > 0)
-                            actionText = $"↳ Desembarque: {legPax} PAX e {legCargo:N0} lbs carga em {plan.To}";
-                        else if (legPax > 0)
-                            actionText = $"↳ Desembarque: {legPax} PAX em {plan.To}";
-                        else if (legCargo > 0)
-                            actionText = $"↳ Entrega: {legCargo:N0} lbs de carga em {plan.To}";
+                        if (deliveredPax > 0 && deliveredCargo > 0)
+                            actionText = $"↳ Desembarque: {deliveredPax} PAX e {deliveredCargo:N0} lbs carga em {plan.To}";
+                        else if (deliveredPax > 0)
+                            actionText = $"↳ Desembarque: {deliveredPax} PAX em {plan.To}";
+                        else if (deliveredCargo > 0)
+                            actionText = $"↳ Entrega: {deliveredCargo:N0} lbs de carga em {plan.To}";
                         else
                             actionText = $"↳ Escala técnica / Trânsito em {plan.To}";
-
-                        if (plan.IsFinalLegOfMission)
-                        {
-                            reward = (decimal)(plan.Mission?.RewardMoney ?? 0);
-                        }
                     }
 
-                    double legPayload = (legPax * 170.0) + legCargo + 170.0; // +170 lbs Piloto
+                    double legPayload = (onboardPax * 170.0) + onboardCargo + 170.0; // +170 lbs Piloto
 
                     double emptyW = EmptyWeight > 0
                         ? EmptyWeight
@@ -595,8 +563,8 @@ namespace FlightCareer.UI.ViewModels
                         aptDest?.Tier ?? 4,
                         plan.To,
                         mtow,
-                        legPax,
-                        plan.IsFinalLegOfMission && plan.Mission != null));
+                        deliveredPax,
+                        plan.Delivered.Count > 0));
 
                     double speed = HangarAircraftCruiseSpeed > 0 ? HangarAircraftCruiseSpeed : 110.0;
                     double legMinutes = Math.Round((dist / speed) * 60.0);
@@ -606,21 +574,44 @@ namespace FlightCareer.UI.ViewModels
 
                     IReadOnlyList<Domain.Missions.MissionCoordinatePoint> legCoords = Array.Empty<Domain.Missions.MissionCoordinatePoint>();
                     MissionInfoCard? infoCard = null;
-                    if (plan.Mission != null && missionsWithCoordinates.Add(plan.Mission))
+                    var legMissions = plan.Delivered.Count > 0
+                        ? plan.Delivered
+                        : (plan.Mission != null ? new[] { plan.Mission } : Array.Empty<Mission>());
+                    var combinedCoords = new List<Domain.Missions.MissionCoordinatePoint>();
+
+                    foreach (var legMission in legMissions)
                     {
-                        legCoords = Domain.Missions.MissionCoordinates.For(plan.Mission);
-                        string nomeOrigem = await GetAirportNameAsync(plan.Mission.OriginICAO);
-                        string nomeDestino = await GetAirportNameAsync(plan.Mission.DestinationICAO);
-                        infoCard = MissionInfoCardBuilder.Build(
-                            plan.Mission,
-                            HangarAircraftPrefix,
-                            HangarAircraftModel,
-                            HangarAircraftCruiseSpeed,
-                            nomeOrigem,
-                            nomeDestino);
-                        missionCoordsById[plan.Mission.Id] = legCoords;
-                        missionInfoCardById[plan.Mission.Id] = infoCard;
+                        if (missionsWithCoordinates.Add(legMission))
+                        {
+                            var coords = Domain.Missions.MissionCoordinates.For(legMission);
+                            string nomeOrigem = await GetAirportNameAsync(legMission.OriginICAO);
+                            string nomeDestino = await GetAirportNameAsync(legMission.DestinationICAO);
+                            var card = MissionInfoCardBuilder.Build(
+                                legMission,
+                                HangarAircraftPrefix,
+                                HangarAircraftModel,
+                                HangarAircraftCruiseSpeed,
+                                nomeOrigem,
+                                nomeDestino);
+                            missionCoordsById[legMission.Id] = coords;
+                            missionInfoCardById[legMission.Id] = card;
+                            combinedCoords.AddRange(coords);
+
+                            if (ReferenceEquals(legMission, plan.Mission) || infoCard == null)
+                            {
+                                infoCard = card;
+                            }
+                        }
                     }
+
+                    if (combinedCoords.Count > 0)
+                    {
+                        legCoords = combinedCoords;
+                    }
+
+                    string missionTitle = plan.Delivered.Count > 1
+                        ? $"{plan.Delivered.Count} contratos"
+                        : (plan.Mission?.Title ?? fallbackTitle);
 
                     RouteLegs.Add(new FlightLegModel
                     {
@@ -628,7 +619,7 @@ namespace FlightCareer.UI.ViewModels
                         OriginICAO = plan.From,
                         DestinationICAO = plan.To,
                         AssociatedMission = plan.Mission,
-                        MissionTitle = plan.Mission?.Title ?? fallbackTitle,
+                        MissionTitle = missionTitle,
                         RewardMoney = reward,
                         CoordinatePoints = legCoords,
                         InfoCard = infoCard,
@@ -642,8 +633,8 @@ namespace FlightCareer.UI.ViewModels
                         IsLocal = plan.Kind == BriefingLegKind.Local,
                         HasOverflyArea = Domain.Missions.LocalLegSummary.HasOverflyArea(plan.Mission),
                         DistanceNM = dist,
-                        OnboardPax = legPax,
-                        OnboardCargoLbs = legCargo,
+                        OnboardPax = onboardPax,
+                        OnboardCargoLbs = onboardCargo,
                         LegPayloadLbs = legPayload,
                         TakeoffWeightLbs = tow,
                         AircraftMtowLbs = mtow,
