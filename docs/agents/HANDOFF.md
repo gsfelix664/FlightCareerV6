@@ -2,8 +2,8 @@
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
 **Última atualização:** 2026-12-03 (60ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** spec do novo painel de peças do Hangar escrita (só documentos; código igual ao da 59ª sessão: CES-1/CES-2 integrados, build 0 erros, 1.683 testes). Não testado no MSFS.
-**Próxima tarefa:** delegar `HANGAR-ZONAS-1` ao Gemini (`docs/agents/specs/spec-HANGAR-ZONAS.md`, branch `feat/hangar-zonas-1`); revisar e só depois `HANGAR-ZONAS-2`. BLUEPRINT-MODELO **adiado** (2026-11-30).
+**Estado:** integrada na base a HANGAR-ZONAS-1 (6 zonas com etiqueta no diagrama e painel de peças ao lado; revisão em `docs/reviews/HANGAR-ZONAS-1-revisao.md`). Build 0 erros, **1.707 testes**. Conferido em imagem só com o C152; não testado no MSFS.
+**Próxima tarefa:** usuário confere o painel no app; depois delegar `HANGAR-ZONAS-2` (`docs/agents/specs/spec-HANGAR-ZONAS.md` § 8, branch `feat/hangar-zonas-2`). BLUEPRINT-MODELO **adiado** (2026-11-30).
 
 ## Conferir no app/MSFS (usuário)
 - **Escalas (CES):** Triângulo VFR SBSJ → SBJD → SBST → SBSJ. Perna 1 e corte do motor em SBJD → overlay "ESCALA CONCLUÍDA", botão "INICIAR VOO AGORA", hangar abastece. Remover a missão do manifesto → aviso; some do quadro de SBJD; ferry a SBSJ → aparece lá zerada. Se travar, mande o `logs/app-errors.log` (pasta do app).
@@ -11,7 +11,7 @@
 - **Sincronização de aeroportos** com o MSFS: `logs/airport-sync.log` deve terminar em "Fim (Completed)".
 - Quadro em SBMT: panorâmico de 1 pax para o C152; traslado ≤ 150 NM na fase 1; destinos VFR variando; UTI longa variada.
 - Twin Otter/C152 com carga do EFB → briefing "Payload e PAX" e combustível = EFB; mercado e cartão do briefing.
-- Hangar: pontos, turbina/jato, avião sem peças, "Seguro vencido (NO-GO)" (status segue "PRONTA PARA VOO").
+- Hangar (zonas): bimotor, A320, 747 e avião sem peças; trocar peça mantém a zona aberta; Esc e "‹ Revisões" fecham; menu "⋯"; coluna estreita; "Seguro vencido (NO-GO)".
 - Destino de hidráulico, pneumático/pressurização/oxigênio/fogo, hélice, antenas.
 
 ## Decisões abertas (usuário)

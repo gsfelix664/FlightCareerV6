@@ -7,4 +7,6 @@
 
 Conferido por leitura: escopo, `RepairComponent` sem mudança de texto/custo/tempo/panes, plano da zona só com itens do `ReplacementPlan`, nenhum `part.Health` novo, zonas e testes conforme a spec.
 
-**Não testado:** nada foi visto no app (itens do § 7 da spec). Limite: Esc não fecha a zona se outra janela do app (ex.: HUD) estiver visível.
+**Conferido em imagem** (tela renderizada fora do app, cópia do banco): C152 fechado e com a zona Motor; a zona sobrevive à recarga da frota.
+
+**Não testado:** demais silhuetas, avião sem peças, trocar peça, Esc, coluna estreita, menu "⋯", problemas vermelhos/amarelos. Limite: Esc não fecha a zona se outra janela do app (ex.: HUD) estiver visível.
