@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Parts;
 
@@ -9,17 +10,26 @@ namespace FlightCareer.Domain.Services
     public static class DefectText
     {
         public const string DefaultInspectionTitle = "Inspeção pendente após uma ocorrência";
-        public const string HighEnergyBrakingInspectionTitle = "Inspeção de freios, rodas e pneus após frenagem de alta energia";
+        public const string HighEnergyBrakingInspectionTitle = "Inspeção de freios, rodas e pneus";
+
+        private static readonly Regex LeadingBracketPrefixRegex = new(@"^\[[^\]]+\]\s*", RegexOptions.Compiled);
+        private static readonly Regex MultiUpperWordRegex = new(@"\b[A-Z]{2,}(?:\s+[A-Z]{2,})+\b", RegexOptions.Compiled);
+        private static readonly Regex IndexedSimVarRegex = new(@"\b[A-Z]{2,}:\d+\b", RegexOptions.Compiled);
+        private static readonly Regex WearAndTearRegex = new(@"\s*\(?\bwear\s+and\s+tear\b\)?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex MultiSpaceRegex = new(@"\s{2,}", RegexOptions.Compiled);
 
         public static string CleanTitle(string? title, string? code)
         {
+            if (InspectionTexts.TryGet(code, out var known))
+            {
+                return known.Title;
+            }
+
             if (string.IsNullOrWhiteSpace(title))
             {
                 if (!string.IsNullOrWhiteSpace(code) && DefectCatalog.IsInspection(code))
                 {
-                    return string.Equals(code, "HIGH_ENERGY_BRAKING_INSPECTION", StringComparison.OrdinalIgnoreCase)
-                        ? HighEnergyBrakingInspectionTitle
-                        : DefaultInspectionTitle;
+                    return DefaultInspectionTitle;
                 }
                 return title ?? string.Empty;
             }
@@ -41,10 +51,12 @@ namespace FlightCareer.Domain.Services
 
             if (trimmed.Contains("_INSPECTION", StringComparison.Ordinal))
             {
-                if (trimmed.Contains("HIGH_ENERGY_BRAKING_INSPECTION", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(code, "HIGH_ENERGY_BRAKING_INSPECTION", StringComparison.OrdinalIgnoreCase))
+                foreach (var entry in InspectionTexts.All)
                 {
-                    return HighEnergyBrakingInspectionTitle;
+                    if (trimmed.Contains(entry.Key, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return entry.Value.Title;
+                    }
                 }
                 return DefaultInspectionTitle;
             }
@@ -118,6 +130,25 @@ namespace FlightCareer.Domain.Services
         {
             if (d == null) return string.Empty;
 
+            if (InspectionTexts.TryGet(d.Code, out var insp))
+            {
+                string momentoInsp;
+                if (insp.AtTouchdown)
+                {
+                    bool mentionsTouchdown =
+                        insp.Event.Contains("toque", StringComparison.OrdinalIgnoreCase) ||
+                        insp.Event.Contains("tocou", StringComparison.OrdinalIgnoreCase) ||
+                        insp.Event.Contains("pista", StringComparison.OrdinalIgnoreCase);
+                    momentoInsp = mentionsTouchdown ? string.Empty : " no pouso";
+                }
+                else
+                {
+                    momentoInsp = GetMomento(d.FlightPhase);
+                }
+
+                return $"{insp.Event}{momentoInsp}.";
+            }
+
             string momento = GetMomento(d.FlightPhase);
 
             string baseText;
@@ -127,7 +158,7 @@ namespace FlightCareer.Domain.Services
             }
             else if (!string.IsNullOrEmpty(d.Code) && DefectCatalog.IsInspection(d.Code))
             {
-                baseText = "Inspeção pendente após uma ocorrência";
+                baseText = DefaultInspectionTitle;
             }
             else
             {
@@ -137,17 +168,26 @@ namespace FlightCareer.Domain.Services
             return $"{baseText}{momento}.";
         }
 
-        private static string GetMomento(string? flightPhase)
+        private static string GetMomento(string? flightPhase) => TranslatePhase(flightPhase) switch
         {
-            if (string.IsNullOrWhiteSpace(flightPhase)) return string.Empty;
+            "Em voo" => " em voo",
+            "No pouso" => " no pouso",
+            "No acidente" => " no acidente",
+            "Em solo" => " em solo",
+            _ => string.Empty
+        };
+
+        private static string? TranslatePhase(string? flightPhase)
+        {
+            if (string.IsNullOrWhiteSpace(flightPhase)) return null;
 
             var phase = flightPhase.Trim();
             if (phase.StartsWith("VOANDO", StringComparison.OrdinalIgnoreCase))
-                return " em voo";
+                return "Em voo";
             if (phase.StartsWith("POUSO", StringComparison.OrdinalIgnoreCase))
-                return " no pouso";
+                return "No pouso";
             if (phase.StartsWith("ACIDENTE", StringComparison.OrdinalIgnoreCase))
-                return " no acidente";
+                return "No acidente";
             if (phase.StartsWith("PREPARAÇÃO", StringComparison.OrdinalIgnoreCase) ||
                 phase.StartsWith("PREPARACAO", StringComparison.OrdinalIgnoreCase) ||
                 phase.StartsWith("INICIANDO", StringComparison.OrdinalIgnoreCase) ||
@@ -157,20 +197,81 @@ namespace FlightCareer.Domain.Services
                 phase.StartsWith("FINALIZANDO", StringComparison.OrdinalIgnoreCase) ||
                 phase.StartsWith("CANCELANDO", StringComparison.OrdinalIgnoreCase) ||
                 phase.StartsWith("VOO CANCELADO", StringComparison.OrdinalIgnoreCase))
-                return " em solo";
+                return "Em solo";
 
-            return string.Empty;
+            return null;
         }
 
         public static string Technical(AircraftDefect d)
         {
             if (d == null) return string.Empty;
-            var lines = new List<string>();
-            if (!string.IsNullOrWhiteSpace(d.OriginLabel)) lines.Add($"Origem: {d.OriginLabel.Trim()}");
-            if (!string.IsNullOrWhiteSpace(d.FlightPhase)) lines.Add($"Fase: {d.FlightPhase.Trim()}");
-            if (!string.IsNullOrWhiteSpace(d.Cause)) lines.Add($"Causa: {d.Cause.Trim()}");
-            if (!string.IsNullOrWhiteSpace(d.Description)) lines.Add(d.Description.Trim());
+
+            var lines = new List<string>
+            {
+                $"Origem: {(d.Origin == DefectOrigin.Native ? "Simulador" : "Add-on")}"
+            };
+
+            bool isKnownInspection = InspectionTexts.TryGet(d.Code, out var insp);
+
+            string? phase = TranslatePhase(d.FlightPhase);
+            if (isKnownInspection && insp != null && insp.AtTouchdown && phase == "Em voo")
+            {
+                phase = "No pouso";
+            }
+            if (phase != null)
+            {
+                lines.Add($"Fase: {phase}");
+            }
+
+            string? cause = CleanCause(d.Cause);
+            if (cause != null)
+            {
+                lines.Add($"Causa: {cause}");
+            }
+
+            if (!isKnownInspection)
+            {
+                string? description = CleanDescription(d.Description);
+                if (description != null)
+                {
+                    lines.Add(description);
+                }
+            }
+
             return string.Join("\n", lines);
+        }
+
+        private static string? CleanCause(string? cause)
+        {
+            if (string.IsNullOrWhiteSpace(cause)) return null;
+
+            string trimmed = cause.Trim();
+            if (trimmed.StartsWith("[Inspeção]", StringComparison.OrdinalIgnoreCase) ||
+                trimmed.StartsWith("[Inspecao]", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            string cleaned = LeadingBracketPrefixRegex.Replace(trimmed, string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(cleaned)) return null;
+
+            if (cleaned.Contains('_')) return null;
+            if (cleaned.Contains("INSPECTION", StringComparison.OrdinalIgnoreCase)) return null;
+            if (cleaned.Contains("WEAR AND TEAR", StringComparison.OrdinalIgnoreCase)) return null;
+            if (MultiUpperWordRegex.IsMatch(cleaned)) return null;
+            if (IndexedSimVarRegex.IsMatch(cleaned)) return null;
+            if (!cleaned.Any(char.IsLower)) return null;
+
+            return cleaned;
+        }
+
+        private static string? CleanDescription(string? description)
+        {
+            if (string.IsNullOrWhiteSpace(description)) return null;
+
+            string cleaned = WearAndTearRegex.Replace(description.Trim(), string.Empty);
+            cleaned = MultiSpaceRegex.Replace(cleaned, " ").Trim();
+            return string.IsNullOrWhiteSpace(cleaned) ? null : cleaned;
         }
     }
 }

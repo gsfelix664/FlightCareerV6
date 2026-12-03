@@ -3772,3 +3772,9 @@
 - `HangarView`/ViewModels: removidas a lista, a busca, os filtros e o link "Ver todas as peças" (repetiam as peças das zonas), com o estado ligado a eles e `HangarPartListRules` (19 testes). "Reparar tudo", aeronavegabilidade e última checagem foram para o cartão técnico.
 - `HangarZonePanel`: "⋯" virou ícone de setas com troca direta (mesma confirmação); `PartMenuHelper` removido. Vida útil do modo clássico quebra linha.
 - Conferido em tela renderizada com o C152 (peças e clássico). Não testado no app nem no MSFS.
+
+## 2026-12-03 - Textos amigáveis de panes e inspeções (PANES-TEXTOS) (Gemini)
+- `Domain/Services/InspectionTexts.cs` e `Domain/Services/DefectText.cs`: tabela com todos os 37 códigos `*_INSPECTION` de `wear_rules.json` (título, frase de ocorrência e marcador de toque), `CleanTitle` retornando sempre o título amigável para inspeções conhecidas (inclusive registros legados), `Friendly` usando frase no passado + momento (`" no pouso"` sem repetir `"toque"`/`"tocou"`/`"pista"`, evitando `"em voo"` em dano de toque) e `Technical` traduzindo origem (`Simulador`/`Add-on`), fase (`Em voo`, `No pouso`, `Em solo`, `No acidente`), omitindo descrições de inspeções conhecidas, limpando `(wear and tear)` e ocultando causas internas (`[Inspeção]`, `_`, SimVars e identificadores em maiúsculas).
+- `Infrastructure/Data/wear_rules.json`: adicionada restrição `"appliesTo": { "none": ["tailwheel"] }` na regra `touchdown_tailstrike` (confirmado que `cap-4.json` já possui `"tailwheel"`).
+- `Tests/Components/DefectTextTests.cs` e `ComponentPersistenceTests.cs`: testes ajustados ao contrato e adicionados `InspectionTexts_CobreTodosOsCodigosDasRegras`, `Textos_SemIdInterno`, `Friendly_ToqueSalvoComoVoando_NaoDizEmVoo` e `Tailstrike_NaoSeAplicaABequilha`. Build 0 erros; 1.722/1.722 testes aprovados. Não testado na UI do app nem no MSFS.
+- `docs/sistemas/panes-persistentes.md`: atualizado com `DefectText` e `InspectionTexts`.
