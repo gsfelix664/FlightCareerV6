@@ -998,24 +998,26 @@ namespace FlightCareer.UI.Services
                                 var dbPilot = await context.Pilots.FindAsync(_pilot.Id);
                                 if (dbPilot != null) dbPilot.CurrentAirportICAO = currentIcao;
 
-                                // ATUALIZAR MISSÕES: A carga parou aqui
+                                // ATUALIZAR MISSÕES: A carga parou aqui (só contratos simples ainda aceitos)
                                 foreach (var mission in _activeMissions)
                                 {
-                                    mission.OriginICAO = currentIcao; // Atualiza em memória
                                     var dbMission = await context.Missions.FindAsync(mission.Id);
-                                    if (dbMission != null)
-                                    {
-                                        dbMission.OriginICAO = currentIcao;
+                                    if (dbMission == null) continue;
 
-                                        // Recalcular distância restante
-                                        var destAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == dbMission.DestinationICAO);
-                                        var curAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == currentIcao);
-                                        if (destAirp != null && curAirp != null)
-                                        {
-                                            double newDist = LocationUtils.CalculateDistance(curAirp.Latitude, curAirp.Longitude, destAirp.Latitude, destAirp.Longitude);
-                                            dbMission.DistanceNM = Math.Round(newDist, 0);
-                                            mission.DistanceNM = dbMission.DistanceNM; // Atualiza em memória
-                                        }
+                                    string? generator = MissionCatalog.Shared.Get(mission.SubId)?.Generator;
+                                    if (!MultiLegContract.FollowsAircraft(generator, dbMission.IsAccepted)) continue;
+
+                                    mission.OriginICAO = currentIcao; // Atualiza em memória
+                                    dbMission.OriginICAO = currentIcao;
+
+                                    // Recalcular distância restante
+                                    var destAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == dbMission.DestinationICAO);
+                                    var curAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == currentIcao);
+                                    if (destAirp != null && curAirp != null)
+                                    {
+                                        double newDist = LocationUtils.CalculateDistance(curAirp.Latitude, curAirp.Longitude, destAirp.Latitude, destAirp.Longitude);
+                                        dbMission.DistanceNM = Math.Round(newDist, 0);
+                                        mission.DistanceNM = dbMission.DistanceNM; // Atualiza em memória
                                     }
                                 }
                             }
@@ -1919,24 +1921,26 @@ namespace FlightCareer.UI.Services
                         dbAircraft.CurrentLocationICAO = currentIcao;
                         if (dbPilot != null) dbPilot.CurrentAirportICAO = currentIcao;
 
-                        // ATUALIZAR MISSÕES: A carga está se movendo com o avião
+                        // ATUALIZAR MISSÕES: A carga está se movendo com o avião (só contratos simples ainda aceitos)
                         foreach (var mission in _activeMissions)
                         {
-                            mission.OriginICAO = currentIcao; // Atualiza em memória
                             var dbMission = await context.Missions.FindAsync(mission.Id);
-                            if (dbMission != null)
+                            if (dbMission == null) continue;
+
+                            string? generator = MissionCatalog.Shared.Get(mission.SubId)?.Generator;
+                            if (!MultiLegContract.FollowsAircraft(generator, dbMission.IsAccepted)) continue;
+
+                            mission.OriginICAO = currentIcao; // Atualiza em memória
+                            dbMission.OriginICAO = currentIcao;
+                            
+                            // Atualizar distância restante
+                            var destAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == dbMission.DestinationICAO);
+                            var curAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == currentIcao);
+                            if (destAirp != null && curAirp != null)
                             {
-                                dbMission.OriginICAO = currentIcao;
-                                
-                                // Atualizar distância restante
-                                var destAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == dbMission.DestinationICAO);
-                                var curAirp = await context.Airports.FirstOrDefaultAsync(a => a.ICAO == currentIcao);
-                                if (destAirp != null && curAirp != null)
-                                {
-                                    double newDist = LocationUtils.CalculateDistance(curAirp.Latitude, curAirp.Longitude, destAirp.Latitude, destAirp.Longitude);
-                                    dbMission.DistanceNM = Math.Round(newDist, 0);
-                                    mission.DistanceNM = dbMission.DistanceNM; // Atualiza em memória
-                                }
+                                double newDist = LocationUtils.CalculateDistance(curAirp.Latitude, curAirp.Longitude, destAirp.Latitude, destAirp.Longitude);
+                                dbMission.DistanceNM = Math.Round(newDist, 0);
+                                mission.DistanceNM = dbMission.DistanceNM; // Atualiza em memória
                             }
                         }
                     }

@@ -431,6 +431,33 @@ namespace FlightCareer.Application.Services
                                     }
                                 }
                             }
+                            else if (isFlightInvalidated && isMultiStop)
+                            {
+                                var previous = MissionProgressCodec.Deserialize(existingProgressJson);
+                                if (previous == null)
+                                {
+                                    merged = MissionProgressCodec.Merge(
+                                        previous: null,
+                                        completedStops: 0,
+                                        allowedWaypoints: null,
+                                        visitedWaypoints: null,
+                                        lastSegmentFuelGal: null,
+                                        originalOriginIcao: originBeforeUpdate,
+                                        originalDistanceNm: distanceBeforeUpdate);
+                                    string serialized = MissionProgressCodec.Serialize(merged);
+                                    mission.ProgressData = serialized;
+                                    if (dbMission != null)
+                                    {
+                                        dbMission.ProgressData = serialized;
+                                    }
+                                }
+                                else
+                                {
+                                    merged = previous;
+                                }
+
+                                parsedContract = MultiLegContract.ParseContract(dbMission?.ContractData ?? mission.ContractData);
+                            }
 
                             mission.OriginICAO = destinationIcao;
                             if (dbMission != null)

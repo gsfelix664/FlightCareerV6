@@ -22,6 +22,11 @@ namespace FlightCareer.Domain.Missions
                 || string.Equals(generator, "round_trip", StringComparison.OrdinalIgnoreCase);
         }
 
+        public static bool FollowsAircraft(string? generator, bool isAcceptedInDb)
+        {
+            return isAcceptedInDb && !IsMultiLeg(generator);
+        }
+
         public static string ResolveOriginalOrigin(
             string? generator,
             string currentOriginIcao,
