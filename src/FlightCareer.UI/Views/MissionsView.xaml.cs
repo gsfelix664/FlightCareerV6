@@ -9,18 +9,20 @@ namespace FlightCareer.UI.Views
         public MissionsView()
         {
             InitializeComponent();
-            Loaded += OnFirstLoaded;
+            SizeChanged += (_, _) => FitContractsColumn();
         }
 
+        private double _autoColumnWidth = 460;
+
         /// <summary>
-        /// Largura inicial da lista: 700 px mostra todos os filtros em uma linha; em janela menor cede espaço ao mapa
-        /// (painel direito 440 + divisores 24 + mapa 480). Depois vale o que o usuário arrastar.
+        /// Largura da lista: 700 px mostra todos os filtros em uma linha; em janela menor cede espaço ao mapa
+        /// (painel direito 440 + divisores 24 + mapa 480). Acompanha a janela até o usuário arrastar o divisor.
         /// </summary>
-        private void OnFirstLoaded(object sender, System.Windows.RoutedEventArgs e)
+        private void FitContractsColumn()
         {
-            Loaded -= OnFirstLoaded;
-            double available = ActualWidth - 440 - 24 - 480;
-            ContractsColumn.Width = new System.Windows.GridLength(System.Math.Clamp(available, 460, 700));
+            if (ActualWidth <= 0 || System.Math.Abs(ContractsColumn.Width.Value - _autoColumnWidth) > 0.5) return;
+            _autoColumnWidth = System.Math.Clamp(ActualWidth - 440 - 24 - 480, 460, 700);
+            ContractsColumn.Width = new System.Windows.GridLength(_autoColumnWidth);
         }
 
         private void MissionsList_PreviewKeyDown(object sender, KeyEventArgs e)
