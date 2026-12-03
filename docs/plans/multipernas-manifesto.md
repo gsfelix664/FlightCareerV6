@@ -1,0 +1,70 @@
+# Multipernas e consolidação de contratos — análise e plano
+
+> **Estado (2026-12-03): só análise; nada implementado.** Pedido do usuário: comparar a proposta dele (FlightManifest/FlightSession) com o projeto, planejar e implementar em sessão futura.
+> Base comparada: `feat/component-health-system` com MISSAO-ORIGEM e BRIEF-PERNAS. CONTRATO-CICLO (cancelamento, fora de pista, resgate, raio) estava em execução e é **pré-requisito**.
+
+## 1. Conclusão
+A ideia central (contrato ≠ execução perna a perna) **já é o modelo do projeto**, sem esse nome:
+
+| Proposta | Equivalente atual |
+|---|---|
+| `Contract` | `Mission` |
+| `FlightManifest` + `FlightLegs` | `BriefingLegPlanner.Plan` → `BriefingLegPlan` com `Onboard` e `Delivered` (calculado, não gravado) |
+| `FlightSession` | um voo monitorado por perna; entre pernas o estado fica em `Mission` (aceita, origem, `ProgressData`) e `PilotAircraft.CurrentLocationICAO` |
+| Pouso = embarque/desembarque | `FlightService.ProcessFlightFinishAsync` avalia cada contrato pelo ICAO do pouso |
+
+**Não criar tabelas `FlightManifest`/`FlightSession`**: duplicariam o estado (risco de divergência) para o mesmo resultado. O voo continua terminando a cada corte de motor; a "sessão" é o conjunto de contratos a bordo. O que falta são as lacunas do § 3.
+
+## 2. Comparação item a item
+
+| Item da proposta | Situação | Decisão recomendada |
+|---|---|---|
+| Exemplo A+B+C (SBMT→SBSJ ×2 + Taubaté) | **Funciona**: 2 pernas, pesos por perna, liquida A e B em SBSJ, C segue aceito | Corrigir dados do exemplo: Taubaté é **SBTA** (SDTK é Paraty); após SBSJ saem 170 kg e ficam 30 kg |
+| Ordenar por Haversine | **Parcial**: só encadeia pela ordem da lista | Fazer (MP-3), com reordenação manual |
+| `Soma(Pax) <= MaxSeats`, payload | **Parcial**: o aceite soma só o lote novo (ignora os já a bordo) e só avisa; o início do voo não bloqueia | Fazer por perna (MP-2) |
+| `IsExclusiveCabin` | **Não existe** (só carga perigosa × passageiro em `DangerousGoodsRules`) | Fazer, como dado do catálogo (MP-2) |
+| Status `InTransit` gravado | **Parcial**: aceita/não aceita; "já voada" deduzida pela origem | Substituir por vínculo com a aeronave (MP-1) |
+| Fechar o simulador e retomar amanhã | **Funciona entre pernas**; no meio da perna o voo se perde | Manter; retomar em pleno ar não compensa |
+| Instrução com 2-3 pernas | **Funciona** (`vfr_triangle`, com `StopMode` `full_stop`/`touch_and_go`) | Manter |
+| TGL: solo e ar em < 30 s dentro da pista | **Melhor no projeto**: `TouchAndGoCounter` (≥ 1 s, > 20 kt, nunca < 5 kt) e distância ao aeródromo | Não trocar por tempo: uma parada total rápida contaria como TGL. Caixa da pista: só se houver coordenadas de cabeceira confiáveis |
+| Nota por pouso e final | **Parcial**: só pior toque (fpm/G) e nota do voo | Fazer por perna (MP-6); alinhamento com o eixo depende das cabeceiras |
+| Milk Run | **Funciona**: o quadro é do aeroporto atual e aceita com contratos a bordo | Só melhorar a interface: botão no fim da perna e filtro de capacidade restante (MP-5) |
+| Trabalho aéreo com waypoints | **Funciona**, com rastreador próprio por tipo (varredura, setores, rota, órbita, sobrevoo) | **Não** virar "legs virtuais" genéricas: perderia as regras de cada tipo. No máximo listar as etapas como sub-itens na tela |
+| Bate-volta com espera no solo | **Parcial**: `round_trip` (e `multi_stop`) com escala, sem espera | Fazer simples (MP-7) |
+| Prazo do mais urgente | **Não existe**: `ExpirationTime` é a validade no quadro; contrato aceito não vence | Decisão do usuário (§ 5); exige relógio de carreira e penalidade |
+| Combustível da rota + reserva | **Parcial**: `FuelEndurance` só da perna selecionada | Fazer (MP-4) |
+| Pagar no pouso do destino | **Funciona**, no corte de motor (não no toque) | Manter: evita pagar em quique ou arremetida |
+
+## 3. Lacunas e erros achados
+1. **Contrato não está ligado à aeronave** (`Mission` só tem `PilotId`). Ao trocar de avião, o voo do outro leva todas as missões aceitas (`StartMonitoring(..., ActiveMissions)`) e a carga "teleporta". É a lacuna mais séria.
+2. O aviso de capacidade soma só `itemsToAccept` e usa `MaxPayloadLbs` do tipo; pode-se lotar o avião em duas levas.
+3. O gate do briefing compara o simulador com `TotalManifestWeight` (todos os aceitos), não com o `Onboard` da perna atual.
+4. `ConfigureTrackers`: dois contratos multi-escala no mesmo voo dividem o `_multiStopTracker` (vale o último).
+5. Ponto de sobrevoo restaurado vale para outra missão com o mesmo identificador.
+
+## 4. Plano (uma tarefa por branch; Domain puro com testes; specs no Opus)
+| ID | Entrega | Arquivos principais | Depende |
+|---|---|---|---|
+| **MP-1** | `Mission.CarrierAircraftId` (nulo = ainda no aeródromo; preenchido no início do voo; limpo na entrega/cancelamento). Voo leva só os a bordo da aeronave + os do aeródromo atual; briefing avisa dos que estão em outro avião. Vender/trocar avião com carga: bloquear a venda. Legado: adotar a aeronave ativa se a localização bater | `Mission`, schema, `ContractLifecycle`, `MainViewModel`, `FlightMonitor` (quentes) | CICLO |
+| **MP-2** | `Domain/Missions/ManifestRules`: por perna, pax ≤ assentos, peso ≤ payload/MTOW (cabine conversível), carga perigosa e `exclusiveCabin` do `mission_catalog.json` (VIP, aeromédico, instrução, paraquedismo...). Aceite avisa; início do voo **bloqueia** com o motivo. Inclui § 3.2 e § 3.3 | catálogo, `MainViewModel`, `BriefingViewModel` | MP-1 |
+| **MP-3** | Ordem da rota: permutação ótima até 7 destinos, vizinho mais próximo acima; respeita a ordem interna das escalas; reordenar à mão, gravado em `Mission.RouteOrder` | `BriefingLegPlanner`, briefing | MP-2 |
+| **MP-4** | Combustível da rota inteira + reserva: indica a primeira perna que exige abastecer e o custo estimado (`FuelPriceService`); respeita `RequireNoRefuel` | `FuelEndurance`, briefing | MP-3 |
+| **MP-5** | Fim da perna: botão "Quadro local" e "Próxima perna"; quadro com capacidade restante e filtro "cabe a bordo" | overlay, quadro | MP-2 |
+| **MP-6** | Um rastreador por contrato multi-escala (§ 3.4, § 3.5) e nota por pouso da instrução guardada em `ProgressData`; nota final na última perna | `FlightMonitor` (quente), `MissionProgress` | MP-1 |
+| **MP-7** | Espera no solo do bate-volta: `minGroundMinutes` no `ContractData`, contada no relógio de carreira, com "Aguardar" que avança o relógio (sem espera real). Padrão 0 | gerador, `FlightService`, tela | CICLO |
+
+Ordem sugerida: MP-1 → MP-2 → MP-3 → MP-4/MP-5 → MP-6 → MP-7. Golden de missões muda só em MP-2 (flag) e MP-7.
+
+**Testes obrigatórios:** exemplo A+B+C completo (aceite → perna 1 → liquidação → fechar e reabrir → perna 2); troca de avião com carga a bordo; duas levas acima da capacidade; VIP + carga recusado; rota de 4 destinos; milk run; cancelar com outro contrato a bordo.
+
+## 5. Decisões em aberto (usuário)
+1. **Prazo de entrega** do contrato aceito: hoje não vence (combina com "voar em outro dia"). Recomendação: não criar por ora; se criar, relógio de carreira e multa, só em urgentes.
+2. Excesso de capacidade: bloquear no início do voo (recomendado) ou só avisar?
+3. Espera no solo: relógio de carreira com botão (recomendado) ou tempo real?
+4. Cabine exclusiva: lista inicial sugerida VIP/executivo, aeromédico, instrução, cheque, paraquedismo.
+
+## 6. Decisões já tomadas (2026-12-03) — ciclo do contrato
+- Pouso em outro aeródromo: voo encerra com XP; contrato continua, perna atualizada. Fora de pista: contratos mantidos, XP 50 %, resgate $300 + $10/NM × dificuldade e taxas do aeródromo. Raio do aeródromo: 1,5 NM (3 NM com pista ≥ 8.000 ft).
+- Cancelar: volta à origem original, zerado; o avião fica onde está. Vale para carga, pax e escalas.
+- Batida no solo: dano frontal proporcional à velocidade; perda total só com crash do simulador ou impacto violento (mantido).
+- Interface: botão único de reparo/inspeção no Hangar; fonte mínima 12; filtro de mapa discreto e lista do quadro mais larga.

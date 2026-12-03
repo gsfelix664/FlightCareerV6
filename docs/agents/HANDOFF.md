@@ -1,11 +1,12 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-12-03 (63ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** Hangar por zonas integrado na base: panes no topo, Trem apontando para a vista lateral e Motor para a frontal (HANGAR-ETIQUETAS), lista "Todas as peças" removida e ícone de troca direta (HANGAR-SEM-LISTA). Build 0 erros, **1.715 testes** (saíram 19 da lista). Conferido em tela renderizada com o C152 e em imagem nas 22 silhuetas; não testado no MSFS.
-**Próxima tarefa:** a definir pelo usuário (ver Decisões abertas e Pendências), depois de conferir o Hangar no app. BLUEPRINT-MODELO **adiado** (2026-11-30).
+**Última atualização:** 2026-12-03 (64ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** integrados na base: textos das panes (PANES-TEXTOS), batida no solo com dano frontal (COLISAO), botão único no Hangar, quadro (filtro e largura), acentos, `iniciar.bat`, MISSAO-ORIGEM e BRIEF-PERNAS. Build 0 erros, **1.792 testes**. Não conferidos na tela nem no MSFS.
+**Próxima tarefa:** (1) CONTRATO-CICLO: branch `feat/contrato-ciclo`, no Gemini; se terminou, revisar linha a linha e integrar. (2) FONTES-PADRAO: spec em `docs/plans/fontes-padrao.md`, ainda não enviada. (3) Multipernas: `docs/plans/multipernas-manifesto.md` (só plano; começar por MP-1; decisões no § 5). BLUEPRINT-MODELO **adiado**.
 
 ## Conferir no app/MSFS (usuário)
+- **Novo:** triângulo de SBMT volta a sair de SBMT; dois contratos iguais = uma perna; SBSJ (pax) + SBTA (carga); batida em árvore/solo gera dano frontal; botão único no Hangar.
 - **Escalas (CES):** Triângulo VFR SBSJ → SBJD → SBST → SBSJ. Perna 1 e corte do motor em SBJD → overlay "ESCALA CONCLUÍDA", botão "INICIAR VOO AGORA", hangar abastece. Remover a missão do manifesto → aviso; some do quadro de SBJD; ferry a SBSJ → aparece lá zerada. Se travar, mande o `logs/app-errors.log` (pasta do app).
 - Altitude: só missões geradas depois da correção; textos em MSL; HUD com a mesma faixa.
 - **Sincronização de aeroportos** com o MSFS: `logs/airport-sync.log` deve terminar em "Fim (Completed)".
@@ -24,10 +25,10 @@
 - Desenho vetorial próprio por modelo; hoje `tools/blueprints/gen_blueprints.py` → `blueprints.json` (22 silhuetas, 46 modelos). Referências em `referencias/blueprints/INDICE.md` (faltam Grand Caravan, NXCub, Twin Otter, CT, ES-30).
 
 ## Pendências
-- Escalas: duas multi-escala dividem o rastreador; ponto restaurado vale para outra missão com o mesmo ICAO; 1ª perna invalidada não guarda a origem original (`multi_stop` cai na origem atual). Limites em `docs/reviews/CES-2-revisao.md`.
+- Escalas: duas multi-escala dividem o rastreador; ponto restaurado vale para outra missão com o mesmo ICAO (MP-6). Limites em `docs/reviews/CES-2-revisao.md`.
 - SBST (base militar) sem torre no banco (o cenário não tem objeto de torre).
 - Barra de carga sem os 170 lb do piloto; METAR em cache sem aviso; combustível fixo 6,0 lbs/gal; `SimPauseDetector` no solo.
-- Git: branches integradas (`fix/ces-1-escala-interface`, `feat/ces-2-cancelar-contrato`, `feat/vfr-ida-rodizio`, `fix/*`, `feat/hangar-zonas-*`, `feat/hangar-etiquetas-vistas`, `refactor/hangar-sem-lista`, `preview/conferencia-noite`) e worktree `..\FLIGHTCAREERV6-gemini` podem ser apagadas com OK; `main` atrás.
+- Git: branches já integradas e worktree `..\FLIGHTCAREERV6-gemini` podem ser apagadas (usuário autorizou em 2026-12-03, ao fim da fila; confira `git branch --merged`); `main` atrás.
 
 ## Notas
 - App aberto trava o build: `-p:OutDir=<pasta temporária>`. SDK 2024 em `C:\MSFS 2024 SDK`. PC do escritório: 4 GB, sem MSFS.
