@@ -7,6 +7,7 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Typography.xaml"/>
                 <ResourceDictionary Source="Themes/Quadro.xaml"/>
             </ResourceDictionary.MergedDictionaries>
             <!-- Ícones Vetoriais Padrão SVG / Avionics (Path StreamGeometry) -->
@@ -60,9 +61,9 @@
          <Style x:Key="NavButton" TargetType="Button">
              <Setter Property="Background" Value="Transparent"/>
              <Setter Property="Foreground" Value="#94A3B8"/>
-             <Setter Property="FontSize" Value="13.5"/>
+             <Setter Property="FontSize" Value="{StaticResource FontEmphasis}"/>
              <Setter Property="FontWeight" Value="SemiBold"/>
-             <Setter Property="Height" Value="42"/>
+             <Setter Property="MinHeight" Value="42"/>
              <Setter Property="HorizontalContentAlignment" Value="Left"/>
              <Setter Property="Padding" Value="15,0"/>
              <Setter Property="BorderThickness" Value="0"/>
@@ -95,7 +96,7 @@
          <Style x:Key="ModernDataGrid" TargetType="DataGrid">
              <Setter Property="Background" Value="Transparent"/>
              <Setter Property="Foreground" Value="White"/>
-             <Setter Property="FontSize" Value="13"/>
+             <Setter Property="FontSize" Value="{StaticResource FontEmphasis}"/>
              <Setter Property="BorderThickness" Value="0"/>
              <Setter Property="RowHeight" Value="56"/>
              <Setter Property="GridLinesVisibility" Value="None"/>
@@ -111,7 +112,7 @@
                      <Style TargetType="DataGridColumnHeader">
                          <Setter Property="Background" Value="Transparent"/>
                          <Setter Property="Foreground" Value="#8B9BAE"/>
-                         <Setter Property="FontSize" Value="12"/>
+                         <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
                          <Setter Property="FontWeight" Value="Bold"/>
                          <Setter Property="Padding" Value="10,0,10,10"/>
                          <Setter Property="BorderThickness" Value="0,0,0,1"/>
@@ -169,7 +170,7 @@
              <Setter Property="BorderBrush" Value="#263545"/>
              <Setter Property="BorderThickness" Value="1"/>
              <Setter Property="Padding" Value="12,5"/>
-             <Setter Property="FontSize" Value="12"/>
+             <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
              <Setter Property="FontWeight" Value="SemiBold"/>
              <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif"/>
              <Setter Property="Cursor" Value="Hand"/>
@@ -195,7 +196,7 @@
          <!-- Estilo Tabela Densa de Missões (Dark Mode Avionics) -->
          <Style x:Key="MissionsTableDataGrid" TargetType="DataGrid" BasedOn="{StaticResource ModernDataGrid}">
              <Setter Property="RowHeight" Value="50"/>
-             <Setter Property="FontSize" Value="13.5"/>
+             <Setter Property="FontSize" Value="{StaticResource FontEmphasis}"/>
              <Setter Property="Background" Value="Transparent"/>
              <Setter Property="BorderThickness" Value="0"/>
              <Setter Property="GridLinesVisibility" Value="None"/>
@@ -206,7 +207,7 @@
                      <Style TargetType="DataGridColumnHeader">
                          <Setter Property="Background" Value="Transparent"/>
                          <Setter Property="Foreground" Value="#8B9BAE"/>
-                         <Setter Property="FontSize" Value="11.5"/>
+                         <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
                          <Setter Property="FontWeight" Value="SemiBold"/>
                          <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif"/>
                          <Setter Property="Padding" Value="10,0,10,8"/>
@@ -241,7 +242,7 @@
          <Style x:Key="RightAlignedHeader" TargetType="DataGridColumnHeader">
              <Setter Property="Background" Value="Transparent"/>
              <Setter Property="Foreground" Value="#8B9BAE"/>
-             <Setter Property="FontSize" Value="11"/>
+             <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
              <Setter Property="FontWeight" Value="SemiBold"/>
              <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif"/>
              <Setter Property="HorizontalContentAlignment" Value="Right"/>
@@ -253,7 +254,7 @@
          <Style x:Key="CenterAlignedHeader" TargetType="DataGridColumnHeader">
              <Setter Property="Background" Value="Transparent"/>
              <Setter Property="Foreground" Value="#8B9BAE"/>
-             <Setter Property="FontSize" Value="11"/>
+             <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
              <Setter Property="FontWeight" Value="SemiBold"/>
              <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif"/>
              <Setter Property="HorizontalContentAlignment" Value="Center"/>

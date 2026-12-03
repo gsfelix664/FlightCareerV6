@@ -35,20 +35,20 @@
         <Style x:Key="HgCardTitle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource HgText}"/>
             <Setter Property="FontFamily" Value="{StaticResource HgSans}"/>
-            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
             <Setter Property="FontWeight" Value="Bold"/>
         </Style>
 
         <Style x:Key="HgLabel" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource HgText2}"/>
             <Setter Property="FontFamily" Value="{StaticResource HgSans}"/>
-            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
         </Style>
 
         <Style x:Key="HgValue" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource HgText}"/>
             <Setter Property="FontFamily" Value="{StaticResource HgMono}"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
@@ -57,7 +57,7 @@
             <Setter Property="Background" Value="{StaticResource HgHover}"/>
             <Setter Property="BorderBrush" Value="{StaticResource HgBorder}"/>
             <Setter Property="FontFamily" Value="{StaticResource HgSans}"/>
-            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="Padding" Value="12,6"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -101,7 +101,7 @@
             <Setter Property="Foreground" Value="{StaticResource HgText2}"/>
             <Setter Property="BorderBrush" Value="{StaticResource HgBorder}"/>
             <Setter Property="FontFamily" Value="{StaticResource HgMono}"/>
-            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
             <Setter Property="Padding" Value="8,4"/>
         </Style>
 
@@ -222,7 +222,7 @@
                         <Grid Background="Transparent">
                             <Border x:Name="grip" Width="8" Height="44" CornerRadius="4" HorizontalAlignment="Center" VerticalAlignment="Center"
                                     Background="#1F2B37" BorderBrush="#263545" BorderThickness="1">
-                                <TextBlock x:Name="dots" Text="⋮" FontSize="14" FontWeight="Bold" Foreground="#8B9BAE"
+                                <TextBlock x:Name="dots" Text="⋮" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="#8B9BAE"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
                             </Border>
                         </Grid>
@@ -253,11 +253,11 @@
 
     <Grid Background="{StaticResource HgBase}" Margin="12">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="26*" MinWidth="250"/>
+            <ColumnDefinition Width="26*" MinWidth="280"/>
             <ColumnDefinition Width="12"/>
             <ColumnDefinition Width="44*" MinWidth="420"/>
             <ColumnDefinition Width="12"/>
-            <ColumnDefinition Width="30*" MinWidth="290"/>
+            <ColumnDefinition Width="30*" MinWidth="310"/>
         </Grid.ColumnDefinitions>
 
         <!-- =============================================================== -->
@@ -276,39 +276,39 @@
                     <Grid Margin="0,0,0,8">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Border Width="3" Height="14" Background="{StaticResource HgCyan}" CornerRadius="1.5" Margin="0,0,8,0"/>
-                            <TextBlock Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgSans}" FontSize="12" FontWeight="Bold">
+                            <TextBlock Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontBody}" FontWeight="Bold">
                                 <Run Text="FROTA PRÓPRIA ("/>
                                 <Run Text="{Binding Fleet.Count, Mode=OneWay}"/>
                                 <Run Text=")"/>
                             </TextBlock>
                         </StackPanel>
                         <TextBlock Text="{Binding CareerDateText}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                   Foreground="{StaticResource HgCyan}" FontFamily="{StaticResource HgMono}" FontSize="10"/>
+                                   Foreground="{StaticResource HgCyan}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}"/>
                     </Grid>
 
                     <!-- 3 chips em mono: Prontas, Manut./AOG e Saldo -->
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="1.4*"/>
+                            <ColumnDefinition Width="1*"/>
+                            <ColumnDefinition Width="1.15*"/>
+                            <ColumnDefinition Width="1.35*"/>
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="7" Padding="7,5" Margin="0,0,5,0">
+                        <Border Grid.Column="0" Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="7" Padding="6,5" Margin="0,0,5,0">
                             <StackPanel>
-                                <TextBlock Text="PRONTAS" FontFamily="{StaticResource HgMono}" FontSize="8.5" Foreground="{StaticResource HgText2}"/>
-                                <TextBlock Text="{Binding ReadyCountText}" FontFamily="{StaticResource HgMono}" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource HgGreen}"/>
+                                <TextBlock Text="PRONTAS" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextTrimming="CharacterEllipsis" ToolTip="PRONTAS"/>
+                                <TextBlock Text="{Binding ReadyCountText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="{StaticResource HgGreen}"/>
                             </StackPanel>
                         </Border>
-                        <Border Grid.Column="1" Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="7" Padding="7,5" Margin="0,0,5,0">
+                        <Border Grid.Column="1" Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="7" Padding="6,5" Margin="0,0,5,0">
                             <StackPanel>
-                                <TextBlock Text="MANUT./AOG" FontFamily="{StaticResource HgMono}" FontSize="8.5" Foreground="{StaticResource HgText2}"/>
-                                <TextBlock Text="{Binding MaintenanceCountText}" FontFamily="{StaticResource HgMono}" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource HgAmber}"/>
+                                <TextBlock Text="MANUT./AOG" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextTrimming="CharacterEllipsis" ToolTip="MANUT./AOG"/>
+                                <TextBlock Text="{Binding MaintenanceCountText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="{StaticResource HgAmber}"/>
                             </StackPanel>
                         </Border>
-                        <Border Grid.Column="2" Background="{StaticResource HgSurfaceDeep}" BorderBrush="#3300E676" BorderThickness="1" CornerRadius="7" Padding="7,5">
+                        <Border Grid.Column="2" Background="{StaticResource HgSurfaceDeep}" BorderBrush="#3300E676" BorderThickness="1" CornerRadius="7" Padding="6,5">
                             <StackPanel>
-                                <TextBlock Text="SALDO" FontFamily="{StaticResource HgMono}" FontSize="8.5" Foreground="{StaticResource HgText2}"/>
-                                <TextBlock Text="{Binding BalanceText}" FontFamily="{StaticResource HgMono}" FontSize="12" FontWeight="Bold" Foreground="{StaticResource HgGreen}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="SALDO" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextTrimming="CharacterEllipsis" ToolTip="SALDO"/>
+                                <TextBlock Text="{Binding BalanceText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="{StaticResource HgGreen}" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
                         </Border>
                     </Grid>
@@ -332,28 +332,32 @@
                                             <StackPanel>
                                                 <!-- Linha 1: Prefixo + ATIVA + selo do status -->
                                                 <Grid Margin="0,0,0,3">
-                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Prefix}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgMono}" FontWeight="Bold" FontSize="12.5" VerticalAlignment="Center"/>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                                                        <TextBlock Text="{Binding Prefix}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgMono}" FontWeight="Bold" FontSize="{StaticResource FontBody}" VerticalAlignment="Center"/>
                                                         <Border Background="#2600E5FF" BorderBrush="#6600E5FF" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center"
                                                                 Visibility="{Binding IsActive, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                            <TextBlock Text="ATIVA" Foreground="{StaticResource HgCyan}" FontSize="8.5" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
+                                                            <TextBlock Text="ATIVA" Foreground="{StaticResource HgCyan}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
                                                         </Border>
                                                     </StackPanel>
-                                                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Background="{StaticResource HgBase}" BorderBrush="{Binding StatusBrush}" BorderThickness="1" CornerRadius="4" Padding="5,1">
-                                                        <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontSize="8.5" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
+                                                    <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{StaticResource HgBase}" BorderBrush="{Binding StatusBrush}" BorderThickness="1" CornerRadius="4" Padding="5,1">
+                                                        <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
                                                     </Border>
                                                 </Grid>
 
                                                 <!-- Linha 2: Modelo -->
-                                                <TextBlock Text="{Binding Model}" Foreground="{StaticResource HgText}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,0,6"/>
+                                                <TextBlock Text="{Binding Model}" Foreground="{StaticResource HgText}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,0,6"/>
 
                                                 <!-- Linha 3: Pátio e TTAF -->
                                                 <Border Background="{StaticResource HgBase}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="6" Padding="7,4" Margin="0,0,0,6">
                                                     <Grid>
-                                                        <TextBlock FontFamily="{StaticResource HgMono}" FontSize="10" Foreground="{StaticResource HgText2}">
+                                                        <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}">
                                                             <Run Text="Pátio "/><Run Text="{Binding Location, Mode=OneWay}" Foreground="{StaticResource HgAmber}" FontWeight="Bold"/>
                                                         </TextBlock>
-                                                        <TextBlock HorizontalAlignment="Right" FontFamily="{StaticResource HgMono}" FontSize="10" Foreground="{StaticResource HgText2}">
+                                                        <TextBlock HorizontalAlignment="Right" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}">
                                                             <Run Text="TTAF "/><Run Text="{Binding AirframeHours, StringFormat={}{0:N1} h, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="Bold"/>
                                                         </TextBlock>
                                                     </Grid>
@@ -361,11 +365,11 @@
 
                                                 <!-- Linha 4: FOB + Seguro + barra de combustível -->
                                                 <Grid Margin="0,0,0,4">
-                                                    <TextBlock FontFamily="{StaticResource HgMono}" FontSize="10" Foreground="{StaticResource HgText2}">
+                                                    <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}">
                                                         <Run Text="FOB "/><Run Text="{Binding FuelAmount, StringFormat={}{0:F1} gal, Mode=OneWay}" Foreground="{Binding FuelBarBrush}" FontWeight="Bold"/>
                                                     </TextBlock>
                                                     <TextBlock HorizontalAlignment="Right" Text="{Binding InsurancePlanBadge}" Foreground="{Binding InsuranceBadgeBrush}"
-                                                               FontFamily="{StaticResource HgMono}" FontSize="9.5" FontWeight="Bold"/>
+                                                               FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"/>
                                                 </Grid>
 
                                                 <Grid Height="4" Margin="0">
@@ -403,8 +407,8 @@
                             <ControlTemplate TargetType="Button">
                                 <Border x:Name="btn" Background="#1F00E5FF" BorderBrush="#6600E5FF" BorderThickness="1" CornerRadius="8" Padding="10,9">
                                     <TextBlock Text="+ ADQUIRIR AERONAVE (MERCADO DE USADOS)"
-                                               Foreground="{StaticResource HgCyan}" FontFamily="{StaticResource HgMono}" FontSize="10.5" FontWeight="Bold"
-                                               HorizontalAlignment="Center"/>
+                                               Foreground="{StaticResource HgCyan}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
+                                               HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
@@ -440,12 +444,12 @@
                             <StackPanel Grid.Column="0" Margin="0,0,10,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border Background="#2400E5FF" BorderBrush="#6600E5FF" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,8,0">
-                                        <TextBlock Text="{Binding Prefix}" Foreground="{StaticResource HgCyan}" FontFamily="{StaticResource HgMono}" FontSize="13" FontWeight="Bold"/>
+                                        <TextBlock Text="{Binding Prefix}" Foreground="{StaticResource HgCyan}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold"/>
                                     </Border>
-                                    <TextBlock Text="{Binding Model}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgSans}" FontSize="15.5" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Model}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCardTitle}" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
 
-                                <TextBlock FontFamily="{StaticResource HgMono}" FontSize="11" Foreground="{StaticResource HgText2}" Margin="0,5,0,0" TextWrapping="Wrap">
+                                <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="0,5,0,0" TextWrapping="Wrap">
                                     <Run Text="Pátio "/><Run Text="{Binding Location, Mode=OneWay}" Foreground="{StaticResource HgAmber}" FontWeight="Bold"/>
                                     <Run Text=" · Célula "/><Run Text="{Binding AirframeHours, StringFormat={}{0:N1} h, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="SemiBold"/>
                                     <Run Text=" · "/><Run Text="{Binding EngineClassText, Mode=OneWay}"/>
@@ -453,13 +457,13 @@
                                 </TextBlock>
 
                                 <WrapPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                    <TextBlock FontFamily="{StaticResource HgMono}" FontSize="11" Foreground="{StaticResource HgText2}" TextWrapping="Wrap">
+                                    <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextWrapping="Wrap">
                                         <Run Text="PAX "/><Run Text="{Binding MaxPax, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
                                         <Run Text=" · Cruzeiro "/><Run Text="{Binding CruiseSpeedKts, StringFormat={}{0} kt, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
                                         <Run Text=" · Alcance "/><Run Text="{Binding RangeNM, StringFormat={}{0} nm, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
                                         <Run Text=" · MTOW "/><Run Text="{Binding MTOW, StringFormat={}{0:N0} lbs, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
                                     </TextBlock>
-                                    <TextBlock FontFamily="{StaticResource HgMono}" FontSize="11" Foreground="{StaticResource HgText2}"
+                                    <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}"
                                                Visibility="{Binding HasConvertibleCabin, Converter={StaticResource BooleanToVisibilityConverter}}">
                                         <Run Text=" · Cabine "/><Run Text="{Binding Configuration, Mode=OneWay}" Foreground="{StaticResource HgCyan}"/>
                                     </TextBlock>
@@ -476,7 +480,7 @@
                                         <Style TargetType="Button" BasedOn="{StaticResource HgPrimary}">
                                             <Setter Property="Padding" Value="10,6"/>
                                             <Setter Property="FontFamily" Value="{StaticResource HgMono}"/>
-                                            <Setter Property="FontSize" Value="11"/>
+                                            <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
                                             <Setter Property="Content" Value="DEFINIR PARA DESPACHO"/>
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsActive}" Value="True">
@@ -496,8 +500,8 @@
                         <!-- Faixa de status -->
                         <Border Background="{StaticResource HgSurfaceDeep}" BorderBrush="{Binding StatusBrush}" BorderThickness="3,1,1,1" CornerRadius="6" Padding="10,7" Margin="0,0,0,12">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontFamily="{StaticResource HgMono}" FontWeight="Bold" FontSize="11.5" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding StatusDetail}" Foreground="{StaticResource HgText2}" FontSize="11.5" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontFamily="{StaticResource HgMono}" FontWeight="Bold" FontSize="{StaticResource FontBody}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding StatusDetail}" Foreground="{StaticResource HgText2}" FontSize="{StaticResource FontBody}" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
 
@@ -517,10 +521,10 @@
                                               StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                               Width="24" Height="24" Stretch="None"/>
                                     </Viewbox>
-                                    <TextBlock Text="{Binding AirworthinessText}" Foreground="{Binding AirworthinessBrush}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold"/>
+                                    <TextBlock Text="{Binding AirworthinessText}" Foreground="{Binding AirworthinessBrush}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"/>
                                 </StackPanel>
                             </Border>
-                            <TextBlock Grid.Column="1" Text="{Binding LatestCheckText}" Foreground="{StaticResource HgText2}" FontSize="11" FontFamily="{StaticResource HgMono}"
+                            <TextBlock Grid.Column="1" Text="{Binding LatestCheckText}" Foreground="{StaticResource HgText2}" FontSize="{StaticResource FontCaption}" FontFamily="{StaticResource HgMono}"
                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                        Visibility="{Binding HasPartsDriven, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                             <Button Grid.Column="2" Margin="8,0,0,0" Style="{StaticResource HgPrimary}" Content="{Binding RepairAllText}"
@@ -540,7 +544,7 @@
                                     <Button Style="{StaticResource HgDanger}" Content="{Binding RepairAllText}" HorizontalAlignment="Right"
                                             Command="{Binding DataContext.RepairAllCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
                                 </Grid>
-                                <TextBlock Style="{StaticResource HgLabel}" FontSize="11" Margin="0,0,0,8" TextWrapping="Wrap"
+                                <TextBlock Style="{StaticResource HgLabel}" FontSize="{StaticResource FontCaption}" Margin="0,0,0,8" TextWrapping="Wrap"
                                            Text="Itens NO-GO impedem o voo; DIFERIDA permite voar."/>
                                 <ItemsControl ItemsSource="{Binding DefectRows}">
                                     <ItemsControl.ItemTemplate>
@@ -564,11 +568,11 @@
                                                                 </Style.Triggers>
                                                             </Style>
                                                         </Border.Style>
-                                                        <TextBlock Text="{Binding SeverityLabel}" Foreground="{StaticResource HgBase}" FontFamily="{StaticResource HgMono}" FontWeight="Bold" FontSize="11"/>
+                                                        <TextBlock Text="{Binding SeverityLabel}" Foreground="{StaticResource HgBase}" FontFamily="{StaticResource HgMono}" FontWeight="Bold" FontSize="{StaticResource FontCaption}"/>
                                                     </Border>
                                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Title}" Style="{StaticResource HgValue}" FontSize="12.5" TextWrapping="Wrap"/>
-                                                        <TextBlock Text="{Binding FriendlyText}" Style="{StaticResource HgLabel}" FontSize="11" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding Title}" Style="{StaticResource HgValue}" FontSize="{StaticResource FontBody}" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding FriendlyText}" Style="{StaticResource HgLabel}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap"/>
                                                     </StackPanel>
                                                     <Button Grid.Column="2" Style="{StaticResource HgSecondary}" Margin="10,0,0,0" VerticalAlignment="Center"
                                                             Content="{Binding RepairButtonText}"
@@ -622,16 +626,16 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="WALKAROUND PRÉ-VOO" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource HgCyan}" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding TextWalkaround}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource HgGreen}" Margin="6,0,0,0"/>
+                                            <TextBlock Grid.Column="0" Text="WALKAROUND PRÉ-VOO" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource HgCyan}" TextWrapping="Wrap"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding TextWalkaround}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource HgGreen}" Margin="6,0,0,0"/>
                                         </Grid>
-                                        <TextBlock Text="Itens externos e óleo (grátis)" FontSize="11" Foreground="{StaticResource HgText2}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        <TextBlock Text="Itens externos e óleo (grátis)" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                     </StackPanel>
                                 </Button>
 
                                 <!-- Aviso de peças não inspecionadas -->
                                 <TextBlock Text="{Binding UninspectedPartsHint}" Foreground="{Binding UninspectedPartsHintBrush}"
-                                           FontFamily="{StaticResource HgMono}" FontSize="11" TextWrapping="Wrap" Margin="2,0,0,7"
+                                           FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap" Margin="2,0,0,7"
                                            Visibility="{Binding HasPartsDriven, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
                                 <!-- 2. Óleo e filtros -->
@@ -646,16 +650,16 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding OilBar.Title}" Foreground="{StaticResource HgText2}" FontFamily="{StaticResource HgMono}" FontSize="11" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding OilBar.BadgeText}" Foreground="{Binding OilBadgeBrush}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Margin="6,0,0,0"/>
+                                            <TextBlock Grid.Column="0" Text="{Binding OilBar.Title}" Foreground="{StaticResource HgText2}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding OilBar.BadgeText}" Foreground="{Binding OilBadgeBrush}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0"/>
                                         </Grid>
                                         <Grid Margin="0,3,0,5">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding OilBar.ValueText}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgMono}" FontSize="12" FontWeight="Bold" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding OilPriceText}" Foreground="{StaticResource HgAmber}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="0" Text="{Binding OilBar.ValueText}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold" TextWrapping="Wrap"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding OilPriceText}" Foreground="{StaticResource HgAmber}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                         </Grid>
                                         <Grid Height="5">
                                             <Grid.ColumnDefinitions>
@@ -680,16 +684,16 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding AnnualBar.Title}" Foreground="{StaticResource HgText2}" FontFamily="{StaticResource HgMono}" FontSize="11" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding AnnualBar.BadgeText}" Foreground="{Binding AnnualBadgeBrush}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Margin="6,0,0,0"/>
+                                            <TextBlock Grid.Column="0" Text="{Binding AnnualBar.Title}" Foreground="{StaticResource HgText2}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding AnnualBar.BadgeText}" Foreground="{Binding AnnualBadgeBrush}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0"/>
                                         </Grid>
                                         <Grid Margin="0,3,0,5">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding AnnualBar.ValueText}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgMono}" FontSize="12" FontWeight="Bold" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding AnnualPriceText}" Foreground="{StaticResource HgAmber}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="0" Text="{Binding AnnualBar.ValueText}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold" TextWrapping="Wrap"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding AnnualPriceText}" Foreground="{StaticResource HgAmber}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                         </Grid>
                                         <Grid Height="5">
                                             <Grid.ColumnDefinitions>
@@ -715,16 +719,16 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding IgnitionBar.Title}" Foreground="{StaticResource HgText2}" FontFamily="{StaticResource HgMono}" FontSize="11" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding IgnitionBar.BadgeText}" Foreground="{Binding IgnitionBadgeBrush}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Margin="6,0,0,0"/>
+                                            <TextBlock Grid.Column="0" Text="{Binding IgnitionBar.Title}" Foreground="{StaticResource HgText2}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding IgnitionBar.BadgeText}" Foreground="{Binding IgnitionBadgeBrush}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0"/>
                                         </Grid>
                                         <Grid Margin="0,3,0,5">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding IgnitionBar.ValueText}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgMono}" FontSize="12" FontWeight="Bold" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding IgnitionPriceText}" Foreground="{StaticResource HgAmber}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="0" Text="{Binding IgnitionBar.ValueText}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold" TextWrapping="Wrap"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding IgnitionPriceText}" Foreground="{StaticResource HgAmber}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                         </Grid>
                                         <Grid Height="5">
                                             <Grid.ColumnDefinitions>
@@ -749,16 +753,16 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding TboBar.Title}" Foreground="{StaticResource HgText2}" FontFamily="{StaticResource HgMono}" FontSize="11" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding TboBar.BadgeText}" Foreground="{Binding TboBadgeBrush}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Margin="6,0,0,0"/>
+                                            <TextBlock Grid.Column="0" Text="{Binding TboBar.Title}" Foreground="{StaticResource HgText2}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding TboBar.BadgeText}" Foreground="{Binding TboBadgeBrush}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0"/>
                                         </Grid>
                                         <Grid Margin="0,3,0,5">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding TboBar.ValueText}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgMono}" FontSize="12" FontWeight="Bold" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding OverhaulPriceText}" Foreground="{StaticResource HgAmber}" FontFamily="{StaticResource HgMono}" FontSize="11" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="0" Text="{Binding TboBar.ValueText}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold" TextWrapping="Wrap"/>
+                                            <TextBlock Grid.Column="1" Text="{Binding OverhaulPriceText}" Foreground="{StaticResource HgAmber}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                         </Grid>
                                         <Grid Height="5">
                                             <Grid.ColumnDefinitions>
@@ -772,7 +776,7 @@
                                 </Button>
 
                                 <TextBlock Text="Horas em ritmo acelerado (×4) para caber na carreira."
-                                           Foreground="{StaticResource HgMuted}" FontSize="11" TextWrapping="Wrap" Margin="2,6,0,0"/>
+                                           Foreground="{StaticResource HgMuted}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap" Margin="2,6,0,0"/>
                                 </StackPanel>
 
                                 <controls:HangarZonePanel x:Name="ZonePanel"
@@ -810,14 +814,14 @@
                                     <Border Width="3" Height="14" Background="{StaticResource HgAmber}" CornerRadius="1.5" Margin="0,0,8,0"/>
                                     <TextBlock Text="ABASTECIMENTO NO PÁTIO" Style="{StaticResource HgCardTitle}"/>
                                 </StackPanel>
-                                <TextBlock FontFamily="{StaticResource HgMono}" FontSize="10.5" Foreground="{StaticResource HgText2}" Margin="11,3,0,0">
+                                <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="11,3,0,0">
                                     <Run Text="Aeródromo "/><Run Text="{Binding Location, Mode=OneWay}" Foreground="{StaticResource HgAmber}" FontWeight="Bold"/>
                                     <Run Text=" · "/><Run Text="{Binding FuelPricePerGallon, StringFormat={}{0:C2}/gal, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
                                 </TextBlock>
                             </StackPanel>
 
                             <Border HorizontalAlignment="Right" VerticalAlignment="Top" Background="{StaticResource HgSurfaceDeep}" BorderBrush="{Binding FuelTypeBadgeBrush}" BorderThickness="1" CornerRadius="5" Padding="7,2">
-                                <TextBlock Text="{Binding FuelType}" Foreground="{Binding FuelTypeBadgeBrush}" FontFamily="{StaticResource HgMono}" FontSize="10" FontWeight="Bold"/>
+                                <TextBlock Text="{Binding FuelType}" Foreground="{Binding FuelTypeBadgeBrush}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"/>
                             </Border>
                         </Grid>
 
@@ -825,13 +829,17 @@
                         <Border Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,8">
                             <StackPanel>
                                 <Grid Margin="0,0,0,5">
-                                    <TextBlock Text="TANQUE PRINCIPAL (TOTAL)" FontFamily="{StaticResource HgMono}" FontSize="9.5" Foreground="{StaticResource HgText2}"/>
-                                    <TextBlock HorizontalAlignment="Right" FontFamily="{StaticResource HgMono}" FontSize="10.5" Foreground="{StaticResource HgText}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="TANQUE PRINCIPAL (TOTAL)" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
+                                    <TextBlock Grid.Column="1" HorizontalAlignment="Right" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText}">
                                         <Run Text="Atual: "/><Run Text="{Binding FuelAmount, StringFormat={}{0:F1} gal, Mode=OneWay}" Foreground="{StaticResource HgAmber}" FontWeight="Bold"/>
                                         <Run Text=" ("/><Run Text="{Binding FuelAmountLbs, StringFormat={}{0:N0} lbs, Mode=OneWay}"/><Run Text=")"/>
                                     </TextBlock>
                                 </Grid>
-                                <Grid Height="18">
+                                <Grid MinHeight="22">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="{Binding TargetFuelFillWidth}"/>
                                         <ColumnDefinition Width="{Binding TargetFuelEmptyWidth}"/>
@@ -839,7 +847,7 @@
                                     <Border Grid.ColumnSpan="2" Background="{StaticResource HgBase}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="5"/>
                                     <Border Grid.Column="0" Background="{StaticResource HgAmber}" Opacity="0.85" CornerRadius="5"/>
                                     <TextBlock Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               FontFamily="{StaticResource HgMono}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource HgText}">
+                                               FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource HgText}">
                                         <Run Text="{Binding TargetFuel, StringFormat={}{0:F1} gal, Mode=OneWay}"/>
                                         <Run Text=" · "/>
                                         <Run Text="{Binding TargetFuelLbs, StringFormat={}{0:N0} lbs, Mode=OneWay}"/>
@@ -851,8 +859,12 @@
                         <!-- Planejado / máx. -->
                         <Border Background="{StaticResource HgBase}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="7" Padding="10,6" Margin="0,0,0,8">
                             <Grid>
-                                <TextBlock Text="Planejado / máx." FontFamily="{StaticResource HgMono}" FontSize="10.5" Foreground="{StaticResource HgText2}" VerticalAlignment="Center"/>
-                                <TextBlock HorizontalAlignment="Right" FontFamily="{StaticResource HgMono}" FontSize="10.5" Foreground="{StaticResource HgText}" VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="Planejado / máx." FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
+                                <TextBlock Grid.Column="1" HorizontalAlignment="Right" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText}" VerticalAlignment="Center">
                                     <Run Text="{Binding TargetFuel, StringFormat={}{0:F1}, Mode=OneWay}" Foreground="{StaticResource HgCyan}" FontWeight="Bold"/>
                                     <Run Text=" / "/><Run Text="{Binding FuelCapacity, StringFormat={}{0:F0} gal, Mode=OneWay}"/>
                                     <Run Text=" ("/><Run Text="{Binding TargetFuelLbs, StringFormat={}{0:N0}, Mode=OneWay}"/><Run Text=" / "/><Run Text="{Binding FuelCapacityLbs, StringFormat={}{0:N0} lbs, Mode=OneWay}"/><Run Text=")"/>
@@ -881,8 +893,8 @@
                         <Border Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="8" Padding="10,8">
                             <Grid>
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding RefuelDeltaLabel}" FontFamily="{StaticResource HgMono}" FontSize="9.5" Foreground="{StaticResource HgText2}"/>
-                                    <TextBlock Text="{Binding RefuelCostPrice, StringFormat={}{0:C2}}" FontFamily="{StaticResource HgMono}" FontSize="13.5" FontWeight="Bold" Foreground="{StaticResource HgAmber}"/>
+                                    <TextBlock Text="{Binding RefuelDeltaLabel}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}"/>
+                                    <TextBlock Text="{Binding RefuelCostPrice, StringFormat={}{0:C2}}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="{StaticResource HgAmber}"/>
                                 </StackPanel>
                                 <Button Style="{StaticResource HgPrimary}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                         Content="{Binding RefuelButtonText}" IsEnabled="{Binding CanRefuel}"
@@ -901,16 +913,16 @@
                                     <Border Width="3" Height="14" Background="{StaticResource HgGreen}" CornerRadius="1.5" Margin="0,0,8,0"/>
                                     <TextBlock Text="SEGURO AERONÁUTICO &amp; CASCO" Style="{StaticResource HgCardTitle}"/>
                                 </StackPanel>
-                                <TextBlock FontFamily="{StaticResource HgMono}" FontSize="10.5" Foreground="{StaticResource HgText2}" Margin="11,3,0,0">
+                                <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="11,3,0,0">
                                     <Run Text="Valor segurado: "/><Run Text="{Binding HullValue, StringFormat={}{0:C0}, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="Bold"/>
                                 </TextBlock>
                             </StackPanel>
                             <Border HorizontalAlignment="Right" VerticalAlignment="Top" Background="{Binding InsuranceBrush}" CornerRadius="5" Padding="7,2">
-                                <TextBlock Text="{Binding InsuranceStatusText}" Foreground="{StaticResource HgBase}" FontSize="9.5" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
+                                <TextBlock Text="{Binding InsuranceStatusText}" Foreground="{StaticResource HgBase}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
                             </Border>
                         </Grid>
 
-                        <TextBlock Text="{Binding InsuranceExpiryText}" Style="{StaticResource HgLabel}" FontSize="10.5" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding InsuranceExpiryText}" Style="{StaticResource HgLabel}" FontSize="{StaticResource FontCaption}" Margin="0,0,0,8" TextWrapping="Wrap"/>
 
                         <ItemsControl ItemsSource="{Binding InsurancePlans}" Margin="0,0,0,8">
                             <ItemsControl.ItemTemplate>
@@ -940,16 +952,16 @@
                                             <StackPanel Margin="4,0,0,0">
                                                 <Grid>
                                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource HgText}" FontSize="11.5" FontWeight="Bold" FontFamily="{StaticResource HgSans}"/>
+                                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource HgText}" FontSize="{StaticResource FontBody}" FontWeight="Bold" FontFamily="{StaticResource HgSans}"/>
                                                         <Border Background="#2200E5FF" BorderBrush="{StaticResource HgCyan}" BorderThickness="1" CornerRadius="3" Padding="4,0" Margin="6,0,0,0"
                                                                 Visibility="{Binding IsCurrent, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                            <TextBlock Text="ATUAL" Foreground="{StaticResource HgCyan}" FontSize="9" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
+                                                            <TextBlock Text="ATUAL" Foreground="{StaticResource HgCyan}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
                                                         </Border>
                                                     </StackPanel>
-                                                    <TextBlock Text="{Binding MonthlyText}" HorizontalAlignment="Right" Foreground="{StaticResource HgAmber}" FontSize="11" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
+                                                    <TextBlock Text="{Binding MonthlyText}" HorizontalAlignment="Right" Foreground="{StaticResource HgAmber}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
                                                 </Grid>
-                                                <TextBlock Text="{Binding Description}" Foreground="{StaticResource HgText2}" FontSize="10.5" FontFamily="{StaticResource HgSans}" TextWrapping="Wrap" Margin="0,3,0,3"/>
-                                                <TextBlock Text="{Binding CoverageText}" Foreground="{StaticResource HgCyan}" FontSize="10" FontFamily="{StaticResource HgMono}"/>
+                                                <TextBlock Text="{Binding Description}" Foreground="{StaticResource HgText2}" FontSize="{StaticResource FontCaption}" FontFamily="{StaticResource HgSans}" TextWrapping="Wrap" Margin="0,3,0,3"/>
+                                                <TextBlock Text="{Binding CoverageText}" Foreground="{StaticResource HgCyan}" FontSize="{StaticResource FontCaption}" FontFamily="{StaticResource HgMono}"/>
                                             </StackPanel>
                                         </RadioButton>
                                     </Border>
@@ -965,17 +977,25 @@
                         <Border Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="8" Padding="10,8">
                             <StackPanel>
                                 <Grid Margin="0,0,0,4">
-                                    <TextBlock Text="CUSTO OPERACIONAL ESTIMADO / HORA" FontFamily="{StaticResource HgMono}" FontSize="9.5" Foreground="{StaticResource HgText2}"/>
-                                    <TextBlock Text="DOC" HorizontalAlignment="Right" FontFamily="{StaticResource HgMono}" FontSize="9.5" Foreground="{StaticResource HgCyan}" FontWeight="Bold"/>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="CUSTO OPERACIONAL ESTIMADO / HORA" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
+                                    <TextBlock Grid.Column="1" Text="DOC" HorizontalAlignment="Right" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgCyan}" FontWeight="Bold"/>
                                 </Grid>
                                 <Grid>
-                                    <TextBlock Text="{Binding DocTotalPerHourText}" FontFamily="{StaticResource HgMono}" FontSize="14" FontWeight="Bold" Foreground="{StaticResource HgText}" VerticalAlignment="Center"/>
-                                    <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="{StaticResource HgMono}" FontSize="10" Foreground="{StaticResource HgText2}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding DocTotalPerHourText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="{StaticResource HgText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextWrapping="Wrap" TextAlignment="Right">
                                         <Run Text="Comb. "/><Run Text="{Binding DocFuelPerHourText, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
                                         <Run Text=" + Retífica "/><Run Text="{Binding DocOverhaulPerHourText, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
                                     </TextBlock>
                                 </Grid>
-                                <TextBlock Text="{Binding DocInsuranceMonthlyText}" FontFamily="{StaticResource HgMono}" FontSize="10" Foreground="{StaticResource HgAmber}" Margin="0,3,0,0"/>
+                                <TextBlock Text="{Binding DocInsuranceMonthlyText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgAmber}" Margin="0,3,0,0"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -1004,8 +1024,8 @@
             <Border Background="#E60B0F14" CornerRadius="10" DataContext="{Binding SelectedAircraft}"
                     Visibility="{Binding IsCrashed, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                    <TextBlock Text="PERDA TOTAL" FontSize="32" FontWeight="Black" FontFamily="{StaticResource HgMono}" Foreground="{StaticResource HgRed}" HorizontalAlignment="Center"/>
-                    <TextBlock Text="A aeronave sofreu danos irreparáveis. Acione o seguro ou descarte-a." FontSize="14" Foreground="{StaticResource HgText}" HorizontalAlignment="Center" Margin="0,10,0,24"/>
+                    <TextBlock Text="PERDA TOTAL" FontSize="{StaticResource FontDisplay}" FontWeight="Black" FontFamily="{StaticResource HgMono}" Foreground="{StaticResource HgRed}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="A aeronave sofreu danos irreparáveis. Acione o seguro ou descarte-a." FontSize="{StaticResource FontEmphasis}" Foreground="{StaticResource HgText}" HorizontalAlignment="Center" Margin="0,10,0,24"/>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                         <Button Style="{StaticResource HgPrimary}" Content="ACIONAR SEGURO" Padding="24,10" Margin="0,0,12,0"
                                 Command="{Binding DataContext.ClaimInsuranceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
@@ -1017,7 +1037,7 @@
         </Grid>
 
         <TextBlock Grid.Column="2" Grid.ColumnSpan="3" Text="Nenhuma aeronave no hangar. Compre uma no Mercado."
-                   Foreground="{StaticResource HgText2}" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center">
+                   Foreground="{StaticResource HgText2}" FontSize="{StaticResource FontCardTitle}" HorizontalAlignment="Center" VerticalAlignment="Center">
             <TextBlock.Style>
                 <Style TargetType="TextBlock">
                     <Setter Property="Visibility" Value="Collapsed"/>

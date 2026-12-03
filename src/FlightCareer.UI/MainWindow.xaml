@@ -9,16 +9,16 @@
         Title="Flight Career V6" Height="800" Width="1400"
         WindowStartupLocation="CenterScreen"
         Background="#0B0F14" Foreground="#F0F4F8"
-        FontFamily="Inter, Segoe UI, sans-serif">
+        FontFamily="Inter, Segoe UI, sans-serif" FontSize="{StaticResource FontBody}">
 
     <Window.Resources>
         <!-- Estilo Botão Menu -->
         <Style x:Key="NavButton" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="#94A3B8"/>
-            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontSize" Value="{StaticResource FontEmphasis}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Height" Value="40"/>
+            <Setter Property="MinHeight" Value="40"/>
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="Padding" Value="15,0"/>
             <Setter Property="BorderThickness" Value="0"/>
@@ -51,7 +51,7 @@
         <Style x:Key="ModernDataGrid" TargetType="DataGrid">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="FontSize" Value="{StaticResource FontEmphasis}"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="RowHeight" Value="56"/>
             <Setter Property="GridLinesVisibility" Value="None"/>
@@ -68,7 +68,7 @@
                         <Setter Property="Background" Value="Transparent"/>
                         <Setter Property="Foreground" Value="White"/>
                         <Setter Property="Opacity" Value="0.8"/>
-                        <Setter Property="FontSize" Value="11"/>
+                        <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
                         <Setter Property="FontWeight" Value="Bold"/>
                         <Setter Property="Padding" Value="10,0,10,10"/>
                         <Setter Property="BorderThickness" Value="0,0,0,1"/>
@@ -126,7 +126,7 @@
             <Setter Property="BorderBrush" Value="#263545"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="12,5"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -152,7 +152,7 @@
         <!-- Estilo Tabela Densa de Missões (Dark Mode Avionics) -->
         <Style x:Key="MissionsTableDataGrid" TargetType="DataGrid" BasedOn="{StaticResource ModernDataGrid}">
             <Setter Property="RowHeight" Value="50"/>
-            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="FontSize" Value="{StaticResource FontEmphasis}"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="GridLinesVisibility" Value="None"/>
@@ -163,7 +163,7 @@
                     <Style TargetType="DataGridColumnHeader">
                         <Setter Property="Background" Value="Transparent"/>
                         <Setter Property="Foreground" Value="#8B9BAE"/>
-                        <Setter Property="FontSize" Value="11.5"/>
+                        <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
                         <Setter Property="FontWeight" Value="SemiBold"/>
                         <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif"/>
                         <Setter Property="Padding" Value="10,0,10,8"/>
@@ -198,7 +198,7 @@
         <Style x:Key="RightAlignedHeader" TargetType="DataGridColumnHeader">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="#8B9BAE"/>
-            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif"/>
             <Setter Property="HorizontalContentAlignment" Value="Right"/>
@@ -210,7 +210,7 @@
         <Style x:Key="CenterAlignedHeader" TargetType="DataGridColumnHeader">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="#8B9BAE"/>
-            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="FontFamily" Value="Inter, Segoe UI, sans-serif"/>
             <Setter Property="HorizontalContentAlignment" Value="Center"/>
@@ -222,7 +222,7 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="260"/>
+            <ColumnDefinition Width="276"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
 
@@ -237,45 +237,45 @@
 
                 <!-- Profile Info -->
                 <StackPanel Grid.Row="0" Margin="10,20,10,35">
-                    <TextBlock Text="FLIGHT CAREER" FontSize="20" FontWeight="Black" Foreground="{StaticResource PrimaryBlue}" Margin="0,0,0,25"/>
+                    <TextBlock Text="FLIGHT CAREER" FontSize="{StaticResource FontSection}" FontWeight="Black" Foreground="{StaticResource PrimaryBlue}" Margin="0,0,0,25"/>
                     
                     <Border Background="{StaticResource CardBackground}" CornerRadius="12" Padding="15">
                         <StackPanel>
-                            <TextBlock Text="{Binding PilotName}" FontSize="17" FontWeight="Bold" Foreground="White"/>
-                            <TextBlock Text="{Binding PilotCompanyName}" FontSize="13.5" Foreground="{StaticResource PrimaryBlue}" FontWeight="SemiBold" Margin="0,2,0,0"/>
+                            <TextBlock Text="{Binding PilotName}" FontSize="{StaticResource FontCardTitle}" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding PilotCompanyName}" FontSize="{StaticResource FontEmphasis}" Foreground="{StaticResource PrimaryBlue}" FontWeight="SemiBold" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
 
                             <!-- Badge de Homologação da Empresa com Ação de Evolução -->
                             <Button Command="{Binding PromoteCompanyTierCommand}" Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,8,0,8" HorizontalAlignment="Left" ToolTip="Clique para ver requisitos e categoria operacional da empresa">
                                 <Border Background="#161B22" BorderBrush="{Binding CompanyTierColor}" BorderThickness="1" CornerRadius="6" Padding="10,4">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <Ellipse Width="8" Height="8" Fill="{Binding CompanyTierColor}" Margin="0,0,6,0"/>
-                                        <TextBlock Text="{Binding CompanyTierBadge}" FontSize="11.5" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
+                                        <TextBlock Text="{Binding CompanyTierBadge}" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
                                         <Path Data="{StaticResource IconChevronDown}" Fill="{Binding CompanyTierColor}" Width="9" Height="9" Stretch="Uniform" Margin="6,0,0,0" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Border>
                             </Button>
 
-                            <TextBlock Text="{Binding RankDisplay}" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,10"/>
+                            <TextBlock Text="{Binding RankDisplay}" FontSize="{StaticResource FontBody}" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,10"/>
                             
-                            <TextBlock Text="{Binding XpDisplay}" FontSize="14" FontWeight="Bold" Foreground="#FFB300" Margin="0,0,0,5"/>
+                            <TextBlock Text="{Binding XpDisplay}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="#FFB300" Margin="0,0,0,5"/>
 
                             <ProgressBar Height="5" Value="{Binding XpProgress, Mode=OneWay}" Maximum="100"
                                          Background="#0F1113" Foreground="{StaticResource PrimaryBlue}" BorderThickness="0"/>
 
-                            <TextBlock Text="{Binding XpToNextLevelDisplay}" FontSize="11.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                            <TextBlock Text="{Binding XpToNextLevelDisplay}" FontSize="{StaticResource FontBody}" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,5,0,0"/>
 
-                            <TextBlock Text="HORAS DE VOO" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,12,0,0"/>
-                            <TextBlock Text="{Binding HoursDisplay}" FontSize="15" FontWeight="Bold" Foreground="White"/>
+                            <TextBlock Text="HORAS DE VOO" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,12,0,0"/>
+                            <TextBlock Text="{Binding HoursDisplay}" FontSize="{StaticResource FontCardTitle}" FontWeight="Bold" Foreground="White"/>
 
-                            <TextBlock Text="DINHEIRO ATUAL" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,12,0,0"/>
-                            <TextBlock Text="{Binding CashDisplay}" FontSize="20" FontWeight="Bold" Foreground="#2ECC71"/>
+                            <TextBlock Text="DINHEIRO ATUAL" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,12,0,0"/>
+                            <TextBlock Text="{Binding CashDisplay}" FontSize="{StaticResource FontSection}" FontWeight="Bold" Foreground="#2ECC71"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
 
                 <!-- Navigation -->
                 <StackPanel Grid.Row="1">
-                    <TextBlock Text="OPERAÇÕES" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="15,0,0,10"/>
+                    <TextBlock Text="OPERAÇÕES" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="15,0,0,10"/>
                     <Button Style="{StaticResource NavButton}" Command="{Binding ShowMissionsCommand}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="{StaticResource IconMissions}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="14" Height="14" Stretch="Uniform" Margin="0,0,12,0"/>
@@ -289,7 +289,7 @@
                         </StackPanel>
                     </Button>
                     
-                    <TextBlock Text="CARREIRA" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="15,25,0,10"/>
+                    <TextBlock Text="CARREIRA" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="15,25,0,10"/>
                     <Button Style="{StaticResource NavButton}" Command="{Binding ShowMarketCommand}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="{StaticResource IconMarket}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="14" Height="14" Stretch="Uniform" Margin="0,0,12,0"/>
@@ -315,7 +315,7 @@
                         </StackPanel>
                     </Button>
 
-                    <TextBlock Text="FERRAMENTAS &amp; DEBUG" FontSize="11.5" FontWeight="Bold" Foreground="#64748B" Margin="15,25,0,10"/>
+                    <TextBlock Text="FERRAMENTAS &amp; DEBUG" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="#64748B" Margin="15,25,0,10"/>
                     <Button Style="{StaticResource NavButton}" Command="{Binding ShowDebugCommand}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="{StaticResource IconDebug}" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="14" Height="14" Stretch="Uniform" Margin="0,0,12,0"/>
@@ -354,8 +354,8 @@
                 <Grid>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
                         <Ellipse Width="10" Height="10" Fill="{Binding SimStatusColor}" Margin="0,0,10,0"/>
-                        <TextBlock Text="{Binding SimStatusText}" FontSize="12.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding AirportSyncText}" FontSize="11.5" Foreground="#94A3B8" VerticalAlignment="Center" Margin="16,0,0,0"/>
+                        <TextBlock Text="{Binding SimStatusText}" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding AirportSyncText}" FontSize="{StaticResource FontBody}" Foreground="#94A3B8" VerticalAlignment="Center" Margin="16,0,0,0"/>
                     </StackPanel>
 
                     <!-- Botão de Acesso Rápido ao HUD Overlay Flutuante -->
@@ -364,7 +364,7 @@
                             Padding="14,6" Cursor="Hand">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Path Data="{StaticResource IconOverlay}" Fill="#00E5FF" Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                            <TextBlock Text="HUD OVERLAY (MSFS)" FontSize="12" FontWeight="Bold" Foreground="#00E5FF" VerticalAlignment="Center"/>
+                            <TextBlock Text="HUD OVERLAY (MSFS)" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="#00E5FF" VerticalAlignment="Center"/>
                         </StackPanel>
                     </Button>
                 </Grid>

@@ -22,40 +22,40 @@
 
                 <StackPanel Grid.Column="0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Diário de Bordo &amp; Blackbox" FontSize="20" FontWeight="Bold" Foreground="White" FontFamily="Inter, Segoe UI, sans-serif"/>
+                        <TextBlock Text="Diário de Bordo &amp; Blackbox" FontSize="{StaticResource FontSection}" FontWeight="Bold" Foreground="White" FontFamily="Inter, Segoe UI, sans-serif"/>
                         <Border Background="#1F2B37" BorderBrush="#263545" BorderThickness="1" CornerRadius="10" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding TotalFlightsCount, StringFormat='{}{0} voos gravados'}" FontSize="11" FontWeight="SemiBold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                            <TextBlock Text="{Binding TotalFlightsCount, StringFormat='{}{0} voos gravados'}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
                         </Border>
                     </StackPanel>
-                    <TextBlock Text="Histórico completo de telemetria gravada segundo a segundo com reconstituição de rota em mapa" FontSize="11" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,3,0,0"/>
+                    <TextBlock Text="Histórico completo de telemetria gravada segundo a segundo com reconstituição de rota em mapa" FontSize="{StaticResource FontCaption}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,3,0,0"/>
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <!-- Campo de Busca -->
-                    <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="10,4" Margin="0,0,10,0" Width="200">
-                        <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="12.5" VerticalAlignment="Center"/>
+                    <Border Background="#0B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="10,4" Margin="0,0,10,0" Width="220">
+                        <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Background="Transparent" BorderThickness="0" Foreground="White" FontSize="{StaticResource FontBody}" VerticalAlignment="Center"/>
                     </Border>
 
-                    <Button Command="{Binding RefreshLogsCommand}" Height="34" Background="#1F2B37" BorderBrush="#263545" BorderThickness="1" Foreground="#00E5FF" Cursor="Hand" Padding="10,0" Margin="0,0,8,0" ToolTip="Atualizar lista de logs">
+                    <Button Command="{Binding RefreshLogsCommand}" MinHeight="36" Background="#1F2B37" BorderBrush="#263545" BorderThickness="1" Foreground="#00E5FF" Cursor="Hand" Padding="10,0" Margin="0,0,8,0" ToolTip="Atualizar lista de logs">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="🔄 " FontSize="12" VerticalAlignment="Center"/>
-                                        <TextBlock Text="ATUALIZAR" FontSize="11.5" FontWeight="Bold" Foreground="#00E5FF" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
+                                        <TextBlock Text="🔄 " FontSize="{StaticResource FontBody}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="ATUALIZAR" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="#00E5FF" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Border>
                             </ControlTemplate>
                         </Button.Template>
                     </Button>
 
-                    <Button Command="{Binding OpenLogsFolderCommand}" Height="34" Background="#1F2B37" BorderBrush="#263545" BorderThickness="1" Foreground="#F0F4F8" Cursor="Hand" Padding="10,0" ToolTip="Abrir pasta de arquivos no Windows Explorer">
+                    <Button Command="{Binding OpenLogsFolderCommand}" MinHeight="36" Background="#1F2B37" BorderBrush="#263545" BorderThickness="1" Foreground="#F0F4F8" Cursor="Hand" Padding="10,0" ToolTip="Abrir pasta de arquivos no Windows Explorer">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="📂 " FontSize="12" VerticalAlignment="Center"/>
-                                        <TextBlock Text="PASTA DE LOGS" FontSize="11.5" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
+                                        <TextBlock Text="📂 " FontSize="{StaticResource FontBody}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="PASTA DE LOGS" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Border>
                             </ControlTemplate>
@@ -80,7 +80,7 @@
                         <RowDefinition Height="*"/>
                     </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="0" Text="MISSÕES &amp; VOOS ARQUIVADOS" FontSize="11.5" FontWeight="Bold" Foreground="#00E5FF" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,0,0,10"/>
+                    <TextBlock Grid.Row="0" Text="MISSÕES &amp; VOOS ARQUIVADOS" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="#00E5FF" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,0,0,10"/>
 
                     <ListBox Grid.Row="1" ItemsSource="{Binding FlightLogs}" SelectedItem="{Binding SelectedLog}" 
                              Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -120,28 +120,32 @@
 
                                     <!-- Linha 1: Rota e Badge de Status -->
                                     <Grid Grid.Row="0" Margin="0,0,0,4">
-                                        <TextBlock Text="{Binding RouteDisplay}" FontSize="14" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace"/>
-                                        <Border HorizontalAlignment="Right" Background="{Binding StatusBg}" CornerRadius="3" Padding="6,2">
-                                            <TextBlock Text="{Binding StatusDisplay}" FontSize="11" FontWeight="Bold" Foreground="{Binding StatusColor}" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="{Binding RouteDisplay}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
+                                        <Border Grid.Column="1" HorizontalAlignment="Right" Background="{Binding StatusBg}" CornerRadius="3" Padding="6,2">
+                                            <TextBlock Text="{Binding StatusDisplay}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{Binding StatusColor}" FontFamily="JetBrains Mono, Consolas, monospace"/>
                                         </Border>
                                     </Grid>
 
                                     <!-- Linha 2: Aeronave e Data -->
                                     <Grid Grid.Row="1" Margin="0,0,0,4">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="✈ " FontSize="11" Foreground="#8B9BAE" VerticalAlignment="Center"/>
-                                            <TextBlock Text="{Binding Aircraft}" FontSize="12" FontWeight="SemiBold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                            <TextBlock Text="✈ " FontSize="{StaticResource FontCaption}" Foreground="#8B9BAE" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding Aircraft}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
                                         </StackPanel>
-                                        <TextBlock Text="{Binding DateFormatted}" HorizontalAlignment="Right" FontSize="11.5" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                        <TextBlock Text="{Binding DateFormatted}" HorizontalAlignment="Right" FontSize="{StaticResource FontBody}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
                                     </Grid>
 
                                     <!-- Linha 3: Duração e Rating -->
                                     <Grid Grid.Row="2">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="Duração: " FontSize="11" Foreground="#8B9BAE"/>
-                                            <TextBlock Text="{Binding DurationFormatted}" FontSize="12" FontWeight="SemiBold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                            <TextBlock Text="Duração: " FontSize="{StaticResource FontCaption}" Foreground="#8B9BAE"/>
+                                            <TextBlock Text="{Binding DurationFormatted}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace"/>
                                         </StackPanel>
-                                        <TextBlock Text="{Binding QualityRating}" HorizontalAlignment="Right" FontSize="11.5" FontWeight="Bold" Foreground="{Binding QualityColor}" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                        <TextBlock Text="{Binding QualityRating}" HorizontalAlignment="Right" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="{Binding QualityColor}" FontFamily="Inter, Segoe UI, sans-serif"/>
                                     </Grid>
                                 </Grid>
                             </DataTemplate>
@@ -157,9 +161,9 @@
                     <Border Background="#0B0F14" CornerRadius="8" Padding="30"
                             Visibility="{Binding HasSelectedLog, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <TextBlock Text="📋" FontSize="36" HorizontalAlignment="Center" Margin="0,0,0,10"/>
-                            <TextBlock Text="NENHUM VOO SELECIONADO" FontSize="15" FontWeight="Bold" Foreground="#00E5FF" HorizontalAlignment="Center"/>
-                            <TextBlock Text="Selecione um voo da lista à esquerda para analisar a telemetria gravada e visualizar o traçado de rota no mapa." FontSize="12.5" Foreground="#8B9BAE" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                            <TextBlock Text="📋" FontSize="{StaticResource FontDisplay}" HorizontalAlignment="Center" Margin="0,0,0,10"/>
+                            <TextBlock Text="NENHUM VOO SELECIONADO" FontSize="{StaticResource FontCardTitle}" FontWeight="Bold" Foreground="#00E5FF" HorizontalAlignment="Center"/>
+                            <TextBlock Text="Selecione um voo da lista à esquerda para analisar a telemetria gravada e visualizar o traçado de rota no mapa." FontSize="{StaticResource FontBody}" Foreground="#8B9BAE" HorizontalAlignment="Center" Margin="0,6,0,0"/>
                         </StackPanel>
                     </Border>
 
@@ -183,44 +187,44 @@
                                 <!-- Identificação Principal -->
                                 <StackPanel Grid.Column="0" Margin="0,0,18,0" VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="{Binding SelectedLog.RouteDisplay}" FontSize="18" FontWeight="Black" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                        <TextBlock Text="{Binding SelectedLog.RouteDisplay}" FontSize="{StaticResource FontSection}" FontWeight="Black" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
                                         <Border Background="{Binding SelectedLog.StatusBg}" CornerRadius="3" Padding="6,2" Margin="10,0,0,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding SelectedLog.StatusDisplay}" FontSize="11" FontWeight="Bold" Foreground="{Binding SelectedLog.StatusColor}" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                            <TextBlock Text="{Binding SelectedLog.StatusDisplay}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{Binding SelectedLog.StatusColor}" FontFamily="JetBrains Mono, Consolas, monospace"/>
                                         </Border>
                                     </StackPanel>
-                                    <TextBlock Text="{Binding SelectedLog.DateFormatted}" FontSize="12" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,3,0,0"/>
+                                    <TextBlock Text="{Binding SelectedLog.DateFormatted}" FontSize="{StaticResource FontBody}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,3,0,0"/>
                                 </StackPanel>
 
                                 <!-- Métricas Rápidas (UniformGrid) -->
                                 <UniformGrid Grid.Column="1" Columns="5" VerticalAlignment="Center">
                                     <Border Background="#141C24" CornerRadius="4" Padding="8,5" Margin="3,0">
                                         <StackPanel>
-                                            <TextBlock Text="DURAÇÃO" FontSize="10.5" FontWeight="SemiBold" Foreground="#8B9BAE"/>
-                                            <TextBlock Text="{Binding SelectedLog.DurationFormatted}" FontSize="13.5" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,2,0,0"/>
+                                            <TextBlock Text="DURAÇÃO" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Foreground="#8B9BAE" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding SelectedLog.DurationFormatted}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Border>
                                     <Border Background="#141C24" CornerRadius="4" Padding="8,5" Margin="3,0">
                                         <StackPanel>
-                                            <TextBlock Text="TOUCHDOWN" FontSize="10.5" FontWeight="SemiBold" Foreground="#8B9BAE"/>
-                                            <TextBlock Text="{Binding SelectedLog.TouchdownDisplay}" FontSize="13.5" FontWeight="Bold" Foreground="#00E676" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,2,0,0"/>
+                                            <TextBlock Text="TOUCHDOWN" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Foreground="#8B9BAE" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding SelectedLog.TouchdownDisplay}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="#00E676" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Border>
                                     <Border Background="#141C24" CornerRadius="4" Padding="8,5" Margin="3,0">
                                         <StackPanel>
-                                            <TextBlock Text="QUALIDADE" FontSize="10.5" FontWeight="SemiBold" Foreground="#8B9BAE"/>
-                                            <TextBlock Text="{Binding SelectedLog.QualityRating}" FontSize="13.5" FontWeight="Bold" Foreground="{Binding SelectedLog.QualityColor}" FontFamily="Inter, Segoe UI, sans-serif" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                            <TextBlock Text="QUALIDADE" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Foreground="#8B9BAE" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding SelectedLog.QualityRating}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="{Binding SelectedLog.QualityColor}" FontFamily="Inter, Segoe UI, sans-serif" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Border>
                                     <Border Background="#141C24" CornerRadius="4" Padding="8,5" Margin="3,0">
                                         <StackPanel>
-                                            <TextBlock Text="FORÇA G" FontSize="10.5" FontWeight="SemiBold" Foreground="#8B9BAE"/>
-                                            <TextBlock Text="{Binding SelectedLog.GForceRange}" FontSize="13.5" FontWeight="Bold" Foreground="#FFB300" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,2,0,0"/>
+                                            <TextBlock Text="FORÇA G" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Foreground="#8B9BAE" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding SelectedLog.GForceRange}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="#FFB300" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Border>
                                     <Border Background="#141C24" CornerRadius="4" Padding="8,5" Margin="3,0">
                                         <StackPanel>
-                                            <TextBlock Text="ALTITUDE MÁX" FontSize="10.5" FontWeight="SemiBold" Foreground="#8B9BAE"/>
-                                            <TextBlock Text="{Binding SelectedLog.MaxAltitudeFt, StringFormat={}{0:N0} FT}" FontSize="13.5" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,2,0,0"/>
+                                            <TextBlock Text="ALTITUDE MÁX" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Foreground="#8B9BAE" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="{Binding SelectedLog.MaxAltitudeFt, StringFormat={}{0:N0} FT}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Border>
                                 </UniformGrid>
@@ -236,8 +240,8 @@
                                 
                                 <Border HorizontalAlignment="Left" VerticalAlignment="Top" Background="#E60B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="4" Padding="10,5" Margin="10">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="🗺️ TRAJETÓRIA REAL DE VOO • " FontSize="11" FontWeight="Bold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                        <TextBlock Text="{Binding SelectedLog.MapRoutePoints.Count, StringFormat='{}{0} PONTOS GPS'}" FontSize="11" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                        <TextBlock Text="🗺️ TRAJETÓRIA REAL DE VOO • " FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                        <TextBlock Text="{Binding SelectedLog.MapRoutePoints.Count, StringFormat='{}{0} PONTOS GPS'}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
                                     </StackPanel>
                                 </Border>
                             </Grid>
@@ -252,20 +256,20 @@
                                 </Grid.RowDefinitions>
 
                                 <Grid Grid.Row="0" Margin="4,0,4,6">
-                                    <TextBlock Text="REGISTRO DETALHADO DE TELEMETRIA (AMOSTRAGEM 2s)" FontSize="11" FontWeight="Bold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                    <TextBlock Text="{Binding SelectedLog.TelemetryRecords.Count, StringFormat='{}{0} REGISTROS'}" HorizontalAlignment="Right" FontSize="11" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
+                                    <TextBlock Text="REGISTRO DETALHADO DE TELEMETRIA (AMOSTRAGEM 2s)" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                    <TextBlock Text="{Binding SelectedLog.TelemetryRecords.Count, StringFormat='{}{0} REGISTROS'}" HorizontalAlignment="Right" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
                                 </Grid>
 
                                 <DataGrid Grid.Row="1" ItemsSource="{Binding SelectedLog.TelemetryRecords}"
                                           AutoGenerateColumns="False" IsReadOnly="True"
                                           Background="Transparent" RowBackground="Transparent" AlternatingRowBackground="#081018"
                                           BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#1A2836"
-                                          HeadersVisibility="Column" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" FontSize="11.5">
+                                          HeadersVisibility="Column" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" FontSize="{StaticResource FontBody}">
                                     <DataGrid.ColumnHeaderStyle>
                                         <Style TargetType="DataGridColumnHeader">
                                             <Setter Property="Background" Value="#141C24"/>
                                             <Setter Property="Foreground" Value="#8B9BAE"/>
-                                            <Setter Property="FontSize" Value="11"/>
+                                            <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
                                             <Setter Property="FontWeight" Value="Bold"/>
                                             <Setter Property="Padding" Value="6,5"/>
                                             <Setter Property="BorderThickness" Value="0,0,1,1"/>
@@ -273,13 +277,13 @@
                                         </Style>
                                     </DataGrid.ColumnHeaderStyle>
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="TEMPO" Binding="{Binding ElapsedFormatted}" Width="75"/>
-                                        <DataGridTextColumn Header="ALT (FT)" Binding="{Binding AltitudeFt, StringFormat={}{0:N0}}" Width="80"/>
-                                        <DataGridTextColumn Header="GS (KT)" Binding="{Binding GroundSpeedKt, StringFormat={}{0:N0}}" Width="75"/>
-                                        <DataGridTextColumn Header="VS (FPM)" Binding="{Binding VerticalSpeedFpm, StringFormat={}{0:N0}}" Width="85"/>
-                                        <DataGridTextColumn Header="G-FORCE" Binding="{Binding GForce, StringFormat={}{0:F2}}" Width="75"/>
-                                        <DataGridTextColumn Header="RPM" Binding="{Binding EngineRPM, StringFormat={}{0:N0}}" Width="75"/>
-                                        <DataGridTextColumn Header="COMB (GAL)" Binding="{Binding FuelGallons, StringFormat={}{0:F1}}" Width="85"/>
+                                        <DataGridTextColumn Header="TEMPO" Binding="{Binding ElapsedFormatted}" Width="82"/>
+                                        <DataGridTextColumn Header="ALT (FT)" Binding="{Binding AltitudeFt, StringFormat={}{0:N0}}" Width="90"/>
+                                        <DataGridTextColumn Header="GS (KT)" Binding="{Binding GroundSpeedKt, StringFormat={}{0:N0}}" Width="85"/>
+                                        <DataGridTextColumn Header="VS (FPM)" Binding="{Binding VerticalSpeedFpm, StringFormat={}{0:N0}}" Width="95"/>
+                                        <DataGridTextColumn Header="G-FORCE" Binding="{Binding GForce, StringFormat={}{0:F2}}" Width="88"/>
+                                        <DataGridTextColumn Header="RPM" Binding="{Binding EngineRPM, StringFormat={}{0:N0}}" Width="82"/>
+                                        <DataGridTextColumn Header="COMB (GAL)" Binding="{Binding FuelGallons, StringFormat={}{0:F1}}" Width="102"/>
                                         <DataGridTextColumn Header="FASE / STATUS" Binding="{Binding Status}" Width="*"/>
                                     </DataGrid.Columns>
                                 </DataGrid>
@@ -294,31 +298,31 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="Arquivo: " FontSize="11.5" Foreground="#64748B" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                <TextBlock Text="{Binding SelectedLog.FileName}" FontSize="11.5" FontWeight="SemiBold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="Arquivo: " FontSize="{StaticResource FontBody}" Foreground="#64748B" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                <TextBlock Text="{Binding SelectedLog.FileName}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Button Command="{Binding OpenCsvFileCommand}" Height="36" Background="#1F2B37" BorderBrush="#00E5FF" BorderThickness="1" Foreground="#00E5FF" Cursor="Hand" Padding="14,0" Margin="0,0,8,0">
+                                <Button Command="{Binding OpenCsvFileCommand}" MinHeight="38" Background="#1F2B37" BorderBrush="#00E5FF" BorderThickness="1" Foreground="#00E5FF" Cursor="Hand" Padding="14,0" Margin="0,0,8,0">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <TextBlock Text="📊 " FontSize="12" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="ABRIR NO EXCEL (CSV)" FontSize="11.5" FontWeight="Bold" Foreground="#00E5FF" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="📊 " FontSize="{StaticResource FontBody}" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="ABRIR NO EXCEL (CSV)" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="#00E5FF" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
                                                 </StackPanel>
                                             </Border>
                                         </ControlTemplate>
                                     </Button.Template>
                                 </Button>
 
-                                <Button Command="{Binding OpenLogsFolderCommand}" Height="36" Background="#1F2B37" BorderBrush="#263545" BorderThickness="1" Foreground="#F0F4F8" Cursor="Hand" Padding="14,0">
+                                <Button Command="{Binding OpenLogsFolderCommand}" MinHeight="38" Background="#1F2B37" BorderBrush="#263545" BorderThickness="1" Foreground="#F0F4F8" Cursor="Hand" Padding="14,0">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
                                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                    <TextBlock Text="📂 " FontSize="12" VerticalAlignment="Center"/>
-                                                    <TextBlock Text="ABRIR PASTA" FontSize="11.5" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="📂 " FontSize="{StaticResource FontBody}" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="ABRIR PASTA" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
                                                 </StackPanel>
                                             </Border>
                                         </ControlTemplate>

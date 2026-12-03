@@ -36,27 +36,27 @@
         <Style x:Key="MkCardTitle" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource MkText}"/>
             <Setter Property="FontFamily" Value="{StaticResource MkSans}"/>
-            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
             <Setter Property="FontWeight" Value="Bold"/>
         </Style>
 
         <Style x:Key="MkLabel" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource MkText2}"/>
             <Setter Property="FontFamily" Value="{StaticResource MkSans}"/>
-            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
         </Style>
 
         <Style x:Key="MkValue" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource MkText}"/>
             <Setter Property="FontFamily" Value="{StaticResource MkMono}"/>
-            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
         <Style x:Key="MkMetricCaption" TargetType="TextBlock">
             <Setter Property="Foreground" Value="{StaticResource MkText2}"/>
             <Setter Property="FontFamily" Value="{StaticResource MkMono}"/>
-            <Setter Property="FontSize" Value="8.5"/>
+            <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
         </Style>
 
@@ -65,7 +65,7 @@
             <Setter Property="Background" Value="{StaticResource MkHover}"/>
             <Setter Property="BorderBrush" Value="{StaticResource MkBorder}"/>
             <Setter Property="FontFamily" Value="{StaticResource MkSans}"/>
-            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontSize" Value="{StaticResource FontBody}"/>
             <Setter Property="FontWeight" Value="Bold"/>
             <Setter Property="Padding" Value="12,7"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -110,19 +110,19 @@
             <Setter Property="BorderBrush" Value="{StaticResource MkBorder}"/>
             <Setter Property="FontFamily" Value="{StaticResource MkMono}"/>
             <Setter Property="Padding" Value="9,4"/>
-            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
             <Setter Property="Margin" Value="0,0,5,5"/>
         </Style>
 
         <Style x:Key="MkTabButton" TargetType="Button">
-            <Setter Property="Height" Value="32"/>
-            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="Padding" Value="12,4"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Foreground" Value="{StaticResource MkText2}"/>
             <Setter Property="FontFamily" Value="{StaticResource MkMono}"/>
-            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
@@ -159,7 +159,7 @@
                         <Grid Background="Transparent">
                             <Border x:Name="grip" Width="8" Height="44" CornerRadius="4" HorizontalAlignment="Center" VerticalAlignment="Center"
                                     Background="#1F2B37" BorderBrush="#263545" BorderThickness="1">
-                                <TextBlock x:Name="dots" Text="⋮" FontSize="14" FontWeight="Bold" Foreground="#8B9BAE"
+                                <TextBlock x:Name="dots" Text="⋮" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="#8B9BAE"
                                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-2,0,0"/>
                             </Border>
                         </Grid>
@@ -184,9 +184,9 @@
             <Setter Property="BorderBrush" Value="{StaticResource MkBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="FontFamily" Value="{StaticResource MkMono}"/>
-            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Height" Value="30"/>
+            <Setter Property="Height" Value="34"/>
             <Setter Property="SnapsToDevicePixels" Value="True"/>
             <Setter Property="ItemContainerStyle">
                 <Setter.Value>
@@ -194,7 +194,7 @@
                         <Setter Property="Background" Value="Transparent"/>
                         <Setter Property="Foreground" Value="{StaticResource MkText}"/>
                         <Setter Property="FontFamily" Value="{StaticResource MkMono}"/>
-                        <Setter Property="FontSize" Value="10.5"/>
+                        <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
                         <Setter Property="Padding" Value="10,6"/>
                         <Setter Property="Cursor" Value="Hand"/>
                         <Setter Property="Template">
@@ -306,10 +306,10 @@
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border Width="9" Height="9" Background="{StaticResource MkCyan}" CornerRadius="2" Margin="0,0,8,0" VerticalAlignment="Center"/>
                         <TextBlock Text="MERCADO DE AERONAVES &amp; CORRETAGEM"
-                                   FontFamily="{StaticResource MkMono}" FontSize="12.5" FontWeight="Bold"
+                                   FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold"
                                    Foreground="{StaticResource MkText}" TextTrimming="CharacterEllipsis"/>
                     </StackPanel>
-                    <TextBlock FontFamily="{StaticResource MkSans}" FontSize="11" Foreground="{StaticResource MkText2}"
+                    <TextBlock FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}"
                                Margin="0,3,0,0" TextTrimming="CharacterEllipsis"
                                ToolTip="Catálogo dinâmico de aeronaves usadas com inspeção pré-compra e venda de frota com avaliação Bluebook">
                         <Run Text="Catálogo dinâmico de aeronaves usadas com inspeção pré-compra e venda de frota com avaliação Bluebook · "/>
@@ -372,10 +372,10 @@
                 <Border Grid.Column="2" Background="{StaticResource MkSurfaceDeep}" BorderBrush="#3300E676"
                         BorderThickness="1" CornerRadius="9" Padding="12,5" VerticalAlignment="Center">
                     <StackPanel>
-                        <TextBlock Text="SALDO DISPONÍVEL" FontFamily="{StaticResource MkMono}" FontSize="8.5"
+                        <TextBlock Text="SALDO DISPONÍVEL" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                    FontWeight="Bold" Foreground="{StaticResource MkText2}"/>
                         <TextBlock Text="{Binding UserBalance, StringFormat={}${0:N2}}"
-                                   FontFamily="{StaticResource MkMono}" FontSize="14.5" FontWeight="Black"
+                                   FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Black"
                                    Foreground="{StaticResource MkGreen}"/>
                     </StackPanel>
                 </Border>
@@ -398,11 +398,11 @@
             </Grid.Style>
 
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="26*" MinWidth="248"/>
+                <ColumnDefinition Width="26*" MinWidth="276"/>
                 <ColumnDefinition Width="12"/>
-                <ColumnDefinition Width="44*" MinWidth="360"/>
+                <ColumnDefinition Width="44*" MinWidth="400"/>
                 <ColumnDefinition Width="12"/>
-                <ColumnDefinition Width="30*" MinWidth="260"/>
+                <ColumnDefinition Width="30*" MinWidth="290"/>
             </Grid.ColumnDefinitions>
 
             <!-- =========================================================== -->
@@ -504,11 +504,11 @@
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="🔍" FontSize="11.5" Foreground="{StaticResource MkText2}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <TextBlock Text="🔍" FontSize="{StaticResource FontBody}" Foreground="{StaticResource MkText2}" VerticalAlignment="Center" Margin="0,0,6,0"/>
                                 <TextBox Grid.Column="1"
                                          Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
                                          Background="Transparent" Foreground="{StaticResource MkText}"
-                                         BorderThickness="0" FontFamily="{StaticResource MkSans}" FontSize="12"
+                                         BorderThickness="0" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontBody}"
                                          VerticalAlignment="Center" CaretBrush="{StaticResource MkCyan}"/>
                             </Grid>
                         </Border>
@@ -519,7 +519,7 @@
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="ORDENAR:" FontFamily="{StaticResource MkMono}" FontSize="9.5" FontWeight="Bold"
+                            <TextBlock Text="ORDENAR:" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
                                        Foreground="{StaticResource MkText2}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                             <ComboBox Grid.Column="1"
                                       ItemsSource="{Binding SortOptions}"
@@ -569,20 +569,20 @@
                                             </Grid.ColumnDefinitions>
 
                                             <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Prefix}" FontFamily="{StaticResource MkMono}" FontSize="12"
+                                                <TextBlock Text="{Binding Prefix}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontBody}"
                                                            FontWeight="Bold" Foreground="{StaticResource MkCyan}" VerticalAlignment="Center" Margin="0,0,6,2"/>
 
                                                 <Border Background="#18222D" BorderBrush="{StaticResource MkBorder}" BorderThickness="1"
                                                         CornerRadius="4" Padding="5,1" Margin="0,0,4,2" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding CategoryBadge}" FontSize="9" FontWeight="SemiBold"
-                                                               Foreground="{StaticResource MkText2}" MaxWidth="92" TextTrimming="CharacterEllipsis"
+                                                    <TextBlock Text="{Binding CategoryBadge}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold"
+                                                               Foreground="{StaticResource MkText2}" MaxWidth="130" TextTrimming="CharacterEllipsis"
                                                                ToolTip="{Binding CategoryBadge}"/>
                                                 </Border>
 
                                                 <Border Background="#101720" BorderBrush="{Binding DealBadgeColor}" BorderThickness="1"
                                                         CornerRadius="4" Padding="5,1" Margin="0,0,4,2" VerticalAlignment="Center"
                                                         ToolTip="Índice de oportunidade vs valor justo">
-                                                    <TextBlock Text="{Binding DealBadge}" FontFamily="{StaticResource MkMono}" FontSize="9"
+                                                    <TextBlock Text="{Binding DealBadge}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                                FontWeight="Bold" Foreground="{Binding DealBadgeColor}"/>
                                                 </Border>
 
@@ -590,35 +590,35 @@
                                                         CornerRadius="4" Padding="5,1" Margin="0,0,4,2" VerticalAlignment="Center"
                                                         ToolTip="Preço reduzido pelo vendedor" Visibility="Collapsed">
                                                     <TextBlock Text="{Binding PriceDropPercentage, StringFormat={}−{0}%}" FontFamily="{StaticResource MkMono}"
-                                                               FontSize="9" FontWeight="Bold" Foreground="{StaticResource MkAmber}"/>
+                                                               FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource MkAmber}"/>
                                                 </Border>
                                             </WrapPanel>
 
                                             <Border x:Name="soldBadge" Grid.Column="1" Background="#261A1D" BorderBrush="#E74C3C"
                                                     BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="4,0,0,2"
                                                     VerticalAlignment="Top" Visibility="Collapsed">
-                                                <TextBlock Text="🔒 VENDIDO" FontFamily="{StaticResource MkMono}" FontSize="9"
+                                                <TextBlock Text="🔒 VENDIDO" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                            FontWeight="Black" Foreground="{StaticResource MkRed}"/>
                                             </Border>
                                         </Grid>
 
                                         <!-- Linha 2: Modelo (Ano) -->
                                         <TextBlock Margin="0,0,0,5" TextTrimming="CharacterEllipsis" ToolTip="{Binding BaseType.Model}">
-                                            <Run Text="{Binding BaseType.Model, Mode=OneWay}" FontFamily="{StaticResource MkSans}" FontSize="13" FontWeight="Bold" Foreground="{StaticResource MkText}"/>
-                                            <Run Text="{Binding YearOfManufacture, Mode=OneWay, StringFormat={} ({0})}" FontFamily="{StaticResource MkMono}" FontSize="11" Foreground="{StaticResource MkText2}"/>
+                                            <Run Text="{Binding BaseType.Model, Mode=OneWay}" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="{StaticResource MkText}"/>
+                                            <Run Text="{Binding YearOfManufacture, Mode=OneWay, StringFormat={} ({0})}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}"/>
                                         </TextBlock>
 
                                         <!-- Linha 3: Caixa MkSurfaceDeep com TTAF e Combustível -->
                                         <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="#1B2734" BorderThickness="1"
                                                 CornerRadius="6" Padding="8,4" Margin="0,0,0,6">
                                             <Grid>
-                                                <TextBlock HorizontalAlignment="Left" VerticalAlignment="Center" FontFamily="{StaticResource MkMono}" FontSize="10.5">
+                                                <TextBlock HorizontalAlignment="Left" VerticalAlignment="Center" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}">
                                                     <Run Text="TTAF " Foreground="{StaticResource MkText2}"/>
                                                     <Run Text="{Binding AirframeHours, Mode=OneWay, StringFormat={}{0:N0}h}" FontWeight="Bold" Foreground="{StaticResource MkText}"/>
                                                 </TextBlock>
                                                 <TextBlock Text="{Binding FuelAmount, StringFormat={}{0:F1} GAL}"
                                                            HorizontalAlignment="Right" VerticalAlignment="Center"
-                                                           FontFamily="{StaticResource MkMono}" FontSize="10.5" FontWeight="Bold"
+                                                           FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
                                                            Foreground="{StaticResource MkAmber}"/>
                                             </Grid>
                                         </Border>
@@ -631,12 +631,12 @@
                                             </Grid.ColumnDefinitions>
                                             <TextBlock x:Name="txtSalePrice" Grid.Column="0"
                                                        Text="{Binding SalePrice, StringFormat={}${0:N0}}"
-                                                       FontFamily="{StaticResource MkMono}" FontSize="14" FontWeight="Black"
+                                                       FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Black"
                                                        Foreground="{StaticResource MkGreen}" VerticalAlignment="Center" Margin="0,0,6,0"/>
 
                                             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                 <controls:ConditionBars Level="{Binding AverageLevel}" SegmentWidth="5.5" SegmentHeight="9" Margin="0,0,5,0"/>
-                                                <TextBlock Text="{Binding GeneralState}" FontFamily="{StaticResource MkMono}" FontSize="8.5"
+                                                <TextBlock Text="{Binding GeneralState}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                            FontWeight="Bold" Foreground="{Binding StateColor}" VerticalAlignment="Center"
                                                            TextTrimming="CharacterEllipsis" ToolTip="{Binding GeneralState}"/>
                                             </StackPanel>
@@ -684,8 +684,8 @@
                 </Border.Style>
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
                     <Path Data="{StaticResource IconPlane}" Fill="{StaticResource MkBorder}" Width="56" Height="56" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,16"/>
-                    <TextBlock Text="NENHUMA AERONAVE SELECIONADA" FontFamily="{StaticResource MkMono}" FontSize="14" FontWeight="Bold" Foreground="{StaticResource MkText2}" HorizontalAlignment="Center"/>
-                    <TextBlock Text="Selecione um anúncio no catálogo para analisar o relatório de inspeção pré-compra." FontFamily="{StaticResource MkSans}" FontSize="12" Foreground="{StaticResource MkMuted}" HorizontalAlignment="Center" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center"/>
+                    <TextBlock Text="NENHUMA AERONAVE SELECIONADA" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="{StaticResource MkText2}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Selecione um anúncio no catálogo para analisar o relatório de inspeção pré-compra." FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontBody}" Foreground="{StaticResource MkMuted}" HorizontalAlignment="Center" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center"/>
                 </StackPanel>
             </Border>
 
@@ -715,19 +715,19 @@
 
                             <Border DockPanel.Dock="Right" Background="{StaticResource MkSurfaceDeep}" BorderBrush="{Binding SelectedOffer.StateColor}"
                                     BorderThickness="1" CornerRadius="7" Padding="10,6" Margin="10,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding SelectedOffer.GeneralState}" FontFamily="{StaticResource MkMono}" FontSize="11"
+                                <TextBlock Text="{Binding SelectedOffer.GeneralState}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                            FontWeight="Black" Foreground="{Binding SelectedOffer.StateColor}"/>
                             </Border>
 
                             <StackPanel VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
                                     <Border Background="#132A38" BorderBrush="{StaticResource MkCyan}" BorderThickness="1" CornerRadius="4" Padding="6,1" Margin="0,0,8,0" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding SelectedOffer.Prefix}" FontFamily="{StaticResource MkMono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource MkCyan}"/>
+                                        <TextBlock Text="{Binding SelectedOffer.Prefix}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource MkCyan}"/>
                                     </Border>
                                 </StackPanel>
-                                <TextBlock Text="{Binding SelectedOffer.BaseType.Model}" FontFamily="{StaticResource MkSans}" FontSize="18" FontWeight="Black"
+                                <TextBlock Text="{Binding SelectedOffer.BaseType.Model}" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontSection}" FontWeight="Black"
                                            Foreground="{StaticResource MkText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedOffer.BaseType.Model}"/>
-                                <TextBlock FontFamily="{StaticResource MkSans}" FontSize="11.5" Foreground="{StaticResource MkText2}"
+                                <TextBlock FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontBody}" Foreground="{StaticResource MkText2}"
                                            TextTrimming="CharacterEllipsis" Margin="0,2,0,0">
                                     <Run Text="{Binding SelectedOffer.YearOfManufacture, Mode=OneWay, StringFormat={}Fabricação {0}}"/>
                                     <Run Text=" · "/>
@@ -740,13 +740,13 @@
                         <Grid Margin="0,0,0,12">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="155"/>
+                                <ColumnDefinition Width="185"/>
                             </Grid.ColumnDefinitions>
 
                             <Border Grid.Column="0" Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}"
                                     BorderThickness="1" CornerRadius="10" Padding="8" Margin="0,0,10,0">
                                 <StackPanel>
-                                    <TextBlock FontFamily="{StaticResource MkMono}" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource MkText2}" Margin="2,0,0,6">
+                                    <TextBlock FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource MkText2}" Margin="2,0,0,6">
                                         <Run Text="BLUEPRINT · "/>
                                         <Run Text="{Binding SelectedOffer.Prefix, Mode=OneWay}" Foreground="{StaticResource MkCyan}"/>
                                     </TextBlock>
@@ -768,9 +768,9 @@
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="TTAF (CÉLULA)" Style="{StaticResource MkMetricCaption}"/>
                                         <TextBlock Text="{Binding SelectedOffer.AirframeHours, StringFormat={}{0:N0} h}"
-                                                   FontFamily="{StaticResource MkMono}" FontSize="16" FontWeight="Black"
+                                                   FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCardTitle}" FontWeight="Black"
                                                    Foreground="{StaticResource MkText}" Margin="0,4,0,2"/>
-                                        <TextBlock Text="Horas totais acumuladas" FontFamily="{StaticResource MkSans}" FontSize="9.5"
+                                        <TextBlock Text="Horas totais acumuladas" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}"
                                                    Foreground="{StaticResource MkMuted}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </Border>
@@ -779,13 +779,13 @@
                                         BorderThickness="1" CornerRadius="10" Padding="10,8">
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="MOTOR TSMO / TBO" Style="{StaticResource MkMetricCaption}"/>
-                                        <TextBlock FontFamily="{StaticResource MkMono}" FontSize="12.5" FontWeight="Black"
+                                        <TextBlock FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontBody}" FontWeight="Black"
                                                    Foreground="{StaticResource MkCyan}" Margin="0,4,0,2" TextWrapping="Wrap">
                                             <Run Text="{Binding SelectedOffer.TsmoHours, Mode=OneWay, StringFormat={}{0:N0}h}"/>
                                             <Run Text=" / " Foreground="{StaticResource MkMuted}"/>
                                             <Run Text="{Binding SelectedOffer.TboHours, Mode=OneWay, StringFormat={}{0:N0}h}" Foreground="{StaticResource MkText2}"/>
                                         </TextBlock>
-                                        <TextBlock Text="Tempo após revisão geral" FontFamily="{StaticResource MkSans}" FontSize="9.5"
+                                        <TextBlock Text="Tempo após revisão geral" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}"
                                                    Foreground="{StaticResource MkMuted}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </Border>
@@ -797,52 +797,52 @@
                             <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="7" Padding="7,6" Margin="0,0,5,5">
                                 <StackPanel>
                                     <TextBlock Text="TIPO / MOTORIZAÇÃO" Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis" ToolTip="TIPO / MOTORIZAÇÃO"/>
-                                    <TextBlock Text="{Binding SelectedOffer.BaseType.Type}" Style="{StaticResource MkValue}" FontSize="11"
+                                    <TextBlock Text="{Binding SelectedOffer.BaseType.Type}" Style="{StaticResource MkValue}" FontSize="{StaticResource FontCaption}"
                                                Margin="0,3,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedOffer.BaseType.Type}"/>
                                 </StackPanel>
                             </Border>
                             <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="7" Padding="7,6" Margin="0,0,5,5">
                                 <StackPanel>
                                     <TextBlock Text="CRUZEIRO" Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding SelectedOffer.BaseType.CruiseSpeedKts, StringFormat={}{0} KTS}" Style="{StaticResource MkValue}" FontSize="11" Margin="0,3,0,0"/>
+                                    <TextBlock Text="{Binding SelectedOffer.BaseType.CruiseSpeedKts, StringFormat={}{0} KTS}" Style="{StaticResource MkValue}" FontSize="{StaticResource FontCaption}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                                 </StackPanel>
                             </Border>
                             <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="7" Padding="7,6" Margin="0,0,5,5">
                                 <StackPanel>
-                                    <TextBlock Text="ALCANCE MÁX." Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding SelectedOffer.BaseType.RangeNM, StringFormat={}{0:N0} NM}" Style="{StaticResource MkValue}" FontSize="11" Margin="0,3,0,0"/>
+                                    <TextBlock Text="ALCANCE MÁX." Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis" ToolTip="ALCANCE MÁX."/>
+                                    <TextBlock Text="{Binding SelectedOffer.BaseType.RangeNM, StringFormat={}{0:N0} NM}" Style="{StaticResource MkValue}" FontSize="{StaticResource FontCaption}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                                 </StackPanel>
                             </Border>
                             <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="7" Padding="7,6" Margin="0,0,0,5">
                                 <StackPanel>
-                                    <TextBlock Text="CARGA MÁX." Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding SelectedOffer.BaseType.MaxPayloadLbs, StringFormat={}{0:N0} LBS}" Style="{StaticResource MkValue}" FontSize="11" Margin="0,3,0,0"/>
+                                    <TextBlock Text="CARGA MÁX." Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis" ToolTip="CARGA MÁX."/>
+                                    <TextBlock Text="{Binding SelectedOffer.BaseType.MaxPayloadLbs, StringFormat={}{0:N0} LBS}" Style="{StaticResource MkValue}" FontSize="{StaticResource FontCaption}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                                 </StackPanel>
                             </Border>
 
                             <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="7" Padding="7,6" Margin="0,0,5,0">
                                 <StackPanel>
-                                    <TextBlock Text="ASSENTOS (PAX)" Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding SelectedOffer.BaseType.MaxPax, StringFormat={}{0} PAX}" Style="{StaticResource MkValue}" FontSize="11" Margin="0,3,0,0"/>
+                                    <TextBlock Text="ASSENTOS (PAX)" Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis" ToolTip="ASSENTOS (PAX)"/>
+                                    <TextBlock Text="{Binding SelectedOffer.BaseType.MaxPax, StringFormat={}{0} PAX}" Style="{StaticResource MkValue}" FontSize="{StaticResource FontCaption}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                                 </StackPanel>
                             </Border>
                             <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="7" Padding="7,6" Margin="0,0,5,0">
                                 <StackPanel>
-                                    <TextBlock Text="PISTA MÍNIMA" Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding SelectedOffer.BaseType.MinRunwayLength, StringFormat={}{0:N0} FT}" Style="{StaticResource MkValue}" FontSize="11" Margin="0,3,0,0"/>
+                                    <TextBlock Text="PISTA MÍNIMA" Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis" ToolTip="PISTA MÍNIMA"/>
+                                    <TextBlock Text="{Binding SelectedOffer.BaseType.MinRunwayLength, StringFormat={}{0:N0} FT}" Style="{StaticResource MkValue}" FontSize="{StaticResource FontCaption}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                                 </StackPanel>
                             </Border>
                             <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="7" Padding="7,6" Margin="0,0,5,0">
                                 <StackPanel>
                                     <TextBlock Text="CONSUMO" Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis"/>
-                                    <TextBlock Text="{Binding SelectedOffer.BaseType.FuelConsumptionGPH, StringFormat={}{0:F1} GPH}" Style="{StaticResource MkValue}" FontSize="11" Margin="0,3,0,0"/>
+                                    <TextBlock Text="{Binding SelectedOffer.BaseType.FuelConsumptionGPH, StringFormat={}{0:F1} GPH}" Style="{StaticResource MkValue}" FontSize="{StaticResource FontCaption}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                                 </StackPanel>
                             </Border>
                             <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="7" Padding="7,6" Margin="0">
                                 <StackPanel>
                                     <TextBlock Text="COMBUSTÍVEL A BORDO" Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis" ToolTip="COMBUSTÍVEL A BORDO"/>
-                                    <TextBlock Text="{Binding SelectedOffer.FuelAmount, StringFormat={}{0:F1} GAL}" Style="{StaticResource MkValue}" FontSize="11"
-                                               Foreground="{StaticResource MkAmber}" Margin="0,3,0,0"/>
+                                    <TextBlock Text="{Binding SelectedOffer.FuelAmount, StringFormat={}{0:F1} GAL}" Style="{StaticResource MkValue}" FontSize="{StaticResource FontCaption}"
+                                               Foreground="{StaticResource MkAmber}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                                 </StackPanel>
                             </Border>
                         </UniformGrid>
@@ -863,15 +863,15 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="1. Célula / Fuselagem (Airframe)" FontFamily="{StaticResource MkSans}" FontSize="12"
+                                    <TextBlock Text="1. Célula / Fuselagem (Airframe)" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontBody}"
                                                FontWeight="Bold" Foreground="{StaticResource MkText}" VerticalAlignment="Center"/>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding SelectedOffer.AirframeConditionText}" FontFamily="{StaticResource MkMono}" FontSize="11"
+                                        <TextBlock Text="{Binding SelectedOffer.AirframeConditionText}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                    FontWeight="Bold" Foreground="{Binding SelectedOffer.AirframeConditionColor}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                         <controls:ConditionBars Level="{Binding SelectedOffer.AirframeLevel}"/>
                                     </StackPanel>
                                 </Grid>
-                                <TextBlock Margin="0,5,0,0" FontFamily="{StaticResource MkSans}" FontSize="11" Foreground="{StaticResource MkText2}" TextWrapping="Wrap">
+                                <TextBlock Margin="0,5,0,0" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}" TextWrapping="Wrap">
                                     <Run Text="TTAF: " FontWeight="SemiBold"/>
                                     <Run Text="{Binding SelectedOffer.AirframeHours, Mode=OneWay, StringFormat={}{0:N0}h}" FontFamily="{StaticResource MkMono}" Foreground="{StaticResource MkText}"/>
                                     <Run Text=" • " Foreground="{StaticResource MkMuted}"/>
@@ -890,15 +890,15 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="2. Grupo Motopropulsor (Motor &amp; Hélice)" FontFamily="{StaticResource MkSans}" FontSize="12"
+                                    <TextBlock Text="2. Grupo Motopropulsor (Motor &amp; Hélice)" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontBody}"
                                                FontWeight="Bold" Foreground="{StaticResource MkText}" VerticalAlignment="Center"/>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding SelectedOffer.EngineConditionText}" FontFamily="{StaticResource MkMono}" FontSize="11"
+                                        <TextBlock Text="{Binding SelectedOffer.EngineConditionText}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                    FontWeight="Bold" Foreground="{Binding SelectedOffer.EngineConditionColor}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                         <controls:ConditionBars Level="{Binding SelectedOffer.EngineLevel}"/>
                                     </StackPanel>
                                 </Grid>
-                                <TextBlock Margin="0,5,0,0" FontFamily="{StaticResource MkSans}" FontSize="11" Foreground="{StaticResource MkText2}">
+                                <TextBlock Margin="0,5,0,0" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}">
                                     <Run Text="TSMO: " FontWeight="SemiBold"/>
                                     <Run Text="{Binding SelectedOffer.TsmoHours, Mode=OneWay, StringFormat={}{0:N0}h}" FontFamily="{StaticResource MkMono}" Foreground="{StaticResource MkText}"/>
                                     <Run Text=" / " Foreground="{StaticResource MkMuted}"/>
@@ -917,16 +917,16 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="3. Trem de Pouso &amp; Pneus" FontFamily="{StaticResource MkSans}" FontSize="12"
+                                    <TextBlock Text="3. Trem de Pouso &amp; Pneus" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontBody}"
                                                FontWeight="Bold" Foreground="{StaticResource MkText}" VerticalAlignment="Center"/>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding SelectedOffer.TiresConditionText}" FontFamily="{StaticResource MkMono}" FontSize="11"
+                                        <TextBlock Text="{Binding SelectedOffer.TiresConditionText}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                    FontWeight="Bold" Foreground="{Binding SelectedOffer.TiresConditionColor}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                         <controls:ConditionBars Level="{Binding SelectedOffer.TiresLevel}"/>
                                     </StackPanel>
                                 </Grid>
                                 <TextBlock Text="Desgaste moderado, sem vazamento no amortecedor hidráulico"
-                                           Margin="0,5,0,0" FontFamily="{StaticResource MkSans}" FontSize="11" Foreground="{StaticResource MkText2}" TextWrapping="Wrap"/>
+                                           Margin="0,5,0,0" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
 
@@ -940,16 +940,16 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="4. Aviônicos &amp; Elétrica" FontFamily="{StaticResource MkSans}" FontSize="12"
+                                    <TextBlock Text="4. Aviônicos &amp; Elétrica" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontBody}"
                                                FontWeight="Bold" Foreground="{StaticResource MkText}" VerticalAlignment="Center"/>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding SelectedOffer.AvionicsConditionText}" FontFamily="{StaticResource MkMono}" FontSize="11"
+                                        <TextBlock Text="{Binding SelectedOffer.AvionicsConditionText}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                    FontWeight="Bold" Foreground="{Binding SelectedOffer.AvionicsConditionColor}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                         <controls:ConditionBars Level="{Binding SelectedOffer.AvionicsLevel}"/>
                                     </StackPanel>
                                 </Grid>
                                 <TextBlock Text="Rádio COMM/NAV operacionais, barramento DC saudável"
-                                           Margin="0,5,0,0" FontFamily="{StaticResource MkSans}" FontSize="11" Foreground="{StaticResource MkText2}" TextWrapping="Wrap"/>
+                                           Margin="0,5,0,0" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
 
@@ -961,15 +961,15 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="⚠️" FontSize="18" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                <TextBlock Grid.Column="0" Text="⚠️" FontSize="{StaticResource FontSection}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,10,0">
-                                    <TextBlock Text="REVISÃO ESTIMADA PÓS-COMPRA" FontFamily="{StaticResource MkMono}" FontSize="10"
+                                    <TextBlock Text="REVISÃO ESTIMADA PÓS-COMPRA" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                FontWeight="Bold" Foreground="{StaticResource MkAmber}"/>
                                     <TextBlock Text="Valor sugerido para deixar a aeronave plenamente confiável."
-                                               FontFamily="{StaticResource MkSans}" FontSize="11" Foreground="{StaticResource MkText2}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                               FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                 </StackPanel>
                                 <TextBlock Grid.Column="2" Text="{Binding SelectedOffer.EstimatedPostBuyCost, StringFormat={}${0:N2}}"
-                                           FontFamily="{StaticResource MkMono}" FontSize="16" FontWeight="Black"
+                                           FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCardTitle}" FontWeight="Black"
                                            Foreground="{StaticResource MkAmber}" VerticalAlignment="Center"/>
                             </Grid>
                         </Border>
@@ -1031,7 +1031,7 @@
                                         <Border Grid.Column="1" Background="#101720" BorderBrush="{Binding SelectedOffer.DealBadgeColor}" BorderThickness="1"
                                                 CornerRadius="4" Padding="6,2" VerticalAlignment="Center"
                                                 ToolTip="Índice de oportunidade vs valor justo">
-                                            <TextBlock Text="{Binding SelectedOffer.DealBadge}" FontFamily="{StaticResource MkMono}" FontSize="9"
+                                            <TextBlock Text="{Binding SelectedOffer.DealBadge}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                        FontWeight="Bold" Foreground="{Binding SelectedOffer.DealBadgeColor}"/>
                                         </Border>
                                     </Grid>
@@ -1051,10 +1051,10 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="PREÇO PEDIDO" FontFamily="{StaticResource MkMono}" FontSize="10" FontWeight="Bold"
+                                        <TextBlock Grid.Column="0" Text="PREÇO PEDIDO" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
                                                    Foreground="{StaticResource MkText2}" VerticalAlignment="Center" Margin="0,0,6,0" TextTrimming="CharacterEllipsis"/>
                                         <TextBlock Grid.Column="1" Text="{Binding SelectedOffer.SalePrice, StringFormat={}${0:N0}}"
-                                                   FontFamily="{StaticResource MkMono}" FontSize="19" FontWeight="Black"
+                                                   FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontSection}" FontWeight="Black"
                                                    Foreground="{StaticResource MkGreen}" VerticalAlignment="Center"/>
                                     </Grid>
 
@@ -1067,7 +1067,7 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="Margem vs. Bluebook:" Style="{StaticResource MkLabel}" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                         <TextBlock Grid.Column="1" Text="{Binding SelectedOffer.BluebookMarginText}"
-                                                   FontFamily="{StaticResource MkMono}" FontSize="11" FontWeight="Bold"
+                                                   FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
                                                    Foreground="{Binding SelectedOffer.BluebookMarginColor}"
                                                    HorizontalAlignment="Right" VerticalAlignment="Center"
                                                    TextWrapping="Wrap" TextAlignment="Right"/>
@@ -1087,9 +1087,9 @@
                                             </Style>
                                         </Border.Style>
                                         <StackPanel>
-                                            <TextBlock Text="PREÇO REDUZIDO PELO VENDEDOR" FontFamily="{StaticResource MkMono}" FontSize="9.5"
+                                            <TextBlock Text="PREÇO REDUZIDO PELO VENDEDOR" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                        FontWeight="Bold" Foreground="{StaticResource MkAmber}"/>
-                                            <TextBlock FontFamily="{StaticResource MkMono}" FontSize="11" Foreground="{StaticResource MkText}" TextWrapping="Wrap" Margin="0,3,0,0">
+                                            <TextBlock FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText}" TextWrapping="Wrap" Margin="0,3,0,0">
                                                 <Run Text="de "/>
                                                 <Run Text="{Binding SelectedOffer.OriginalAskingPrice, Mode=OneWay, StringFormat={}${0:N0}}" Foreground="{StaticResource MkText2}"/>
                                                 <Run Text=" · "/>
@@ -1115,9 +1115,9 @@
                                             </Style>
                                         </Border.Style>
                                         <Grid>
-                                            <TextBlock Text="🔒 AERONAVE VENDIDA" FontFamily="{StaticResource MkMono}" FontSize="10.5"
+                                            <TextBlock Text="🔒 AERONAVE VENDIDA" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                        FontWeight="Bold" Foreground="{StaticResource MkRed}" VerticalAlignment="Center"/>
-                                            <TextBlock Text="{Binding SelectedOffer.SoldAtLocalText}" FontFamily="{StaticResource MkMono}" FontSize="11"
+                                            <TextBlock Text="{Binding SelectedOffer.SoldAtLocalText}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                        Foreground="{StaticResource MkText}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
@@ -1162,7 +1162,7 @@
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Grid.Column="0" Text="Saldo após a compra" Style="{StaticResource MkLabel}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                         <TextBlock Grid.Column="1" Text="{Binding BalanceAfterPurchaseText}"
-                                                   FontFamily="{StaticResource MkMono}" FontSize="13.5" FontWeight="Black"
+                                                   FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Black"
                                                    VerticalAlignment="Center">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
@@ -1182,7 +1182,7 @@
                     </ScrollViewer>
 
                     <!-- Rodapé fixo: Botão de compra -->
-                    <Button Grid.Row="1" Command="{Binding BuyCommand}" Height="46" Cursor="Hand">
+                    <Button Grid.Row="1" Command="{Binding BuyCommand}" MinHeight="46" Cursor="Hand">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Border x:Name="btnBorder" Background="{StaticResource MkGreen}" BorderBrush="{StaticResource MkGreen}"
@@ -1191,7 +1191,7 @@
                                         <Path x:Name="btnIcon" Data="{StaticResource IconPlane}" Fill="{StaticResource MkBase}"
                                               Width="17" Height="17" Stretch="Uniform" Margin="0,0,9,0"/>
                                         <TextBlock x:Name="btnText" Text="{Binding BuyButtonText}"
-                                                   FontFamily="{StaticResource MkSans}" FontSize="13" FontWeight="Black"
+                                                   FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontEmphasis}" FontWeight="Black"
                                                    Foreground="{StaticResource MkBase}" TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
                                 </Border>
@@ -1254,7 +1254,7 @@
                             <TextBlock Text="AVALIAÇÃO DE FROTA &amp; DESINVESTIMENTO" Style="{StaticResource MkCardTitle}"/>
                         </StackPanel>
                         <TextBlock Text="Avaliação oficial pelo índice Bluebook com liquidação financeira imediata na conta da empresa. Taxa de corretagem padrão de 8% já deduzida no valor líquido."
-                                   FontFamily="{StaticResource MkSans}" FontSize="11.5" Foreground="{StaticResource MkText2}"
+                                   FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontBody}" Foreground="{StaticResource MkText2}"
                                    Margin="0,4,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
 
@@ -1262,21 +1262,21 @@
                         <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="8" Padding="12,6">
                             <StackPanel>
                                 <TextBlock Text="PATRIMÔNIO EM FROTA" Style="{StaticResource MkMetricCaption}"/>
-                                <TextBlock Text="{Binding FleetTotalValue, StringFormat={}${0:N0}}" FontFamily="{StaticResource MkMono}" FontSize="14" FontWeight="Black" Foreground="{StaticResource MkGreen}" Margin="0,2,0,0"/>
+                                <TextBlock Text="{Binding FleetTotalValue, StringFormat={}${0:N0}}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Black" Foreground="{StaticResource MkGreen}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Border>
                         <Border Width="1" Background="{StaticResource MkBorder}" Margin="10,4"/>
                         <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="8" Padding="12,6">
                             <StackPanel>
                                 <TextBlock Text="ANÚNCIOS ATIVOS" Style="{StaticResource MkMetricCaption}"/>
-                                <TextBlock Text="{Binding ActiveListingsCount}" FontFamily="{StaticResource MkMono}" FontSize="14" FontWeight="Black" Foreground="{StaticResource MkCyan}" Margin="0,2,0,0"/>
+                                <TextBlock Text="{Binding ActiveListingsCount}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Black" Foreground="{StaticResource MkCyan}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Border>
                         <Border Width="1" Background="{StaticResource MkBorder}" Margin="10,4"/>
                         <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="8" Padding="12,6">
                             <StackPanel>
                                 <TextBlock Text="AERONAVES NA FROTA" Style="{StaticResource MkMetricCaption}"/>
-                                <TextBlock Text="{Binding PlayerAircraftsForSale.Count}" FontFamily="{StaticResource MkMono}" FontSize="14" FontWeight="Black" Foreground="{StaticResource MkText}" Margin="0,2,0,0"/>
+                                <TextBlock Text="{Binding PlayerAircraftsForSale.Count}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Black" Foreground="{StaticResource MkText}" Margin="0,2,0,0"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -1297,9 +1297,9 @@
                 </Border.Style>
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
                     <Path Data="{StaticResource IconPlane}" Fill="{StaticResource MkBorder}" Width="60" Height="60" Stretch="Uniform" HorizontalAlignment="Center" Margin="0,0,0,16"/>
-                    <TextBlock Text="NENHUMA AERONAVE DISPONÍVEL NO HANGAR" FontFamily="{StaticResource MkMono}" FontSize="15" FontWeight="Black" Foreground="{StaticResource MkText2}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="NENHUMA AERONAVE DISPONÍVEL NO HANGAR" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCardTitle}" FontWeight="Black" Foreground="{StaticResource MkText2}" HorizontalAlignment="Center"/>
                     <TextBlock Text="Você não possui aeronaves em sua frota no momento para colocar à venda na corretora. Adquira aeronaves no mercado de usados para expandir sua operação."
-                               FontFamily="{StaticResource MkSans}" FontSize="12.5" Foreground="{StaticResource MkMuted}"
+                               FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontBody}" Foreground="{StaticResource MkMuted}"
                                HorizontalAlignment="Center" Margin="0,6,0,0" TextWrapping="Wrap" TextAlignment="Center" MaxWidth="500"/>
                 </StackPanel>
             </Border>
@@ -1331,7 +1331,7 @@
                                     <Grid Margin="0,0,0,6">
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Border Background="#132A38" BorderBrush="{StaticResource MkCyan}" BorderThickness="1" CornerRadius="4" Padding="6,2" Margin="0,0,6,0">
-                                                <TextBlock Text="{Binding Prefix}" FontFamily="{StaticResource MkMono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource MkCyan}"/>
+                                                <TextBlock Text="{Binding Prefix}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource MkCyan}"/>
                                             </Border>
 
                                             <Border Background="#0C251C" BorderBrush="{StaticResource MkGreen}" BorderThickness="1" CornerRadius="4" Padding="6,2"
@@ -1346,20 +1346,20 @@
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Border.Style>
-                                                <TextBlock Text="🟢 ANUNCIADA" FontFamily="{StaticResource MkMono}" FontSize="9.5" FontWeight="Black" Foreground="{StaticResource MkGreen}"/>
+                                                <TextBlock Text="🟢 ANUNCIADA" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Black" Foreground="{StaticResource MkGreen}"/>
                                             </Border>
                                         </StackPanel>
 
                                         <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{Binding StateColor}" BorderThickness="1"
                                                 CornerRadius="5" Padding="8,2" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding GeneralState}" FontFamily="{StaticResource MkMono}" FontSize="10" FontWeight="Black" Foreground="{Binding StateColor}"/>
+                                            <TextBlock Text="{Binding GeneralState}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Black" Foreground="{Binding StateColor}"/>
                                         </Border>
                                     </Grid>
 
                                     <!-- 2. Modelo + metadados -->
-                                    <TextBlock Text="{Binding Model}" FontFamily="{StaticResource MkSans}" FontSize="16" FontWeight="Black"
+                                    <TextBlock Text="{Binding Model}" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCardTitle}" FontWeight="Black"
                                                Foreground="{StaticResource MkText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Model}"/>
-                                    <TextBlock FontFamily="{StaticResource MkMono}" FontSize="10.5" Foreground="{StaticResource MkText2}"
+                                    <TextBlock FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}"
                                                Margin="0,2,0,10" TextTrimming="CharacterEllipsis">
                                         <Run Text="Base "/>
                                         <Run Text="{Binding BaseLocation, Mode=OneWay}" FontWeight="Bold" Foreground="{StaticResource MkCyan}"/>
@@ -1376,42 +1376,42 @@
                                             BorderThickness="1" CornerRadius="9" Padding="10,9" Margin="0,0,0,10">
                                         <StackPanel>
                                             <Grid Margin="0,0,0,8">
-                                                <TextBlock Text="SAÚDE MRO" FontFamily="{StaticResource MkMono}" FontSize="10" FontWeight="Bold"
+                                                <TextBlock Text="SAÚDE MRO" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
                                                            Foreground="{StaticResource MkText2}" VerticalAlignment="Center"/>
                                                 <controls:ConditionBars Level="{Binding AverageLevel}" SegmentWidth="12" SegmentHeight="12" HorizontalAlignment="Right"/>
                                             </Grid>
 
                                             <Grid Margin="0,0,0,5" ToolTip="{Binding AirframeCondition, StringFormat={}{0:F0}%}">
-                                                <TextBlock Text="Célula / Fuselagem" FontFamily="{StaticResource MkSans}" FontSize="11" Foreground="{StaticResource MkText2}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Célula / Fuselagem" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}" VerticalAlignment="Center"/>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding AirframeConditionText}" FontFamily="{StaticResource MkMono}" FontSize="10.5" FontWeight="Bold"
+                                                    <TextBlock Text="{Binding AirframeConditionText}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
                                                                Foreground="{Binding AirframeConditionColor}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                                     <controls:ConditionBars Level="{Binding AirframeLevel}" SegmentWidth="7" SegmentHeight="9"/>
                                                 </StackPanel>
                                             </Grid>
 
                                             <Grid Margin="0,0,0,5" ToolTip="{Binding EngineCondition, StringFormat={}{0:F0}%}">
-                                                <TextBlock Text="Grupo Motopropulsor" FontFamily="{StaticResource MkSans}" FontSize="11" Foreground="{StaticResource MkText2}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Grupo Motopropulsor" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}" VerticalAlignment="Center"/>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding EngineConditionText}" FontFamily="{StaticResource MkMono}" FontSize="10.5" FontWeight="Bold"
+                                                    <TextBlock Text="{Binding EngineConditionText}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
                                                                Foreground="{Binding EngineConditionColor}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                                     <controls:ConditionBars Level="{Binding EngineLevel}" SegmentWidth="7" SegmentHeight="9"/>
                                                 </StackPanel>
                                             </Grid>
 
                                             <Grid Margin="0,0,0,5" ToolTip="{Binding TiresCondition, StringFormat={}{0:F0}%}">
-                                                <TextBlock Text="Trem de Pouso &amp; Pneus" FontFamily="{StaticResource MkSans}" FontSize="11" Foreground="{StaticResource MkText2}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Trem de Pouso &amp; Pneus" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}" VerticalAlignment="Center"/>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding TiresConditionText}" FontFamily="{StaticResource MkMono}" FontSize="10.5" FontWeight="Bold"
+                                                    <TextBlock Text="{Binding TiresConditionText}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
                                                                Foreground="{Binding TiresConditionColor}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                                     <controls:ConditionBars Level="{Binding TiresLevel}" SegmentWidth="7" SegmentHeight="9"/>
                                                 </StackPanel>
                                             </Grid>
 
                                             <Grid ToolTip="{Binding AvionicsCondition, StringFormat={}{0:F0}%}">
-                                                <TextBlock Text="Aviônicos &amp; Sistemas Elétricos" FontFamily="{StaticResource MkSans}" FontSize="11" Foreground="{StaticResource MkText2}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Aviônicos &amp; Sistemas Elétricos" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}" VerticalAlignment="Center"/>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding AvionicsConditionText}" FontFamily="{StaticResource MkMono}" FontSize="10.5" FontWeight="Bold"
+                                                    <TextBlock Text="{Binding AvionicsConditionText}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
                                                                Foreground="{Binding AvionicsConditionColor}" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                                     <controls:ConditionBars Level="{Binding AvionicsLevel}" SegmentWidth="7" SegmentHeight="9"/>
                                                 </StackPanel>
@@ -1424,24 +1424,24 @@
                                         <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="7" Padding="8,6" Margin="0,0,6,0">
                                             <StackPanel>
                                                 <TextBlock Text="AVALIAÇÃO BLUEBOOK" Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{Binding BluebookValue, StringFormat={}${0:N2}}" Style="{StaticResource MkValue}" FontSize="11.5" Margin="0,3,0,0"/>
+                                                <TextBlock Text="{Binding BluebookValue, StringFormat={}${0:N2}}" Style="{StaticResource MkValue}" FontSize="{StaticResource FontBody}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                                             </StackPanel>
                                         </Border>
 
                                         <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="7" Padding="8,6" Margin="0,0,6,0">
                                             <StackPanel>
                                                 <TextBlock Text="CORRETAGEM (8%)" Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{Binding BrokerFee, StringFormat={}−${0:N2}}" Style="{StaticResource MkValue}" FontSize="11.5"
-                                                           Foreground="{StaticResource MkRed}" Margin="0,3,0,0"/>
+                                                <TextBlock Text="{Binding BrokerFee, StringFormat={}−${0:N2}}" Style="{StaticResource MkValue}" FontSize="{StaticResource FontBody}"
+                                                           Foreground="{StaticResource MkRed}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                                             </StackPanel>
                                         </Border>
 
                                         <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="#3300E676" BorderThickness="1" CornerRadius="7" Padding="8,6">
                                             <StackPanel>
                                                 <TextBlock Text="LÍQUIDO A RECEBER" Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis"/>
-                                                <TextBlock Text="{Binding NetValue, StringFormat={}${0:N2}}" Style="{StaticResource MkValue}" FontSize="11.5"
-                                                           Foreground="{StaticResource MkGreen}" Margin="0,3,0,0"/>
-                                                <TextBlock Text="Crédito imediato no caixa" FontFamily="{StaticResource MkSans}" FontSize="9" Foreground="{StaticResource MkMuted}"/>
+                                                <TextBlock Text="{Binding NetValue, StringFormat={}${0:N2}}" Style="{StaticResource MkValue}" FontSize="{StaticResource FontBody}"
+                                                           Foreground="{StaticResource MkGreen}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                                <TextBlock Text="Crédito imediato no caixa" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkMuted}" TextWrapping="Wrap"/>
                                             </StackPanel>
                                         </Border>
                                     </UniformGrid>
@@ -1464,12 +1464,12 @@
                                                 </Grid.RowDefinitions>
 
                                                 <StackPanel Grid.Row="0" Margin="0,0,0,8">
-                                                    <TextBlock Text="VENDA IMEDIATA À CORRETORA (−8%)" FontFamily="{StaticResource MkMono}" FontSize="9"
+                                                    <TextBlock Text="VENDA IMEDIATA À CORRETORA (−8%)" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                                FontWeight="Bold" Foreground="{StaticResource MkText2}" TextWrapping="Wrap"/>
-                                                    <TextBlock Text="{Binding NetValue, StringFormat={}${0:N2}}" FontFamily="{StaticResource MkMono}" FontSize="15"
+                                                    <TextBlock Text="{Binding NetValue, StringFormat={}${0:N2}}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCardTitle}"
                                                                FontWeight="Black" Foreground="{StaticResource MkGreen}" Margin="0,5,0,0"/>
-                                                    <TextBlock Text="Crédito imediato no caixa" FontFamily="{StaticResource MkSans}" FontSize="10"
-                                                               Foreground="{StaticResource MkMuted}" Margin="0,2,0,0"/>
+                                                    <TextBlock Text="Crédito imediato no caixa" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}"
+                                                               Foreground="{StaticResource MkMuted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                 </StackPanel>
 
                                                 <Button Grid.Row="1" Content="Vender agora"
@@ -1502,20 +1502,24 @@
 
                                                     <StackPanel Grid.Row="0" Margin="0,0,0,8">
                                                         <Grid>
-                                                            <TextBlock Text="MERCADO ABERTO" FontFamily="{StaticResource MkMono}" FontSize="9"
-                                                                       FontWeight="Bold" Foreground="{StaticResource MkText2}" VerticalAlignment="Center"/>
-                                                            <Border Background="#0C251C" BorderBrush="{StaticResource MkGreen}" BorderThickness="1"
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Text="MERCADO ABERTO" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
+                                                                       FontWeight="Bold" Foreground="{StaticResource MkText2}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
+                                                            <Border Grid.Column="1" Background="#0C251C" BorderBrush="{StaticResource MkGreen}" BorderThickness="1"
                                                                     CornerRadius="4" Padding="5,1" HorizontalAlignment="Right">
-                                                                <TextBlock Text="ANUNCIADA" FontFamily="{StaticResource MkMono}" FontSize="8.5"
+                                                                <TextBlock Text="ANUNCIADA" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                                            FontWeight="Bold" Foreground="{StaticResource MkGreen}"/>
                                                             </Border>
                                                         </Grid>
                                                         <TextBlock Text="{Binding AskingPrice, StringFormat={}${0:N0}}" FontFamily="{StaticResource MkMono}"
-                                                                   FontSize="15" FontWeight="Black" Foreground="{StaticResource MkGreen}" Margin="0,4,0,0"/>
-                                                        <TextBlock Text="Oferta ativa no mercado vivo" FontFamily="{StaticResource MkSans}" FontSize="10"
-                                                                   FontWeight="SemiBold" Foreground="{StaticResource MkGreen}" Margin="0,2,0,0"/>
+                                                                   FontSize="{StaticResource FontCardTitle}" FontWeight="Black" Foreground="{StaticResource MkGreen}" Margin="0,4,0,0"/>
+                                                        <TextBlock Text="Oferta ativa no mercado vivo" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}"
+                                                                   FontWeight="SemiBold" Foreground="{StaticResource MkGreen}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                         <TextBlock Text="Aguardando compradores e propostas de NPCs ou outros pilotos."
-                                                                   FontFamily="{StaticResource MkSans}" FontSize="9.5" Foreground="{StaticResource MkText2}"
+                                                                   FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}"
                                                                    TextWrapping="Wrap" Margin="0,2,0,0"/>
                                                     </StackPanel>
 
@@ -1545,18 +1549,22 @@
 
                                                     <StackPanel Grid.Row="0" Margin="0,0,0,8">
                                                         <Grid>
-                                                            <TextBlock Text="MERCADO ABERTO" FontFamily="{StaticResource MkMono}" FontSize="9"
-                                                                       FontWeight="Bold" Foreground="{StaticResource MkText2}" VerticalAlignment="Center"/>
-                                                            <Border Background="{StaticResource MkBase}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1"
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <TextBlock Grid.Column="0" Text="MERCADO ABERTO" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
+                                                                       FontWeight="Bold" Foreground="{StaticResource MkText2}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
+                                                            <Border Grid.Column="1" Background="{StaticResource MkBase}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1"
                                                                     CornerRadius="4" Padding="5,1" HorizontalAlignment="Right">
-                                                                <TextBlock Text="NÃO ANUNCIADA" FontFamily="{StaticResource MkMono}" FontSize="8.5"
+                                                                <TextBlock Text="NÃO ANUNCIADA" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                                            FontWeight="Bold" Foreground="{StaticResource MkText2}"/>
                                                             </Border>
                                                         </Grid>
-                                                        <TextBlock Text="Preço do anúncio" FontFamily="{StaticResource MkSans}" FontSize="10"
+                                                        <TextBlock Text="Preço do anúncio" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}"
                                                                    Foreground="{StaticResource MkText2}" Margin="0,5,0,0"/>
                                                         <TextBlock Text="{Binding GrossValue, StringFormat={}${0:N0}}" FontFamily="{StaticResource MkMono}"
-                                                                   FontSize="15" FontWeight="Black" Foreground="{StaticResource MkCyan}" Margin="0,2,0,0"/>
+                                                                   FontSize="{StaticResource FontCardTitle}" FontWeight="Black" Foreground="{StaticResource MkCyan}" Margin="0,2,0,0"/>
                                                     </StackPanel>
 
                                                     <Button Grid.Row="1" Content="Publicar anúncio"
