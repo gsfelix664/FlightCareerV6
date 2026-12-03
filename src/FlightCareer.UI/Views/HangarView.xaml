@@ -5,6 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:parts="clr-namespace:FlightCareer.Domain.Parts;assembly=FlightCareer.Domain"
              xmlns:controls="clr-namespace:FlightCareer.UI.Views.Controls"
+             PreviewKeyDown="HangarView_PreviewKeyDown"
              mc:Ignorable="d"
              d:DesignHeight="900" d:DesignWidth="1440">
     <UserControl.Resources>
@@ -550,22 +551,34 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Grade 52 | 48: Diagrama MRO + Walkaround e Barras de revisão clicáveis -->
-                        <Grid>
+                        <!-- Grade 52 | 48: Diagrama MRO + (Revisões OU Painel da zona selecionada) -->
+                        <Grid MinHeight="300">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="52*"/>
                                 <ColumnDefinition Width="10"/>
                                 <ColumnDefinition Width="48*"/>
                             </Grid.ColumnDefinitions>
 
-                            <controls:AircraftDiagram Grid.Column="0"
+                            <controls:AircraftDiagram x:Name="MroDiagram" Grid.Column="0"
                                                       Blueprint="{Binding Blueprint}"
-                                                      Groups="{Binding Components}"
-                                                      GroupClicked="AircraftDiagram_GroupClicked"
+                                                      Zones="{Binding Zones}"
+                                                      SelectZoneCommand="{Binding DataContext.SelectZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      SizeChanged="DiagramOrReviews_SizeChanged"
                                                       VerticalAlignment="Top"/>
 
-                            <StackPanel Grid.Column="2" VerticalAlignment="Top">
-                                <!-- 1. Walkaround grátis -->
+                            <Grid Grid.Column="2" VerticalAlignment="Top">
+                                <StackPanel x:Name="ReviewsPanel" VerticalAlignment="Top" SizeChanged="DiagramOrReviews_SizeChanged">
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding DataContext.HasSelectedZone, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                                    <Setter Property="Visibility" Value="Hidden"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <!-- 1. Walkaround grátis -->
                                 <Button Style="{StaticResource HgMaintenanceBarTile}" Tag="Walkaround"
                                         IsEnabled="{Binding CanService}"
                                         Command="{Binding DataContext.WalkaroundCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -728,7 +741,18 @@
 
                                 <TextBlock Text="Horas em ritmo acelerado (×4) para caber na carreira."
                                            Foreground="{StaticResource HgMuted}" FontSize="9.5" TextWrapping="Wrap" Margin="2,6,0,0"/>
-                            </StackPanel>
+                                </StackPanel>
+
+                                <controls:HangarZonePanel x:Name="ZonePanel"
+                                                          VerticalAlignment="Top"
+                                                          MinHeight="300"
+                                                          Zone="{Binding DataContext.SelectedZone, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                          CanService="{Binding CanService}"
+                                                          CloseCommand="{Binding DataContext.CloseZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                          RepairZoneCommand="{Binding DataContext.RepairZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                          InspectPartCommand="{Binding DataContext.InspectPartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                          Visibility="{Binding DataContext.HasSelectedZone, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                            </Grid>
                         </Grid>
                     </StackPanel>
                 </Border>

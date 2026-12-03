@@ -4,15 +4,15 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using FlightCareer.Domain.Parts;
-using FlightCareer.UI.ViewModels;
 using ShapePath = System.Windows.Shapes.Path;
 
 namespace FlightCareer.UI.Views.Controls;
 
 /// <summary>
-/// Diagrama MRO em estilo blueprint da aeronave com silhueta por modelo e nós clicáveis.
+/// Diagrama MRO em estilo blueprint da aeronave com silhueta por modelo e zonas clicáveis.
 /// </summary>
 public partial class AircraftDiagram : UserControl
 {
@@ -24,10 +24,17 @@ public partial class AircraftDiagram : UserControl
     private static readonly Dictionary<string, IReadOnlyList<CachedShape>> ShapeCache =
         new(StringComparer.OrdinalIgnoreCase);
 
-    public static readonly DependencyProperty GroupsProperty =
+    public static readonly DependencyProperty ZonesProperty =
         DependencyProperty.Register(
-            nameof(Groups),
+            nameof(Zones),
             typeof(IEnumerable),
+            typeof(AircraftDiagram),
+            new PropertyMetadata(null));
+
+    public static readonly DependencyProperty SelectZoneCommandProperty =
+        DependencyProperty.Register(
+            nameof(SelectZoneCommand),
+            typeof(ICommand),
             typeof(AircraftDiagram),
             new PropertyMetadata(null));
 
@@ -38,10 +45,16 @@ public partial class AircraftDiagram : UserControl
             typeof(AircraftDiagram),
             new PropertyMetadata(null, OnBlueprintChanged));
 
-    public IEnumerable? Groups
+    public IEnumerable? Zones
     {
-        get => (IEnumerable?)GetValue(GroupsProperty);
-        set => SetValue(GroupsProperty, value);
+        get => (IEnumerable?)GetValue(ZonesProperty);
+        set => SetValue(ZonesProperty, value);
+    }
+
+    public ICommand? SelectZoneCommand
+    {
+        get => (ICommand?)GetValue(SelectZoneCommandProperty);
+        set => SetValue(SelectZoneCommandProperty, value);
     }
 
     public AircraftBlueprint? Blueprint
@@ -49,8 +62,6 @@ public partial class AircraftDiagram : UserControl
         get => (AircraftBlueprint?)GetValue(BlueprintProperty);
         set => SetValue(BlueprintProperty, value);
     }
-
-    public event EventHandler<ComponentRowViewModel>? GroupClicked;
 
     public AircraftDiagram()
     {
@@ -138,15 +149,6 @@ public partial class AircraftDiagram : UserControl
         var brush = new SolidColorBrush(Color.FromArgb(alpha, 0xE1, 0xEE, 0xFF));
         brush.Freeze();
         return brush;
-    }
-
-    private void Hotspot_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: ComponentRowViewModel group })
-        {
-            group.IsExpanded = true;
-            GroupClicked?.Invoke(this, group);
-        }
     }
 
     private sealed record CachedShape(Geometry Geometry, SolidColorBrush Stroke, double Thickness);
