@@ -19,7 +19,6 @@ public partial class HangarView : UserControl
     {
         InitializeComponent();
         DataContextChanged += HangarView_DataContextChanged;
-        Unloaded += HangarView_Unloaded;
     }
 
     private void HangarView_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -34,15 +33,6 @@ public partial class HangarView : UserControl
         {
             vm.ScrollToAllPartsRequested += OnScrollToAllPartsRequested;
             _subscribedVm = vm;
-        }
-    }
-
-    private void HangarView_Unloaded(object sender, RoutedEventArgs e)
-    {
-        if (_subscribedVm != null)
-        {
-            _subscribedVm.ScrollToAllPartsRequested -= OnScrollToAllPartsRequested;
-            _subscribedVm = null;
         }
     }
 
