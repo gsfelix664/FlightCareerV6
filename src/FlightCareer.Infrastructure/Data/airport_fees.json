@@ -55,6 +55,11 @@
       "4": { "light": 0.0, "medium": 0.0, "heavy": 0.0 }
     }
   },
+  "recovery": {
+    "baseUsd": 300.0,
+    "perNmUsd": 10.0,
+    "offFieldDeliveryPayFactor": 0.5
+  },
   "countryOverrides": {},
   "icaoOverrides": {}
 }

@@ -189,16 +189,19 @@ namespace FlightCareer.Tests.Services
                 );
 
                 Assert.False(outcome.Success);
+                Assert.True(outcome.IsOffFieldLanding);
                 Assert.Equal(0, outcome.FuelCost);
                 Assert.True(outcome.FuelUsed > 0);
+                Assert.True(outcome.RecoveryFee > 0);
 
                 await using var check = new AppDbContext(options);
                 var transactions = await check.FinancialTransactions.Where(t => t.PilotId == pilotId).ToListAsync();
                 Assert.DoesNotContain(transactions, t => t.Category == "Combustível");
+                Assert.Contains(transactions, t => t.Category == "Transporte da aeronave");
 
                 var updatedPilot = await check.Pilots.FindAsync(pilotId);
                 Assert.NotNull(updatedPilot);
-                Assert.Equal(initialBalance, updatedPilot.Balance, 2);
+                Assert.Equal(initialBalance - outcome.LandingFee - outcome.RecoveryFee, updatedPilot.Balance, 2);
             }
         }
 

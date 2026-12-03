@@ -1,7 +1,7 @@
 # Multipernas e consolidação de contratos — análise e plano
 
 > **Estado (2026-12-03): só análise; nada implementado.** Pedido do usuário: comparar a proposta dele (FlightManifest/FlightSession) com o projeto, planejar e implementar em sessão futura.
-> Base comparada: `feat/component-health-system` com MISSAO-ORIGEM e BRIEF-PERNAS. CONTRATO-CICLO (cancelamento, fora de pista, resgate, raio) estava em execução e é **pré-requisito**.
+> Base comparada: `feat/component-health-system` com MISSAO-ORIGEM e BRIEF-PERNAS. CONTRATO-CICLO (cancelamento, fora de pista, resgate, raio), pré-requisito, integrado em seguida no mesmo dia.
 
 ## 1. Conclusão
 A ideia central (contrato ≠ execução perna a perna) **já é o modelo do projeto**, sem esse nome:

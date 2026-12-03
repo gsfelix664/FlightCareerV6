@@ -240,5 +240,21 @@ namespace FlightCareer.Tests.Economy
             Assert.Throws<InvalidOperationException>(() => AirportFeeCatalog.LoadFromJson("{ invalid json }"));
             Assert.Throws<InvalidOperationException>(() => AirportFeeCatalog.LoadFromJson("{\"schemaVersion\": 1}"));
         }
+
+        [Fact]
+        public void RecoveryConfig_LoadsFromCatalog_AndCalculatesWithDifficultyMultiplier()
+        {
+            var catalog = AirportFeeCatalog.LoadDefault();
+            Assert.Equal(300.0, catalog.Recovery.BaseUsd);
+            Assert.Equal(10.0, catalog.Recovery.PerNmUsd);
+            Assert.Equal(0.5, catalog.Recovery.OffFieldDeliveryPayFactor);
+
+            var standard = GroundServiceCalculator.CalculateRecoveryFee(12.5, "SBBP", costMultiplier: 1.0, catalog);
+            Assert.Equal("RECOVERY", standard.Code);
+            Assert.Equal(425.0, standard.Total, 2);
+
+            var hard = GroundServiceCalculator.CalculateRecoveryFee(12.5, "SBBP", costMultiplier: 1.25, catalog);
+            Assert.Equal(531.25, hard.Total, 2);
+        }
     }
 }

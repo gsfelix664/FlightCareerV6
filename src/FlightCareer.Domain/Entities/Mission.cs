@@ -64,5 +64,14 @@ namespace FlightCareer.Domain.Entities
 
         /// <summary>Progresso parcial persistido entre voos (escalas cumpridas, pontos visitados e combustível ao fim da perna) em JSON.</summary>
         public string? ProgressData { get; set; }
+
+        /// <summary>Snapshot da origem original do contrato gravado na aceitação (usado para devolução ao quadro).</summary>
+        public string? OriginalOriginICAO { get; set; }
+
+        /// <summary>Snapshot da distância original (NM) gravado na aceitação.</summary>
+        public double? OriginalDistanceNM { get; set; }
+
+        /// <summary>Snapshot do XP original gravado na aceitação.</summary>
+        public int? OriginalExperienceGain { get; set; }
     }
 }

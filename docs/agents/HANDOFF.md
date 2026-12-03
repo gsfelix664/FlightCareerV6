@@ -2,8 +2,8 @@
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
 **Última atualização:** 2026-12-03 (64ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** integrados na base: textos das panes (PANES-TEXTOS), batida no solo com dano frontal (COLISAO), botão único no Hangar, quadro (filtro e largura), acentos, `iniciar.bat`, MISSAO-ORIGEM e BRIEF-PERNAS. Build 0 erros, **1.792 testes**. Não conferidos na tela nem no MSFS.
-**Próxima tarefa:** (1) CONTRATO-CICLO: branch `feat/contrato-ciclo`, no Gemini; se terminou, revisar linha a linha e integrar. (2) FONTES-PADRAO: spec em `docs/plans/fontes-padrao.md`, ainda não enviada. (3) Multipernas: `docs/plans/multipernas-manifesto.md` (só plano; começar por MP-1; decisões no § 5). BLUEPRINT-MODELO **adiado**.
+**Estado:** integrados na base: textos das panes (PANES-TEXTOS), batida no solo com dano frontal (COLISAO), botão único no Hangar, quadro (filtro e largura), acentos, `iniciar.bat`, MISSAO-ORIGEM, BRIEF-PERNAS e CONTRATO-CICLO. Build 0 erros, **1.816 testes**. Não conferidos na tela nem no MSFS.
+**Próxima tarefa:** (1) FONTES-PADRAO: branch `refactor/fontes-padrao`, no Gemini (spec em `docs/plans/fontes-padrao.md`); revisar e integrar. (2) Multipernas: `docs/plans/multipernas-manifesto.md` (só plano; começar por MP-1; decisões no § 5). BLUEPRINT-MODELO **adiado**.
 
 ## Conferir no app/MSFS (usuário)
 - **Novo:** triângulo de SBMT volta a sair de SBMT; dois contratos iguais = uma perna; SBSJ (pax) + SBTA (carga); batida em árvore/solo gera dano frontal; botão único no Hangar.
