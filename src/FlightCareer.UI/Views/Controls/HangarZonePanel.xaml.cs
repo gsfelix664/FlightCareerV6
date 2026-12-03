@@ -1,8 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media;
 using FlightCareer.UI.ViewModels;
 
 namespace FlightCareer.UI.Views.Controls;
@@ -10,10 +8,6 @@ namespace FlightCareer.UI.Views.Controls;
 /// <summary>Painel lateral de peças por zona ao lado do diagrama MRO.</summary>
 public partial class HangarZonePanel : UserControl
 {
-    private static readonly SolidColorBrush MenuBackground = FreezeBrush(0x14, 0x1C, 0x24);
-    private static readonly SolidColorBrush MenuBorder = FreezeBrush(0x26, 0x35, 0x45);
-    private static readonly SolidColorBrush MenuText = FreezeBrush(0xF0, 0xF4, 0xF8);
-
     public static readonly DependencyProperty ZoneProperty =
         DependencyProperty.Register(
             nameof(Zone),
@@ -49,6 +43,13 @@ public partial class HangarZonePanel : UserControl
             typeof(HangarZonePanel),
             new PropertyMetadata(null));
 
+    public static readonly DependencyProperty ViewAllPartsCommandProperty =
+        DependencyProperty.Register(
+            nameof(ViewAllPartsCommand),
+            typeof(ICommand),
+            typeof(HangarZonePanel),
+            new PropertyMetadata(null));
+
     public HangarZoneViewModel? Zone
     {
         get => (HangarZoneViewModel?)GetValue(ZoneProperty);
@@ -79,6 +80,12 @@ public partial class HangarZonePanel : UserControl
         set => SetValue(InspectPartCommandProperty, value);
     }
 
+    public ICommand? ViewAllPartsCommand
+    {
+        get => (ICommand?)GetValue(ViewAllPartsCommandProperty);
+        set => SetValue(ViewAllPartsCommandProperty, value);
+    }
+
     public HangarZonePanel()
     {
         InitializeComponent();
@@ -89,35 +96,6 @@ public partial class HangarZonePanel : UserControl
         if (sender is not Button button || button.DataContext is not PartRowViewModel partRow)
             return;
 
-        var menu = new ContextMenu
-        {
-            Background = MenuBackground,
-            BorderBrush = MenuBorder,
-            BorderThickness = new Thickness(1),
-            Foreground = MenuText,
-            PlacementTarget = button,
-            Placement = PlacementMode.Bottom
-        };
-
-        var item = new MenuItem
-        {
-            Header = partRow.ReplaceText,
-            Command = partRow.ReplaceCommand,
-            CommandParameter = partRow,
-            IsEnabled = CanService,
-            Foreground = MenuText,
-            Background = MenuBackground,
-            FontSize = 11.5
-        };
-
-        menu.Items.Add(item);
-        menu.IsOpen = true;
-    }
-
-    private static SolidColorBrush FreezeBrush(byte r, byte g, byte b)
-    {
-        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
-        brush.Freeze();
-        return brush;
+        PartMenuHelper.OpenGoodPartMenu(button, partRow, CanService);
     }
 }

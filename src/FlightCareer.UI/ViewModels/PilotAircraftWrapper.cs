@@ -179,7 +179,8 @@ namespace FlightCareer.UI.ViewModels
                         _economy,
                         groupComponents: groupItems.Select(x => x.Comp).ToList(),
                         groupDefinitions: groupItems.Select(x => x.Def).ToList(),
-                        category: category));
+                        category: category,
+                        onToggleExpanded: ToggleGroupExpanded));
                 }
             }
             else
@@ -188,7 +189,7 @@ namespace FlightCareer.UI.ViewModels
                 {
                     Components.Add(new ComponentRowViewModel(
                         c, def, catalog, EngineClass, PurchasePrice, aircraft.CurrentAirframeHours,
-                        repairCommand, aircraft, _economy));
+                        repairCommand, aircraft, _economy, onToggleExpanded: ToggleGroupExpanded));
                 }
             }
 
@@ -342,35 +343,96 @@ namespace FlightCareer.UI.ViewModels
 
         public SolidColorBrush UninspectedPartsHintBrush => FilterUninspectedCount > 0 ? HangarPalette.Amber : HangarPalette.Green;
 
+        public event Action? PartListStateChanged;
+        private bool _isExpandedAllActive;
+        private bool _isRestoringPartListState;
+        private bool _hadActiveFilterOrSearch;
+
+        public bool IsExpandedAllActive => _isExpandedAllActive;
+
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasPartSearchQuery))]
+        private string _partSearchQuery = string.Empty;
+
+        public bool HasPartSearchQuery => !string.IsNullOrEmpty(PartSearchQuery);
+
+        [ObservableProperty]
+        private bool _hasNoMatchingParts;
+
+        [RelayCommand]
+        private void ClearPartSearch() => PartSearchQuery = string.Empty;
+
+        private void NotifyPartListStateChanged()
+        {
+            if (!_isRestoringPartListState)
+            {
+                PartListStateChanged?.Invoke();
+            }
+        }
+
         private void ApplyDefaultGroupExpansion()
         {
-            bool anyExpanded = false;
-            bool hasParts = HasPartsDriven;
-            foreach (var row in Components)
+            if (Components.Count == 0) return;
+
+            int bestIndex;
+            if (HasPartsDriven)
             {
-                bool expand = hasParts
-                    ? row.GroupWorstState is PartDisplayState.Broken or PartDisplayState.Red or PartDisplayState.Yellow
-                    : row.Range.Mid < 40.0;
-                row.IsExpanded = expand;
-                if (expand) anyExpanded = true;
+                bestIndex = HangarPartListRules.DefaultExpandedIndex(
+                    Components.Select(c => c.GroupWorstState).ToList());
+            }
+            else
+            {
+                bestIndex = 0;
+                double minMid = Components[0].Range.Mid;
+                for (int i = 1; i < Components.Count; i++)
+                {
+                    if (Components[i].Range.Mid < minMid)
+                    {
+                        minMid = Components[i].Range.Mid;
+                        bestIndex = i;
+                    }
+                }
             }
 
-            if (!anyExpanded && Components.Count > 0)
+            for (int i = 0; i < Components.Count; i++)
             {
-                Components[0].IsExpanded = true;
+                Components[i].IsExpanded = i == bestIndex;
             }
+        }
+
+        private void ToggleGroupExpanded(ComponentRowViewModel row)
+        {
+            int idx = Components.IndexOf(row);
+            if (idx < 0) return;
+
+            bool singleOpen = HangarPartListRules.IsSingleOpen(ActivePartFilter, PartSearchQuery, _isExpandedAllActive);
+            bool[] next = HangarPartListRules.ApplyToggle(
+                Components.Select(c => c.IsExpanded).ToArray(),
+                idx,
+                singleOpen);
+
+            for (int i = 0; i < Components.Count; i++)
+            {
+                Components[i].IsExpanded = next[i];
+            }
+
+            NotifyPartListStateChanged();
         }
 
         [RelayCommand]
         private void ExpandAllGroups()
         {
+            _isExpandedAllActive = true;
             foreach (var row in Components) row.IsExpanded = true;
+            NotifyPartListStateChanged();
         }
 
         [RelayCommand]
         private void CollapseAllGroups()
         {
+            _isExpandedAllActive = false;
             foreach (var row in Components) row.IsExpanded = false;
+            NotifyPartListStateChanged();
         }
 
         [ObservableProperty]
@@ -385,7 +447,27 @@ namespace FlightCareer.UI.ViewModels
         public bool IsFilterAttention => ActivePartFilter == HangarPartFilter.AttentionCritical;
         public bool IsFilterUninspected => ActivePartFilter == HangarPartFilter.Uninspected;
 
-        partial void OnActivePartFilterChanged(HangarPartFilter value) => ApplyFilterAndHover();
+        partial void OnActivePartFilterChanged(HangarPartFilter value) => OnFilterOrSearchChanged();
+
+        partial void OnPartSearchQueryChanged(string value) => OnFilterOrSearchChanged();
+
+        private void OnFilterOrSearchChanged()
+        {
+            if (_isRestoringPartListState) return;
+
+            bool isActiveNow = ActivePartFilter != HangarPartFilter.All || !string.IsNullOrWhiteSpace(PartSearchQuery);
+            ApplyFilterAndHover(expandMatches: isActiveNow);
+
+            if (_hadActiveFilterOrSearch
+                && !isActiveNow
+                && HangarPartListRules.IsSingleOpen(ActivePartFilter, PartSearchQuery, _isExpandedAllActive))
+            {
+                ApplyDefaultGroupExpansion();
+            }
+
+            _hadActiveFilterOrSearch = isActiveNow;
+            NotifyPartListStateChanged();
+        }
 
         public void SetPartFilter(HangarPartFilter filter) => ActivePartFilter = filter;
 
@@ -397,14 +479,59 @@ namespace FlightCareer.UI.ViewModels
             UpdateZoneInspectionHighlights(kind);
         }
 
-        private void ApplyFilterAndHover()
+        private void ApplyFilterAndHover(bool expandMatches = false)
         {
             foreach (var row in Components)
             {
-                row.ApplyFilter(ActivePartFilter);
+                row.ApplyFilter(ActivePartFilter, PartSearchQuery, expandIfMatching: expandMatches);
                 row.ApplyHoveredInspection(_hoveredInspection);
             }
+            HasNoMatchingParts = HasPartsDriven && !Components.Any(c => c.IsVisibleInFilter);
             UpdateZoneInspectionHighlights(_hoveredInspection);
+        }
+
+        public HashSet<string> CaptureExpandedGroupKeys()
+            => Components.Where(c => c.IsExpanded).Select(c => c.GroupKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        public void RestorePartListState(
+            HangarPartFilter filter,
+            string? searchQuery,
+            bool expandedAll,
+            IReadOnlySet<string>? expandedGroupKeys)
+        {
+            _isRestoringPartListState = true;
+            try
+            {
+                if (!HasPartsDriven)
+                {
+                    filter = HangarPartFilter.All;
+                    searchQuery = string.Empty;
+                }
+
+                ActivePartFilter = filter;
+                PartSearchQuery = searchQuery ?? string.Empty;
+
+                _isExpandedAllActive = expandedAll;
+                _hadActiveFilterOrSearch = ActivePartFilter != HangarPartFilter.All || !string.IsNullOrWhiteSpace(PartSearchQuery);
+
+                ApplyFilterAndHover(expandMatches: false);
+
+                if (expandedGroupKeys != null)
+                {
+                    foreach (var row in Components)
+                    {
+                        row.IsExpanded = expandedGroupKeys.Contains(row.GroupKey);
+                    }
+                }
+                else
+                {
+                    ApplyDefaultGroupExpansion();
+                }
+            }
+            finally
+            {
+                _isRestoringPartListState = false;
+            }
         }
 
         private void UpdateZoneInspectionHighlights(HangarInspectionKind kind)
@@ -897,83 +1024,6 @@ namespace FlightCareer.UI.ViewModels
         }
 
         public string DocInsuranceMonthlyText => $"+ seguro {InsurancePremiumPrice:C0}/mês";
-
-        /// <summary>Atualiza as peças com atenção visíveis em cada card de componente.</summary>
-        public void SetFlaggedParts(IEnumerable<AircraftPart> parts, PartCatalog partCatalog)
-        {
-            var partsList = parts?.ToList() ?? new List<AircraftPart>();
-            int maxEngineCount = partsList.Select(p => p.EngineIndex).DefaultIfEmpty(0).Max();
-            var mapping = PartComponentMapping.CreateDefault();
-            bool hasParts = PartComponentBridge.HasParts(Aircraft);
-
-            var flaggedByCategory = new Dictionary<string, List<FlaggedPartViewModel>>(StringComparer.OrdinalIgnoreCase);
-            var flaggedByKind = new Dictionary<ComponentKind, List<FlaggedPartViewModel>>();
-
-            foreach (var part in partsList)
-            {
-                if (!PartInspectionFlags.IsVisible(part, Aircraft.CurrentAirframeHours))
-                    continue;
-
-                var def = partCatalog.Get(part.PartId);
-                if (def == null) continue;
-
-                string name = PartHangarView.DisplayName(part, def, maxEngineCount);
-
-                var eval = PartInspectionFlags.Evaluate(part, def, CareerClock, _catalog.PartBands);
-                string reason = !string.IsNullOrEmpty(eval.Reason)
-                    ? eval.Reason
-                    : (part.Flag == PartFlag.Broken ? "Quebrada" : "Atenção recomendada");
-
-                var item = new FlaggedPartViewModel(name, part.Flag, reason);
-
-                if (hasParts)
-                {
-                    var cat = _hangarCategories.Resolve(def);
-                    if (cat == null) continue;
-                    if (!flaggedByCategory.TryGetValue(cat.Id, out var catList))
-                    {
-                        catList = new List<FlaggedPartViewModel>();
-                        flaggedByCategory[cat.Id] = catList;
-                    }
-                    catList.Add(item);
-                }
-                else
-                {
-                    var kind = mapping.ResolveComponentKind(def.Group);
-                    if (!kind.HasValue) continue;
-                    if (!flaggedByKind.TryGetValue(kind.Value, out var list))
-                    {
-                        list = new List<FlaggedPartViewModel>();
-                        flaggedByKind[kind.Value] = list;
-                    }
-                    list.Add(item);
-                }
-            }
-
-            foreach (var row in Components)
-            {
-                if (hasParts && !string.IsNullOrEmpty(row.CategoryId))
-                {
-                    row.SetFlaggedParts(flaggedByCategory.TryGetValue(row.CategoryId, out var catList)
-                        ? catList
-                        : Array.Empty<FlaggedPartViewModel>());
-                }
-                else
-                {
-                    var groupFlagged = new List<FlaggedPartViewModel>();
-                    foreach (var kind in row.Kinds)
-                    {
-                        if (flaggedByKind.TryGetValue(kind, out var list))
-                        {
-                            groupFlagged.AddRange(list);
-                        }
-                    }
-                    row.SetFlaggedParts(groupFlagged);
-                }
-            }
-
-            UpdateReplacementPlans();
-        }
 
         /// <summary>
         /// Atualiza os planos de substituição física de peças para cada linha de componente.

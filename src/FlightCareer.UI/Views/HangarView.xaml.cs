@@ -4,16 +4,49 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Media3D;
+using System.Windows.Threading;
 using FlightCareer.Domain.Parts;
 using FlightCareer.UI.ViewModels;
+using FlightCareer.UI.Views.Controls;
 
 namespace FlightCareer.UI.Views;
 
 public partial class HangarView : UserControl
 {
+    private HangarViewModel? _subscribedVm;
+
     public HangarView()
     {
         InitializeComponent();
+        DataContextChanged += HangarView_DataContextChanged;
+    }
+
+    private void HangarView_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (_subscribedVm != null)
+        {
+            _subscribedVm.ScrollToAllPartsRequested -= OnScrollToAllPartsRequested;
+            _subscribedVm = null;
+        }
+
+        if (e.NewValue is HangarViewModel vm)
+        {
+            vm.ScrollToAllPartsRequested += OnScrollToAllPartsRequested;
+            _subscribedVm = vm;
+        }
+    }
+
+    private void OnScrollToAllPartsRequested()
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        {
+            if (AllPartsCard == null || CenterScrollViewer == null || !AllPartsCard.IsVisible)
+                return;
+
+            var transform = AllPartsCard.TransformToAncestor(CenterScrollViewer);
+            double top = transform.Transform(new Point(0, 0)).Y;
+            CenterScrollViewer.ScrollToVerticalOffset(Math.Max(0, CenterScrollViewer.VerticalOffset + top));
+        }));
     }
 
     private void InspectionRow_MouseEnter(object sender, MouseEventArgs e)
@@ -33,16 +66,38 @@ public partial class HangarView : UserControl
 
     private void DiagramOrReviews_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        double targetHeight = Math.Max(300.0, Math.Max(MroDiagram.ActualHeight, ReviewsPanel.ActualHeight));
+        double targetHeight = Math.Max(300.0, Math.Max(DiagramColumnPanel.ActualHeight, ReviewsPanel.ActualHeight));
         if (double.IsNaN(ZonePanel.Height) || Math.Abs(ZonePanel.Height - targetHeight) > 0.5)
         {
             ZonePanel.Height = targetHeight;
         }
     }
 
+    private void GoodPartMenuButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.DataContext is not PartRowViewModel partRow)
+            return;
+
+        bool canService = (DataContext as HangarViewModel)?.SelectedAircraft?.CanService ?? false;
+        PartMenuHelper.OpenGoodPartMenu(button, partRow, canService);
+    }
+
     private void HangarView_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Escape || e.Handled) return;
+
+        if (PartSearchBox != null && PartSearchBox.IsKeyboardFocusWithin)
+        {
+            if (DataContext is HangarViewModel searchVm
+                && searchVm.SelectedAircraft != null
+                && !string.IsNullOrEmpty(searchVm.SelectedAircraft.PartSearchQuery))
+            {
+                searchVm.SelectedAircraft.ClearPartSearchCommand.Execute(null);
+                e.Handled = true;
+            }
+            return;
+        }
+
         if (DataContext is not HangarViewModel vm || !vm.HasSelectedZone) return;
 
         var owner = Window.GetWindow(this);
