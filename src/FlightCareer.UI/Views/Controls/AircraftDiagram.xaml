@@ -5,7 +5,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              mc:Ignorable="d"
              d:DesignHeight="300" d:DesignWidth="360">
-    <Viewbox Stretch="Uniform" ToolTip="Diagrama MRO · clique nos nós para abrir o subsistema">
+    <Viewbox Stretch="Uniform">
         <Grid Width="360" Height="300">
             <Grid.Clip>
                 <RectangleGeometry Rect="0,0,360,300" RadiusX="10" RadiusY="10"/>
@@ -47,16 +47,54 @@
             <!-- Camada vetorial da silhueta do blueprint -->
             <Canvas x:Name="BlueprintLayer" Width="360" Height="300" IsHitTestVisible="False"/>
 
-            <!-- Nome da silhueta no canto superior esquerdo -->
+            <!-- Nome da silhueta no canto superior esquerdo (1 linha com reticências, livre até x=214 e acima de y=30) -->
             <TextBlock x:Name="BlueprintNameText"
                        Text="DIAGRAMA MRO"
                        FontFamily="JetBrains Mono, Consolas, monospace"
                        FontSize="8" Foreground="#D4E8FF" Opacity="0.85"
                        HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8,6,0,0"
-                       MaxWidth="112" TextWrapping="Wrap" IsHitTestVisible="False"/>
+                       MaxWidth="206" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                       IsHitTestVisible="False"/>
 
-            <!-- Nós dinâmicos por categoria da oficina / componente -->
-            <ItemsControl ItemsSource="{Binding Groups, RelativeSource={RelativeSource AncestorType=UserControl}}">
+            <!-- 1. Linhas-guia das etiquetas até as âncoras (atrás das etiquetas, sem clique) -->
+            <ItemsControl ItemsSource="{Binding Zones, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                          IsHitTestVisible="False">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <Canvas Width="360" Height="300"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Line X1="{Binding LineX1}" Y1="{Binding LineY1}"
+                              X2="{Binding LineX2}" Y2="{Binding LineY2}"
+                              StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                            <Line.Style>
+                                <Style TargetType="Line">
+                                    <Setter Property="Stroke" Value="{Binding Brush}"/>
+                                    <Setter Property="StrokeThickness" Value="1"/>
+                                    <Setter Property="Opacity" Value="0.65"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsHighlightedByInspection}" Value="True">
+                                            <Setter Property="Stroke" Value="#00E5FF"/>
+                                            <Setter Property="StrokeThickness" Value="1.5"/>
+                                            <Setter Property="Opacity" Value="1"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                            <Setter Property="Stroke" Value="#00E5FF"/>
+                                            <Setter Property="StrokeThickness" Value="1.6"/>
+                                            <Setter Property="Opacity" Value="1"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Line.Style>
+                        </Line>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- 2. Pontos de 5 px nas âncoras (área clicável 24×24) -->
+            <ItemsControl ItemsSource="{Binding Zones, RelativeSource={RelativeSource AncestorType=UserControl}}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <Canvas Width="360" Height="300"/>
@@ -64,50 +102,133 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemContainerStyle>
                     <Style TargetType="ContentPresenter">
-                        <Setter Property="Canvas.Left" Value="{Binding DiagramLeft}"/>
-                        <Setter Property="Canvas.Top" Value="{Binding DiagramTop}"/>
+                        <Setter Property="Canvas.Left" Value="{Binding AnchorHitLeft}"/>
+                        <Setter Property="Canvas.Top" Value="{Binding AnchorHitTop}"/>
                     </Style>
                 </ItemsControl.ItemContainerStyle>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Button Width="18" Height="18" Cursor="Hand"
-                                ToolTip="{Binding DiagramTooltip}"
-                                Click="Hotspot_Click">
+                        <Button Width="24" Height="24" Cursor="Hand"
+                                Focusable="False" IsTabStop="False"
+                                ToolTip="{Binding Tooltip}"
+                                Command="{Binding SelectZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Grid Background="Transparent">
-                                        <Ellipse x:Name="Ring" Width="15" Height="15"
-                                                 Stroke="{Binding DiagramBrush}" StrokeThickness="1.5"
-                                                 Fill="#99081A33" Opacity="0.95">
-                                            <Ellipse.Style>
-                                                <Style TargetType="Ellipse">
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsDiagramCritical}" Value="True">
-                                                            <DataTrigger.EnterActions>
-                                                                <BeginStoryboard x:Name="PulseCritical">
-                                                                    <Storyboard RepeatBehavior="Forever" AutoReverse="True">
-                                                                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
-                                                                                         From="0.95" To="0.2" Duration="0:0:0.9"/>
-                                                                    </Storyboard>
-                                                                </BeginStoryboard>
-                                                            </DataTrigger.EnterActions>
-                                                            <DataTrigger.ExitActions>
-                                                                <StopStoryboard BeginStoryboardName="PulseCritical"/>
-                                                            </DataTrigger.ExitActions>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Ellipse.Style>
-                                        </Ellipse>
-                                        <Ellipse x:Name="Dot" Width="9" Height="9"
-                                                 Fill="{Binding DiagramBrush}" Stroke="#081A33" StrokeThickness="1.5"/>
+                                        <Ellipse x:Name="AnchorDot" Width="5" Height="5"
+                                                 Fill="{Binding Brush}" Stroke="#042C53" StrokeThickness="0.8"/>
                                     </Grid>
                                     <ControlTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                            <Setter TargetName="AnchorDot" Property="Fill" Value="#00E5FF"/>
+                                            <Setter TargetName="AnchorDot" Property="Width" Value="7"/>
+                                            <Setter TargetName="AnchorDot" Property="Height" Value="7"/>
+                                        </DataTrigger>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Ring" Property="StrokeThickness" Value="2.2"/>
-                                            <Setter TargetName="Dot" Property="Width" Value="11"/>
-                                            <Setter TargetName="Dot" Property="Height" Value="11"/>
+                                            <Setter TargetName="AnchorDot" Property="Width" Value="7"/>
+                                            <Setter TargetName="AnchorDot" Property="Height" Value="7"/>
                                         </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <!-- 3. Etiquetas-botão das zonas -->
+            <ItemsControl ItemsSource="{Binding Zones, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <Canvas Width="360" Height="300"/>
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemContainerStyle>
+                    <Style TargetType="ContentPresenter">
+                        <Setter Property="Canvas.Left" Value="{Binding SlotX}"/>
+                        <Setter Property="Canvas.Top" Value="{Binding SlotY}"/>
+                    </Style>
+                </ItemsControl.ItemContainerStyle>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Button Width="{Binding SlotWidth}" Height="28" Cursor="Hand"
+                                Focusable="True" IsTabStop="True" FocusVisualStyle="{x:Null}"
+                                ToolTip="{Binding Tooltip}"
+                                AutomationProperties.Name="{Binding AutomationName}"
+                                Command="{Binding SelectZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                CommandParameter="{Binding}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border x:Name="PillBorder" CornerRadius="6"
+                                            Background="#042C53"
+                                            BorderBrush="{Binding Brush}"
+                                            BorderThickness="1.5"
+                                            Padding="5,0,4,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <TextBlock x:Name="ZoneNameText" Grid.Column="0"
+                                                       Text="{Binding Name}"
+                                                       FontFamily="Inter, Segoe UI, sans-serif"
+                                                       FontSize="11" FontWeight="SemiBold"
+                                                       Foreground="#F0F4F8"
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"/>
+
+                                            <Border x:Name="BadgeCircle" Grid.Column="1"
+                                                    Width="16" Height="16" CornerRadius="8"
+                                                    Margin="3,0,0,0"
+                                                    Background="{Binding Brush}"
+                                                    VerticalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Opacity" Value="1"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding ShouldPulse}" Value="True">
+                                                                <DataTrigger.EnterActions>
+                                                                    <BeginStoryboard x:Name="PulseBadge">
+                                                                        <Storyboard RepeatBehavior="Forever" AutoReverse="True">
+                                                                            <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                                                             From="1.0" To="0.30" Duration="0:0:0.9"/>
+                                                                        </Storyboard>
+                                                                    </BeginStoryboard>
+                                                                </DataTrigger.EnterActions>
+                                                                <DataTrigger.ExitActions>
+                                                                    <StopStoryboard BeginStoryboardName="PulseBadge"/>
+                                                                </DataTrigger.ExitActions>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding BadgeText}"
+                                                           Foreground="#042C53"
+                                                           FontFamily="JetBrains Mono, Consolas, monospace"
+                                                           FontSize="9.5" FontWeight="Bold"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"/>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding IsHighlightedByInspection}" Value="True">
+                                            <Setter TargetName="PillBorder" Property="BorderBrush" Value="#00E5FF"/>
+                                            <Setter TargetName="PillBorder" Property="BorderThickness" Value="2"/>
+                                        </DataTrigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="PillBorder" Property="BorderThickness" Value="2.2"/>
+                                        </Trigger>
+                                        <Trigger Property="IsKeyboardFocused" Value="True">
+                                            <Setter TargetName="PillBorder" Property="BorderThickness" Value="2.5"/>
+                                        </Trigger>
+                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                            <Setter TargetName="PillBorder" Property="Background" Value="#E6F1FB"/>
+                                            <Setter TargetName="ZoneNameText" Property="Foreground" Value="#042C53"/>
+                                            <Setter TargetName="PillBorder" Property="BorderThickness" Value="2.5"/>
+                                        </DataTrigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </Button.Template>

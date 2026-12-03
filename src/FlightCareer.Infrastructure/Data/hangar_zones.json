@@ -1,0 +1,58 @@
+{
+  "zones": [
+    {
+      "id": "motor",
+      "name": "Motor",
+      "anchorCategory": "core",
+      "slot": { "x": 8, "y": 30, "width": 76 },
+      "categoryIds": [ "oil", "fuel", "core", "hotsection", "ignition" ],
+      "partGroups": [],
+      "partIds": []
+    },
+    {
+      "id": "cabine",
+      "name": "Cabine",
+      "anchorCategory": "avionics",
+      "slot": { "x": 8, "y": 134, "width": 80 },
+      "categoryIds": [ "instruments", "avionics", "electrical", "equipment" ],
+      "partGroups": [],
+      "partIds": []
+    },
+    {
+      "id": "trem",
+      "name": "Trem",
+      "anchorCategory": "gear",
+      "slot": { "x": 8, "y": 164, "width": 70 },
+      "categoryIds": [ "tires", "brakes", "gear" ],
+      "partGroups": [],
+      "partIds": []
+    },
+    {
+      "id": "asas",
+      "name": "Asas",
+      "anchorCategory": "wings",
+      "slot": { "x": 222, "y": 8, "width": 66 },
+      "categoryIds": [],
+      "partGroups": [ "Asa" ],
+      "partIds": []
+    },
+    {
+      "id": "cauda",
+      "name": "Cauda",
+      "anchorCategory": "controls",
+      "slot": { "x": 290, "y": 8, "width": 66 },
+      "categoryIds": [],
+      "partGroups": [ "Empenagem" ],
+      "partIds": []
+    },
+    {
+      "id": "fuselagem",
+      "name": "Fuselagem",
+      "anchorCategory": "fuselage",
+      "slot": { "x": 262, "y": 150, "width": 94 },
+      "categoryIds": [ "fuselage", "doors", "lights", "wings", "controls" ],
+      "partGroups": [ "Hidráulico" ],
+      "partIds": [ "fuselage.antennas" ]
+    }
+  ]
+}

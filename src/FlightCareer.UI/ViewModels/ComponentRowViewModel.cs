@@ -120,15 +120,13 @@ namespace FlightCareer.UI.ViewModels
         private PilotAircraft? _aircraft;
         private readonly DifficultyEconomy _economy;
         private readonly HangarCategory? _category;
-        private readonly BlueprintPoint _diagramAnchor;
 
         public ComponentRowViewModel(AircraftComponent component, ComponentDefinition definition, ComponentCatalog catalog,
             EngineClass engineClass, double purchasePrice, double airframeHours, IRelayCommand<ComponentRowViewModel> repairCommand,
             PilotAircraft? aircraft = null, DifficultyEconomy? economy = null,
             IReadOnlyList<AircraftComponent>? groupComponents = null,
             IReadOnlyList<ComponentDefinition>? groupDefinitions = null,
-            HangarCategory? category = null,
-            BlueprintPoint? diagramAnchor = null)
+            HangarCategory? category = null)
         {
             Component = component;
             Definition = definition;
@@ -143,7 +141,6 @@ namespace FlightCareer.UI.ViewModels
             Definitions = groupDefinitions != null && groupDefinitions.Count > 0 ? groupDefinitions : new[] { definition };
             Kinds = Components.Select(c => c.Kind).Distinct().ToList();
             _category = category;
-            _diagramAnchor = diagramAnchor ?? new BlueprintPoint(180.0, 150.0);
         }
 
         public AircraftComponent Component { get; }
@@ -263,19 +260,6 @@ namespace FlightCareer.UI.ViewModels
             ? HangarPalette.ForDiagramTone(DiagramTone)
             : Brush;
 
-        public bool IsDiagramCritical => IsGroupPartsDriven
-            ? DiagramTone == PartDiagramTone.Red
-            : Range.Mid < 20.0;
-
-        public double DiagramX => _diagramAnchor.X;
-        public double DiagramY => _diagramAnchor.Y;
-        public double DiagramLeft => DiagramX - 9.0;
-        public double DiagramTop => DiagramY - 9.0;
-
-        public string DiagramTooltip => IsGroupPartsDriven && !string.IsNullOrEmpty(GroupCountsSummary)
-            ? $"{Name} · {GroupCountsSummary}"
-            : $"{Name} · {RangeText}";
-
         private string _groupCountsSummary = string.Empty;
         public string GroupCountsSummary => _groupCountsSummary;
 
@@ -311,8 +295,6 @@ namespace FlightCareer.UI.ViewModels
             OnPropertyChanged(nameof(GroupStateBrush));
             OnPropertyChanged(nameof(DiagramTone));
             OnPropertyChanged(nameof(DiagramBrush));
-            OnPropertyChanged(nameof(IsDiagramCritical));
-            OnPropertyChanged(nameof(DiagramTooltip));
             OnPropertyChanged(nameof(GroupCountsSummary));
             OnPropertyChanged(nameof(Brush));
         }
@@ -449,6 +431,8 @@ namespace FlightCareer.UI.ViewModels
 
         public PartDisplayInfo Display => Row.Display;
         public PartDisplayState DisplayState => Display.State;
+        public string ZoneStateLabel => HangarZoneSummary.StateLabel(DisplayState);
+        public SolidColorBrush ZoneStateBrush => HangarPalette.ForDiagramTone(PartHangarView.DiagramTone(DisplayState));
 
         public Geometry StateIconGeometry => HangarIcons.ForDisplayState(DisplayState);
 

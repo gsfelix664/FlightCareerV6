@@ -6,7 +6,7 @@ Antes de mexer num sistema, leia o arquivo dele; ao mudar o estado, atualize o a
 |---|---|---|
 | Desgaste e falhas | `docs/sistemas/desgaste-falhas.md` | `Domain/Components/`, `ComponentFlightSession`, `SimFailureActuator` |
 | Peças | `docs/sistemas/pecas.md` | `Domain/Parts/`, `PartFlightSession`, `PartStateWriter` |
-| Manutenção e Hangar | `docs/sistemas/manutencao-hangar.md` | `HangarViewModel`, `WorkshopDowntime`, `PartPricing` |
+| Manutenção e Hangar | `docs/sistemas/manutencao-hangar.md` | `HangarViewModel`, `WorkshopDowntime`, `PartPricing`, `HangarZones`, `HangarZonePanel` |
 | Panes persistentes | `docs/sistemas/panes-persistentes.md` | `AircraftDefect`, `DefectCatalog`, `PersistentFailureService` |
 | Voo e integridade | `docs/sistemas/voo-integridade.md` | `FlightMonitor`, `TouchdownDetector`, `SlewMonitor` |
 | Combustível | `docs/sistemas/combustivel.md` | `FuelUsageAccumulator`, `FuelIntegrityMonitor`, `FuelPriceService` |

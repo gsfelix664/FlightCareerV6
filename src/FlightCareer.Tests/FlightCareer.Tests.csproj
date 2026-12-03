@@ -49,6 +49,9 @@
     <None Include="..\FlightCareer.Infrastructure\Data\hangar_categories.json" Link="Data\hangar_categories.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Include="..\FlightCareer.Infrastructure\Data\hangar_zones.json" Link="Data\hangar_zones.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Include="..\FlightCareer.Infrastructure\Data\blueprints.json" Link="Data\blueprints.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

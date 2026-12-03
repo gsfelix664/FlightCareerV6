@@ -36,9 +36,14 @@ namespace FlightCareer.UI.ViewModels
         private readonly IRandomSource _random = new SystemRandomSource();
         private Guid _pilotId;
         private DifficultyMode _pilotDifficulty = DifficultyMode.Medium;
+        private Guid? _lastSelectedAircraftId;
 
         [ObservableProperty] private ObservableCollection<PilotAircraftWrapper> _fleet = new();
         [ObservableProperty] private PilotAircraftWrapper? _selectedAircraft;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(SelectedZone))]
+        [NotifyPropertyChangedFor(nameof(HasSelectedZone))]
+        private string? _selectedZoneId;
         [ObservableProperty] private bool _isMonitoring;
         [ObservableProperty] private string _careerDateText = string.Empty;
         [ObservableProperty] private string _readyCountText = "0";
@@ -58,7 +63,8 @@ namespace FlightCareer.UI.ViewModels
             WearRuleCatalog? wearRules = null,
             InsuranceRules? insuranceRules = null,
             HangarCategories? hangarCategories = null,
-            HangarBlueprints? hangarBlueprints = null)
+            HangarBlueprints? hangarBlueprints = null,
+            HangarZones? hangarZones = null)
         {
             _contextFactory = contextFactory;
             _catalog = catalog;
@@ -70,12 +76,14 @@ namespace FlightCareer.UI.ViewModels
             _insuranceRules = insuranceRules ?? InsuranceRules.LoadDefault();
             _hangarCategories = hangarCategories ?? HangarCategories.LoadDefault();
             _hangarBlueprints = hangarBlueprints ?? HangarBlueprints.LoadDefault();
+            _hangarZones = hangarZones ?? HangarZones.LoadDefault();
         }
 
         private readonly WearRuleCatalog _wearRules;
         private readonly InsuranceRules _insuranceRules;
         private readonly HangarCategories _hangarCategories;
         private readonly HangarBlueprints _hangarBlueprints;
+        private readonly HangarZones _hangarZones;
 
         public async Task InitializeAsync(Guid pilotId)
         {
@@ -134,7 +142,7 @@ namespace FlightCareer.UI.ViewModels
             var replace = ReplacePartCommand;
             var wrapped = pilot.Hangar
                 .OrderBy(a => a.Prefix)
-                .Select(a => new PilotAircraftWrapper(a, _catalog, repair, _careerClock, _partCatalog, ResolveClassKey(a), HasConvertibleCabin(a), replace, _pilotDifficulty, _insuranceRules, _hangarCategories, _hangarBlueprints) { IsActive = a.Id == pilot.ActiveAircraftId })
+                .Select(a => new PilotAircraftWrapper(a, _catalog, repair, _careerClock, _partCatalog, ResolveClassKey(a), HasConvertibleCabin(a), replace, _pilotDifficulty, _insuranceRules, _hangarCategories, _hangarBlueprints, _hangarZones, ResolveEngineCount(a)) { IsActive = a.Id == pilot.ActiveAircraftId })
                 .ToList();
 
             // Panes persistentes abertas (gravadas pelo voo/vigia em outros contextos)
@@ -157,12 +165,55 @@ namespace FlightCareer.UI.ViewModels
             await LoadFlaggedPartsForSelectedAircraftAsync();
         }
 
+        public HangarZoneViewModel? SelectedZone => SelectedAircraft == null || string.IsNullOrEmpty(SelectedZoneId)
+            ? null
+            : SelectedAircraft.Zones.FirstOrDefault(z => string.Equals(z.Id, SelectedZoneId, StringComparison.OrdinalIgnoreCase));
+
+        public bool HasSelectedZone => SelectedZone != null;
+
         partial void OnSelectedAircraftChanged(PilotAircraftWrapper? value)
         {
+            var newId = value?.Aircraft.Id;
+            if (newId != _lastSelectedAircraftId)
+            {
+                _lastSelectedAircraftId = newId;
+                SelectedZoneId = null;
+            }
+            SyncSelectedZoneState();
+
             if (value != null)
             {
                 _ = LoadFlaggedPartsForSelectedAircraftAsync();
             }
+        }
+
+        private void SyncSelectedZoneState()
+        {
+            if (SelectedAircraft == null)
+            {
+                if (SelectedZoneId != null) SelectedZoneId = null;
+                OnPropertyChanged(nameof(SelectedZone));
+                OnPropertyChanged(nameof(HasSelectedZone));
+                return;
+            }
+
+            var targetId = SelectedZoneId;
+            HangarZoneViewModel? matched = null;
+            foreach (var z in SelectedAircraft.Zones)
+            {
+                bool match = !string.IsNullOrEmpty(targetId)
+                    && string.Equals(z.Id, targetId, StringComparison.OrdinalIgnoreCase);
+                z.IsSelected = match;
+                if (match) matched = z;
+            }
+
+            if (matched == null && !string.IsNullOrEmpty(SelectedZoneId))
+            {
+                SelectedZoneId = null;
+            }
+
+            OnPropertyChanged(nameof(SelectedZone));
+            OnPropertyChanged(nameof(HasSelectedZone));
         }
 
         private async Task LoadFlaggedPartsForSelectedAircraftAsync()
@@ -176,6 +227,7 @@ namespace FlightCareer.UI.ViewModels
                     .Where(p => p.PilotAircraftId == aircraftId && p.Flag != PartFlag.None)
                     .ToListAsync();
                 SelectedAircraft.SetFlaggedParts(parts, _partCatalog);
+                SyncSelectedZoneState();
             }
             catch (Exception ex)
             {
@@ -201,6 +253,14 @@ namespace FlightCareer.UI.ViewModels
             var profile = _limitResolver?.FindById(model) ?? _limitResolver?.FindProfile(model, model);
             var features = profile?.Features ?? Array.Empty<string>();
             return CabinConversion.HasConvertibleCabin(features);
+        }
+
+        private int ResolveEngineCount(PilotAircraft a)
+        {
+            int fromParts = a.Parts.Select(p => p.EngineIndex).DefaultIfEmpty(0).Max();
+            var model = a.AircraftType?.Model ?? string.Empty;
+            var profile = _limitResolver?.FindById(model) ?? _limitResolver?.FindProfile(model, model);
+            return Math.Max(1, Math.Max(profile?.EngineCount ?? 1, fromParts));
         }
 
         // ------------------------------------------------------------------ Infraestrutura de serviços
@@ -535,6 +595,56 @@ namespace FlightCareer.UI.ViewModels
         }
 
         [RelayCommand]
+        private void SelectZone(HangarZoneViewModel? zone)
+        {
+            if (zone == null) return;
+            if (string.Equals(SelectedZoneId, zone.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                SelectedZoneId = null;
+            }
+            else
+            {
+                zone.IsGoodExpanded = false;
+                SelectedZoneId = zone.Id;
+                SelectedAircraft?.SetHoveredInspection(HangarInspectionKind.None);
+            }
+            SyncSelectedZoneState();
+        }
+
+        [RelayCommand]
+        private void CloseZone()
+        {
+            if (SelectedZoneId == null) return;
+            SelectedZoneId = null;
+            SyncSelectedZoneState();
+        }
+
+        [RelayCommand]
+        private async Task RepairZone(HangarZoneViewModel? zone)
+        {
+            if (zone == null || !CanOperate() || !zone.CanRepair || SelectedAircraft == null) return;
+            await ReplacePlanAsync($"Serviço — {zone.Name}", zone.Name, zone.RepairPlan);
+        }
+
+        [RelayCommand]
+        private async Task InspectPart(PartRowViewModel? row)
+        {
+            if (row == null) return;
+            switch (row.SourceInspectionKind)
+            {
+                case HangarInspectionKind.Walkaround:
+                    await Walkaround();
+                    break;
+                case HangarInspectionKind.OilChange:
+                    await Perform50hInspection();
+                    break;
+                default:
+                    await Perform100hInspection();
+                    break;
+            }
+        }
+
+        [RelayCommand]
         private async Task RepairComponent(ComponentRowViewModel? row)
         {
             if (row == null || !CanOperate() || !row.CanRepair || SelectedAircraft == null) return;
@@ -545,49 +655,7 @@ namespace FlightCareer.UI.ViewModels
 
             if (PartComponentBridge.HasParts(SelectedAircraft.Aircraft))
             {
-                var plan = row.ReplacementPlan;
-                if (plan == null || plan.Items.Count == 0) return;
-
-                var partIds = plan.Items.Select(i => i.Part.Id).ToHashSet();
-                var resolvedDefects = DefectPartLink.ResolvedBy(SelectedAircraft.OpenDefects, SelectedAircraft.Aircraft.Parts, partIds);
-
-                int engineCount = SelectedAircraft.Aircraft.Parts.Select(p => p.EngineIndex).DefaultIfEmpty(0).Max();
-                string list = string.Join("\n", plan.Items.Select(i =>
-                {
-                    string name = PartHangarView.DisplayName(i.Part, i.Def, engineCount);
-                    return $"• {name}: {i.Reason} ({i.PartPrice + i.LaborCost:C0})";
-                }));
-
-                if (resolvedDefects.Count > 0)
-                {
-                    list += "\n" + string.Join("\n", resolvedDefects.Select(d => $"• Pane \"{d.Title}\": resolvida com a troca"));
-                }
-
-                await RunPaidServiceAsync(
-                    row.ServiceName,
-                    $"{row.ServiceName} em {SelectedAircraft.Prefix}:\n{list}",
-                    plan.TotalCost,
-                    row.ServiceName.ToUpperInvariant(),
-                    (aircraft, components) =>
-                    {
-                        var partsToApply = aircraft.Parts.Where(p => partIds.Contains(p.Id)).ToList();
-                        var now = aircraft.Pilot?.CareerClockUtc ?? _careerClock;
-                        PartReplacementPlanner.ApplyToParts(partsToApply, Hours(aircraft), now);
-                        PartComponentBridge.SyncComponentsFromParts(aircraft, components, aircraft.Parts, _partCatalog);
-                    },
-                    kind: DialogKind.Info,
-                    successMessage: $"{row.Name}: {plan.Items.Count} peça(s) substituída(s) por nova(s).",
-                    applyInContext: resolvedDefects.Count > 0 ? async context =>
-                    {
-                        var rIds = resolvedDefects.Select(d => d.Id).ToHashSet();
-                        var rows = await context.AircraftDefects.Where(d => rIds.Contains(d.Id)).ToListAsync();
-                        foreach (var d in rows)
-                        {
-                            d.IsResolved = true;
-                            d.ResolvedAtUtc = DateTime.UtcNow;
-                        }
-                    } : null,
-                    downtimeHours: plan.DowntimeHours);
+                await ReplacePlanAsync(row.ServiceName, row.Name, row.ReplacementPlan);
             }
             else
             {
@@ -606,6 +674,52 @@ namespace FlightCareer.UI.ViewModels
                     successMessage: $"{row.Name}: serviço concluído, como novo.",
                     downtimeHours: ResolveDowntimeForKind(kind));
             }
+        }
+
+        private async Task ReplacePlanAsync(string title, string subjectName, PartReplacementPlan? plan)
+        {
+            if (!CanOperate() || SelectedAircraft == null || plan == null || plan.Items.Count == 0) return;
+
+            var partIds = plan.Items.Select(i => i.Part.Id).ToHashSet();
+            var resolvedDefects = DefectPartLink.ResolvedBy(SelectedAircraft.OpenDefects, SelectedAircraft.Aircraft.Parts, partIds);
+
+            int engineCount = SelectedAircraft.Aircraft.Parts.Select(p => p.EngineIndex).DefaultIfEmpty(0).Max();
+            string list = string.Join("\n", plan.Items.Select(i =>
+            {
+                string name = PartHangarView.DisplayName(i.Part, i.Def, engineCount);
+                return $"• {name}: {i.Reason} ({i.PartPrice + i.LaborCost:C0})";
+            }));
+
+            if (resolvedDefects.Count > 0)
+            {
+                list += "\n" + string.Join("\n", resolvedDefects.Select(d => $"• Pane \"{d.Title}\": resolvida com a troca"));
+            }
+
+            await RunPaidServiceAsync(
+                title,
+                $"{title} em {SelectedAircraft.Prefix}:\n{list}",
+                plan.TotalCost,
+                title.ToUpperInvariant(),
+                (aircraft, components) =>
+                {
+                    var partsToApply = aircraft.Parts.Where(p => partIds.Contains(p.Id)).ToList();
+                    var now = aircraft.Pilot?.CareerClockUtc ?? _careerClock;
+                    PartReplacementPlanner.ApplyToParts(partsToApply, Hours(aircraft), now);
+                    PartComponentBridge.SyncComponentsFromParts(aircraft, components, aircraft.Parts, _partCatalog);
+                },
+                kind: DialogKind.Info,
+                successMessage: $"{subjectName}: {plan.Items.Count} peça(s) substituída(s) por nova(s).",
+                applyInContext: resolvedDefects.Count > 0 ? async context =>
+                {
+                    var rIds = resolvedDefects.Select(d => d.Id).ToHashSet();
+                    var rows = await context.AircraftDefects.Where(d => rIds.Contains(d.Id)).ToListAsync();
+                    foreach (var d in rows)
+                    {
+                        d.IsResolved = true;
+                        d.ResolvedAtUtc = DateTime.UtcNow;
+                    }
+                } : null,
+                downtimeHours: plan.DowntimeHours);
         }
 
         // ------------------------------------------------------------------ Panes persistentes

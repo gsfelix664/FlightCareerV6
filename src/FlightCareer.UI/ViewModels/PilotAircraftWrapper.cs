@@ -30,12 +30,15 @@ namespace FlightCareer.UI.ViewModels
         private readonly InsuranceRules _insuranceRules;
         private readonly HangarCategories _hangarCategories;
         private readonly HangarBlueprints _hangarBlueprints;
+        private readonly HangarZones _hangarZones;
+        private readonly int _engineCount;
         private readonly List<AircraftComponent> _allApplicableComponents = new();
 
         public PilotAircraft Aircraft { get; }
         public EngineClass EngineClass { get; }
         public AircraftBlueprint Blueprint { get; }
         public ObservableCollection<ComponentRowViewModel> Components { get; } = new();
+        public ObservableCollection<HangarZoneViewModel> Zones { get; } = new();
 
         private DateTime? _careerClock;
         public DateTime CareerClock
@@ -74,7 +77,9 @@ namespace FlightCareer.UI.ViewModels
             DifficultyMode difficulty = DifficultyMode.Medium,
             InsuranceRules? insuranceRules = null,
             HangarCategories? hangarCategories = null,
-            HangarBlueprints? hangarBlueprints = null)
+            HangarBlueprints? hangarBlueprints = null,
+            HangarZones? hangarZones = null,
+            int engineCount = 1)
         {
             Aircraft = aircraft;
             _catalog = catalog;
@@ -88,6 +93,8 @@ namespace FlightCareer.UI.ViewModels
             _insuranceRules = insuranceRules ?? InsuranceRules.Default;
             _hangarCategories = hangarCategories ?? HangarCategories.Default;
             _hangarBlueprints = hangarBlueprints ?? HangarBlueprints.Default;
+            _hangarZones = hangarZones ?? HangarZones.Default;
+            _engineCount = Math.Max(1, Math.Max(engineCount, aircraft.Parts.Select(p => p.EngineIndex).DefaultIfEmpty(0).Max()));
             Blueprint = _hangarBlueprints.Resolve(aircraft.AircraftType?.Model, EngineClass);
 
             var order = catalog.Components.Select(d => d.Kind).ToList();
@@ -172,18 +179,16 @@ namespace FlightCareer.UI.ViewModels
                         _economy,
                         groupComponents: groupItems.Select(x => x.Comp).ToList(),
                         groupDefinitions: groupItems.Select(x => x.Def).ToList(),
-                        category: category,
-                        diagramAnchor: Blueprint.GetAnchorOrCenter(category.Id, _hangarBlueprints.Canvas)));
+                        category: category));
                 }
             }
             else
             {
                 foreach (var (c, def) in applicable)
                 {
-                    var anchor = Blueprint.GetAnchorOrCenter(HangarBlueprints.ClassicCategoryId(c.Kind), _hangarBlueprints.Canvas);
                     Components.Add(new ComponentRowViewModel(
                         c, def, catalog, EngineClass, PurchasePrice, aircraft.CurrentAirframeHours,
-                        repairCommand, aircraft, _economy, diagramAnchor: anchor));
+                        repairCommand, aircraft, _economy));
                 }
             }
 
@@ -389,6 +394,7 @@ namespace FlightCareer.UI.ViewModels
             if (_hoveredInspection == kind) return;
             _hoveredInspection = kind;
             foreach (var row in Components) row.ApplyHoveredInspection(kind);
+            UpdateZoneInspectionHighlights(kind);
         }
 
         private void ApplyFilterAndHover()
@@ -397,6 +403,15 @@ namespace FlightCareer.UI.ViewModels
             {
                 row.ApplyFilter(ActivePartFilter);
                 row.ApplyHoveredInspection(_hoveredInspection);
+            }
+            UpdateZoneInspectionHighlights(_hoveredInspection);
+        }
+
+        private void UpdateZoneInspectionHighlights(HangarInspectionKind kind)
+        {
+            foreach (var zone in Zones)
+            {
+                zone.UpdateInspectionHighlight(kind);
             }
         }
 
@@ -973,6 +988,7 @@ namespace FlightCareer.UI.ViewModels
                     row.SetReplacementPlan(null);
                     row.SetParts(Array.Empty<PartRowViewModel>());
                 }
+                RebuildZones();
                 RecalculateTopBoxes();
                 return;
             }
@@ -1034,11 +1050,121 @@ namespace FlightCareer.UI.ViewModels
                 }
             }
 
+            RebuildZones();
             RecalculateTopBoxes();
 
             OnPropertyChanged(nameof(TotalRepairCost));
             OnPropertyChanged(nameof(HasRepairs));
             OnPropertyChanged(nameof(RepairAllText));
+        }
+
+        private void RebuildZones()
+        {
+            if (_hangarZones.All.Count == 0)
+            {
+                Zones.Clear();
+                return;
+            }
+
+            var existingById = Zones.ToDictionary(z => z.Id, StringComparer.OrdinalIgnoreCase);
+            var orderedZones = new List<HangarZoneViewModel>();
+
+            if (HasPartsDriven)
+            {
+                var recommendedPartIds = Components
+                    .Where(c => c.ReplacementPlan != null)
+                    .SelectMany(c => c.ReplacementPlan!.Items)
+                    .Select(i => i.Part.Id)
+                    .ToHashSet();
+
+                var itemsByZone = new Dictionary<string, List<(ComponentRowViewModel CategoryRow, PartRowViewModel PartRow)>>(StringComparer.OrdinalIgnoreCase);
+                foreach (var catRow in Components)
+                {
+                    foreach (var partRow in catRow.Parts)
+                    {
+                        var zone = _hangarZones.Resolve(partRow.Def.Id, partRow.Def.Group, catRow.CategoryId);
+                        if (zone == null) continue;
+
+                        if (!itemsByZone.TryGetValue(zone.Id, out var list))
+                        {
+                            list = new List<(ComponentRowViewModel, PartRowViewModel)>();
+                            itemsByZone[zone.Id] = list;
+                        }
+                        list.Add((catRow, partRow));
+                    }
+                }
+
+                foreach (var zone in _hangarZones.All)
+                {
+                    if (!itemsByZone.TryGetValue(zone.Id, out var zoneItems) || zoneItems.Count == 0) continue;
+
+                    string displayName = string.Equals(zone.Id, "motor", StringComparison.OrdinalIgnoreCase) && _engineCount > 1
+                        ? "Motores"
+                        : zone.Name;
+                    var anchor = Blueprint.GetAnchorOrCenter(zone.AnchorCategory, _hangarBlueprints.Canvas);
+
+                    var seenPartIds = new HashSet<Guid>();
+                    var zoneRecommended = new List<AircraftPart>();
+                    foreach (var (_, partRow) in zoneItems)
+                    {
+                        if (recommendedPartIds.Contains(partRow.Part.Id) && seenPartIds.Add(partRow.Part.Id))
+                        {
+                            zoneRecommended.Add(partRow.Part);
+                        }
+                    }
+
+                    var repairPlan = zoneRecommended.Count > 0
+                        ? PartReplacementPlanner.Plan(zoneRecommended, _partCatalog, _classKey, CareerClock, bands: _catalog.PartBands)
+                        : new PartReplacementPlan(Array.Empty<PartReplacementItem>(), 0.0, 0.0);
+
+                    if (!existingById.TryGetValue(zone.Id, out var vm))
+                    {
+                        vm = new HangarZoneViewModel(zone, displayName, anchor);
+                    }
+                    vm.UpdateParts(displayName, zoneItems, repairPlan, _economy);
+                    orderedZones.Add(vm);
+                }
+            }
+            else
+            {
+                var rowsByZone = new Dictionary<string, List<ComponentRowViewModel>>(StringComparer.OrdinalIgnoreCase);
+                foreach (var catRow in Components)
+                {
+                    var zone = _hangarZones.Resolve(null, null, HangarBlueprints.ClassicCategoryId(catRow.Kind));
+                    if (zone == null) continue;
+
+                    if (!rowsByZone.TryGetValue(zone.Id, out var list))
+                    {
+                        list = new List<ComponentRowViewModel>();
+                        rowsByZone[zone.Id] = list;
+                    }
+                    list.Add(catRow);
+                }
+
+                foreach (var zone in _hangarZones.All)
+                {
+                    if (!rowsByZone.TryGetValue(zone.Id, out var zoneRows) || zoneRows.Count == 0) continue;
+
+                    string displayName = string.Equals(zone.Id, "motor", StringComparison.OrdinalIgnoreCase) && _engineCount > 1
+                        ? "Motores"
+                        : zone.Name;
+                    var anchor = Blueprint.GetAnchorOrCenter(zone.AnchorCategory, _hangarBlueprints.Canvas);
+
+                    if (!existingById.TryGetValue(zone.Id, out var vm))
+                    {
+                        vm = new HangarZoneViewModel(zone, displayName, anchor);
+                    }
+                    vm.UpdateClassic(displayName, zoneRows);
+                    orderedZones.Add(vm);
+                }
+            }
+
+            Zones.Clear();
+            foreach (var vm in orderedZones)
+            {
+                Zones.Add(vm);
+            }
+            UpdateZoneInspectionHighlights(_hoveredInspection);
         }
 
         /// <summary>Recalcula tudo após um serviço ou recarga.</summary>
