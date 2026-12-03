@@ -15,7 +15,6 @@
 - Destino de hidráulico, pneumático/pressurização/oxigênio/fogo, hélice, antenas.
 
 ## Decisões abertas (usuário)
-- Hangar: confirmar a divisão das zonas (`hangar-efb.md` § 8) antes ou durante a HANGAR-ZONAS-1.
 - Relevo: sem dado de terreno (nem função no SimConnect instalado). Mapa de altitude máxima por célula a partir de base pública seria tarefa própria.
 - `SDNY`: o cenário do MSFS chama Nova Iguaçu de "Aeroclube de Ushuaia". Tabela de correção de nomes no seed?
 - `SBJF` sem `mro`: sem fonte de oficina em Juiz de Fora; não incluído no `mro_hubs_curated.csv`.
