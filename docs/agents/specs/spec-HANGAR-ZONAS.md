@@ -27,7 +27,7 @@ Clicar no avião do Hangar mostra as peças daquela zona **ao lado do diagrama**
 ## 4. Contrato (HANGAR-ZONAS-1)
 
 ### 4.1 `hangar_zones.json` e `HangarZones`
-`HangarZone(Id, Name, AnchorCategory, AnchorKind?, Slot{X,Y,Width}, CategoryIds, PartGroups, PartIds)`; `HangarZones`: `All`, `Default`, `Load`, `LoadFromJson`, `GetById`, `Resolve(partId, partGroup, categoryId)`.
+`HangarZone(Id, Name, AnchorCategory, Slot{X,Y,Width}, CategoryIds, PartGroups, PartIds)`; `HangarZones`: `All`, `Default`, `Load`, `LoadFromJson`, `GetById`, `Resolve(partId, partGroup, categoryId)`.
 **Precedência:** `partIds` › `partGroups` › `categoryIds` › `fuselagem` (nenhuma peça some). Sem arquivo ou JSON inválido: lista vazia + `Debug.WriteLine`, e o diagrama fica sem etiquetas (a lista de baixo continua).
 
 | id | nome | âncora (categoria) | slot x,y,largura | categoryIds | partGroups | partIds |
