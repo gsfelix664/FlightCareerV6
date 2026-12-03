@@ -37,21 +37,8 @@ namespace FlightCareer.UI.ViewModels
         private Guid _pilotId;
         private DifficultyMode _pilotDifficulty = DifficultyMode.Medium;
         private Guid? _lastSelectedAircraftId;
-        private readonly PartListUiState _partListState = new();
-        private PilotAircraftWrapper? _subscribedAircraft;
-
-        private sealed class PartListUiState
-        {
-            public bool IsAllPartsExpanded { get; set; }
-            public HangarPartFilter Filter { get; set; } = HangarPartFilter.All;
-            public string SearchQuery { get; set; } = string.Empty;
-            public bool ExpandedAll { get; set; }
-            public HashSet<string>? ExpandedGroupKeys { get; set; }
-        }
-
         [ObservableProperty] private ObservableCollection<PilotAircraftWrapper> _fleet = new();
         [ObservableProperty] private PilotAircraftWrapper? _selectedAircraft;
-        [ObservableProperty] private bool _isAllPartsExpanded;
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(SelectedZone))]
         [NotifyPropertyChangedFor(nameof(HasSelectedZone))]
@@ -62,20 +49,6 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _maintenanceCountText = "0";
         [ObservableProperty] private string _balanceText = "$0";
         private DateTime _careerClock = DateTime.UtcNow;
-
-        public event Action? ScrollToAllPartsRequested;
-
-        partial void OnIsAllPartsExpandedChanged(bool value) => _partListState.IsAllPartsExpanded = value;
-
-        [RelayCommand]
-        private void ToggleAllPartsExpanded() => IsAllPartsExpanded = !IsAllPartsExpanded;
-
-        [RelayCommand]
-        private void ShowAllParts()
-        {
-            IsAllPartsExpanded = true;
-            ScrollToAllPartsRequested?.Invoke();
-        }
 
         public string FleetCountText => Fleet.Count == 1 ? "1 aeronave" : $"{Fleet.Count} aeronaves";
 
@@ -199,14 +172,8 @@ namespace FlightCareer.UI.ViewModels
 
         partial void OnSelectedAircraftChanged(PilotAircraftWrapper? value)
         {
-            if (_subscribedAircraft != null)
-            {
-                _subscribedAircraft.PartListStateChanged -= OnSelectedAircraftPartListStateChanged;
-                _subscribedAircraft = null;
-            }
-
             // Ao recarregar a frota, a ListBox passa SelectedAircraft por null antes do wrapper novo:
-            // null não é troca de avião, então zona aberta e estado da lista são mantidos.
+            // null não é troca de avião, então a zona aberta é mantida.
             if (value == null)
             {
                 SyncSelectedZoneState();
@@ -218,27 +185,9 @@ namespace FlightCareer.UI.ViewModels
             {
                 _lastSelectedAircraftId = newId;
                 SelectedZoneId = null;
-                _partListState.IsAllPartsExpanded = !value.HasPartsDriven;
-                _partListState.Filter = HangarPartFilter.All;
-                _partListState.SearchQuery = string.Empty;
-                _partListState.ExpandedAll = false;
-                _partListState.ExpandedGroupKeys = null;
             }
 
-            IsAllPartsExpanded = _partListState.IsAllPartsExpanded;
-            value.PartListStateChanged += OnSelectedAircraftPartListStateChanged;
-            _subscribedAircraft = value;
-
             RefreshSelectedAircraftParts();
-        }
-
-        private void OnSelectedAircraftPartListStateChanged()
-        {
-            if (SelectedAircraft == null) return;
-            _partListState.Filter = SelectedAircraft.ActivePartFilter;
-            _partListState.SearchQuery = SelectedAircraft.PartSearchQuery;
-            _partListState.ExpandedAll = SelectedAircraft.IsExpandedAllActive;
-            _partListState.ExpandedGroupKeys = SelectedAircraft.CaptureExpandedGroupKeys();
         }
 
         private void SyncSelectedZoneState()
@@ -278,12 +227,6 @@ namespace FlightCareer.UI.ViewModels
             }
 
             SelectedAircraft.UpdateReplacementPlans();
-            SelectedAircraft.RestorePartListState(
-                _partListState.Filter,
-                _partListState.SearchQuery,
-                _partListState.ExpandedAll,
-                _partListState.ExpandedGroupKeys);
-            _partListState.ExpandedGroupKeys ??= SelectedAircraft.CaptureExpandedGroupKeys();
             SyncSelectedZoneState();
         }
 
@@ -588,9 +531,6 @@ namespace FlightCareer.UI.ViewModels
         }
 
         // ------------------------------------------------------------------ Componentes
-
-        [RelayCommand]
-        private void SetPartFilter(HangarPartFilter filter) => SelectedAircraft?.SetPartFilter(filter);
 
         public void SetHoveredInspection(HangarInspectionKind kind) => SelectedAircraft?.SetHoveredInspection(kind);
 

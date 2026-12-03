@@ -43,13 +43,6 @@ public partial class HangarZonePanel : UserControl
             typeof(HangarZonePanel),
             new PropertyMetadata(null));
 
-    public static readonly DependencyProperty ViewAllPartsCommandProperty =
-        DependencyProperty.Register(
-            nameof(ViewAllPartsCommand),
-            typeof(ICommand),
-            typeof(HangarZonePanel),
-            new PropertyMetadata(null));
-
     public HangarZoneViewModel? Zone
     {
         get => (HangarZoneViewModel?)GetValue(ZoneProperty);
@@ -80,22 +73,8 @@ public partial class HangarZonePanel : UserControl
         set => SetValue(InspectPartCommandProperty, value);
     }
 
-    public ICommand? ViewAllPartsCommand
-    {
-        get => (ICommand?)GetValue(ViewAllPartsCommandProperty);
-        set => SetValue(ViewAllPartsCommandProperty, value);
-    }
-
     public HangarZonePanel()
     {
         InitializeComponent();
-    }
-
-    private void GoodPartMenuButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button button || button.DataContext is not PartRowViewModel partRow)
-            return;
-
-        PartMenuHelper.OpenGoodPartMenu(button, partRow, CanService);
     }
 }
