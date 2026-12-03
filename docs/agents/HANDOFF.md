@@ -1,8 +1,8 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-12-03 (61ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** integradas na base a HANGAR-ZONAS-1 (painel aprovado pelo usuário) e a HANGAR-ZONAS-2 (panes no topo, "Todas as peças" recolhida, busca, uma categoria por vez, "Inspecionar"/"⋯"; revisão em `docs/reviews/HANGAR-ZONAS-2-revisao.md`). Build 0 erros, **1.726 testes**. Conferido em tela renderizada só com o C152; não testado no MSFS.
+**Última atualização:** 2026-12-03 (62ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** integradas na base a HANGAR-ZONAS-1 (painel aprovado pelo usuário) e a HANGAR-ZONAS-2 (panes no topo, "Todas as peças" recolhida, busca, uma categoria por vez, "Inspecionar"/"⋯"; revisão em `docs/reviews/HANGAR-ZONAS-2-revisao.md`). Build 0 erros, **1.734 testes**. Conferido em tela renderizada só com o C152; não testado no MSFS. HANGAR-ETIQUETAS: Trem aponta para a vista lateral e Motor para a frontal (22 silhuetas conferidas em imagem).
 **Próxima tarefa:** a definir pelo usuário (ver Decisões abertas e Pendências), depois de conferir a lista do Hangar no app. BLUEPRINT-MODELO **adiado** (2026-11-30).
 
 ## Conferir no app/MSFS (usuário)
@@ -15,6 +15,7 @@
 - Destino de hidráulico, pneumático/pressurização/oxigênio/fogo, hélice, antenas.
 
 ## Decisões abertas (usuário)
+- Hangar: a lista "Todas as peças" repete as peças das zonas (todas têm zona); manter, reduzir ou remover? Só ela tem busca, filtros, "Reparar tudo", aeronavegabilidade e vida/TBO por categoria.
 - Relevo: sem dado de terreno (nem função no SimConnect instalado). Mapa de altitude máxima por célula a partir de base pública seria tarefa própria.
 - `SDNY`: o cenário do MSFS chama Nova Iguaçu de "Aeroclube de Ushuaia". Tabela de correção de nomes no seed?
 - `SBJF` sem `mro`: sem fonte de oficina em Juiz de Fora; não incluído no `mro_hubs_curated.csv`.

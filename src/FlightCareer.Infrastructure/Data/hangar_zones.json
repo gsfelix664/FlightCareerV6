@@ -3,8 +3,8 @@
     {
       "id": "motor",
       "name": "Motor",
-      "anchorCategory": "core",
-      "slot": { "x": 8, "y": 30, "width": 76 },
+      "anchorCategory": "engine_front",
+      "slot": { "x": 280, "y": 154, "width": 76 },
       "categoryIds": [ "oil", "fuel", "core", "hotsection", "ignition" ],
       "partGroups": [],
       "partIds": []
@@ -21,7 +21,7 @@
     {
       "id": "trem",
       "name": "Trem",
-      "anchorCategory": "gear",
+      "anchorCategory": "gear_side",
       "slot": { "x": 8, "y": 164, "width": 70 },
       "categoryIds": [ "tires", "brakes", "gear" ],
       "partGroups": [],
@@ -49,7 +49,7 @@
       "id": "fuselagem",
       "name": "Fuselagem",
       "anchorCategory": "fuselage",
-      "slot": { "x": 262, "y": 150, "width": 94 },
+      "slot": { "x": 8, "y": 30, "width": 88 },
       "categoryIds": [ "fuselage", "doors", "lights", "wings", "controls" ],
       "partGroups": [ "Hidráulico" ],
       "partIds": [ "fuselage.antennas" ]

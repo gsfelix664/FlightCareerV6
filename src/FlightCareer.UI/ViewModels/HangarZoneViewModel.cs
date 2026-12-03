@@ -47,14 +47,8 @@ namespace FlightCareer.UI.ViewModels
         public double SlotY { get; }
         public double SlotWidth { get; }
         public double SlotHeightValue => SlotHeight;
-        public double AnchorX { get; }
-        public double AnchorY { get; }
-        public double AnchorHitLeft => AnchorX - 12.0;
-        public double AnchorHitTop => AnchorY - 12.0;
-        public double LineX1 { get; }
-        public double LineY1 { get; }
-        public double LineX2 => AnchorX;
-        public double LineY2 => AnchorY;
+        /// <summary>Linhas-guia da etiqueta: uma por âncora (ex.: cada motor na vista frontal).</summary>
+        public IReadOnlyList<HangarZoneLeader> Leaders { get; }
 
         public bool IsPartsDriven { get; private set; }
         public PartDisplayState WorstState { get; private set; } = PartDisplayState.Green;
@@ -103,18 +97,17 @@ namespace FlightCareer.UI.ViewModels
             }
         }
 
-        public HangarZoneViewModel(HangarZone zone, string displayName, BlueprintPoint anchor)
+        public HangarZoneViewModel(HangarZone zone, string displayName, IReadOnlyList<BlueprintPoint> anchors)
         {
             Id = zone.Id;
             Name = displayName;
             SlotX = zone.Slot.X;
             SlotY = zone.Slot.Y;
             SlotWidth = zone.Slot.Width;
-            AnchorX = anchor.X;
-            AnchorY = anchor.Y;
-            var edge = zone.Slot.ClosestEdgeCenter(SlotHeight, anchor);
-            LineX1 = edge.X;
-            LineY1 = edge.Y;
+            // As linhas saem da borda mais próxima do centro das âncoras (vários motores saem do mesmo ponto).
+            var center = new BlueprintPoint(anchors.Average(a => a.X), anchors.Average(a => a.Y));
+            var edge = zone.Slot.ClosestEdgeCenter(SlotHeight, center);
+            Leaders = anchors.Select(a => new HangarZoneLeader(this, edge, a)).ToList();
             Tooltip = displayName;
             AutomationName = displayName;
         }
@@ -262,5 +255,12 @@ namespace FlightCareer.UI.ViewModels
             OnPropertyChanged(nameof(CanRepair));
             OnPropertyChanged(nameof(RepairText));
         }
+    }
+
+    /// <summary>Linha-guia e ponto clicável de uma etiqueta de zona até uma âncora do diagrama.</summary>
+    public sealed record HangarZoneLeader(HangarZoneViewModel Zone, BlueprintPoint Edge, BlueprintPoint Anchor)
+    {
+        public double HitLeft => Anchor.X - 12.0;
+        public double HitTop => Anchor.Y - 12.0;
     }
 }

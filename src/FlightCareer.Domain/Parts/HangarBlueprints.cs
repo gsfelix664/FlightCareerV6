@@ -36,6 +36,20 @@ namespace FlightCareer.Domain.Parts
             return Anchors.TryGetValue(categoryId.Trim(), out var pt) ? pt : null;
         }
 
+        /// <summary>Todos os pontos da âncora: <c>id</c>, <c>id_2</c>, <c>id_3</c>... (ex.: um por motor na vista frontal).</summary>
+        public IReadOnlyList<BlueprintPoint> GetAnchorsOrCenter(string? categoryId, BlueprintCanvas? canvas = null)
+        {
+            var points = new List<BlueprintPoint> { GetAnchorOrCenter(categoryId, canvas) };
+            if (string.IsNullOrWhiteSpace(categoryId)) return points;
+
+            string id = categoryId.Trim();
+            for (int i = 2; TryGetAnchor($"{id}_{i}") is { } pt; i++)
+            {
+                points.Add(pt);
+            }
+            return points;
+        }
+
         public BlueprintPoint GetAnchorOrCenter(string? categoryId, BlueprintCanvas? canvas = null)
         {
             var pt = TryGetAnchor(categoryId);

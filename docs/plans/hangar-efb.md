@@ -77,3 +77,4 @@ O usuário não gostou do clique nos pontos do diagrama (rola até a sanfona e o
 - **6 zonas com etiqueta** (Motor, Cabine, Asas, Trem, Fuselagem, Cauda) no lugar dos 17 pontos; problemas primeiro, boas recolhidas, uma ação por peça; lista completa recolhida embaixo, com busca; panes no topo. As 17 categorias (§ 5.4) continuam como subtítulos.
 - Propostas do Claude na spec, confirmadas pelo usuário em 2026-12-03: luzes e hidráulico na Fuselagem; elétrica e equipamentos de segurança na Cabine; todo o grupo Combustível no Motor; bimotores e jatos com uma etiqueta "Motores" só (o nome da peça diz o motor), em vez de um marcador por motor; a troca preventiva de peça boa fica no menu "⋯".
 - O § 7 (tirar os chips) entra na HANGAR-ZONAS-2.
+- **2026-12-03:** etiqueta Trem aponta para o trem na vista lateral; Motor aponta para o(s) motor(es) na vista frontal.

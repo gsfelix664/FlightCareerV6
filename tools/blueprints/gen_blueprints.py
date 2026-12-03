@@ -592,7 +592,38 @@ def anchors(c):
             pos[p][1] = min(186, max(14, pos[p][1]))
         if not moved:
             break
+    pos.update(view_anchors(c))
     return {k: {"x": round(v[0], 1), "y": round(v[1], 1)} for k, v in pos.items()}
+
+
+def view_anchors(c):
+    """Âncoras nas vistas de baixo: trem principal na lateral e cada motor na frontal (mesmas contas de side_view/front_view)."""
+    w, gear, h = c["wing"], c["gear"], c["h"]
+    k = 176.0 / (c["x1"] - c["x0"])
+    belly = GROUND - gear["clear"]
+    top = belly - h
+    pos = {"gear_side": (14 + (gear["main_x"] - c["x0"]) * k, GROUND - gear["r"])}
+    kf = 74.0 / w["span"]
+    wy = top + 1 if w["pos"] == "high" else belly - h * .2
+    pts = []
+    for e in c["engines"]:
+        if e["type"] == "nose_prop":
+            pts.append((FCX, top + h * .6))
+            continue
+        for sign in (-1, 1):
+            r = e["side_r"]
+            if e["type"] == "rear_jet":
+                pts.append((FCX + sign * (c["front_w"] / 2 + r * .9), top + h * .3))
+                continue
+            at = wy - w.get("dihedral", 4) * (e["s"] / w["span"])
+            if e["type"] == "wing_jet":
+                y = min(at + r + 3, GROUND - r - 4)
+            else:
+                y = at + (r * .7 if w["pos"] == "high" else 0)
+            pts.append((FCX + sign * e["s"] * kf, y))
+    for i, p in enumerate(pts):
+        pos["engine_front" if i == 0 else f"engine_front_{i + 1}"] = p
+    return pos
 
 
 # --------------------------------------------------------------------------- silhuetas
