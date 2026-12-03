@@ -13,27 +13,27 @@
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,25">
-            <TextBlock Text="Financeiro &amp; Balanço Contábil" FontSize="24" FontWeight="Bold" Foreground="#00E5FF" FontFamily="Inter, Segoe UI, sans-serif"/>
-            <TextBlock Text="Controle de receitas, despesas operacionais e fluxo de caixa da companhia" FontSize="13.5" Foreground="#8B9BAE" Margin="0,4,0,0"/>
+            <TextBlock Text="Financeiro &amp; Balanço Contábil" FontSize="{StaticResource FontScreen}" FontWeight="Bold" Foreground="#00E5FF" FontFamily="Inter, Segoe UI, sans-serif"/>
+            <TextBlock Text="Controle de receitas, despesas operacionais e fluxo de caixa da companhia" FontSize="{StaticResource FontEmphasis}" Foreground="#8B9BAE" Margin="0,4,0,0"/>
         </StackPanel>
 
         <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,25">
             <Border Background="{StaticResource CardBackground}" CornerRadius="12" Padding="20" Margin="0,0,10,0">
                 <StackPanel>
-                    <TextBlock Text="TOTAL RECEBIDO" FontSize="12" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
-                    <TextBlock Text="{Binding TotalIncome, StringFormat=C}" FontSize="24" FontWeight="Bold" Foreground="#2ECC71" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,4,0,0"/>
+                    <TextBlock Text="TOTAL RECEBIDO" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                    <TextBlock Text="{Binding TotalIncome, StringFormat=C}" FontSize="{StaticResource FontScreen}" FontWeight="Bold" Foreground="#2ECC71" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,4,0,0"/>
                 </StackPanel>
             </Border>
             <Border Background="{StaticResource CardBackground}" CornerRadius="12" Padding="20" Margin="5,0,5,0">
                 <StackPanel>
-                    <TextBlock Text="TOTAL GASTO" FontSize="12" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
-                    <TextBlock Text="{Binding TotalExpenses, StringFormat=C}" FontSize="24" FontWeight="Bold" Foreground="#EF4444" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,4,0,0"/>
+                    <TextBlock Text="TOTAL GASTO" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                    <TextBlock Text="{Binding TotalExpenses, StringFormat=C}" FontSize="{StaticResource FontScreen}" FontWeight="Bold" Foreground="#EF4444" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,4,0,0"/>
                 </StackPanel>
             </Border>
             <Border Background="{StaticResource CardBackground}" CornerRadius="12" Padding="20" Margin="10,0,0,0">
                 <StackPanel>
-                    <TextBlock Text="LUCRO LÍQUIDO" FontSize="12" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
-                    <TextBlock Text="{Binding NetProfit, StringFormat=C}" FontSize="24" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,4,0,0"/>
+                    <TextBlock Text="LUCRO LÍQUIDO" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                    <TextBlock Text="{Binding NetProfit, StringFormat=C}" FontSize="{StaticResource FontScreen}" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,4,0,0"/>
                 </StackPanel>
             </Border>
         </UniformGrid>
@@ -44,19 +44,19 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <TextBlock Text="HISTÓRICO DE TRANSAÇÕES" FontSize="14.5" FontWeight="Bold" Foreground="#00E5FF" FontFamily="Inter, Segoe UI, sans-serif" Margin="15,10,15,12"/>
-                <DataGrid Grid.Row="1" ItemsSource="{Binding Transactions}" Style="{StaticResource ModernDataGrid}" FontSize="13.5">
+                <TextBlock Text="HISTÓRICO DE TRANSAÇÕES" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="#00E5FF" FontFamily="Inter, Segoe UI, sans-serif" Margin="15,10,15,12"/>
+                <DataGrid Grid.Row="1" ItemsSource="{Binding Transactions}" Style="{StaticResource ModernDataGrid}" FontSize="{StaticResource FontEmphasis}">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="DATA" Binding="{Binding Date, StringFormat=dd/MM/yyyy HH:mm}" Width="160"/>
+                        <DataGridTextColumn Header="DATA" Binding="{Binding Date, StringFormat=dd/MM/yyyy HH:mm}" Width="175"/>
                         <DataGridTextColumn Header="DESCRIÇÃO" Binding="{Binding Description}" Width="*"/>
-                        <DataGridTextColumn Header="CATEGORIA" Binding="{Binding Category}" Width="150"/>
-                        <DataGridTextColumn Header="VALOR" Binding="{Binding Amount, StringFormat=C}" Width="140">
+                        <DataGridTextColumn Header="CATEGORIA" Binding="{Binding Category}" Width="165"/>
+                        <DataGridTextColumn Header="VALOR" Binding="{Binding Amount, StringFormat=C}" Width="155">
                             <DataGridTextColumn.ElementStyle>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="HorizontalAlignment" Value="Right"/>
                                     <Setter Property="FontFamily" Value="JetBrains Mono, Consolas, monospace"/>
                                     <Setter Property="FontWeight" Value="SemiBold"/>
-                                    <Setter Property="FontSize" Value="13.5"/>
+                                    <Setter Property="FontSize" Value="{StaticResource FontEmphasis}"/>
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding Type}" Value="Income">
                                             <Setter Property="Foreground" Value="#2ECC71"/>

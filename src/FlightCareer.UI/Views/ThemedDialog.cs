@@ -76,7 +76,7 @@ namespace FlightCareer.UI.Views
             {
                 Text = title.ToUpperInvariant(),
                 Foreground = accent,
-                FontSize = 14,
+                FontSize = ResolveFont("FontEmphasis", 14),
                 FontWeight = FontWeights.Bold,
                 FontFamily = new FontFamily("Inter, Segoe UI"),
                 Margin = new Thickness(0, 0, 0, 12)
@@ -86,9 +86,9 @@ namespace FlightCareer.UI.Views
             {
                 Text = message,
                 Foreground = TextPrimary,
-                FontSize = 13.5,
+                FontSize = ResolveFont("FontEmphasis", 14),
                 TextWrapping = TextWrapping.Wrap,
-                LineHeight = 20,
+                LineHeight = 21,
                 FontFamily = new FontFamily("Inter, Segoe UI"),
                 MaxWidth = 480
             };
@@ -168,7 +168,7 @@ namespace FlightCareer.UI.Views
             {
                 Text = title.ToUpperInvariant(),
                 Foreground = accent,
-                FontSize = 14,
+                FontSize = ResolveFont("FontEmphasis", 14),
                 FontWeight = FontWeights.Bold,
                 FontFamily = new FontFamily("Inter, Segoe UI"),
                 Margin = new Thickness(0, 0, 0, 12)
@@ -178,9 +178,9 @@ namespace FlightCareer.UI.Views
             {
                 Text = message,
                 Foreground = TextPrimary,
-                FontSize = 13.5,
+                FontSize = ResolveFont("FontEmphasis", 14),
                 TextWrapping = TextWrapping.Wrap,
-                LineHeight = 20,
+                LineHeight = 21,
                 FontFamily = new FontFamily("Inter, Segoe UI"),
                 MaxWidth = 460
             };
@@ -242,13 +242,16 @@ namespace FlightCareer.UI.Views
 
             var button = new Button
             {
-                Content = new TextBlock { Text = text, Foreground = foreground, FontWeight = FontWeights.Bold, FontSize = 12.5 },
+                Content = new TextBlock { Text = text, Foreground = foreground, FontWeight = FontWeights.Bold, FontSize = ResolveFont("FontBody", 13) },
                 Template = template,
                 Cursor = Cursors.Hand
             };
             button.Click += (_, _) => onClick();
             return button;
         }
+
+        private static double ResolveFont(string key, double fallback)
+            => System.Windows.Application.Current?.TryFindResource(key) is double size ? size : fallback;
 
         private static Brush Brush(string hex)
         {

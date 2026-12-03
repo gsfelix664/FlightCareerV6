@@ -75,6 +75,7 @@ Os dois agentes editam o mesmo repositório. Para não sobrescrever um ao outro:
 - **Tempo de jogo = tempo simulado:** desgaste e horas usam o tempo multiplicado por `SIMULATION RATE`, não o relógio do computador.
 - **Sem `catch {}` silencioso** em código novo: registre pelo menos com `Debug.WriteLine`. O `EnsureSchemaUpdatedAsync` é a exceção conhecida (ignora "coluna já existe").
 - **MVVM:** `[ObservableProperty]` / `[RelayCommand]` do CommunityToolkit; acesso ao banco a partir de serviços/ViewModels via `IDbContextFactory<AppDbContext>` (contexto curto, um por operação).
+- **Tipografia (UI):** usar sempre os recursos `Font*` de `UI/Themes/Typography.xaml` (`FontCaption`..`FontDisplay`), nunca `FontSize` literal (exceto overlays do simulador, `AircraftDiagram` e marcadores do mapa).
 
 ## 6. Regras técnicas que já causaram bugs
 
