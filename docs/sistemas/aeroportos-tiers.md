@@ -19,3 +19,4 @@
 - **Ids (2026-12-01):** a primeira sincronização real caía com `DbUpdateConcurrencyException` porque o seed do Little Navmap gravava Ids sem hífen; corrigido (ver `banco.md`). Falta rodar de novo com o MSFS.
 - **Campos novos em Airport:** `Source` ("Sim", "LittleNavmap", "Csv"), `SimRegion`, `SimFingerprint` e `SimCheckedUtc`.
 - **Ainda não ligado (AIRSIM-3):** garantia nas missões e quadro para filtrar `IsInSimulator`, aviso/devolução sem multa em missões aceitas e contagem no `board-report --coverage`.
+- **Acentos:** nomes/cidades vindos do Little Navmap podem chegar com UTF-8 lido como Latin-1; `MojibakeRepair` corrige na importação e `DataSeeder.RepairAirportTextAsync` a cada inicialização.

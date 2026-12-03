@@ -7,6 +7,7 @@ using FlightCareer.Domain.Geo;
 using FlightCareer.Domain.Limits;
 using FlightCareer.Domain.Missions;
 using FlightCareer.Domain.Parts;
+using FlightCareer.Domain.Utils;
 using FlightCareer.Application.Interfaces;
 using FlightCareer.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -175,6 +176,53 @@ namespace FlightCareer.Infrastructure.Services
             return changedCount;
         }
 
+        /// <summary>
+        /// Corrige nomes e cidades com acentos quebrados (a base do Little Navmap traz parte dos textos do MSFS em UTF-8
+        /// lido como Latin-1). Idempotente: texto correto não muda. Devolve quantos aeroportos foram corrigidos.
+        /// </summary>
+        public async Task<int> RepairAirportTextAsync()
+        {
+            var connection = _context.Database.GetDbConnection();
+            if (connection.State != System.Data.ConnectionState.Open)
+            {
+                await connection.OpenAsync();
+            }
+
+            var updates = new List<(string Id, string Name, string City)>();
+            using (var selectCmd = connection.CreateCommand())
+            {
+                // Só linhas com caractere fora do ASCII
+                selectCmd.CommandText = "SELECT Id, Name, City FROM Airports WHERE Name GLOB '*[^ -~]*' OR City GLOB '*[^ -~]*';";
+                using var reader = await selectCmd.ExecuteReaderAsync();
+                while (await reader.ReadAsync())
+                {
+                    string name = reader.IsDBNull(1) ? "" : reader.GetString(1);
+                    string city = reader.IsDBNull(2) ? "" : reader.GetString(2);
+                    string fixedName = MojibakeRepair.Fix(name);
+                    string fixedCity = MojibakeRepair.Fix(city);
+                    if (fixedName != name || fixedCity != city) updates.Add((reader.GetString(0), fixedName, fixedCity));
+                }
+            }
+            if (updates.Count == 0) return 0;
+
+            using var tx = connection.BeginTransaction();
+            using var updateCmd = connection.CreateCommand();
+            updateCmd.Transaction = tx;
+            updateCmd.CommandText = "UPDATE Airports SET Name = @name, City = @city WHERE Id = @id;";
+            var pName = updateCmd.CreateParameter(); pName.ParameterName = "@name"; updateCmd.Parameters.Add(pName);
+            var pCity = updateCmd.CreateParameter(); pCity.ParameterName = "@city"; updateCmd.Parameters.Add(pCity);
+            var pId = updateCmd.CreateParameter(); pId.ParameterName = "@id"; updateCmd.Parameters.Add(pId);
+            foreach (var (id, name, city) in updates)
+            {
+                pName.Value = name;
+                pCity.Value = city;
+                pId.Value = id;
+                await updateCmd.ExecuteNonQueryAsync();
+            }
+            await tx.CommitAsync();
+            return updates.Count;
+        }
+
         public static string? LocateLittleNavmapDatabase()
         {
             var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
@@ -330,8 +378,8 @@ namespace FlightCareer.Infrastructure.Services
                     while (await reader.ReadAsync())
                     {
                         var ident = reader.GetString(0);
-                        var name = reader.GetString(1);
-                        var city = reader.GetString(2);
+                        var name = MojibakeRepair.Fix(reader.GetString(1));
+                        var city = MojibakeRepair.Fix(reader.GetString(2));
                         var rawCountry = reader.IsDBNull(3) ? "" : reader.GetString(3);
                         var rawRegion = reader.IsDBNull(4) ? "" : reader.GetString(4);
                         var lat = reader.GetDouble(5);

@@ -3782,3 +3782,7 @@
 ## 2026-12-03 - Quadro de contratos: filtro do mapa e largura da lista (QUADRO-FILTROS) (Claude)
 - `MissionsView`: a etiqueta "Filtro do mapa" saiu do cabeçalho e virou um botão compacto ("Mapa · ICAO ✕") ao lado de LIMPAR, visível só com o filtro ativo.
 - Largura inicial da lista de 460 a 700 px conforme a janela (preserva 480 px de mapa). Não conferido na tela.
+
+## 2026-12-03 - Acentos nos nomes de aeroportos (ACENTOS-AEROPORTOS) (Claude)
+- Causa: a base do Little Navmap traz parte dos nomes do MSFS em UTF-8 lido como Latin-1/Windows-1252 ("PindÃ³").
+- `MojibakeRepair` (Domain, puro) aplicado na importação; `DataSeeder.RepairAirportTextAsync` corrige os bancos existentes na inicialização, depois da sincronização de cenários (idempotente; nome correto não muda).

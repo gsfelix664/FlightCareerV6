@@ -8,5 +8,6 @@ namespace FlightCareer.Application.Interfaces
         Task SeedAsync(Action<string, double>? progressCallback = null);
         bool IsSeeded();
         Task SyncAircraftSeatsAsync();
+        Task<int> RepairAirportTextAsync();
     }
 }

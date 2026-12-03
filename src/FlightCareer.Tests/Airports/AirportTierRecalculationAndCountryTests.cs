@@ -113,6 +113,28 @@ SBOK,small_airport,Fazenda Antiga MT,800,SA,BR,BR-MT,Querência,no,SBOK,,SBOK,,,
         }
 
         [Fact]
+        public async Task RepairAirportText_CorrigeSoOsQuebrados_EIdempotente()
+        {
+            await using var connection = new SqliteConnection("Data Source=:memory:");
+            await connection.OpenAsync();
+            var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options;
+            await using var db = new AppDbContext(options);
+            await db.Database.EnsureCreatedAsync();
+            db.Airports.AddRange(
+                new Airport { Id = Guid.NewGuid(), ICAO = "SDZH", Name = "Santa Helena do PindÃ³", City = "", Country = "BR" },
+                new Airport { Id = Guid.NewGuid(), ICAO = "SBSP", Name = "Congonhas", City = "São Paulo", Country = "BR" });
+            await db.SaveChangesAsync();
+
+            var seeder = new DataSeeder(db);
+            Assert.Equal(1, await seeder.RepairAirportTextAsync());
+            Assert.Equal(0, await seeder.RepairAirportTextAsync());
+
+            var rows = await db.Airports.AsNoTracking().ToDictionaryAsync(a => a.ICAO);
+            Assert.Equal("Santa Helena do Pindó", rows["SDZH"].Name);
+            Assert.Equal("São Paulo", rows["SBSP"].City);
+        }
+
+        [Fact]
         public async Task RecalculoTier_VersaoRegrasMudou_RecalculaTodos()
         {
             await using var connection = new SqliteConnection("Data Source=:memory:");
