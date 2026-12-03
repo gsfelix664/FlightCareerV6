@@ -3767,3 +3767,8 @@
 - `gen_blueprints.py`: âncoras novas `gear_side` (trem principal na lateral) e `engine_front[_2.._4]` (uma por motor na frontal); desenhos e âncoras antigas iguais.
 - `AircraftBlueprint.GetAnchorsOrCenter`, `HangarZoneLeader`, `AircraftDiagram.xaml`: uma linha e um ponto clicável por âncora. `hangar_zones.json`: Motor foi para a direita, acima da vista frontal; Fuselagem para o canto superior esquerdo.
 - Conferido em imagem nas 22 silhuetas; 8 casos de teste novos. Não testado no app nem no MSFS.
+
+## 2026-12-03 - Lista "Todas as peças" removida e ícone de troca (HANGAR-SEM-LISTA) (Claude)
+- `HangarView`/ViewModels: removidas a lista, a busca, os filtros e o link "Ver todas as peças" (repetiam as peças das zonas), com o estado ligado a eles e `HangarPartListRules` (19 testes). "Reparar tudo", aeronavegabilidade e última checagem foram para o cartão técnico.
+- `HangarZonePanel`: "⋯" virou ícone de setas com troca direta (mesma confirmação); `PartMenuHelper` removido. Vida útil do modo clássico quebra linha.
+- Conferido em tela renderizada com o C152 (peças e clássico). Não testado no app nem no MSFS.
