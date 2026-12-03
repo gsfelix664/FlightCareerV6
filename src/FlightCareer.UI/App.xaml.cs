@@ -160,6 +160,18 @@ namespace FlightCareer.UI
                     {
                         System.Diagnostics.Debug.WriteLine($"[Aeroportos] Falha ao corrigir acentos: {ex.Message}");
                     }
+
+                    // Contratos fechados (vfr_triangle / round_trip) devolvidos ao quadro com origem trocada (MISSAO-ORIGEM)
+                    try
+                    {
+                        var contextFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<AppDbContext>>();
+                        int repairedMissions = await new FlightCareer.Infrastructure.Services.MissionOriginRepair(contextFactory).RepairAsync();
+                        System.Diagnostics.Debug.WriteLine($"[Missoes] Contratos com origem reparada: {repairedMissions}");
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Debug.WriteLine($"[Missoes] Falha ao reparar origem de contratos: {ex.Message}");
+                    }
                 }
 
                 // 3. Fechar Splash e abrir Login

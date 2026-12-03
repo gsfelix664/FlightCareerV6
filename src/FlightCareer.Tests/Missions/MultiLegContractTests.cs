@@ -24,6 +24,20 @@ namespace FlightCareer.Tests.Missions
             Assert.Equal(expected, MultiLegContract.IsMultiLeg(generator));
         }
 
+        [Theory]
+        [InlineData("cargo", true, true)]
+        [InlineData("cargo", false, false)]
+        [InlineData("vfr_triangle", true, false)]
+        [InlineData("vfr_triangle", false, false)]
+        [InlineData("multi_stop", true, false)]
+        [InlineData("round_trip", true, false)]
+        [InlineData(null, true, true)]
+        [InlineData(null, false, false)]
+        public void FollowsAircraft_AvaliaAceiteETipo(string? generator, bool isAcceptedInDb, bool expected)
+        {
+            Assert.Equal(expected, MultiLegContract.FollowsAircraft(generator, isAcceptedInDb));
+        }
+
         [Fact]
         public void ResolveOriginalOrigin_UsaSnapshot()
         {
