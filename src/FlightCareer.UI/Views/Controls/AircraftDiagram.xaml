@@ -66,29 +66,40 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Line X1="{Binding LineX1}" Y1="{Binding LineY1}"
-                              X2="{Binding LineX2}" Y2="{Binding LineY2}"
-                              StrokeStartLineCap="Round" StrokeEndLineCap="Round">
-                            <Line.Style>
-                                <Style TargetType="Line">
-                                    <Setter Property="Stroke" Value="{Binding Brush}"/>
-                                    <Setter Property="StrokeThickness" Value="1"/>
-                                    <Setter Property="Opacity" Value="0.65"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsHighlightedByInspection}" Value="True">
-                                            <Setter Property="Stroke" Value="#00E5FF"/>
-                                            <Setter Property="StrokeThickness" Value="1.5"/>
-                                            <Setter Property="Opacity" Value="1"/>
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                            <Setter Property="Stroke" Value="#00E5FF"/>
-                                            <Setter Property="StrokeThickness" Value="1.6"/>
-                                            <Setter Property="Opacity" Value="1"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Line.Style>
-                        </Line>
+                        <ItemsControl ItemsSource="{Binding Leaders}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <Canvas Width="360" Height="300"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Line X1="{Binding Edge.X}" Y1="{Binding Edge.Y}"
+                                          X2="{Binding Anchor.X}" Y2="{Binding Anchor.Y}"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                                        <Line.Style>
+                                            <Style TargetType="Line">
+                                                <Setter Property="Stroke" Value="{Binding Zone.Brush}"/>
+                                                <Setter Property="StrokeThickness" Value="1"/>
+                                                <Setter Property="Opacity" Value="0.65"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Zone.IsHighlightedByInspection}" Value="True">
+                                                        <Setter Property="Stroke" Value="#00E5FF"/>
+                                                        <Setter Property="StrokeThickness" Value="1.5"/>
+                                                        <Setter Property="Opacity" Value="1"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding Zone.IsSelected}" Value="True">
+                                                        <Setter Property="Stroke" Value="#00E5FF"/>
+                                                        <Setter Property="StrokeThickness" Value="1.6"/>
+                                                        <Setter Property="Opacity" Value="1"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Line.Style>
+                                    </Line>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
@@ -100,39 +111,50 @@
                         <Canvas Width="360" Height="300"/>
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemContainerStyle>
-                    <Style TargetType="ContentPresenter">
-                        <Setter Property="Canvas.Left" Value="{Binding AnchorHitLeft}"/>
-                        <Setter Property="Canvas.Top" Value="{Binding AnchorHitTop}"/>
-                    </Style>
-                </ItemsControl.ItemContainerStyle>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Button Width="24" Height="24" Cursor="Hand"
-                                Focusable="False" IsTabStop="False"
-                                ToolTip="{Binding Tooltip}"
-                                Command="{Binding SelectZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                CommandParameter="{Binding}">
-                            <Button.Template>
-                                <ControlTemplate TargetType="Button">
-                                    <Grid Background="Transparent">
-                                        <Ellipse x:Name="AnchorDot" Width="5" Height="5"
-                                                 Fill="{Binding Brush}" Stroke="#042C53" StrokeThickness="0.8"/>
-                                    </Grid>
-                                    <ControlTemplate.Triggers>
-                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                            <Setter TargetName="AnchorDot" Property="Fill" Value="#00E5FF"/>
-                                            <Setter TargetName="AnchorDot" Property="Width" Value="7"/>
-                                            <Setter TargetName="AnchorDot" Property="Height" Value="7"/>
-                                        </DataTrigger>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="AnchorDot" Property="Width" Value="7"/>
-                                            <Setter TargetName="AnchorDot" Property="Height" Value="7"/>
-                                        </Trigger>
-                                    </ControlTemplate.Triggers>
-                                </ControlTemplate>
-                            </Button.Template>
-                        </Button>
+                        <ItemsControl ItemsSource="{Binding Leaders}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <Canvas Width="360" Height="300"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemContainerStyle>
+                                <Style TargetType="ContentPresenter">
+                                    <Setter Property="Canvas.Left" Value="{Binding HitLeft}"/>
+                                    <Setter Property="Canvas.Top" Value="{Binding HitTop}"/>
+                                </Style>
+                            </ItemsControl.ItemContainerStyle>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Width="24" Height="24" Cursor="Hand"
+                                            Focusable="False" IsTabStop="False"
+                                            ToolTip="{Binding Zone.Tooltip}"
+                                            Command="{Binding SelectZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding Zone}">
+                                        <Button.Template>
+                                            <ControlTemplate TargetType="Button">
+                                                <Grid Background="Transparent">
+                                                    <Ellipse x:Name="AnchorDot" Width="5" Height="5"
+                                                             Fill="{Binding Zone.Brush}" Stroke="#042C53" StrokeThickness="0.8"/>
+                                                </Grid>
+                                                <ControlTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding Zone.IsSelected}" Value="True">
+                                                        <Setter TargetName="AnchorDot" Property="Fill" Value="#00E5FF"/>
+                                                        <Setter TargetName="AnchorDot" Property="Width" Value="7"/>
+                                                        <Setter TargetName="AnchorDot" Property="Height" Value="7"/>
+                                                    </DataTrigger>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter TargetName="AnchorDot" Property="Width" Value="7"/>
+                                                        <Setter TargetName="AnchorDot" Property="Height" Value="7"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Button.Template>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>

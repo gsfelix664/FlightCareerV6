@@ -1151,7 +1151,7 @@ namespace FlightCareer.UI.ViewModels
                     string displayName = string.Equals(zone.Id, "motor", StringComparison.OrdinalIgnoreCase) && _engineCount > 1
                         ? "Motores"
                         : zone.Name;
-                    var anchor = Blueprint.GetAnchorOrCenter(zone.AnchorCategory, _hangarBlueprints.Canvas);
+                    var anchors = Blueprint.GetAnchorsOrCenter(zone.AnchorCategory, _hangarBlueprints.Canvas);
 
                     var seenPartIds = new HashSet<Guid>();
                     var zoneRecommended = new List<AircraftPart>();
@@ -1169,7 +1169,7 @@ namespace FlightCareer.UI.ViewModels
 
                     if (!existingById.TryGetValue(zone.Id, out var vm))
                     {
-                        vm = new HangarZoneViewModel(zone, displayName, anchor);
+                        vm = new HangarZoneViewModel(zone, displayName, anchors);
                     }
                     vm.UpdateParts(displayName, zoneItems, repairPlan, _economy);
                     orderedZones.Add(vm);
@@ -1198,11 +1198,11 @@ namespace FlightCareer.UI.ViewModels
                     string displayName = string.Equals(zone.Id, "motor", StringComparison.OrdinalIgnoreCase) && _engineCount > 1
                         ? "Motores"
                         : zone.Name;
-                    var anchor = Blueprint.GetAnchorOrCenter(zone.AnchorCategory, _hangarBlueprints.Canvas);
+                    var anchors = Blueprint.GetAnchorsOrCenter(zone.AnchorCategory, _hangarBlueprints.Canvas);
 
                     if (!existingById.TryGetValue(zone.Id, out var vm))
                     {
-                        vm = new HangarZoneViewModel(zone, displayName, anchor);
+                        vm = new HangarZoneViewModel(zone, displayName, anchors);
                     }
                     vm.UpdateClassic(displayName, zoneRows);
                     orderedZones.Add(vm);

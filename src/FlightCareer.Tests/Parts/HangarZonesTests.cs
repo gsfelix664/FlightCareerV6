@@ -144,6 +144,52 @@ namespace FlightCareer.Tests.Parts
         }
 
         [Fact]
+        public void HangarZones_TremNaVistaLateralEMotorNaFrontal_EmTodasAsSilhuetas()
+        {
+            var zones = LoadZonesFromOutput();
+            var blueprints = HangarBlueprints.Load(DataDir);
+            var trem = zones.GetById("trem")!;
+            var motor = zones.GetById("motor")!;
+
+            foreach (var bp in blueprints.All)
+            {
+                var gear = Assert.Single(bp.GetAnchorsOrCenter(trem.AnchorCategory));
+                Assert.InRange(gear.X, 14.0, 190.0);
+                Assert.InRange(gear.Y, 270.0, 288.0);
+
+                foreach (var engine in bp.GetAnchorsOrCenter(motor.AnchorCategory))
+                {
+                    Assert.InRange(engine.X, 202.0, 354.0);
+                    Assert.InRange(engine.Y, 220.0, 288.0);
+                }
+            }
+        }
+
+        [Theory]
+        [InlineData("mono_asa_alta", 1)]
+        [InlineData("bimotor", 2)]
+        [InlineData("jato_executivo", 2)]
+        [InlineData("jato_corredor_unico", 2)]
+        [InlineData("jumbo", 4)]
+        [InlineData("cargueiro_militar", 4)]
+        public void HangarZones_MotorTemUmaAncoraPorMotorNaFrontal(string blueprintId, int expected)
+        {
+            var bp = HangarBlueprints.Load(DataDir).GetById(blueprintId)!;
+            var points = bp.GetAnchorsOrCenter("engine_front");
+
+            Assert.Equal(expected, points.Count);
+            Assert.Equal(expected, points.Distinct().Count());
+        }
+
+        [Fact]
+        public void GetAnchorsOrCenter_SemAncora_DevolveSoOCentro()
+        {
+            var pt = Assert.Single(AircraftBlueprint.Empty.GetAnchorsOrCenter("engine_front"));
+            Assert.Equal(180.0, pt.X);
+            Assert.Equal(150.0, pt.Y);
+        }
+
+        [Fact]
         public void HangarZones_ArquivoAusenteOuInvalido_ListaVazia()
         {
             string missingDir = Path.Combine(Path.GetTempPath(), $"fc-zones-missing-{Guid.NewGuid():N}");
