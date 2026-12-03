@@ -723,13 +723,6 @@ namespace FlightCareer.UI.ViewModels
             await RepairDefectsAsync(new List<AircraftDefect> { defect });
         }
 
-        [RelayCommand]
-        private async Task RepairAllDefects()
-        {
-            if (SelectedAircraft == null || !SelectedAircraft.HasOpenDefects) return;
-            await RepairDefectsAsync(SelectedAircraft.OpenDefects.ToList());
-        }
-
         /// <summary>
         /// Repara panes persistentes: troca/conserto do item. A barra do componente não muda (o desgaste continua),
         /// a pane sai do simulador na próxima leitura do vigia (PersistentFailureService) e o NO-GO é liberado.
@@ -836,6 +829,63 @@ namespace FlightCareer.UI.ViewModels
                 _catalog.PartBands);
         }
 
+        private static (string DialogTitle, string TxDescription, string SuccessMessage, DialogKind Kind) BuildServiceAllMeta(
+            IReadOnlyList<AircraftDefect> defects,
+            IReadOnlyList<AircraftPart> installedParts,
+            bool hasExtraParts,
+            bool isPartsDriven,
+            int replacedPartsCount)
+        {
+            bool hasDefects = defects.Count > 0;
+            bool allInspection = hasDefects && DefectText.AllInspectionOnly(defects, installedParts);
+            string dialogTitle = DefectText.ServiceAllLabel(defects, installedParts, hasExtraParts, isPartsDriven);
+            DialogKind kind = hasDefects ? DialogKind.Warning : DialogKind.Info;
+
+            if (hasDefects && !hasExtraParts)
+            {
+                if (allInspection)
+                {
+                    string tx = defects.Count == 1 ? $"INSPEÇÃO: {defects[0].Title}" : $"INSPEÇÃO: {defects.Count} itens";
+                    string ok = defects.Count == 1 ? "Inspeção concluída." : "Inspeções concluídas.";
+                    return (dialogTitle, tx, ok, kind);
+                }
+
+                bool anyInspection = defects.Any(d => DefectText.IsInspectionOnly(d, installedParts));
+                if (anyInspection)
+                {
+                    return (dialogTitle, $"REPARO E INSPEÇÃO: {defects.Count} itens", "Panes reparadas e inspeções concluídas.", kind);
+                }
+
+                string txFault = defects.Count == 1 ? $"REPARO DE PANE: {defects[0].Title}" : $"REPARO DE {defects.Count} PANES";
+                string okFault = defects.Count == 1 ? $"{defects[0].Title}: reparada." : "Panes reparadas.";
+                return (dialogTitle, txFault, okFault, kind);
+            }
+
+            if (hasDefects && hasExtraParts)
+            {
+                string ok;
+                if (isPartsDriven && replacedPartsCount > 0)
+                {
+                    ok = allInspection
+                        ? $"{replacedPartsCount} peça(s) substituída(s) e inspeções concluídas."
+                        : $"{replacedPartsCount} peça(s) substituída(s) e panes resolvidas.";
+                }
+                else
+                {
+                    ok = allInspection
+                        ? "Componentes restaurados e inspeções concluídas."
+                        : "Componentes restaurados e panes resolvidas.";
+                }
+                return (dialogTitle, "REPARO COMPLETO", ok, kind);
+            }
+
+            if (isPartsDriven)
+            {
+                return (dialogTitle, "TROCA DE PEÇAS", $"{replacedPartsCount} peça(s) substituída(s) por nova(s).", kind);
+            }
+            return (dialogTitle, "REPARO DE COMPONENTES", "Todos os componentes foram restaurados.", kind);
+        }
+
         [RelayCommand]
         private async Task RepairAll()
         {
@@ -848,7 +898,8 @@ namespace FlightCareer.UI.ViewModels
                     .ToList();
                 var componentParts = rows.SelectMany(r => r.ReplacementPlan!.Items.Select(i => i.Part)).ToList();
 
-                var quote = DefectPartLink.Quote(SelectedAircraft.OpenDefects, SelectedAircraft.Aircraft.Parts);
+                var defectsToResolve = SelectedAircraft.OpenDefects.Where(d => !d.IsResolved).ToList();
+                var quote = DefectPartLink.Quote(defectsToResolve, SelectedAircraft.Aircraft.Parts);
 
                 var allPartsToReplace = new List<AircraftPart>();
                 var seenIds = new HashSet<Guid>();
@@ -858,10 +909,14 @@ namespace FlightCareer.UI.ViewModels
                 }
 
                 var plan = PartReplacementPlanner.Plan(allPartsToReplace, _partCatalog, ResolveClassKey(SelectedAircraft.Aircraft), _careerClock, bands: _catalog.PartBands);
-                if (plan.Items.Count == 0 && quote.DefectsCharged.Count == 0) return;
+                if (plan.Items.Count == 0 && defectsToResolve.Count == 0) return;
 
                 double totalCost = Math.Round(plan.TotalCost + quote.DefectsCost, 2);
-                double downtimeHours = Math.Max(plan.DowntimeHours, (quote.DefectsCharged.Count > 0 || quote.DefectsIncluded.Count > 0) ? CareerClock.DefaultRepairDowntimeHours : 0.0);
+                double downtimeHours = Math.Max(plan.DowntimeHours, defectsToResolve.Count > 0 ? CareerClock.DefaultRepairDowntimeHours : 0.0);
+
+                var linkedPartIds = quote.PartsToReplace.Select(p => p.Id).ToHashSet();
+                bool hasExtraParts = componentParts.Any(p => !linkedPartIds.Contains(p.Id));
+                var meta = BuildServiceAllMeta(defectsToResolve, SelectedAircraft.Aircraft.Parts, hasExtraParts, isPartsDriven: true, plan.Items.Count);
 
                 int engineCount = SelectedAircraft.Aircraft.Parts.Select(p => p.EngineIndex).DefaultIfEmpty(0).Max();
                 var listItems = new List<string>();
@@ -883,15 +938,14 @@ namespace FlightCareer.UI.ViewModels
                 }
 
                 string list = string.Join("\n", listItems);
-                var defectsToResolve = SelectedAircraft.OpenDefects.ToList();
                 var defectIdsToResolve = defectsToResolve.Select(d => d.Id).ToHashSet();
                 int flagged = 0;
 
                 await RunPaidServiceAsync(
-                    "Reparar tudo",
+                    meta.DialogTitle,
                     $"Serviços em {SelectedAircraft.Prefix}:\n{list}",
                     totalCost,
-                    "REPARO COMPLETO",
+                    meta.TxDescription,
                     (aircraft, components) =>
                     {
                         if (plan.Items.Count > 0)
@@ -902,15 +956,18 @@ namespace FlightCareer.UI.ViewModels
                             PartReplacementPlanner.ApplyToParts(partsToApply, Hours(aircraft), now);
                             PartComponentBridge.SyncComponentsFromParts(aircraft, components, aircraft.Parts, _partCatalog);
                         }
-                        flagged = RevealInspectedParts(aircraft, defectsToResolve);
+                        if (defectsToResolve.Count > 0)
+                        {
+                            flagged = RevealInspectedParts(aircraft, defectsToResolve);
+                        }
                     },
-                    kind: DialogKind.Warning,
+                    kind: meta.Kind,
                     getFlaggedCount: () => flagged,
-                    successMessage: plan.Items.Count > 0 ? $"{plan.Items.Count} peça(s) substituída(s) por nova(s)." : "Panes reparadas.",
+                    successMessage: meta.SuccessMessage,
                     applyInContext: defectIdsToResolve.Count > 0 ? async context =>
                     {
-                        var rows = await context.AircraftDefects.Where(d => defectIdsToResolve.Contains(d.Id)).ToListAsync();
-                        foreach (var d in rows)
+                        var rowsDb = await context.AircraftDefects.Where(d => defectIdsToResolve.Contains(d.Id)).ToListAsync();
+                        foreach (var d in rowsDb)
                         {
                             d.IsResolved = true;
                             d.ResolvedAtUtc = DateTime.UtcNow;
@@ -921,26 +978,65 @@ namespace FlightCareer.UI.ViewModels
             else
             {
                 var rows = SelectedAircraft.Components.Where(r => r.CanRepair).ToList();
-                string list = string.Join("\n", rows.Select(r => $"• {r.Name}: {r.RangeText} ({r.RepairCost:C0})"));
+                var defectsToResolve = SelectedAircraft.OpenDefects.Where(d => !d.IsResolved).ToList();
+                if (rows.Count == 0 && defectsToResolve.Count == 0) return;
+
+                double totalCost = Math.Round(rows.Sum(r => r.RepairCost) + defectsToResolve.Sum(d => d.RepairCost), 2);
+                var listItems = new List<string>();
+                foreach (var r in rows)
+                {
+                    listItems.Add($"• {r.Name}: {r.RangeText} ({r.RepairCost:C0})");
+                }
+                foreach (var d in defectsToResolve)
+                {
+                    listItems.Add($"• {d.Title}: {d.RepairCost:C0}");
+                }
+
+                string list = string.Join("\n", listItems);
+                var defectIdsToResolve = defectsToResolve.Select(d => d.Id).ToHashSet();
+                var meta = BuildServiceAllMeta(defectsToResolve, SelectedAircraft.Aircraft.Parts, hasExtraParts: rows.Count > 0, isPartsDriven: false, replacedPartsCount: 0);
+
+                double componentDowntime = rows.Count > 0 ? rows.Select(r => ResolveDowntimeForKind(r.Kind)).Max() : 0.0;
+                double defectDowntime = defectsToResolve.Count > 0 ? CareerClock.DefaultRepairDowntimeHours : 0.0;
+                double downtimeHours = Math.Max(componentDowntime, defectDowntime);
+                int flagged = 0;
 
                 await RunPaidServiceAsync(
-                    "Reparar tudo",
+                    meta.DialogTitle,
                     $"Serviços em {SelectedAircraft.Prefix}:\n{list}",
-                    SelectedAircraft.TotalRepairCost,
-                    "REPARO COMPLETO",
+                    totalCost,
+                    meta.TxDescription,
                     (aircraft, components) =>
                     {
-                        var kinds = new HashSet<ComponentKind>();
-                        foreach (var r in rows)
+                        if (rows.Count > 0)
                         {
-                            RepairKind(aircraft, components, r.Kind);
-                            ApplyRegulatoryReset(aircraft, r.Kind);
-                            kinds.Add(r.Kind);
+                            var kinds = new HashSet<ComponentKind>();
+                            foreach (var r in rows)
+                            {
+                                RepairKind(aircraft, components, r.Kind);
+                                ApplyRegulatoryReset(aircraft, r.Kind);
+                                kinds.Add(r.Kind);
+                            }
+                            PartInspectionFlags.ClearForKinds(aircraft.Parts, _partCatalog, kinds);
                         }
-                        PartInspectionFlags.ClearForKinds(aircraft.Parts, _partCatalog, kinds);
+                        if (defectsToResolve.Count > 0)
+                        {
+                            flagged = RevealInspectedParts(aircraft, defectsToResolve);
+                        }
                     },
-                    successMessage: "Todos os componentes foram restaurados.",
-                    downtimeHours: rows.Select(r => ResolveDowntimeForKind(r.Kind)).DefaultIfEmpty(CareerClock.DefaultRepairDowntimeHours).Max());
+                    kind: meta.Kind,
+                    getFlaggedCount: () => flagged,
+                    successMessage: meta.SuccessMessage,
+                    applyInContext: defectIdsToResolve.Count > 0 ? async context =>
+                    {
+                        var rowsDb = await context.AircraftDefects.Where(d => defectIdsToResolve.Contains(d.Id)).ToListAsync();
+                        foreach (var d in rowsDb)
+                        {
+                            d.IsResolved = true;
+                            d.ResolvedAtUtc = DateTime.UtcNow;
+                        }
+                    } : null,
+                    downtimeHours: downtimeHours);
             }
         }
 

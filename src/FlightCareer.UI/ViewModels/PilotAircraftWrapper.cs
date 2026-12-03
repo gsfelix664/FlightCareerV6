@@ -440,27 +440,7 @@ namespace FlightCareer.UI.ViewModels
         public ObservableCollection<DefectRowViewModel> DefectRows { get; } = new();
         public bool HasOpenDefects => OpenDefects.Count > 0;
         public bool HasGroundingDefects => OpenDefects.Any(d => d.IsGrounding);
-        public double DefectsRepairTotal
-        {
-            get
-            {
-                if (OpenDefects.Count == 0) return 0.0;
-                if (!PartComponentBridge.HasParts(Aircraft))
-                {
-                    return OpenDefects.Sum(d => d.RepairCost);
-                }
-
-                var quote = DefectPartLink.Quote(OpenDefects, Aircraft.Parts);
-                double partsCost = 0.0;
-                if (quote.PartsToReplace.Count > 0)
-                {
-                    var plan = PartReplacementPlanner.Plan(quote.PartsToReplace, _partCatalog, _classKey, CareerClock, bands: _catalog.PartBands);
-                    partsCost = plan.TotalCost;
-                }
-                return Math.Round(partsCost + quote.DefectsCost, 2);
-            }
-        }
-        public string RepairAllDefectsText => $"{DefectText.AllActionButtonLabel(OpenDefects, Aircraft.Parts)} · {_economy.ApplyCost(DefectsRepairTotal):C0}";
+        public string DefectsPanelTitle => DefectText.DefectsPanelTitle(OpenDefects, Aircraft.Parts);
 
         public void SetOpenDefects(IEnumerable<AircraftDefect> defects)
         {
@@ -473,10 +453,11 @@ namespace FlightCareer.UI.ViewModels
             }
             OnPropertyChanged(nameof(HasOpenDefects));
             OnPropertyChanged(nameof(HasGroundingDefects));
-            OnPropertyChanged(nameof(DefectsRepairTotal));
-            OnPropertyChanged(nameof(RepairAllDefectsText));
+            OnPropertyChanged(nameof(DefectsPanelTitle));
             OnPropertyChanged(nameof(TotalRepairCost));
             OnPropertyChanged(nameof(HasRepairs));
+            OnPropertyChanged(nameof(ShowTopRepairAllButton));
+            OnPropertyChanged(nameof(RepairAllLabel));
             OnPropertyChanged(nameof(RepairAllText));
             OnPropertyChanged(nameof(StatusLevel));
             OnPropertyChanged(nameof(StatusText));
@@ -495,37 +476,67 @@ namespace FlightCareer.UI.ViewModels
         public bool IsCrashed => Status.Level == AircraftStatusLevel.Destroyed;
         public bool CanService => !IsCrashed;
 
+        private bool HasExtraPartsToReplace
+        {
+            get
+            {
+                if (!PartComponentBridge.HasParts(Aircraft))
+                {
+                    return Components.Any(c => c.CanRepair);
+                }
+
+                var componentPartIds = Components
+                    .Where(c => c.CanRepair && c.ReplacementPlan != null)
+                    .SelectMany(c => c.ReplacementPlan!.Items)
+                    .Select(i => i.Part.Id)
+                    .ToList();
+                if (componentPartIds.Count == 0) return false;
+                if (OpenDefects.Count == 0) return true;
+
+                var quote = DefectPartLink.Quote(OpenDefects, Aircraft.Parts);
+                var linkedPartIds = quote.PartsToReplace.Select(p => p.Id).ToHashSet();
+                return componentPartIds.Any(id => !linkedPartIds.Contains(id));
+            }
+        }
+
         public double TotalRepairCost
         {
             get
             {
                 if (!PartComponentBridge.HasParts(Aircraft))
                 {
-                    return Components.Sum(c => c.RepairCost);
+                    double componentsCost = Components.Where(c => c.CanRepair).Sum(c => c.RepairCost);
+                    double defectsCost = OpenDefects.Where(d => !d.IsResolved).Sum(d => d.RepairCost);
+                    return Math.Round(componentsCost + defectsCost, 2);
                 }
 
-                var componentPlanItems = Components
+                var componentParts = Components
                     .Where(c => c.CanRepair && c.ReplacementPlan != null)
                     .SelectMany(c => c.ReplacementPlan!.Items)
-                    .ToList();
-                double componentCost = componentPlanItems.Sum(i => i.PartPrice + i.LaborCost);
+                    .Select(i => i.Part);
 
                 var quote = DefectPartLink.Quote(OpenDefects, Aircraft.Parts);
-                var plannedPartIds = componentPlanItems.Select(i => i.Part.Id).ToHashSet();
-                var extraParts = quote.PartsToReplace.Where(p => !plannedPartIds.Contains(p.Id)).ToList();
-
-                double extraPlanCost = 0.0;
-                if (extraParts.Count > 0)
+                var allParts = new List<AircraftPart>();
+                var seenIds = new HashSet<Guid>();
+                foreach (var p in componentParts.Concat(quote.PartsToReplace))
                 {
-                    var extraPlan = PartReplacementPlanner.Plan(extraParts, _partCatalog, _classKey, CareerClock, bands: _catalog.PartBands);
-                    extraPlanCost = extraPlan.TotalCost;
+                    if (seenIds.Add(p.Id)) allParts.Add(p);
                 }
 
-                return Math.Round(componentCost + extraPlanCost + quote.DefectsCost, 2);
+                double partsCost = 0.0;
+                if (allParts.Count > 0)
+                {
+                    var plan = PartReplacementPlanner.Plan(allParts, _partCatalog, _classKey, CareerClock, bands: _catalog.PartBands);
+                    partsCost = plan.TotalCost;
+                }
+
+                return Math.Round(partsCost + quote.DefectsCost, 2);
             }
         }
-        public bool HasRepairs => TotalRepairCost > 0;
-        public string RepairAllText => HasRepairs ? $"Reparar tudo · {_economy.ApplyCost(TotalRepairCost):C0}" : "Nada a reparar";
+        public bool HasRepairs => HasOpenDefects || HasExtraPartsToReplace || TotalRepairCost > 0;
+        public bool ShowTopRepairAllButton => HasRepairs && !HasOpenDefects;
+        public string RepairAllLabel => DefectText.ServiceAllLabel(OpenDefects, Aircraft.Parts, HasExtraPartsToReplace, HasPartsDriven);
+        public string RepairAllText => HasRepairs ? $"{RepairAllLabel} · {_economy.ApplyCost(TotalRepairCost):C0}" : RepairAllLabel;
 
         // --- Prazos reais (× 4) ---
         public string OilChangeLabel => $"Troca de óleo — a cada {MaintenancePricing.RealHours(MaintenancePricing.OilChangeIntervalHours):F0} h na vida real";
@@ -820,6 +831,12 @@ namespace FlightCareer.UI.ViewModels
                 }
                 RebuildZones();
                 RecalculateTopBoxes();
+                OnPropertyChanged(nameof(DefectsPanelTitle));
+                OnPropertyChanged(nameof(TotalRepairCost));
+                OnPropertyChanged(nameof(HasRepairs));
+                OnPropertyChanged(nameof(ShowTopRepairAllButton));
+                OnPropertyChanged(nameof(RepairAllLabel));
+                OnPropertyChanged(nameof(RepairAllText));
                 return;
             }
 
@@ -883,8 +900,11 @@ namespace FlightCareer.UI.ViewModels
             RebuildZones();
             RecalculateTopBoxes();
 
+            OnPropertyChanged(nameof(DefectsPanelTitle));
             OnPropertyChanged(nameof(TotalRepairCost));
             OnPropertyChanged(nameof(HasRepairs));
+            OnPropertyChanged(nameof(ShowTopRepairAllButton));
+            OnPropertyChanged(nameof(RepairAllLabel));
             OnPropertyChanged(nameof(RepairAllText));
         }
 

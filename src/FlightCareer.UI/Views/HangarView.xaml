@@ -523,24 +523,25 @@
                             <TextBlock Grid.Column="1" Text="{Binding LatestCheckText}" Foreground="{StaticResource HgText2}" FontSize="11" FontFamily="{StaticResource HgMono}"
                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                                        Visibility="{Binding HasPartsDriven, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                            <Button Grid.Column="2" Margin="8,0,0,0" Style="{StaticResource HgPrimary}" Content="{Binding RepairAllText}" IsEnabled="{Binding HasRepairs}"
+                            <Button Grid.Column="2" Margin="8,0,0,0" Style="{StaticResource HgPrimary}" Content="{Binding RepairAllText}"
+                                    Visibility="{Binding ShowTopRepairAllButton, Converter={StaticResource BooleanToVisibilityConverter}}"
                                     Command="{Binding DataContext.RepairAllCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
                         </Grid>
 
-                        <!-- PANES EM ABERTO -->
+                        <!-- PANES / INSPEÇÕES -->
                         <Border Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgRed}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,12"
                                 Visibility="{Binding HasOpenDefects, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <StackPanel>
                                 <Grid Margin="0,0,0,8">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <Border Width="3" Height="14" Background="{StaticResource HgRed}" CornerRadius="1.5" Margin="0,0,8,0"/>
-                                        <TextBlock Text="PANES EM ABERTO" Style="{StaticResource HgCardTitle}" Foreground="{StaticResource HgRed}"/>
+                                        <TextBlock Text="{Binding DefectsPanelTitle}" Style="{StaticResource HgCardTitle}" Foreground="{StaticResource HgRed}"/>
                                     </StackPanel>
-                                    <Button Style="{StaticResource HgDanger}" Content="{Binding RepairAllDefectsText}" HorizontalAlignment="Right"
-                                            Command="{Binding DataContext.RepairAllDefectsCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                    <Button Style="{StaticResource HgDanger}" Content="{Binding RepairAllText}" HorizontalAlignment="Right"
+                                            Command="{Binding DataContext.RepairAllCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
                                 </Grid>
                                 <TextBlock Style="{StaticResource HgLabel}" FontSize="11" Margin="0,0,0,8" TextWrapping="Wrap"
-                                           Text="Panes ficam no avião entre voos e após reiniciar o simulador. NO-GO impede o voo; DIFERIDA permite voar com o item inoperante."/>
+                                           Text="Itens NO-GO impedem o voo; DIFERIDA permite voar."/>
                                 <ItemsControl ItemsSource="{Binding DefectRows}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>

@@ -84,17 +84,59 @@ namespace FlightCareer.Domain.Services
         public static string ActionButtonLabel(AircraftDefect? defect, IEnumerable<AircraftPart>? installedParts = null) =>
             IsInspectionOnly(defect, installedParts) ? "Inspecionar" : "Reparar";
 
-        public static string AllActionButtonLabel(IEnumerable<AircraftDefect>? defects, IEnumerable<AircraftPart>? installedParts = null)
+        private static void ClassifyDefects(
+            IEnumerable<AircraftDefect>? defects,
+            IEnumerable<AircraftPart>? installedParts,
+            out bool hasFaults,
+            out bool hasInspections)
         {
-            if (defects == null) return "Reparar todas as panes";
-            var list = defects.ToList();
-            if (list.Count == 0) return "Reparar todas as panes";
+            hasFaults = false;
+            hasInspections = false;
+            if (defects == null) return;
 
             var parts = installedParts?.ToList();
-            int inspCount = list.Count(d => IsInspectionOnly(d, parts));
-            if (inspCount == list.Count) return "Fazer todas as inspeções";
-            if (inspCount == 0) return "Reparar todas as panes";
-            return "Reparar panes e inspecionar";
+            foreach (var d in defects)
+            {
+                if (IsInspectionOnly(d, parts)) hasInspections = true;
+                else hasFaults = true;
+            }
+        }
+
+        public static string ServiceAllLabel(bool hasFaults, bool hasInspections, bool hasExtraParts, bool isPartsDriven = true)
+        {
+            bool hasDefects = hasFaults || hasInspections;
+            if (hasDefects && hasExtraParts) return "Resolver tudo";
+            if (hasDefects)
+            {
+                if (hasInspections && !hasFaults) return "Fazer todas as inspeções";
+                if (hasFaults && !hasInspections) return "Reparar todas as panes";
+                return "Reparar panes e inspecionar";
+            }
+            if (hasExtraParts) return isPartsDriven ? "Trocar peças desgastadas" : "Reparar componentes";
+            return "Nada a reparar";
+        }
+
+        public static string ServiceAllLabel(
+            IEnumerable<AircraftDefect>? defects,
+            IEnumerable<AircraftPart>? installedParts,
+            bool hasExtraParts,
+            bool isPartsDriven = true)
+        {
+            ClassifyDefects(defects, installedParts, out bool hasFaults, out bool hasInspections);
+            return ServiceAllLabel(hasFaults, hasInspections, hasExtraParts, isPartsDriven);
+        }
+
+        public static string DefectsPanelTitle(bool hasFaults, bool hasInspections)
+        {
+            if (hasInspections && !hasFaults) return "INSPEÇÕES PENDENTES";
+            if (hasFaults && hasInspections) return "PANES E INSPEÇÕES";
+            return "PANES EM ABERTO";
+        }
+
+        public static string DefectsPanelTitle(IEnumerable<AircraftDefect>? defects, IEnumerable<AircraftPart>? installedParts = null)
+        {
+            ClassifyDefects(defects, installedParts, out bool hasFaults, out bool hasInspections);
+            return DefectsPanelTitle(hasFaults, hasInspections);
         }
         private static readonly Dictionary<string, string> Bases = new(StringComparer.OrdinalIgnoreCase)
         {

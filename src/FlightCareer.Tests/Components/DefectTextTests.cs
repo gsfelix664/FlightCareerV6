@@ -233,13 +233,68 @@ namespace FlightCareer.Tests.Components
             Assert.Equal("Reparar", DefectText.ActionButtonLabel(standardDefect, parts));
 
             Assert.True(DefectText.AllInspectionOnly(new[] { onlyInspection }, parts));
-            Assert.Equal("Fazer todas as inspeções", DefectText.AllActionButtonLabel(new[] { onlyInspection }, parts));
+            Assert.Equal("Fazer todas as inspeções", DefectText.ServiceAllLabel(new[] { onlyInspection }, parts, hasExtraParts: false));
 
             Assert.False(DefectText.AllInspectionOnly(new[] { standardDefect, inspectionWithBrokenPart }, parts));
-            Assert.Equal("Reparar todas as panes", DefectText.AllActionButtonLabel(new[] { standardDefect, inspectionWithBrokenPart }, parts));
+            Assert.Equal("Reparar todas as panes", DefectText.ServiceAllLabel(new[] { standardDefect, inspectionWithBrokenPart }, parts, hasExtraParts: false));
 
             Assert.False(DefectText.AllInspectionOnly(new[] { onlyInspection, standardDefect }, parts));
-            Assert.Equal("Reparar panes e inspecionar", DefectText.AllActionButtonLabel(new[] { onlyInspection, standardDefect }, parts));
+            Assert.Equal("Reparar panes e inspecionar", DefectText.ServiceAllLabel(new[] { onlyInspection, standardDefect }, parts, hasExtraParts: false));
+
+            Assert.Equal("Resolver tudo", DefectText.ServiceAllLabel(new[] { onlyInspection }, parts, hasExtraParts: true));
+            Assert.Equal("Resolver tudo", DefectText.ServiceAllLabel(new[] { standardDefect }, parts, hasExtraParts: true));
+            Assert.Equal("Resolver tudo", DefectText.ServiceAllLabel(new[] { onlyInspection, standardDefect }, parts, hasExtraParts: true));
+            Assert.Equal("Trocar peças desgastadas", DefectText.ServiceAllLabel(Array.Empty<AircraftDefect>(), parts, hasExtraParts: true, isPartsDriven: true));
+            Assert.Equal("Reparar componentes", DefectText.ServiceAllLabel(Array.Empty<AircraftDefect>(), parts, hasExtraParts: true, isPartsDriven: false));
+            Assert.Equal("Nada a reparar", DefectText.ServiceAllLabel(Array.Empty<AircraftDefect>(), parts, hasExtraParts: false));
+        }
+
+        [Theory]
+        [InlineData(false, true, false, true, "Fazer todas as inspeções")]
+        [InlineData(true, false, false, true, "Reparar todas as panes")]
+        [InlineData(true, true, false, true, "Reparar panes e inspecionar")]
+        [InlineData(false, true, true, true, "Resolver tudo")]
+        [InlineData(true, false, true, true, "Resolver tudo")]
+        [InlineData(true, true, true, true, "Resolver tudo")]
+        [InlineData(false, true, true, false, "Resolver tudo")]
+        [InlineData(true, false, true, false, "Resolver tudo")]
+        [InlineData(true, true, true, false, "Resolver tudo")]
+        [InlineData(false, false, true, true, "Trocar peças desgastadas")]
+        [InlineData(false, false, true, false, "Reparar componentes")]
+        [InlineData(false, false, false, true, "Nada a reparar")]
+        [InlineData(false, false, false, false, "Nada a reparar")]
+        public void DefectText_ServiceAllLabel_TodasAsCombinacoes(
+            bool hasFaults, bool hasInspections, bool hasExtraParts, bool isPartsDriven, string expected)
+        {
+            Assert.Equal(expected, DefectText.ServiceAllLabel(hasFaults, hasInspections, hasExtraParts, isPartsDriven));
+        }
+
+        [Fact]
+        public void DefectText_DefectsPanelTitle_TresCasos()
+        {
+            Assert.Equal("INSPEÇÕES PENDENTES", DefectText.DefectsPanelTitle(hasFaults: false, hasInspections: true));
+            Assert.Equal("PANES EM ABERTO", DefectText.DefectsPanelTitle(hasFaults: true, hasInspections: false));
+            Assert.Equal("PANES E INSPEÇÕES", DefectText.DefectsPanelTitle(hasFaults: true, hasInspections: true));
+
+            var brokenFlap = new AircraftPart
+            {
+                Id = Guid.NewGuid(),
+                PartId = "airframe.flaps",
+                IsBroken = true
+            };
+            var onlyInspection = new AircraftDefect { Code = "HARD_LANDING_INSPECTION" };
+            var inspectionWithBrokenPart = new AircraftDefect
+            {
+                Code = "FLAP_OVERSPEED_INSPECTION",
+                Cause = NativeWearFailureMap.CauseFor(5, "Flaps")
+            };
+            var standardDefect = new AircraftDefect { Code = DefectCatalog.EngineFailure };
+            var parts = new[] { brokenFlap };
+
+            Assert.Equal("INSPEÇÕES PENDENTES", DefectText.DefectsPanelTitle(new[] { onlyInspection }, parts));
+            Assert.Equal("PANES EM ABERTO", DefectText.DefectsPanelTitle(new[] { standardDefect }, parts));
+            Assert.Equal("PANES EM ABERTO", DefectText.DefectsPanelTitle(new[] { inspectionWithBrokenPart }, parts));
+            Assert.Equal("PANES E INSPEÇÕES", DefectText.DefectsPanelTitle(new[] { onlyInspection, standardDefect }, parts));
         }
 
         [Fact]
