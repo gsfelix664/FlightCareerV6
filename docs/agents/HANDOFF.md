@@ -2,10 +2,11 @@
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
 **Última atualização:** 2026-12-04 (65ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** integrados na base: textos das panes (PANES-TEXTOS), batida no solo com dano frontal (COLISAO), botão único no Hangar, quadro (filtro e largura), acentos, `iniciar.bat`, MISSAO-ORIGEM, BRIEF-PERNAS, CONTRATO-CICLO, FONTES-PADRAO e o rótulo do ICAO de origem/destino final no mapa do roteiro (`fix/mapa-rotulo-origem`). Build 0 erros, **1.819 testes**. Não conferidos na tela nem no MSFS.
+**Estado:** integrados na base: textos das panes (PANES-TEXTOS), batida no solo com dano frontal (COLISAO), botão único no Hangar, quadro (filtro e largura), acentos, `iniciar.bat`, MISSAO-ORIGEM, BRIEF-PERNAS, CONTRATO-CICLO, FONTES-PADRAO o rótulo do ICAO de origem/destino final no mapa do roteiro e a linha magenta do HUD (avião → próximo waypoint, `NextWaypointResolver`). Build 0 erros, **1.825 testes**. Não conferidos na tela nem no MSFS.
 **Próxima tarefa:** multipernas, `docs/plans/multipernas-manifesto.md` (só plano; começar por MP-1; decisões no § 5). BLUEPRINT-MODELO **adiado**.
 
 ## Conferir no app/MSFS (usuário)
+- **Linha magenta no HUD:** triângulo VFR → linha vai ao ponto de reporte, depois SDFT, SBPC e volta; troca ao passar o reporte e ao validar cada escala.
 - **Mapa do briefing:** triângulo VFR mostra o ICAO da origem (rótulo verde), sem duplicar quando volta à origem.
 - **Fontes (mín. 12):** abrir todas as telas e procurar texto cortado.
 - **Novo:** triângulo de SBMT volta a sair de SBMT; dois contratos iguais = uma perna; SBSJ (pax) + SBTA (carga); batida em árvore/solo gera dano frontal; botão único no Hangar.
