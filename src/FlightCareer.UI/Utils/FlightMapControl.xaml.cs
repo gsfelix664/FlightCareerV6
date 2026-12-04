@@ -1699,7 +1699,7 @@ namespace FlightCareer.UI.Utils
                     string icao = propIcao?.GetValue(item)?.ToString() ?? string.Empty;
                     return (lat, lon, icao);
                 }
-                catch { }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[FlightMapControl] Destino da missão ilegível: {ex.Message}"); }
             }
 
             return null;
@@ -1880,7 +1880,7 @@ namespace FlightCareer.UI.Utils
 
                 MainMap.SetZoomToFitRect(rect);
             }
-            catch { }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[FlightMapControl] Erro ao enquadrar a rota do voo gravado: {ex.Message}"); }
         }
 
         private GMapMarker CreateContractMarker(PointLatLng pos, string label, string colorHex, int zIndex = 120)

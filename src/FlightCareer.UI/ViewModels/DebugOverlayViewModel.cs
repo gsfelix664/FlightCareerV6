@@ -148,7 +148,6 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _engineChtColor = "#F0F4F8";
         [ObservableProperty] private double _engineOilTemp = 0;
         [ObservableProperty] private double _engineOilTempF = 0;
-        [ObservableProperty] private string _engineOilTempLabel = "ÓLEO (°F)";
         [ObservableProperty] private string _engineOilTempColor = "#F0F4F8";
         [ObservableProperty] private double _engineOilPressure = 0;
         [ObservableProperty] private string _engineOilPressureColor = "#F0F4F8";
