@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.Missions;
 
 namespace FlightCareer.Application.Services
 {
@@ -25,23 +26,24 @@ namespace FlightCareer.Application.Services
         /// <summary>Peso adicional por característica desafiadora na etapa intermediária.</summary>
         public const double FeatureWeight = 2.0;
 
+        private static readonly MissionDestinationRule LegacyFallbackRule = new()
+        {
+            Country = "same",
+            Tiers = new List<int> { 2, 3 }
+        };
+
         /// <summary>
         /// Critério de elegibilidade básico para candidatos a destino VFR só de ida.
         /// </summary>
-        public static bool Eligible(Airport origin, AirportCandidate c, int minNm, int maxNm)
+        public static bool Eligible(Airport origin, AirportCandidate c, int minNm, int maxNm, MissionDestinationRule? rule = null)
         {
-            if (origin == null || c == null || c.Airport == null) return false;
-            if (string.Equals(c.Airport.ICAO, origin.ICAO, StringComparison.OrdinalIgnoreCase)) return false;
+            if (!InstructionDestinations.IsInstructionDestinationEligible(origin, c, rule ?? LegacyFallbackRule))
+                return false;
 
             double dist = MissionGenerator.CalculateDistance(
                 origin.Latitude, origin.Longitude, c.Airport.Latitude, c.Airport.Longitude);
 
-            if (dist < minNm || dist > maxNm) return false;
-            if (!string.Equals(c.Airport.Country, origin.Country, StringComparison.OrdinalIgnoreCase)) return false;
-            if (c.Airport.Tier != 2 && c.Airport.Tier != 3) return false;
-            if (c.BestRunway == null || c.BestRunway.LengthFt < MinRunwayFt) return false;
-
-            return true;
+            return dist >= minNm && dist <= maxNm;
         }
 
         /// <summary>
@@ -53,16 +55,17 @@ namespace FlightCareer.Application.Services
             int minNm,
             int maxNm,
             int poolSize,
-            int? rotationSeed = null)
+            int? rotationSeed = null,
+            MissionDestinationRule? rule = null)
         {
             if (origin == null || candidates == null || candidates.Count == 0)
                 return Array.Empty<AirportCandidate>();
 
             int effectivePoolSize = poolSize < 1 ? 3 : poolSize;
 
-            // 1. Base = elegíveis com Tier == 3
+            // 1. Base = todos os elegíveis pela regra de destino
             var baseCandidates = candidates
-                .Where(c => c.Airport.Tier == 3 && Eligible(origin, c, minNm, maxNm))
+                .Where(c => Eligible(origin, c, minNm, maxNm, rule))
                 .ToList();
 
             if (baseCandidates.Count == 0)
@@ -172,11 +175,12 @@ namespace FlightCareer.Application.Services
             IReadOnlyList<AirportCandidate> candidates,
             int minNm,
             int maxNm,
-            Random random)
+            Random random,
+            MissionDestinationRule? rule = null)
         {
             if (origin == null || candidates == null || candidates.Count == 0) return null;
 
-            var eligible = candidates.Where(c => Eligible(origin, c, minNm, maxNm)).ToList();
+            var eligible = candidates.Where(c => Eligible(origin, c, minNm, maxNm, rule)).ToList();
             if (eligible.Count == 0) return null;
 
             var weighted = new List<(AirportCandidate Candidate, double Weight)>(eligible.Count);

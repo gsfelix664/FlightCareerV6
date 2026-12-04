@@ -497,6 +497,20 @@ namespace FlightCareer.Application.Services
             return (bearingRad * 180.0 / Math.PI + 360.0) % 360.0;
         }
 
+        private static (double MinNm, double MaxNm) ResolveSyntheticAreaRangeNm(MissionProfileDefinition? profile, MissionDefinition? sub)
+        {
+            int[]? areaNm = profile != null
+                ? profile.AreaNm
+                : sub?.Profiles?.FirstOrDefault(p => p.AreaNm is { Length: >= 2 })?.AreaNm;
+
+            if (areaNm is { Length: >= 2 } && areaNm[0] >= 0 && areaNm[1] >= areaNm[0])
+            {
+                return (areaNm[0], areaNm[1]);
+            }
+
+            return (5.0, 15.0);
+        }
+
         public static Mission CreateLocalInstructionMissionSync(
             Airport origin,
             MissionDefinition sub,
@@ -507,7 +521,8 @@ namespace FlightCareer.Application.Services
             MissionPayTable? payTable = null,
             MissionTextCatalog? textCatalog = null,
             IPlacesDataService? placesService = null,
-            IReadOnlyList<Airport>? referenceAirports = null)
+            IReadOnlyList<Airport>? referenceAirports = null,
+            MissionProfileDefinition? profile = null)
         {
             if (placesService != null)
             {
@@ -566,16 +581,17 @@ namespace FlightCareer.Application.Services
                 }
             }
 
+            var (minAreaNm, maxAreaNm) = ResolveSyntheticAreaRangeNm(profile, sub);
             double bestDistToTier = -1.0;
             double areaLat = origin.Latitude;
             double areaLon = origin.Longitude;
-            double distToArea = 10.0;
+            double distToArea = (minAreaNm + maxAreaNm) / 2.0;
             string dir = "N";
 
             for (int attempt = 0; attempt < 8; attempt++)
             {
                 double headingDeg = random.NextDouble() * 360.0;
-                double d = 5.0 + (random.NextDouble() * 10.0);
+                double d = minAreaNm + (random.NextDouble() * (maxAreaNm - minAreaNm));
                 double azRad = headingDeg * Math.PI / 180.0;
                 double cLat = origin.Latitude + ((d / 60.0) * Math.Cos(azRad));
                 double cosLat = Math.Max(0.01, Math.Cos(origin.Latitude * Math.PI / 180.0));
@@ -656,7 +672,8 @@ namespace FlightCareer.Application.Services
             MissionPayTable? payTable = null,
             MissionTextCatalog? textCatalog = null,
             IPlacesDataService? placesService = null,
-            IReadOnlyList<Airport>? referenceAirports = null)
+            IReadOnlyList<Airport>? referenceAirports = null,
+            MissionProfileDefinition? profile = null)
         {
             if (placesService != null)
             {
@@ -714,16 +731,17 @@ namespace FlightCareer.Application.Services
                 }
             }
 
+            var (minCheckAreaNm, maxCheckAreaNm) = ResolveSyntheticAreaRangeNm(profile, sub);
             double bestDistToTier = -1.0;
             double areaLat = origin.Latitude;
             double areaLon = origin.Longitude;
-            double distToArea = 10.0;
+            double distToArea = (minCheckAreaNm + maxCheckAreaNm) / 2.0;
             string dir = "N";
 
             for (int attempt = 0; attempt < 8; attempt++)
             {
                 double headingDeg = random.NextDouble() * 360.0;
-                double d = 5.0 + (random.NextDouble() * 10.0);
+                double d = minCheckAreaNm + (random.NextDouble() * (maxCheckAreaNm - minCheckAreaNm));
                 double azRad = headingDeg * Math.PI / 180.0;
                 double cLat = origin.Latitude + ((d / 60.0) * Math.Cos(azRad));
                 double cosLat = Math.Max(0.01, Math.Cos(origin.Latitude * Math.PI / 180.0));
@@ -1318,26 +1336,30 @@ namespace FlightCareer.Application.Services
                 variant = "triangle";
             }
 
-            var tier3 = candidates.Where(c => c.Airport.Tier == 3 && !string.Equals(c.Airport.ICAO, origin.ICAO, StringComparison.OrdinalIgnoreCase)).ToList();
-            var sameCountry = tier3.Where(c => string.Equals(c.Airport.Country, origin.Country, StringComparison.OrdinalIgnoreCase)).ToList();
+            var eligible = candidates
+                .Where(c => InstructionDestinations.IsInstructionDestinationEligible(origin, c, sub.Destination))
+                .ToList();
 
             bool isOutAndBack = string.Equals(variant, "out_and_back", StringComparison.OrdinalIgnoreCase);
             int minCandidatesNeeded = isOutAndBack ? 1 : 2;
-
-            if (sameCountry.Count >= minCandidatesNeeded) tier3 = sameCountry;
-            if (tier3.Count < minCandidatesNeeded) return null;
+            if (eligible.Count < minCandidatesNeeded) return null;
 
             if (isOutAndBack)
             {
+                double minLeg = profile?.LegNm != null && profile.LegNm.Length >= 1 ? profile.LegNm[0] : 40.0;
+                double maxLeg = profile?.LegNm != null && profile.LegNm.Length >= 2 ? profile.LegNm[1] : 120.0;
+                double minTotal = profile?.RangeNm != null && profile.RangeNm.Length >= 1 ? profile.RangeNm[0] : 80.0;
+                double maxTotal = profile?.RangeNm != null && profile.RangeNm.Length >= 2 ? profile.RangeNm[1] : 240.0;
+
                 var validCandidates = new List<(AirportCandidate A, double DistTotal)>();
-                for (int i = 0; i < tier3.Count; i++)
+                for (int i = 0; i < eligible.Count; i++)
                 {
-                    var candA = tier3[i];
+                    var candA = eligible[i];
                     double distOriginA = CalculateDistance(origin.Latitude, origin.Longitude, candA.Airport.Latitude, candA.Airport.Longitude);
-                    if (distOriginA >= 40.0 && distOriginA <= 120.0)
+                    if (distOriginA >= minLeg && distOriginA <= maxLeg)
                     {
                         double distTotal = distOriginA * 2.0;
-                        if (distTotal >= 80.0 && distTotal <= 240.0)
+                        if (distTotal >= minTotal && distTotal <= maxTotal)
                         {
                             validCandidates.Add((candA, Math.Round(distTotal, 0)));
                         }
@@ -1398,7 +1420,7 @@ namespace FlightCareer.Application.Services
                     ? catalog.Render(textKey, random, values, fallbackTitle, fallbackDesc)
                     : catalog.Render(sub.Id, random, values, fallbackTitle, fallbackDesc);
 
-                return CreateMissionObjectSync(
+                var outAndBackMission = CreateMissionObjectSync(
                     origin, origin, totalDist, sub, 1, 15.0, 0.0,
                     random, referenceTime, payMultiplier, payTable,
                     requiredTouchAndGoes: 0,
@@ -1407,36 +1429,35 @@ namespace FlightCareer.Application.Services
                     descriptionOverride: rendered.Description,
                     destRunway: null,
                     contractData: contractJson);
+                MissionBoardCore.ApplyProfilePhase(outAndBackMission, profile);
+                return outAndBackMission;
             }
             else
             {
                 bool isTgl = string.Equals(variant, "triangle_tgl", StringComparison.OrdinalIgnoreCase);
                 bool isLong = string.Equals(variant, "triangle_long", StringComparison.OrdinalIgnoreCase);
-                double minLeg = isLong
-                    ? (profile?.LegNm != null && profile.LegNm.Length >= 1 ? profile.LegNm[0] : 40.0)
-                    : 25.0;
-                double maxLeg = isLong
-                    ? (profile?.LegNm != null && profile.LegNm.Length >= 2 ? profile.LegNm[1] : 130.0)
-                    : (isTgl ? 70.0 : 90.0);
-                double minTotal = isLong
-                    ? (profile?.RangeNm != null && profile.RangeNm.Length >= 1 ? profile.RangeNm[0] : 150.0)
-                    : (isTgl ? 75.0 : 80.0);
-                double maxTotal = isLong
-                    ? (profile?.RangeNm != null && profile.RangeNm.Length >= 2 ? profile.RangeNm[1] : 300.0)
-                    : (isTgl ? 200.0 : 250.0);
+                double fallbackMinLeg = isLong ? 40.0 : 25.0;
+                double fallbackMaxLeg = isLong ? 130.0 : (isTgl ? 70.0 : 90.0);
+                double fallbackMinTotal = isLong ? 150.0 : (isTgl ? 75.0 : 80.0);
+                double fallbackMaxTotal = isLong ? 300.0 : (isTgl ? 200.0 : 250.0);
+
+                double minLeg = profile?.LegNm != null && profile.LegNm.Length >= 1 ? profile.LegNm[0] : fallbackMinLeg;
+                double maxLeg = profile?.LegNm != null && profile.LegNm.Length >= 2 ? profile.LegNm[1] : fallbackMaxLeg;
+                double minTotal = profile?.RangeNm != null && profile.RangeNm.Length >= 1 ? profile.RangeNm[0] : fallbackMinTotal;
+                double maxTotal = profile?.RangeNm != null && profile.RangeNm.Length >= 2 ? profile.RangeNm[1] : fallbackMaxTotal;
 
                 var validPairs = new List<(AirportCandidate A, AirportCandidate B, double DistTotal)>();
 
-                for (int i = 0; i < tier3.Count; i++)
+                for (int i = 0; i < eligible.Count; i++)
                 {
-                    var candA = tier3[i];
+                    var candA = eligible[i];
                     double distOriginA = CalculateDistance(origin.Latitude, origin.Longitude, candA.Airport.Latitude, candA.Airport.Longitude);
                     if (distOriginA < minLeg || distOriginA > maxLeg) continue;
 
-                    for (int j = 0; j < tier3.Count; j++)
+                    for (int j = 0; j < eligible.Count; j++)
                     {
                         if (i == j) continue;
-                        var candB = tier3[j];
+                        var candB = eligible[j];
 
                         double distAB = CalculateDistance(candA.Airport.Latitude, candA.Airport.Longitude, candB.Airport.Latitude, candB.Airport.Longitude);
                         if (distAB < minLeg || distAB > maxLeg) continue;
@@ -1518,7 +1539,7 @@ namespace FlightCareer.Application.Services
                     ? catalog.Render(textKey, random, values, fallbackTitle, fallbackDesc)
                     : catalog.Render(sub.Id, random, values, fallbackTitle, fallbackDesc);
 
-                return CreateMissionObjectSync(
+                var triangleMission = CreateMissionObjectSync(
                     origin, origin, totalDist, sub, 1, 15.0, 0.0,
                     random, referenceTime, payMultiplier, payTable,
                     requiredTouchAndGoes: 0,
@@ -1527,6 +1548,8 @@ namespace FlightCareer.Application.Services
                     descriptionOverride: rendered.Description,
                     destRunway: null,
                     contractData: contractJson);
+                MissionBoardCore.ApplyProfilePhase(triangleMission, profile);
+                return triangleMission;
             }
         }
 
@@ -1550,13 +1573,13 @@ namespace FlightCareer.Application.Services
             AirportCandidate? dest;
             if (string.Equals(variant, "intermediaria", StringComparison.OrdinalIgnoreCase))
             {
-                dest = VfrOneWayDestinations.PickIntermediate(origin, candidates, minRange, maxRange, random);
+                dest = VfrOneWayDestinations.PickIntermediate(origin, candidates, minRange, maxRange, random, def.Destination);
             }
             else
             {
                 int poolSize = profile?.RepeatPool ?? 3;
                 int rotationSeed = VfrOneWayDestinations.WeeklyRotationSeed(origin.ICAO, referenceTime);
-                var pool = VfrOneWayDestinations.BeginnerPool(origin, candidates, minRange, maxRange, poolSize, rotationSeed);
+                var pool = VfrOneWayDestinations.BeginnerPool(origin, candidates, minRange, maxRange, poolSize, rotationSeed, def.Destination);
                 dest = pool.Count > 0 ? pool[random.Next(pool.Count)] : null;
             }
 
