@@ -3850,3 +3850,6 @@
 - `MainViewModel.StartFlight`: filtra `ActiveMissions` por `ManifestScope.Split` antes das checagens de fase, cabine conversível, carga perigosa e `StartMonitoring`.
 - `BriefingViewModel` e `BriefingView.xaml`: roteiro, cartões, mapa de contratos, economia e totais passam a usar `_flightMissions` (somente contratos no aeródromo da aeronave); contratos aceitos em outros aeródromos exibem aviso `ElsewhereContractsWarning`.
 - Testes e docs: `ManifestScopeTests` (9 testes); atualizados `docs/sistemas/missoes-quadro.md` e `docs/plans/multipernas-manifesto.md`. Build 0 erros; 1.834/1.834 testes aprovados; `missions_golden.json` inalterado. Não testado no app nem no MSFS.
+
+## 2026-12-04 - Revisão da MP-1 (Claude)
+- APROVADO (`docs/reviews/MP-1-revisao.md`). Correção do revisor: no aceite, `IsAccepted`/`PilotId` passam a ser gravados antes do `ActiveMissions.Add`, porque o briefing reconstruído pelo `Add` ignorava o contrato recém-aceito.

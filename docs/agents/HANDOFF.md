@@ -1,11 +1,12 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-12-04 (65ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** integrados na base: textos das panes (PANES-TEXTOS), batida no solo com dano frontal (COLISAO), botão único no Hangar, quadro (filtro e largura), acentos, `iniciar.bat`, MISSAO-ORIGEM, BRIEF-PERNAS, CONTRATO-CICLO, FONTES-PADRAO o rótulo do ICAO de origem/destino final no mapa do roteiro e a linha magenta do HUD (avião → próximo waypoint, `NextWaypointResolver`). Build 0 erros, **1.825 testes**. Não conferidos na tela nem no MSFS.
-**Próxima tarefa:** multipernas, `docs/plans/multipernas-manifesto.md` (só plano; começar por MP-1; decisões no § 5). BLUEPRINT-MODELO **adiado**.
+**Última atualização:** 2026-12-04 (66ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** integrados na base: textos das panes (PANES-TEXTOS), batida no solo com dano frontal (COLISAO), botão único no Hangar, quadro (filtro e largura), acentos, `iniciar.bat`, MISSAO-ORIGEM, BRIEF-PERNAS, CONTRATO-CICLO, FONTES-PADRAO o rótulo do ICAO de origem/destino final no mapa do roteiro a linha magenta do HUD e a **MP-1** (voo leva só os contratos cuja origem é o aeródromo do avião, `ManifestScope`; sem `CarrierAircraftId`). Build 0 erros, **1.834 testes**. Não conferidos na tela nem no MSFS.
+**Próxima tarefa:** **MP-2** (`docs/plans/multipernas-manifesto.md` § 4; regras de capacidade por perna; decisões abertas no § 5, em especial a 2 e a 4). BLUEPRINT-MODELO **adiado**.
 
 ## Conferir no app/MSFS (usuário)
+- **MP-1:** aceitar contrato em SBMT, trocar para um avião em outro aeródromo → briefing mostra o aviso amarelo e o voo não leva o contrato; voltar ao avião de SBMT → contrato volta ao roteiro. Contrato recém-aceito aparece no briefing na hora.
 - **Linha magenta no HUD:** triângulo VFR → linha vai ao ponto de reporte, depois SDFT, SBPC e volta; troca ao passar o reporte e ao validar cada escala.
 - **Mapa do briefing:** triângulo VFR mostra o ICAO da origem (rótulo verde), sem duplicar quando volta à origem.
 - **Fontes (mín. 12):** abrir todas as telas e procurar texto cortado.
@@ -28,10 +29,10 @@
 - Desenho vetorial próprio por modelo; hoje `tools/blueprints/gen_blueprints.py` → `blueprints.json` (22 silhuetas, 46 modelos). Referências em `referencias/blueprints/INDICE.md` (faltam Grand Caravan, NXCub, Twin Otter, CT, ES-30).
 
 ## Pendências
+- MP-1: rota do overlay antes do voo (`DebugOverlayViewModel`) ainda usa todos os aceitos; com todos fora, o briefing mostra "Nenhum contrato aceito" junto do aviso.
 - Escalas: duas multi-escala dividem o rastreador; ponto restaurado vale para outra missão com o mesmo ICAO (MP-6). Limites em `docs/reviews/CES-2-revisao.md`.
 - SBST (base militar) sem torre no banco (o cenário não tem objeto de torre).
 - Barra de carga sem os 170 lb do piloto; METAR em cache sem aviso; combustível fixo 6,0 lbs/gal; `SimPauseDetector` no solo.
-- Git: `main` atrás; branches locais e worktree integradas foram limpas em 2026-12-03.
 
 ## Notas
 - App aberto trava o build: `-p:OutDir=<pasta temporária>`. SDK 2024 em `C:\MSFS 2024 SDK`. PC do escritório: 4 GB, sem MSFS.
