@@ -45,6 +45,10 @@
             20,
             40
           ],
+          "areaNm": [
+            8,
+            20
+          ],
           "pax": [
             1,
             1
@@ -204,11 +208,15 @@
       "destination": {
         "rule": "return_to_origin",
         "tiers": [
-          3
+          3,
+          4
         ],
         "country": "same",
         "runway": "any",
         "maxNm": null,
+        "minRunwayFtByTier": {
+          "4": 2500
+        },
         "profiles": {}
       },
       "profiles": [
@@ -216,8 +224,12 @@
           "variant": "triangle",
           "weight": 50,
           "rangeNm": [
-            80,
-            250
+            150,
+            200
+          ],
+          "legNm": [
+            28,
+            75
           ],
           "pax": [
             1,
@@ -235,8 +247,12 @@
           "variant": "out_and_back",
           "weight": 25,
           "rangeNm": [
-            80,
-            240
+            60,
+            120
+          ],
+          "legNm": [
+            30,
+            60
           ],
           "pax": [
             1,
@@ -254,8 +270,12 @@
           "variant": "triangle_tgl",
           "weight": 25,
           "rangeNm": [
-            75,
-            200
+            90,
+            180
+          ],
+          "legNm": [
+            28,
+            60
           ],
           "pax": [
             1,
@@ -273,14 +293,15 @@
           "variant": "triangle_long",
           "weight": 20,
           "rangeNm": [
-            150,
-            300
+            300,
+            400
           ],
           "legNm": [
-            40,
-            130
+            100,
+            150
           ],
           "minPilotLevel": 3,
+          "phase": 2,
           "pax": [
             1,
             1
@@ -344,11 +365,15 @@
         "rule": "standard",
         "tiers": [
           2,
-          3
+          3,
+          4
         ],
         "country": "same",
         "runway": "any",
         "maxNm": null,
+        "minRunwayFtByTier": {
+          "4": 2500
+        },
         "profiles": {}
       },
       "profiles": [
@@ -356,7 +381,7 @@
           "variant": "iniciante",
           "weight": 60,
           "rangeNm": [
-            30,
+            28,
             100
           ],
           "repeatPool": 6,
@@ -376,7 +401,7 @@
           "variant": "intermediaria",
           "weight": 40,
           "rangeNm": [
-            30,
+            28,
             150
           ],
           "minPilotLevel": 3,
@@ -590,7 +615,6 @@
       "destination": {
         "rule": "return_to_origin",
         "tiers": [
-          1,
           2,
           3,
           4
@@ -598,14 +622,45 @@
         "country": "same",
         "runway": "any",
         "maxNm": null,
+        "minRunwayFtByTier": {
+          "4": 2500
+        },
         "profiles": {}
       },
       "profiles": [
         {
-          "weight": 100,
+          "variant": "area",
+          "weight": 50,
           "rangeNm": [
             20,
             60
+          ],
+          "areaNm": [
+            15,
+            30
+          ],
+          "pax": [
+            1,
+            1
+          ],
+          "cargoLbs": [
+            0,
+            0
+          ],
+          "bigAirport": false,
+          "minRunwayFt": 0,
+          "paved": false
+        },
+        {
+          "variant": "out_and_back",
+          "weight": 50,
+          "rangeNm": [
+            30,
+            60
+          ],
+          "legNm": [
+            15,
+            30
           ],
           "pax": [
             1,

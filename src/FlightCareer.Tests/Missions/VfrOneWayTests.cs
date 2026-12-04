@@ -46,8 +46,9 @@ namespace FlightCareer.Tests.Missions
             Assert.NotNull(longProfile);
             Assert.Equal(3, longProfile.MinPilotLevel);
             Assert.Equal(20.0, longProfile.Weight);
-            Assert.Equal(new[] { 150, 300 }, longProfile.RangeNm);
-            Assert.Equal(new[] { 40, 130 }, longProfile.LegNm);
+            Assert.Equal(new[] { 300, 400 }, longProfile.RangeNm);
+            Assert.Equal(new[] { 100, 150 }, longProfile.LegNm);
+            Assert.Equal(2, longProfile.Phase);
         }
 
         [Fact]
@@ -292,7 +293,7 @@ namespace FlightCareer.Tests.Missions
             Assert.Equal("ORIG", mission.OriginICAO);
             Assert.NotEqual("ORIG", mission.DestinationICAO);
             Assert.True(mission.DestinationICAO == "NOT1" || mission.DestinationICAO == "NOT2");
-            Assert.InRange(mission.DistanceNM, 50, 100);
+            Assert.InRange(mission.DistanceNM, 28, 100);
             Assert.False(string.IsNullOrWhiteSpace(mission.OverflyWaypoints));
             Assert.Contains("Ponto de Reporte VFR", mission.OverflyWaypoints);
             Assert.Null(mission.ContractData); // sem escalas adicionais
@@ -448,13 +449,13 @@ namespace FlightCareer.Tests.Missions
         {
             var origin = new Airport { ICAO = "ORIG", Country = "Brazil", Tier = 3, Latitude = 0.0, Longitude = 0.0, ElevationFt = 1000 };
 
-            // Pernas entre 40 e 130 NM, total entre 150 e 300 NM
-            // ORIG (0, 0) -> A (1.0, 0) = 60 NM
-            // A (1.0, 0) -> B (1.0, 1.0) = 60 NM
-            // B (1.0, 1.0) -> ORIG (0, 0) = sqrt(60^2 + 60^2) ~ 84.85 NM
-            // Total ~ 205 NM
-            var candA = CreateCandidate("STPA", 1.0, 0.0, tier: 3, hasTower: false, runwayLength: 3500, surface: "ASPH");
-            var candB = CreateCandidate("STPB", 1.0, 1.0, tier: 3, hasTower: false, runwayLength: 3500, surface: "ASPH");
+            // Pernas entre 100 e 150 NM, total entre 300 e 400 NM
+            // ORIG (0, 0) -> A (1.9, 0) = 114 NM
+            // A (1.9, 0) -> B (0.95, 1.65) = 114 NM
+            // B (0.95, 1.65) -> ORIG (0, 0) = 114 NM
+            // Total ~ 342 NM
+            var candA = CreateCandidate("STPA", 1.9, 0.0, tier: 3, hasTower: false, runwayLength: 3500, surface: "ASPH");
+            var candB = CreateCandidate("STPB", 0.95, 1.65, tier: 3, hasTower: false, runwayLength: 3500, surface: "ASPH");
 
             var def = MissionCatalog.Shared.Get("navegacao_vfr")!;
             var profile = def.Profiles.First(p => p.Variant == "triangle_long");
@@ -466,7 +467,7 @@ namespace FlightCareer.Tests.Missions
             Assert.NotNull(mission);
             Assert.Equal("ORIG", mission.OriginICAO);
             Assert.Equal("ORIG", mission.DestinationICAO);
-            Assert.True(mission.DistanceNM >= 150, $"Distância total esperada >= 150 NM, obtido {mission.DistanceNM}");
+            Assert.InRange(mission.DistanceNM, 300, 400);
             Assert.True(mission.Title.Contains("Longa") || mission.Title.Contains("Longo"), $"Título esperado com Longa/Longo, obtido: {mission.Title}");
 
             Assert.NotNull(mission.ContractData);

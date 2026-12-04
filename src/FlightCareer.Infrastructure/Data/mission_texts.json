@@ -133,6 +133,16 @@
       "description": "Voo de cheque com examinador a bordo, saindo de {origin}. Vá à área de exame no setor {area_dir}, a {area_nm} NM, e passe por ela na faixa de {alt_band}. Depois retorne para {tgl} toques e arremetidas e pouso completo em {origin}."
     }
   ],
+  "cheque:out_and_back": [
+    {
+      "title": "Cheque Prático: Navegação Curta {origin} → {stop_a}",
+      "description": "Exame prático com examinador a bordo: planeje e voe de {origin} até {stop_a} ({distance_nm} NM ida e volta), cumpra o ponto de reporte VFR com pouso completo em {stop_a} e retorne a {origin} para pouso final."
+    },
+    {
+      "title": "Voo de Cheque / Navegação Curta ({stop_a})",
+      "description": "Avaliação prática com {pax} examinador a bordo ({distance_nm} NM total). Decole de {origin}, sobrevoe o ponto de reporte VFR, realize pouso completo em {stop_a} e regresse para pouso final em {origin}."
+    }
+  ],
   "instrucao_stol": [
     {
       "title": "Instrução STOL / Pouso Curto em {strip}",

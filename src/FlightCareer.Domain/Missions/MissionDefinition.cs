@@ -18,6 +18,8 @@ namespace FlightCareer.Domain.Missions
         /// <summary>Teto do produto dos multiplicadores de destino (padrão 12; missões de saúde usam mais).</summary>
         public double MaxMultiplier { get; set; } = MissionWeighting.DefaultDestinationMaxMultiplier;
         public double RealRouteMultiplier { get; set; } = 0.0;
+        /// <summary>Comprimento mínimo de pista (ft) exigido por tier do destino (ex.: {"4": 2500}).</summary>
+        public Dictionary<string, int> MinRunwayFtByTier { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
         // Compatibilidade legada
         public string? PreferredHubs { get; set; }
@@ -39,6 +41,8 @@ namespace FlightCareer.Domain.Missions
         public int? RepeatPool { get; set; }
         /// <summary>Fase de carreira exigida por este perfil quando maior que a da missão (ex.: carga pesada).</summary>
         public int? Phase { get; set; }
+        /// <summary>Distância (NM) [min, max] da área de instrução/cheque sintética em relação à origem.</summary>
+        public int[]? AreaNm { get; set; }
     }
 
     public sealed class MissionCrewDefinition

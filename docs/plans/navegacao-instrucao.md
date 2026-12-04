@@ -36,3 +36,12 @@ Plano conferido contra o código: fatos corretos, com duas ressalvas.
 - Peso por tier (proposta: 10 no tier 3; 2 e 4 como a triangular, 3 e 6).
 - "Poucos destinos repetidos": critério determinístico por origem.
 - Etiquetas de destino para torre, pista curta e relevo; o que fazer sem candidato no raio.
+
+## Decisão de 2026-12-04 (`INSTR-DIST` — alinhamento RBAC 61)
+- **Contexto:** Pela regra do RBAC 61, voo local vai até 27 NM (50 km) e navegação tem pernas > 27 NM. No jogo, limites antigos estavam fixos no código (`5–15` NM em área sintética, `40–120` NM no out-and-back, `25–70/90` NM no triângulo, `Tier == 3` fixo) e deixavam aeródromos tier 4 com boa pista (ex.: Atibaia `SDTB`, tier 4, terra 3.777 ft, a 22,9 NM de `SBMT`) fora do cheque curto.
+- **Decisões do usuário (2026-12-04):**
+  - `instrucao_local`: área sintética a **8–20 NM** (`areaNm: [8, 20]`; áreas reais do DECEA continuam com prioridade).
+  - `navegacao_vfr`: tiers **3 e 4** (`triangle` 28–75 / 150–200; `triangle_tgl` 28–60 / 90–180; `out_and_back` 30–60 / 60–120; `triangle_long` 100–150 / 300–400 com `phase: 2`).
+  - `navegacao_vfr_ida`: tiers **2, 3 e 4**, distância mínima **28 NM** (`iniciante` 28–100, `intermediaria` 28–150).
+  - `cheque`: tiers **2, 3 e 4**, dividido em duas variantes com peso 50/50 — `area` (15–30 NM da origem, 2 TGL) e `out_and_back` (perna 15–30 NM, total 30–60 NM, pouso com parada total no destino e retorno à origem; cai em `area` se não houver destino elegível). Desvio para alternativa no cheque ficou fora de escopo nesta entrega.
+  - **Tier 4:** só entra como destino/escala quando a melhor pista tiver comprimento ≥ **2.500 ft** (`minRunwayFtByTier: {"4": 2500}`). Caso real `SBMT → SDTB` (22,9 NM): elegível apenas no **cheque `out_and_back`** (15–30 NM) e nunca na navegação (< 28 NM).

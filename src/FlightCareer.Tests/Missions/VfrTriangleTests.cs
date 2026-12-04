@@ -145,6 +145,7 @@ namespace FlightCareer.Tests.Missions
                 new(new Airport { ICAO = "SDCO", Name = "Sorocaba", Country = "Brazil", Tier = 3, Latitude = -23.4808, Longitude = -47.4897, ElevationFt = 2077 }, new Runway { AirportIdent = "SDCO", LengthFt = 5000, Surface = "ASPH" }),
                 new(new Airport { ICAO = "SDAI", Name = "Americana", Country = "Brazil", Tier = 3, Latitude = -22.7631, Longitude = -47.2650, ElevationFt = 1800 }, new Runway { AirportIdent = "SDAI", LengthFt = 3600, Surface = "ASPH" }),
                 new(new Airport { ICAO = "SDBP", Name = "Bragança", Country = "Brazil", Tier = 3, Latitude = -22.9778, Longitude = -46.5381, ElevationFt = 2800 }, new Runway { AirportIdent = "SDBP", LengthFt = 4000, Surface = "ASPH" }),
+                new(new Airport { ICAO = "SBPC", Name = "Poços de Caldas", Country = "Brazil", Tier = 3, Latitude = -22.2500, Longitude = -46.5000, ElevationFt = 4100 }, new Runway { AirportIdent = "SBPC", LengthFt = 4000, Surface = "ASPH" }),
                 new(new Airport { ICAO = "SBSJ", Name = "São José", Country = "Brazil", Tier = 3, Latitude = -23.2289, Longitude = -45.8625, ElevationFt = 2120 }, new Runway { AirportIdent = "SBSJ", LengthFt = 6000, Surface = "ASPH" })
             };
 
@@ -192,11 +193,11 @@ namespace FlightCareer.Tests.Missions
                     // out_and_back
                     seenVariants.Add("out_and_back");
                     Assert.Equal("full_stop", contract.StopMode);
-                    Assert.True(mission.DistanceNM >= 80.0 && mission.DistanceNM <= 240.0, $"Distância out_and_back fora de faixa: {mission.DistanceNM}");
+                    Assert.True(mission.DistanceNM >= 60.0 && mission.DistanceNM <= 120.0, $"Distância out_and_back fora de faixa: {mission.DistanceNM}");
 
                     // Etapa única (origem -> A): distância = metade do total
                     double legDist = mission.DistanceNM / 2.0;
-                    Assert.True(legDist >= 40.0 && legDist <= 120.0, $"Etapa out_and_back fora da faixa 40-120: {legDist}");
+                    Assert.True(legDist >= 30.0 && legDist <= 60.0, $"Etapa out_and_back fora da faixa 30-60: {legDist}");
                 }
                 else if (contract.Stops.Count == 2)
                 {
@@ -204,7 +205,7 @@ namespace FlightCareer.Tests.Missions
                     {
                         // triangle_tgl
                         seenVariants.Add("triangle_tgl");
-                        Assert.True(mission.DistanceNM >= 75.0 && mission.DistanceNM <= 200.0, $"Distância triangle_tgl fora de faixa: {mission.DistanceNM}");
+                        Assert.True(mission.DistanceNM >= 90.0 && mission.DistanceNM <= 180.0, $"Distância triangle_tgl fora de faixa: {mission.DistanceNM}");
                     }
                     else
                     {
@@ -212,12 +213,12 @@ namespace FlightCareer.Tests.Missions
                         if (mission.Title.Contains("Longa"))
                         {
                             seenVariants.Add("triangle_long");
-                            Assert.True(mission.DistanceNM >= 150.0 && mission.DistanceNM <= 300.0, $"Distância triangle_long fora de faixa: {mission.DistanceNM}");
+                            Assert.True(mission.DistanceNM >= 300.0 && mission.DistanceNM <= 400.0, $"Distância triangle_long fora de faixa: {mission.DistanceNM}");
                         }
                         else
                         {
                             seenVariants.Add("triangle");
-                            Assert.True(mission.DistanceNM >= 80.0 && mission.DistanceNM <= 250.0, $"Distância triangle fora de faixa: {mission.DistanceNM}");
+                            Assert.True(mission.DistanceNM >= 150.0 && mission.DistanceNM <= 200.0, $"Distância triangle fora de faixa: {mission.DistanceNM}");
                         }
                     }
                 }

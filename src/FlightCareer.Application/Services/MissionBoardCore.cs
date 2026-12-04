@@ -186,15 +186,31 @@ namespace FlightCareer.Application.Services
                 var nearbyAirports = cache?.Tier1And2Airports ?? candidates.Where(c => c.Airport.Tier <= 2).Select(c => c.Airport).ToList();
                 var referenceAirports = candidates.Select(c => c.Airport).ToList();
                 return WithPersonLuggage(MissionGenerator.CreateLocalInstructionMissionSync(
-                    origin, def, random, referenceTime, nearbyAirports, payMultiplier, payTable, textCatalog, placesService, referenceAirports), def, random);
+                    origin, def, random, referenceTime, nearbyAirports, payMultiplier, payTable, textCatalog, placesService, referenceAirports, profile), def, random);
             }
 
             if (def.Generator == "checkride")
             {
+                if (string.Equals(profile.Variant, "out_and_back", StringComparison.OrdinalIgnoreCase))
+                {
+                    var checkOutAndBack = MissionGenerator.CreateVfrTriangleMissionSync(
+                        origin, def, random, referenceTime, candidates, payMultiplier, payTable, textCatalog, profile);
+                    if (checkOutAndBack != null)
+                    {
+                        ApplyProfilePhase(checkOutAndBack, profile);
+                        return WithPersonLuggage(checkOutAndBack, def, random);
+                    }
+                }
+
                 var nearbyAirports = cache?.Tier1And2Airports ?? candidates.Where(c => c.Airport.Tier <= 2).Select(c => c.Airport).ToList();
                 var referenceAirports = candidates.Select(c => c.Airport).ToList();
-                return WithPersonLuggage(MissionGenerator.CreateCheckrideMissionSync(
-                    origin, def, random, referenceTime, nearbyAirports, payMultiplier, payTable, textCatalog, placesService, referenceAirports), def, random);
+                var areaProfile = string.Equals(profile.Variant, "out_and_back", StringComparison.OrdinalIgnoreCase)
+                    ? def.Profiles.FirstOrDefault(p => string.Equals(p.Variant, "area", StringComparison.OrdinalIgnoreCase)) ?? profile
+                    : profile;
+                var checkride = MissionGenerator.CreateCheckrideMissionSync(
+                    origin, def, random, referenceTime, nearbyAirports, payMultiplier, payTable, textCatalog, placesService, referenceAirports, areaProfile);
+                ApplyProfilePhase(checkride, profile);
+                return WithPersonLuggage(checkride, def, random);
             }
 
             if (def.Generator == "scenic_tour")
@@ -228,7 +244,9 @@ namespace FlightCareer.Application.Services
             {
                 var triangle = MissionGenerator.CreateVfrTriangleMissionSync(
                     origin, def, random, referenceTime, candidates, payMultiplier, payTable, textCatalog, profile);
-                return triangle != null ? WithPersonLuggage(triangle, def, random) : null;
+                if (triangle == null) return null;
+                ApplyProfilePhase(triangle, profile);
+                return WithPersonLuggage(triangle, def, random);
             }
 
             if (def.Generator == "vfr_one_way")
@@ -351,9 +369,9 @@ namespace FlightCareer.Application.Services
         }
 
         /// <summary>Eleva a fase exigida quando o perfil sorteado pede uma maior que a da missão.</summary>
-        private static void ApplyProfilePhase(Mission mission, MissionProfileDefinition profile)
+        internal static void ApplyProfilePhase(Mission mission, MissionProfileDefinition? profile)
         {
-            if (profile.Phase is not int phase || phase <= (int)mission.RequiredPhase) return;
+            if (profile?.Phase is not int phase || phase <= (int)mission.RequiredPhase) return;
 
             var required = (CareerPhase)phase;
             mission.RequiredPhase = required;
