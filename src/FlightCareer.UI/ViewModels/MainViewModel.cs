@@ -946,21 +946,36 @@ namespace FlightCareer.UI.ViewModels
                     }
                 }
 
-                double totalBatchPayload = itemsToAccept.Sum(m => m.PayloadLbs);
-                int totalBatchPax = itemsToAccept.Sum(m => m.PassengerCount);
-
-                if (totalBatchPayload > type.MaxPayloadLbs || totalBatchPax > type.MaxPax)
+                string? local = activeAircraft.CurrentLocationICAO;
+                var candidatos = ManifestScope.Split(ActiveMissions, local).OnBoard.ToList();
+                var seenIds = new HashSet<Guid>(candidatos.Where(m => m.Id != Guid.Empty).Select(m => m.Id));
+                foreach (var item in itemsToAccept)
                 {
-                    var capacityWarning = System.Windows.MessageBox.Show(
-                        $"Aviso de Capacidade Operacional:\n\n" +
-                        $"Sua aeronave ativa ({type.Model}) possui capacidade máxima de {type.MaxPayloadLbs:N0} LBS e {type.MaxPax} PAX.\n" +
-                        $"O conjunto selecionado totaliza {totalBatchPayload:N0} LBS e {totalBatchPax} PAX.\n\n" +
-                        $"Deseja aceitar mesmo assim (ex: para realizar em múltiplos voos ou trocar de aeronave no Hangar)?",
-                        "Alerta de Capacidade da Aeronave",
-                        System.Windows.MessageBoxButton.YesNo,
-                        System.Windows.MessageBoxImage.Question);
+                    var mission = item.Mission;
+                    if (!ManifestScope.IsAtAircraft(mission, local)) continue;
+                    if (candidatos.Any(c => ReferenceEquals(c, mission)) || (mission.Id != Guid.Empty && !seenIds.Add(mission.Id)))
+                        continue;
+                    candidatos.Add(mission);
+                }
 
-                    if (capacityWarning != System.Windows.MessageBoxResult.Yes) return;
+                if (candidatos.Count > 0)
+                {
+                    string originIcao = !string.IsNullOrWhiteSpace(local) ? local : candidatos[0].OriginICAO;
+                    var legs = BriefingLegPlanner.Plan(candidatos, originIcao);
+                    var limits = AircraftLoadLimits.From(type.MaxPax, type.MaxPayloadLbs, activeAircraft.Configuration, type.HasConvertibleCabin);
+                    var issues = ManifestRules.CheckLegs(legs, limits);
+                    if (issues.Count > 0)
+                    {
+                        var capacityWarning = System.Windows.MessageBox.Show(
+                            $"Aviso de capacidade ({type.Model}):\n\n" +
+                            $"{ManifestRules.FormatWarning(issues)}\n\n" +
+                            $"Deseja aceitar mesmo assim (ex.: voar em mais de uma ida ou trocar de aeronave)?",
+                            "Alerta de Capacidade da Aeronave",
+                            System.Windows.MessageBoxButton.YesNo,
+                            System.Windows.MessageBoxImage.Question);
+
+                        if (capacityWarning != System.Windows.MessageBoxResult.Yes) return;
+                    }
                 }
             }
 
@@ -1079,6 +1094,31 @@ namespace FlightCareer.UI.ViewModels
                     System.Windows.MessageBoxButton.OK,
                     System.Windows.MessageBoxImage.Error);
                 return;
+            }
+
+            if (aircraft.AircraftType != null && flightMissions.Count > 0)
+            {
+                var flightType = aircraft.AircraftType;
+                string flightOrigin = !string.IsNullOrWhiteSpace(aircraft.CurrentLocationICAO)
+                    ? aircraft.CurrentLocationICAO
+                    : flightMissions[0].OriginICAO;
+                var flightLegs = BriefingLegPlanner.Plan(flightMissions, flightOrigin);
+                var flightLimits = AircraftLoadLimits.From(
+                    flightType.MaxPax,
+                    flightType.MaxPayloadLbs,
+                    aircraft.Configuration,
+                    flightType.HasConvertibleCabin);
+                var flightIssues = ManifestRules.CheckLegs(flightLegs, flightLimits);
+                if (flightIssues.Count > 0)
+                {
+                    var capacityStart = System.Windows.MessageBox.Show(
+                        $"{ManifestRules.FormatWarning(flightIssues)}\n\nDeseja iniciar o voo mesmo assim?",
+                        "Aviso de Capacidade",
+                        System.Windows.MessageBoxButton.YesNo,
+                        System.Windows.MessageBoxImage.Warning);
+
+                    if (capacityStart != System.Windows.MessageBoxResult.Yes) return;
+                }
             }
 
             var groundingDefects = _flightMonitor.GetGroundingDefects(aircraft.Id);

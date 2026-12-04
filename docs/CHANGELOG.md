@@ -3853,3 +3853,9 @@
 
 ## 2026-12-04 - Revisão da MP-1 (Claude)
 - APROVADO (`docs/reviews/MP-1-revisao.md`). Correção do revisor: no aceite, `IsAccepted`/`PilotId` passam a ser gravados antes do `ActiveMissions.Add`, porque o briefing reconstruído pelo `Add` ignorava o contrato recém-aceito.
+
+## 2026-12-04 - Capacidade do manifesto por perna (MP-2) (Gemini)
+- `Domain/Missions/MissionDefinition.cs` e `mission_catalog.json`: campo `ExclusiveCabin` / `"exclusiveCabin": true` adicionado aos 22 contratos exclusivos (instrução/cheque, VIP/executivo, aeromédico e paraquedismo).
+- `Domain/Missions/ManifestRules.cs`: nova lógica pura (`AircraftLoadLimits`, `ManifestIssue`, `CheckLoad`, `CheckLegs`, `MtowIssue`, `IsExclusiveCabin`, `FormatWarning`) validando assentos, cabine de carga com PAX, payload total, bagageiro em cabine conversível, carga perigosa e cabine exclusiva por perna.
+- `MainViewModel.cs`, `BriefingViewModel.cs` e `BriefingView.xaml`: avisos de capacidade por perna no aceite, no briefing (banner `CapacityWarning` incluindo MTOW) e antes de `StartFlight` (sem bloquear); gate pré-voo passa a comparar o simulador com a carga da perna de partida (`DepartureLegLoad`).
+- `ManifestRulesTests.cs` (17 testes): build 0 erros; 1.851/1.851 testes aprovados; `missions_golden.json` inalterado. Não testado na tela nem no MSFS.

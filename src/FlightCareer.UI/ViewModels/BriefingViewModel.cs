@@ -36,6 +36,7 @@ namespace FlightCareer.UI.ViewModels
         private string _nearestAirportMsfsIdent = string.Empty;
         private CancellationTokenSource? _weatherCts;
         private AircraftType? _activeAircraftType;
+        private string? _activeAircraftConfiguration;
         private DifficultyMode _pilotDifficulty = DifficultyMode.Medium;
         private readonly Dictionary<string, int> _airportTiers = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Runway> _longestRunways = new(StringComparer.OrdinalIgnoreCase);
@@ -236,10 +237,16 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _fuelCostText = "$0";
         [ObservableProperty] private string _fuelRangeWarning = string.Empty;
         [ObservableProperty] private string _elsewhereContractsWarning = string.Empty;
+        [ObservableProperty] private string _capacityWarning = string.Empty;
 
         partial void OnElsewhereContractsWarningChanged(string value)
         {
             OnPropertyChanged(nameof(HasElsewhereContractsWarning));
+        }
+
+        partial void OnCapacityWarningChanged(string value)
+        {
+            OnPropertyChanged(nameof(HasCapacityWarning));
         }
 
         // Cabeçalho da aeronave ativa (acima do W&B).
@@ -252,6 +259,7 @@ namespace FlightCareer.UI.ViewModels
         public double FuelTankRemainderFraction => Math.Max(0.0, 1.0 - FuelTankFraction);
         public bool HasFuelRangeWarning => !string.IsNullOrWhiteSpace(FuelRangeWarning);
         public bool HasElsewhereContractsWarning => !string.IsNullOrWhiteSpace(ElsewhereContractsWarning);
+        public bool HasCapacityWarning => !string.IsNullOrWhiteSpace(CapacityWarning);
         public string WbLegPrefix => SelectedLeg != null ? "Cálculo para " : "Nenhuma perna selecionada";
         public string WbLegRouteHighlight => SelectedLeg != null ? $"LEG {SelectedLeg.LegNumber} ({SelectedLeg.OriginICAO} ➔ {SelectedLeg.DestinationICAO})" : string.Empty;
 
@@ -450,6 +458,7 @@ namespace FlightCareer.UI.ViewModels
                     FooterNetText = "$0";
                     FooterXpText = "≈ 0 XP";
                     FooterXpBestText = "até ≈ 0 XP";
+                    CapacityWarning = string.Empty;
                     _longestRunways.Clear();
                     SelectedLeg = null;
                     UpdateSelectedLegWbAndFuel();
@@ -666,6 +675,33 @@ namespace FlightCareer.UI.ViewModels
                     });
                 }
 
+                if (_activeAircraftType != null)
+                {
+                    var loadLimits = AircraftLoadLimits.From(
+                        _activeAircraftType.MaxPax,
+                        _activeAircraftType.MaxPayloadLbs,
+                        _activeAircraftConfiguration,
+                        _activeAircraftType.HasConvertibleCabin);
+                    var capacityIssues = new List<ManifestIssue>(ManifestRules.CheckLegs(legPlans, loadLimits));
+                    foreach (var leg in RouteLegs)
+                    {
+                        if (leg.IsOverweight)
+                        {
+                            capacityIssues.Add(ManifestRules.MtowIssue(
+                                leg.LegNumber,
+                                leg.OriginICAO,
+                                leg.DestinationICAO,
+                                leg.TakeoffWeightLbs,
+                                leg.AircraftMtowLbs));
+                        }
+                    }
+                    CapacityWarning = ManifestRules.FormatWarning(capacityIssues);
+                }
+                else
+                {
+                    CapacityWarning = string.Empty;
+                }
+
                 RouteSummaryDisplay = summaryHops.Any() ? string.Join(" ➔ ", summaryHops) : $"{originIcao} ➔ (SEM ROTA)";
                 TotalRouteDistanceNM = totalDistance;
 
@@ -866,6 +902,16 @@ namespace FlightCareer.UI.ViewModels
             return false;
         }
 
+        private (int Pax, double CargoLbs, double PayloadLbs) DepartureLegLoad()
+        {
+            if (RouteLegs.Count > 0)
+            {
+                var leg = RouteLegs[0];
+                return (leg.OnboardPax, leg.OnboardCargoLbs, leg.LegPayloadLbs);
+            }
+            return (TotalPaxCount, TotalCargoWeight, TotalManifestWeight);
+        }
+
         private void ValidatePreFlightConditions()
         {
             InitializeChecklistItems();
@@ -954,7 +1000,11 @@ namespace FlightCareer.UI.ViewModels
             double fuelDiff = FuelQuantity - HangarAircraftFuel;
             bool fuelOk = connectionOk && HangarAircraftFuel > 0 && (Math.Abs(fuelDiff) <= Math.Max(1.0, HangarAircraftFuel * 0.02));
 
-            double plannedPayload = TotalManifestWeight;
+            var departureLoad = DepartureLegLoad();
+            double plannedPayload = departureLoad.PayloadLbs;
+            int plannedPax = departureLoad.Pax;
+            double plannedCargoLbs = departureLoad.CargoLbs;
+            double plannedSeatsWeight = (plannedPax + 1) * 170.0;
             double fuelWeight = FuelWeightLbs > 0 ? FuelWeightLbs : (FuelQuantity * fuelWeightPerGal);
             double stationsSum = _simConnect.HasWeightState
                 ? SimLoadMath.StationsPayloadLbs(_simConnect.CurrentWeightState.GetPayloadStations())
@@ -1025,14 +1075,14 @@ namespace FlightCareer.UI.ViewModels
                 toleranceBadge: locTolerance);
 
             // 3. Payload & Passageiros
-            string payloadSoftware = $"Manifesto: {TotalPaxCount} PAX • {plannedPayload:N0} lbs (Peso para PAX: {TotalSeatsWeight:N0} lbs | Peso para Carga: {TotalCargoWeight:N0} lbs)";
+            string payloadSoftware = $"Manifesto: {plannedPax} PAX • {plannedPayload:N0} lbs (Peso para PAX: {plannedSeatsWeight:N0} lbs | Peso para Carga: {plannedCargoLbs:N0} lbs)";
             string payloadSim;
             string payloadExplanation;
             string payloadTolerance;
             if (!connectionOk)
             {
                 payloadSim = "Aguardando telemetria de peso...";
-                payloadExplanation = $"Carga útil exigida no manifesto: {plannedPayload:N0} lbs (Peso para PAX: {TotalSeatsWeight:N0} lbs | Peso para Carga: {TotalCargoWeight:N0} lbs).";
+                payloadExplanation = $"Carga útil exigida no manifesto: {plannedPayload:N0} lbs (Peso para PAX: {plannedSeatsWeight:N0} lbs | Peso para Carga: {plannedCargoLbs:N0} lbs).";
                 payloadTolerance = "AGUARDANDO";
             }
             else if (payloadOk)
@@ -1046,10 +1096,10 @@ namespace FlightCareer.UI.ViewModels
                 string diffStr = payloadDiff > 0 ? $"+{payloadDiff:N0} lbs (excesso)" : $"{payloadDiff:N0} lbs (falta)";
                 payloadSim = $"✕ Carga útil no MSFS: {reportedSimPayload:N0} lbs ({diffStr})";
                 payloadTolerance = payloadDiff > 0 ? $"+{payloadDiff:N0} lbs" : $"{payloadDiff:N0} lbs";
-                payloadExplanation = $"⚠️ Peso para PAX: {TotalSeatsWeight:N0} lbs ({TotalPaxCount} PAX + Piloto) | Peso para Carga: {TotalCargoWeight:N0} lbs. Total: {plannedPayload:N0} lbs. IMPORTANTE: No MSFS 2024, clique no botão azul 'CARREGAR A AERONAVE' para aplicar!";
+                payloadExplanation = $"⚠️ Peso para PAX: {plannedSeatsWeight:N0} lbs ({plannedPax} PAX + Piloto) | Peso para Carga: {plannedCargoLbs:N0} lbs. Total: {plannedPayload:N0} lbs. IMPORTANTE: No MSFS 2024, clique no botão azul 'CARREGAR A AERONAVE' para aplicar!";
             }
             UpdateChecklistItem(2, "👥", "PAYLOAD & PASSAGEIROS", payloadSoftware, payloadSim, payloadOk, payloadExplanation, payloadOk ? "OK" : "DIVERGENTE",
-                cleanPlanned: $"{plannedPayload:N0} lbs ({TotalPaxCount} PAX)",
+                cleanPlanned: $"{plannedPayload:N0} lbs ({plannedPax} PAX)",
                 cleanSim: !connectionOk ? "--" : $"{reportedSimPayload:N0} lbs",
                 toleranceBadge: payloadTolerance);
 
@@ -1100,10 +1150,10 @@ namespace FlightCareer.UI.ViewModels
                 SimPayloadLbs: reportedSimPayload,
                 PlannedFuelGal: HangarAircraftFuel,
                 SimFuelGal: FuelQuantity,
-                PlannedPax: TotalPaxCount,
-                PlannedPaxLbs: TotalPaxCount * 170.0,
+                PlannedPax: plannedPax,
+                PlannedPaxLbs: plannedPax * 170.0,
                 PilotLbs: 170.0,
-                PlannedCargoLbs: TotalCargoWeight));
+                PlannedCargoLbs: plannedCargoLbs));
 
             SyncGateItems(gateResult.Items);
             GateCounterText = $"{gateResult.PassedCount} / 4 OK";
@@ -1331,6 +1381,7 @@ Localização: {HangarAircraftLocation}
                         ? pilot.Hangar.FirstOrDefault(a => a.Id == pilot.ActiveAircraftId.Value)
                         : null;
                     _activeAircraftType = active?.AircraftType;
+                    _activeAircraftConfiguration = active?.Configuration;
                 }
             }
             catch (Exception ex)
