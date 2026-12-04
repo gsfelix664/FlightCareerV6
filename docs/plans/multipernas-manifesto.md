@@ -1,6 +1,6 @@
 # Multipernas e consolidação de contratos — análise e plano
 
-> **Estado (2026-12-03): só análise; nada implementado.** Pedido do usuário: comparar a proposta dele (FlightManifest/FlightSession) com o projeto, planejar e implementar em sessão futura.
+> **Estado (2026-12-04): MP-1 e MP-2 feitas.** Roteiro de testes no MSFS: `docs/plans/roteiro-msfs-multipernas.md` (cada MP acrescenta o seu bloco). Pedido do usuário: comparar a proposta dele (FlightManifest/FlightSession) com o projeto, planejar e implementar em sessão futura.
 > Base comparada: `feat/component-health-system` com MISSAO-ORIGEM e BRIEF-PERNAS. CONTRATO-CICLO (cancelamento, fora de pista, resgate, raio), pré-requisito, integrado em seguida no mesmo dia.
 
 ## 1. Conclusão
@@ -46,7 +46,7 @@ A ideia central (contrato ≠ execução perna a perna) **já é o modelo do pro
 | ID | Entrega | Arquivos principais | Depende |
 |---|---|---|---|
 | **MP-1** | **Feito (2026-12-04)**: contratos a bordo = `OriginICAO` igual ao local da aeronave (`ManifestScope`); sem `CarrierAircraftId`, sem bloqueio de venda | `ManifestScope`, `MainViewModel`, `BriefingViewModel`, `BriefingView.xaml` | CICLO |
-| **MP-2** | `Domain/Missions/ManifestRules`: por perna, pax ≤ assentos, peso ≤ payload/MTOW (cabine conversível), carga perigosa e `exclusiveCabin` do `mission_catalog.json` (VIP, aeromédico, instrução, paraquedismo...). Aceite avisa; início do voo **bloqueia** com o motivo. Inclui § 3.2 e § 3.3 | catálogo, `MainViewModel`, `BriefingViewModel` | MP-1 |
+| **MP-2** | **Feito (2026-12-04)**: `Domain/Missions/ManifestRules`: por perna, pax ≤ assentos, peso ≤ payload/MTOW (cabine conversível), carga perigosa e `exclusiveCabin` do `mission_catalog.json` (VIP, aeromédico, instrução, paraquedismo...). Aceite e início do voo **só avisam** (§ 5.2). Inclui § 3.2 e § 3.3 | catálogo, `MainViewModel`, `BriefingViewModel` | MP-1 |
 | **MP-3** | Ordem da rota: permutação ótima até 7 destinos, vizinho mais próximo acima; respeita a ordem interna das escalas; reordenar à mão, gravado em `Mission.RouteOrder` | `BriefingLegPlanner`, briefing | MP-2 |
 | **MP-4** | Combustível da rota inteira + reserva: indica a primeira perna que exige abastecer e o custo estimado (`FuelPriceService`); respeita `RequireNoRefuel` | `FuelEndurance`, briefing | MP-3 |
 | **MP-5** | Fim da perna: botão "Quadro local" e "Próxima perna"; quadro com capacidade restante e filtro "cabe a bordo" | overlay, quadro | MP-2 |
@@ -59,9 +59,9 @@ Ordem sugerida: MP-1 → MP-2 → MP-3 → MP-4/MP-5 → MP-6 → MP-7. Golden d
 
 ## 5. Decisões em aberto (usuário)
 1. **Prazo de entrega** do contrato aceito: hoje não vence (combina com "voar em outro dia"). Recomendação: não criar por ora; se criar, relógio de carreira e multa, só em urgentes.
-2. Excesso de capacidade: bloquear no início do voo (recomendado) ou só avisar?
+2. ~~Excesso de capacidade~~ **decidido (2026-12-04): só avisar** (aceite e início do voo pedem confirmação).
 3. Espera no solo: relógio de carreira com botão (recomendado) ou tempo real?
-4. Cabine exclusiva: lista inicial sugerida VIP/executivo, aeromédico, instrução, cheque, paraquedismo.
+4. ~~Cabine exclusiva~~ **decidido (2026-12-04):** VIP/executivo, aeromédico (UTI e órgãos), instrução e cheque (inclui `check_flight`), paraquedismo; `exclusiveCabin` no `mission_catalog.json`.
 
 ## 6. Decisões já tomadas (2026-12-03) — ciclo do contrato
 - Pouso em outro aeródromo: voo encerra com XP; contrato continua, perna atualizada. Fora de pista: contratos mantidos, XP 50 %, resgate $300 + $10/NM × dificuldade e taxas do aeródromo. Raio do aeródromo: 1,5 NM (3 NM com pista ≥ 8.000 ft).

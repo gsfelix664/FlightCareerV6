@@ -3859,3 +3859,8 @@
 - `Domain/Missions/ManifestRules.cs`: nova lógica pura (`AircraftLoadLimits`, `ManifestIssue`, `CheckLoad`, `CheckLegs`, `MtowIssue`, `IsExclusiveCabin`, `FormatWarning`) validando assentos, cabine de carga com PAX, payload total, bagageiro em cabine conversível, carga perigosa e cabine exclusiva por perna.
 - `MainViewModel.cs`, `BriefingViewModel.cs` e `BriefingView.xaml`: avisos de capacidade por perna no aceite, no briefing (banner `CapacityWarning` incluindo MTOW) e antes de `StartFlight` (sem bloquear); gate pré-voo passa a comparar o simulador com a carga da perna de partida (`DepartureLegLoad`).
 - `ManifestRulesTests.cs` (17 testes): build 0 erros; 1.851/1.851 testes aprovados; `missions_golden.json` inalterado. Não testado na tela nem no MSFS.
+
+## 2026-12-04 - Revisão da MP-2 e roteiro de testes no MSFS (Claude)
+- APROVADO (`docs/reviews/MP-2-revisao.md`). Decisões do usuário: excesso de capacidade só avisa; cabine exclusiva para VIP/executivo (inclui `agro_executivo`), aeromédico, instrução e cheque (inclui `check_flight`) e paraquedismo.
+- Correção do revisor: cabine conversível em configuração de carga usa o payload expandido (`CabinConversion.GetEffectiveCapacity`) no aviso de payload; teste novo. 1.852 testes.
+- `docs/plans/roteiro-msfs-multipernas.md`: roteiro de testes no simulador (MP-1 e MP-2; blocos das próximas MPs a preencher).
