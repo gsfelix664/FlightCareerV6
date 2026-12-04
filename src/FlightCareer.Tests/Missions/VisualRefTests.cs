@@ -15,11 +15,8 @@ namespace FlightCareer.Tests.Missions
         {
             "lago",
             "barragem",
-            "montanha",
-            "pico",
             "ilha",
             "cachoeira",
-            "vulcao",
             "cabo",
             "praia",
             "ponte",

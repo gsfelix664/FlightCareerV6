@@ -1406,11 +1406,11 @@
     "DestinationIcao": "SBJR",
     "Pax": 1,
     "CargoLbs": 0,
-    "Reward": 986.71,
-    "DistanceNm": 32,
-    "Title": "Treinamento em Voo: Setor E (Praia do Leme) e Toques em SBJR",
+    "Reward": 1029.94,
+    "DistanceNm": 35,
+    "Title": "Treinamento em Voo: Setor E (Ilha da Laje) e Toques em SBJR",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área Praia do Leme@-22.96417,-43.17111,3.0,4500,3500,100",
+    "OverflyWaypoints": "P:Área Ilha da Laje@-22.93457,-43.14723,3.0,4500,3500,100",
     "ContractData": null
   },
   {
@@ -1602,11 +1602,11 @@
     "DestinationIcao": "SBJR",
     "Pax": 1,
     "CargoLbs": 0,
-    "Reward": 1118.93,
-    "DistanceNm": 35,
-    "Title": "Treinamento em Voo: Setor E (Morro Cara de Cão) e Toques em SBJR",
+    "Reward": 1212.88,
+    "DistanceNm": 41,
+    "Title": "Treinamento em Voo: Setor NE (Ilha da Conceição) e Toques em SBJR",
     "RequiredTouchAndGoes": 1,
-    "OverflyWaypoints": "P:Área Morro Cara de Cão@-22.94030,-43.15368,3.0,4000,2500,100",
+    "OverflyWaypoints": "P:Área Ilha da Conceição@-22.87175,-43.11550,3.0,4000,2500,100",
     "ContractData": null
   },
   {
@@ -1616,11 +1616,11 @@
     "DestinationIcao": "SBJR",
     "Pax": 1,
     "CargoLbs": 0,
-    "Reward": 935.39,
-    "DistanceNm": 33,
-    "Title": "Instrução Local: Manobras no Setor NE (Morro de Santo Antônio) (2 TGL)",
+    "Reward": 962.32,
+    "DistanceNm": 35,
+    "Title": "Instrução Local: Manobras no Setor NE (Ilha das Enxadas) (2 TGL)",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área Morro de Santo Antônio@-22.90743,-43.17925,3.0,4500,3500,100",
+    "OverflyWaypoints": "P:Área Ilha das Enxadas@-22.88350,-43.17503,3.0,4500,3500,100",
     "ContractData": null
   },
   {

@@ -52,11 +52,8 @@
           "areaRefKinds": [
             "lago",
             "barragem",
-            "montanha",
-            "pico",
             "ilha",
             "cachoeira",
-            "vulcao",
             "cabo",
             "praia",
             "ponte",
@@ -655,11 +652,8 @@
           "areaRefKinds": [
             "lago",
             "barragem",
-            "montanha",
-            "pico",
             "ilha",
             "cachoeira",
-            "vulcao",
             "cabo",
             "praia",
             "ponte",
