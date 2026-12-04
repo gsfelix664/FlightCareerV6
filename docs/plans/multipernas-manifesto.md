@@ -45,7 +45,7 @@ A ideia central (contrato ≠ execução perna a perna) **já é o modelo do pro
 ## 4. Plano (uma tarefa por branch; Domain puro com testes; specs no Opus)
 | ID | Entrega | Arquivos principais | Depende |
 |---|---|---|---|
-| **MP-1** | `Mission.CarrierAircraftId` (nulo = ainda no aeródromo; preenchido no início do voo; limpo na entrega/cancelamento). Voo leva só os a bordo da aeronave + os do aeródromo atual; briefing avisa dos que estão em outro avião. Vender/trocar avião com carga: bloquear a venda. Legado: adotar a aeronave ativa se a localização bater | `Mission`, schema, `ContractLifecycle`, `MainViewModel`, `FlightMonitor` (quentes) | CICLO |
+| **MP-1** | **Feito (2026-12-04)**: contratos a bordo = `OriginICAO` igual ao local da aeronave (`ManifestScope`); sem `CarrierAircraftId`, sem bloqueio de venda | `ManifestScope`, `MainViewModel`, `BriefingViewModel`, `BriefingView.xaml` | CICLO |
 | **MP-2** | `Domain/Missions/ManifestRules`: por perna, pax ≤ assentos, peso ≤ payload/MTOW (cabine conversível), carga perigosa e `exclusiveCabin` do `mission_catalog.json` (VIP, aeromédico, instrução, paraquedismo...). Aceite avisa; início do voo **bloqueia** com o motivo. Inclui § 3.2 e § 3.3 | catálogo, `MainViewModel`, `BriefingViewModel` | MP-1 |
 | **MP-3** | Ordem da rota: permutação ótima até 7 destinos, vizinho mais próximo acima; respeita a ordem interna das escalas; reordenar à mão, gravado em `Mission.RouteOrder` | `BriefingLegPlanner`, briefing | MP-2 |
 | **MP-4** | Combustível da rota inteira + reserva: indica a primeira perna que exige abastecer e o custo estimado (`FuelPriceService`); respeita `RequireNoRefuel` | `FuelEndurance`, briefing | MP-3 |
@@ -68,3 +68,4 @@ Ordem sugerida: MP-1 → MP-2 → MP-3 → MP-4/MP-5 → MP-6 → MP-7. Golden d
 - Cancelar: volta à origem original, zerado; o avião fica onde está. Vale para carga, pax e escalas.
 - Batida no solo: dano frontal proporcional à velocidade; perda total só com crash do simulador ou impacto violento (mantido).
 - Interface: botão único de reparo/inspeção no Hangar; fonte mínima 12; filtro de mapa discreto e lista do quadro mais larga.
+- **MP-1 (2026-12-04) — sem coluna nova (`CarrierAircraftId`):** `Mission.OriginICAO` de um contrato aceito já representa a posição atual da carga (atualizada em `FlightService.ProcessFlightFinishAsync` e `FlightMonitor`; o traslado "pular" em `FerryFlightViewModel` move só o avião). Regra: a bordo = aceito e `OriginICAO` igual (sem diferenciar maiúsculas, com `Trim`) a `PilotAircraft.CurrentLocationICAO` (local nulo/vazio mantém todos a bordo por compatibilidade legado); contratos em outro aeródromo ficam lá e podem ser levados por qualquer avião do piloto no mesmo local (transbordo livre).
