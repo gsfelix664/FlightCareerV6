@@ -511,6 +511,105 @@ namespace FlightCareer.Application.Services
             return (5.0, 15.0);
         }
 
+        private static bool TryResolveVisualRefConfig(
+            MissionProfileDefinition? profile,
+            MissionDefinition? sub,
+            out double minNm,
+            out double maxNm,
+            out IReadOnlySet<string> kinds)
+        {
+            var effective = profile ?? sub?.Profiles?.FirstOrDefault(p => p.AreaNm is { Length: >= 2 });
+            if (effective?.AreaNm is { Length: >= 2 } areaNm
+                && areaNm[0] >= 0
+                && areaNm[1] >= areaNm[0]
+                && effective.AreaRefKinds is { Count: > 0 } refKinds)
+            {
+                minNm = areaNm[0];
+                maxNm = areaNm[1];
+                kinds = new HashSet<string>(refKinds, StringComparer.OrdinalIgnoreCase);
+                return true;
+            }
+
+            minNm = 0.0;
+            maxNm = 0.0;
+            kinds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            return false;
+        }
+
+        public static bool TryPickVisualReferenceArea(
+            Airport origin,
+            double minNm,
+            double maxNm,
+            IReadOnlySet<string> kinds,
+            IPlacesDataService places,
+            IReadOnlyList<Airport>? nearbyTierAirports,
+            Random random,
+            out TouristPoiInfo poi)
+        {
+            poi = default!;
+            if (origin == null || places == null || kinds == null || kinds.Count == 0 || random == null)
+                return false;
+
+            var rawPois = places.FindPois(origin.Latitude, origin.Longitude, minNm, maxNm, kinds);
+            if (rawPois == null || rawPois.Count == 0)
+                return false;
+
+            var bestByName = new Dictionary<string, TouristPoiInfo>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < rawPois.Count; i++)
+            {
+                var cand = rawPois[i];
+                if (string.IsNullOrWhiteSpace(cand.Name))
+                    continue;
+
+                if (nearbyTierAirports != null && nearbyTierAirports.Count > 0)
+                {
+                    bool tooClose = false;
+                    for (int j = 0; j < nearbyTierAirports.Count; j++)
+                    {
+                        var a = nearbyTierAirports[j];
+                        if (CalculateDistance(cand.Lat, cand.Lon, a.Latitude, a.Longitude) < 5.0)
+                        {
+                            tooClose = true;
+                            break;
+                        }
+                    }
+                    if (tooClose)
+                        continue;
+                }
+
+                string key = cand.Name.Trim();
+                if (!bestByName.TryGetValue(key, out var existing) || cand.Popularity > existing.Popularity)
+                {
+                    bestByName[key] = cand;
+                }
+            }
+
+            if (bestByName.Count == 0)
+                return false;
+
+            var candidates = new List<TouristPoiInfo>(bestByName.Values);
+            double totalWeight = 0.0;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                totalWeight += Math.Max(1.0, 1.0 + candidates[i].Popularity);
+            }
+
+            double roll = random.NextDouble() * totalWeight;
+            double running = 0.0;
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                running += Math.Max(1.0, 1.0 + candidates[i].Popularity);
+                if (roll <= running)
+                {
+                    poi = candidates[i];
+                    return true;
+                }
+            }
+
+            poi = candidates[^1];
+            return true;
+        }
+
         public static Mission CreateLocalInstructionMissionSync(
             Airport origin,
             MissionDefinition sub,
@@ -587,40 +686,60 @@ namespace FlightCareer.Application.Services
             double areaLon = origin.Longitude;
             double distToArea = (minAreaNm + maxAreaNm) / 2.0;
             string dir = "N";
+            string areaDir = dir;
+            string areaIdent = $"Área de instrução {dir}";
 
-            for (int attempt = 0; attempt < 8; attempt++)
+            if (placesService != null
+                && TryResolveVisualRefConfig(profile, sub, out double refMinNm, out double refMaxNm, out var refKinds)
+                && TryPickVisualReferenceArea(origin, refMinNm, refMaxNm, refKinds, placesService, nearbyTierAirports, random, out var visualPoi))
             {
-                double headingDeg = random.NextDouble() * 360.0;
-                double d = minAreaNm + (random.NextDouble() * (maxAreaNm - minAreaNm));
-                double azRad = headingDeg * Math.PI / 180.0;
-                double cLat = origin.Latitude + ((d / 60.0) * Math.Cos(azRad));
-                double cosLat = Math.Max(0.01, Math.Cos(origin.Latitude * Math.PI / 180.0));
-                double cLon = origin.Longitude + ((d / (60.0 * cosLat)) * Math.Sin(azRad));
-
-                double minDist = double.MaxValue;
-                if (nearbyTierAirports != null && nearbyTierAirports.Count > 0)
+                areaLat = visualPoi.Lat;
+                areaLon = visualPoi.Lon;
+                distToArea = CalculateDistance(origin.Latitude, origin.Longitude, visualPoi.Lat, visualPoi.Lon);
+                double headingDeg = CalculateInitialBearing(origin.Latitude, origin.Longitude, visualPoi.Lat, visualPoi.Lon);
+                dir = GetCardinalDirection(headingDeg);
+                areaDir = $"{dir} ({visualPoi.Name})";
+                areaIdent = $"Área {visualPoi.Name}";
+            }
+            else
+            {
+                for (int attempt = 0; attempt < 8; attempt++)
                 {
-                    for (int j = 0; j < nearbyTierAirports.Count; j++)
+                    double headingDeg = random.NextDouble() * 360.0;
+                    double d = minAreaNm + (random.NextDouble() * (maxAreaNm - minAreaNm));
+                    double azRad = headingDeg * Math.PI / 180.0;
+                    double cLat = origin.Latitude + ((d / 60.0) * Math.Cos(azRad));
+                    double cosLat = Math.Max(0.01, Math.Cos(origin.Latitude * Math.PI / 180.0));
+                    double cLon = origin.Longitude + ((d / (60.0 * cosLat)) * Math.Sin(azRad));
+
+                    double minDist = double.MaxValue;
+                    if (nearbyTierAirports != null && nearbyTierAirports.Count > 0)
                     {
-                        var a = nearbyTierAirports[j];
-                        double distToA = CalculateDistance(cLat, cLon, a.Latitude, a.Longitude);
-                        if (distToA < minDist) minDist = distToA;
+                        for (int j = 0; j < nearbyTierAirports.Count; j++)
+                        {
+                            var a = nearbyTierAirports[j];
+                            double distToA = CalculateDistance(cLat, cLon, a.Latitude, a.Longitude);
+                            if (distToA < minDist) minDist = distToA;
+                        }
+                    }
+                    else
+                    {
+                        minDist = 100.0;
+                    }
+
+                    if (minDist >= 5.0 || minDist > bestDistToTier)
+                    {
+                        bestDistToTier = minDist;
+                        areaLat = cLat;
+                        areaLon = cLon;
+                        distToArea = d;
+                        dir = GetCardinalDirection(headingDeg);
+                        if (minDist >= 5.0) break;
                     }
                 }
-                else
-                {
-                    minDist = 100.0;
-                }
 
-                if (minDist >= 5.0 || minDist > bestDistToTier)
-                {
-                    bestDistToTier = minDist;
-                    areaLat = cLat;
-                    areaLon = cLon;
-                    distToArea = d;
-                    dir = GetCardinalDirection(headingDeg);
-                    if (minDist >= 5.0) break;
-                }
+                areaDir = dir;
+                areaIdent = $"Área de instrução {dir}";
             }
 
             int altBase = 2500 + (random.Next(0, 3) * 500);
@@ -628,7 +747,6 @@ namespace FlightCareer.Application.Services
             int synthRefElevFt = ResolveReferenceElevationFt(areaLat, areaLon, origin, referenceAirports);
             string altBand = FormatAltitudeBand(synthRefElevFt, altBase, altTop);
 
-            string areaIdent = $"Área de instrução {dir}";
             string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint(areaIdent, areaLat, areaLon, 3.0, altTop, altBase, synthRefElevFt);
 
             int tgl = random.Next(1, 3);
@@ -639,7 +757,7 @@ namespace FlightCareer.Application.Services
             {
                 ["origin"] = origin.ICAO,
                 ["dest"] = origin.ICAO,
-                ["area_dir"] = dir,
+                ["area_dir"] = areaDir,
                 ["area_nm"] = distToArea.ToString("F0"),
                 ["alt_band"] = altBand,
                 ["maneuvers"] = maneuvers,
@@ -647,8 +765,8 @@ namespace FlightCareer.Application.Services
                 ["distance_nm"] = totalDist.ToString("F0")
             };
 
-            string fallbackTitle = $"Instrução Local: Setor {dir} ({tgl} TGL)";
-            string fallbackDesc = $"Voo de instrução no setor {dir} a {distToArea:F0} NM ({altBand}). Pratique {maneuvers}. Retorne para {tgl} TGL(s) e pouso completo em {origin.ICAO}.";
+            string fallbackTitle = $"Instrução Local: Setor {areaDir} ({tgl} TGL)";
+            string fallbackDesc = $"Voo de instrução no setor {areaDir} a {distToArea:F0} NM ({altBand}). Pratique {maneuvers}. Retorne para {tgl} TGL(s) e pouso completo em {origin.ICAO}.";
 
             var catalog = textCatalog ?? MissionTextCatalog.Default;
             var rendered = catalog.Render(sub.Id, random, values, fallbackTitle, fallbackDesc);
@@ -737,40 +855,60 @@ namespace FlightCareer.Application.Services
             double areaLon = origin.Longitude;
             double distToArea = (minCheckAreaNm + maxCheckAreaNm) / 2.0;
             string dir = "N";
+            string areaDir = dir;
+            string areaIdent = $"Área de instrução {dir}";
 
-            for (int attempt = 0; attempt < 8; attempt++)
+            if (placesService != null
+                && TryResolveVisualRefConfig(profile, sub, out double refMinNm, out double refMaxNm, out var refKinds)
+                && TryPickVisualReferenceArea(origin, refMinNm, refMaxNm, refKinds, placesService, nearbyTierAirports, random, out var visualPoi))
             {
-                double headingDeg = random.NextDouble() * 360.0;
-                double d = minCheckAreaNm + (random.NextDouble() * (maxCheckAreaNm - minCheckAreaNm));
-                double azRad = headingDeg * Math.PI / 180.0;
-                double cLat = origin.Latitude + ((d / 60.0) * Math.Cos(azRad));
-                double cosLat = Math.Max(0.01, Math.Cos(origin.Latitude * Math.PI / 180.0));
-                double cLon = origin.Longitude + ((d / (60.0 * cosLat)) * Math.Sin(azRad));
-
-                double minDist = double.MaxValue;
-                if (nearbyTierAirports != null && nearbyTierAirports.Count > 0)
+                areaLat = visualPoi.Lat;
+                areaLon = visualPoi.Lon;
+                distToArea = CalculateDistance(origin.Latitude, origin.Longitude, visualPoi.Lat, visualPoi.Lon);
+                double headingDeg = CalculateInitialBearing(origin.Latitude, origin.Longitude, visualPoi.Lat, visualPoi.Lon);
+                dir = GetCardinalDirection(headingDeg);
+                areaDir = $"{dir} ({visualPoi.Name})";
+                areaIdent = $"Área {visualPoi.Name}";
+            }
+            else
+            {
+                for (int attempt = 0; attempt < 8; attempt++)
                 {
-                    for (int j = 0; j < nearbyTierAirports.Count; j++)
+                    double headingDeg = random.NextDouble() * 360.0;
+                    double d = minCheckAreaNm + (random.NextDouble() * (maxCheckAreaNm - minCheckAreaNm));
+                    double azRad = headingDeg * Math.PI / 180.0;
+                    double cLat = origin.Latitude + ((d / 60.0) * Math.Cos(azRad));
+                    double cosLat = Math.Max(0.01, Math.Cos(origin.Latitude * Math.PI / 180.0));
+                    double cLon = origin.Longitude + ((d / (60.0 * cosLat)) * Math.Sin(azRad));
+
+                    double minDist = double.MaxValue;
+                    if (nearbyTierAirports != null && nearbyTierAirports.Count > 0)
                     {
-                        var a = nearbyTierAirports[j];
-                        double distToA = CalculateDistance(cLat, cLon, a.Latitude, a.Longitude);
-                        if (distToA < minDist) minDist = distToA;
+                        for (int j = 0; j < nearbyTierAirports.Count; j++)
+                        {
+                            var a = nearbyTierAirports[j];
+                            double distToA = CalculateDistance(cLat, cLon, a.Latitude, a.Longitude);
+                            if (distToA < minDist) minDist = distToA;
+                        }
+                    }
+                    else
+                    {
+                        minDist = 100.0;
+                    }
+
+                    if (minDist >= 5.0 || minDist > bestDistToTier)
+                    {
+                        bestDistToTier = minDist;
+                        areaLat = cLat;
+                        areaLon = cLon;
+                        distToArea = d;
+                        dir = GetCardinalDirection(headingDeg);
+                        if (minDist >= 5.0) break;
                     }
                 }
-                else
-                {
-                    minDist = 100.0;
-                }
 
-                if (minDist >= 5.0 || minDist > bestDistToTier)
-                {
-                    bestDistToTier = minDist;
-                    areaLat = cLat;
-                    areaLon = cLon;
-                    distToArea = d;
-                    dir = GetCardinalDirection(headingDeg);
-                    if (minDist >= 5.0) break;
-                }
+                areaDir = dir;
+                areaIdent = $"Área de instrução {dir}";
             }
 
             int altBase = 2500 + (random.Next(0, 3) * 500);
@@ -778,7 +916,6 @@ namespace FlightCareer.Application.Services
             int synthRefElevFt = ResolveReferenceElevationFt(areaLat, areaLon, origin, referenceAirports);
             string altBand = FormatAltitudeBand(synthRefElevFt, altBase, altTop);
 
-            string areaIdent = $"Área de instrução {dir}";
             string overflyWp = OverflyWaypointCodec.FormatCoordinatePoint(areaIdent, areaLat, areaLon, 3.0, altTop, altBase, synthRefElevFt);
 
             int tgl = 2;
@@ -789,7 +926,7 @@ namespace FlightCareer.Application.Services
                 ["origin"] = origin.ICAO,
                 ["dest"] = origin.ICAO,
                 ["pax"] = "1",
-                ["area_dir"] = dir,
+                ["area_dir"] = areaDir,
                 ["area_nm"] = distToArea.ToString("F0"),
                 ["alt_band"] = altBand,
                 ["tgl"] = "2",
@@ -797,7 +934,7 @@ namespace FlightCareer.Application.Services
             };
 
             string fallbackTitle = $"Voo de Cheque Prático (2 TGL)";
-            string fallbackDesc = $"Avaliação prática de voo com examinador a bordo em {origin.ICAO}. Área no setor {dir} a {distToArea:F0} NM ({altBand}). Pane simulada (falha de motor simulada pelo examinador, pouso de precisão) e 2 TGLs com pouso completo na origem.";
+            string fallbackDesc = $"Avaliação prática de voo com examinador a bordo em {origin.ICAO}. Área no setor {areaDir} a {distToArea:F0} NM ({altBand}). Pane simulada (falha de motor simulada pelo examinador, pouso de precisão) e 2 TGLs com pouso completo na origem.";
 
             var catalog = textCatalog ?? MissionTextCatalog.Default;
             var rendered = catalog.Render(sub.Id, random, values, fallbackTitle, fallbackDesc);
