@@ -61,6 +61,7 @@ namespace FlightCareer.Domain.Missions
         public bool Enabled { get; set; } = true;
         public MissionBoardKind Board { get; set; } = MissionBoardKind.Geral;
         public bool Vip { get; set; }
+        public bool ExclusiveCabin { get; set; }
         public int Phase { get; set; } = 1;
         public string PayFamily { get; set; } = string.Empty;
         public string XpType { get; set; } = string.Empty;
