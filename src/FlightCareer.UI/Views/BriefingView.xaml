@@ -59,6 +59,12 @@
                                                FontSize="{StaticResource FontBody}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap"/>
                                 </Border>
 
+                                <!-- Aviso de contratos aceitos em outros aeródromos -->
+                                <TextBlock Text="{Binding ElsewhereContractsWarning}"
+                                           Visibility="{Binding HasElsewhereContractsWarning, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                           FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#FBBF24" FontFamily="Inter, Segoe UI, sans-serif"
+                                           TextWrapping="Wrap" Margin="0,0,0,8"/>
+
                                 <ItemsControl ItemsSource="{Binding AcceptedContracts}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>

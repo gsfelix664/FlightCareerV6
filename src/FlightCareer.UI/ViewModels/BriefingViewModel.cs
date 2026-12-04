@@ -171,6 +171,8 @@ namespace FlightCareer.UI.ViewModels
 
         // Coleções do Briefing Multi-Leg e Checklist
         public ObservableCollection<Mission> AcceptedMissions { get; }
+        private List<Mission> _flightMissions = new();
+        public IReadOnlyList<Mission> FlightMissions => _flightMissions;
         public ObservableCollection<BriefingContractItem> AcceptedContracts { get; } = new();
         public ObservableCollection<FlightLegModel> RouteLegs { get; } = new();
         /// <summary>Contratos desenhados no mapa (o FlightMapControl monta os visuais).</summary>
@@ -233,6 +235,12 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _rangeText = "0 NM";
         [ObservableProperty] private string _fuelCostText = "$0";
         [ObservableProperty] private string _fuelRangeWarning = string.Empty;
+        [ObservableProperty] private string _elsewhereContractsWarning = string.Empty;
+
+        partial void OnElsewhereContractsWarningChanged(string value)
+        {
+            OnPropertyChanged(nameof(HasElsewhereContractsWarning));
+        }
 
         // Cabeçalho da aeronave ativa (acima do W&B).
         [ObservableProperty] private string _activeSpecOewText = "—";
@@ -243,15 +251,16 @@ namespace FlightCareer.UI.ViewModels
         public double WbRemainderFraction => Math.Max(0.0, 1.0 - (WbOewFraction + WbPayloadFraction + WbFuelFraction));
         public double FuelTankRemainderFraction => Math.Max(0.0, 1.0 - FuelTankFraction);
         public bool HasFuelRangeWarning => !string.IsNullOrWhiteSpace(FuelRangeWarning);
+        public bool HasElsewhereContractsWarning => !string.IsNullOrWhiteSpace(ElsewhereContractsWarning);
         public string WbLegPrefix => SelectedLeg != null ? "Cálculo para " : "Nenhuma perna selecionada";
         public string WbLegRouteHighlight => SelectedLeg != null ? $"LEG {SelectedLeg.LegNumber} ({SelectedLeg.OriginICAO} ➔ {SelectedLeg.DestinationICAO})" : string.Empty;
 
-        public double TotalManifestWeight => AcceptedMissions.Sum(m => m.PayloadLbs) + 170; // +170 lbs Piloto
-        public int TotalPaxCount => AcceptedMissions.Sum(m => m.PassengerCount);
-        public double TotalCargoWeight => AcceptedMissions.Sum(m => m.CargoWeightLbs + m.LuggageWeightLbs);
+        public double TotalManifestWeight => _flightMissions.Sum(m => m.PayloadLbs) + 170; // +170 lbs Piloto
+        public int TotalPaxCount => _flightMissions.Sum(m => m.PassengerCount);
+        public double TotalCargoWeight => _flightMissions.Sum(m => m.CargoWeightLbs + m.LuggageWeightLbs);
         public double TotalSeatsWeight => (TotalPaxCount + 1) * 170.0;
         public int TotalOccupantsCount => TotalPaxCount + 1;
-        public bool HasAcceptedMissions => AcceptedMissions.Any();
+        public bool HasAcceptedMissions => _flightMissions.Any();
 
         public BriefingViewModel(SimConnectService simConnect, 
             ObservableCollection<Mission> activeMissions,
@@ -401,13 +410,25 @@ namespace FlightCareer.UI.ViewModels
 
                 await LoadPilotAndAircraftContextAsync();
 
-                ContractMissions = AcceptedMissions.Any()
-                    ? AcceptedMissions.ToList()
-                    : (SelectedMission != null ? new[] { SelectedMission } : Array.Empty<Mission>());
+                bool localConhecido = !string.IsNullOrWhiteSpace(HangarAircraftLocation) && HangarAircraftLocation != "---";
+                string originIcao = localConhecido
+                    ? HangarAircraftLocation
+                    : (AcceptedMissions.FirstOrDefault()?.OriginICAO ?? "SBJD");
 
-                string originIcao = string.IsNullOrWhiteSpace(HangarAircraftLocation) || HangarAircraftLocation == "---"
-                    ? (AcceptedMissions.FirstOrDefault()?.OriginICAO ?? "SBJD")
-                    : HangarAircraftLocation;
+                var split = ManifestScope.Split(AcceptedMissions, localConhecido ? HangarAircraftLocation : null);
+                _flightMissions = split.OnBoard.ToList();
+                ElsewhereContractsWarning = ManifestScope.ElsewhereWarning(split.Elsewhere);
+                OnPropertyChanged(nameof(FlightMissions));
+                OnPropertyChanged(nameof(TotalManifestWeight));
+                OnPropertyChanged(nameof(TotalPaxCount));
+                OnPropertyChanged(nameof(TotalCargoWeight));
+                OnPropertyChanged(nameof(TotalSeatsWeight));
+                OnPropertyChanged(nameof(TotalOccupantsCount));
+                OnPropertyChanged(nameof(HasAcceptedMissions));
+
+                ContractMissions = _flightMissions.Any()
+                    ? _flightMissions.ToList()
+                    : (SelectedMission != null ? new[] { SelectedMission } : Array.Empty<Mission>());
 
                 if (!string.IsNullOrWhiteSpace(originIcao) && originIcao != "---")
                 {
@@ -419,7 +440,7 @@ namespace FlightCareer.UI.ViewModels
                     }
                 }
 
-                if (!AcceptedMissions.Any())
+                if (!_flightMissions.Any())
                 {
                     RouteSummaryDisplay = $"{originIcao} ➔ (SEM MISSÕES)";
                     TotalRouteDistanceNM = 0;
@@ -439,7 +460,7 @@ namespace FlightCareer.UI.ViewModels
                 }
 
                 // Construção sequencial das pernas (Multi-Leg, TGL, Voo Local e Escalas)
-                var legPlans = BriefingLegPlanner.Plan(AcceptedMissions, originIcao);
+                var legPlans = BriefingLegPlanner.Plan(_flightMissions, originIcao);
 
                 // Montar lista de pontos para o sumário de rota
                 var summaryHops = new List<string>();
@@ -689,7 +710,7 @@ namespace FlightCareer.UI.ViewModels
                     ? _activeAircraftType.CruiseSpeedKts
                     : (HangarAircraftCruiseSpeed > 0 ? HangarAircraftCruiseSpeed : 110.0);
 
-                var contracts = AcceptedMissions.Select(m =>
+                var contracts = _flightMissions.Select(m =>
                 {
                     var def = MissionCatalog.Shared.Get(m.SubId);
                     bool isCircuitOrTgl = (def?.Generator is "local_instruction" or "tgl_circuit")
@@ -710,7 +731,7 @@ namespace FlightCareer.UI.ViewModels
                 FooterXpBestText = string.Create(PtBr, $"até ≈ {economy.XpBest:N0} XP");
 
                 int contractIdx = 1;
-                foreach (var mission in AcceptedMissions)
+                foreach (var mission in _flightMissions)
                 {
                     if (!missionCoordsById.TryGetValue(mission.Id, out var coords))
                         coords = Domain.Missions.MissionCoordinates.For(mission);

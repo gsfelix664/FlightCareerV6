@@ -3844,3 +3844,9 @@
 - `FlightMapControl`: propriedades `NextWaypointLat/Lon` e linha magenta (`#FF00FF`, arco geodésico) do avião ao próximo waypoint, redesenhada a cada posição. Só o HUD (mini-mapa e tablet) liga; `DebugOverlayViewModel.RefreshNextWaypoint` usa `CurrentTrackerResults` em voo e os contratos aceitos antes do voo.
 - Limpeza: removido `EngineOilTempLabel` (sem uso); dois `catch { }` do mapa passam a registrar com `Debug.WriteLine`. Varredura de membros e comandos do HUD e do mapa não achou outros sem uso.
 - Não testado no app nem no MSFS.
+
+## 2026-12-04 - Voo leva só os contratos do aeródromo da aeronave (MP-1) (Gemini)
+- `Domain/Missions/ManifestScope.cs`: nova regra pura (`IsAtAircraft`, `Split`, `ElsewhereWarning`) definindo a bordo = contrato aceito com `OriginICAO` igual ao local da aeronave (sem caixa, com `Trim`; local nulo/vazio mantém todos a bordo).
+- `MainViewModel.StartFlight`: filtra `ActiveMissions` por `ManifestScope.Split` antes das checagens de fase, cabine conversível, carga perigosa e `StartMonitoring`.
+- `BriefingViewModel` e `BriefingView.xaml`: roteiro, cartões, mapa de contratos, economia e totais passam a usar `_flightMissions` (somente contratos no aeródromo da aeronave); contratos aceitos em outros aeródromos exibem aviso `ElsewhereContractsWarning`.
+- Testes e docs: `ManifestScopeTests` (9 testes); atualizados `docs/sistemas/missoes-quadro.md` e `docs/plans/multipernas-manifesto.md`. Build 0 erros; 1.834/1.834 testes aprovados; `missions_golden.json` inalterado. Não testado no app nem no MSFS.

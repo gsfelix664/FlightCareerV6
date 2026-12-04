@@ -978,12 +978,13 @@ namespace FlightCareer.UI.ViewModels
                 var mission = item.Mission;
                 if (!ActiveMissions.Contains(mission))
                 {
-                    ActiveMissions.Add(mission);
-                    AvailableMissions.Remove(mission);
-                    _allMissionDisplayItems.Remove(item);
+                    // Marca o aceite antes do Add: o Add reconstrói o briefing, que só considera contratos aceitos (ManifestScope).
                     ContractLifecycle.CaptureOriginalSnapshot(mission);
                     mission.IsAccepted = true;
                     mission.PilotId = pilot.Id;
+                    ActiveMissions.Add(mission);
+                    AvailableMissions.Remove(mission);
+                    _allMissionDisplayItems.Remove(item);
                     await StageMissionStateAsync(mission);
                 }
             }
@@ -1044,7 +1045,9 @@ namespace FlightCareer.UI.ViewModels
                 return;
             }
 
-            var prohibitedMission = ActiveMissions.FirstOrDefault(m => m.RequiredPhase > pilot.CareerPhase);
+            var flightMissions = ManifestScope.Split(ActiveMissions, aircraft.CurrentLocationICAO).OnBoard.ToList();
+
+            var prohibitedMission = flightMissions.FirstOrDefault(m => m.RequiredPhase > pilot.CareerPhase);
             if (prohibitedMission != null)
             {
                 System.Windows.MessageBox.Show($"Operação não homologada!\nA missão '{prohibitedMission.Title}' exige a {prohibitedMission.RequiredPhase.GetDisplayName()}, mas sua empresa opera na {pilot.CareerPhase.GetDisplayName()}.\n\nRemova a missão do manifesto ou obtenha a certificação necessária.", "Homologação Regulatória Insuficiente", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
@@ -1053,21 +1056,21 @@ namespace FlightCareer.UI.ViewModels
 
             if (aircraft.AircraftType?.HasConvertibleCabin == true)
             {
-                if (ActiveMissions.Any(m => m.PassengerCount > 0) && CabinConversion.IsCargoConfiguration(aircraft.Configuration))
+                if (flightMissions.Any(m => m.PassengerCount > 0) && CabinConversion.IsCargoConfiguration(aircraft.Configuration))
                 {
                     System.Windows.MessageBox.Show($"A aeronave {aircraft.Prefix} está configurada para CARGA (sem assentos de passageiros).\n\nPara transportar passageiros, alterne a configuração da cabine para Passageiro no Hangar.", "Configuração Incompatível", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
                     return;
                 }
 
                 var effectiveFlightCap = CabinConversion.GetEffectiveCapacity(aircraft.AircraftType.MaxPax, aircraft.AircraftType.MaxPayloadLbs, aircraft.Configuration, hasConvertibleCabin: true);
-                if (!CabinConversion.IsCargoConfiguration(aircraft.Configuration) && ActiveMissions.Any(m => m.PassengerCount == 0 && m.PayloadLbs > effectiveFlightCap.MaxCargoLbs))
+                if (!CabinConversion.IsCargoConfiguration(aircraft.Configuration) && flightMissions.Any(m => m.PassengerCount == 0 && m.PayloadLbs > effectiveFlightCap.MaxCargoLbs))
                 {
                     System.Windows.MessageBox.Show($"A aeronave {aircraft.Prefix} está em configuração PASSAGEIRO e possui contrato de carga que excede o bagageiro ({effectiveFlightCap.MaxCargoLbs:N0} LBS).\n\nConverta a cabine para Carga no Hangar para transportar este volume.", "Carga Excede Capacidade de Bagagem", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
                     return;
                 }
             }
 
-            var dgFlightReason = DangerousGoodsRules.CheckManifest(ActiveMissions);
+            var dgFlightReason = DangerousGoodsRules.CheckManifest(flightMissions);
             if (dgFlightReason != null)
             {
                 System.Windows.MessageBox.Show(
@@ -1104,7 +1107,7 @@ namespace FlightCareer.UI.ViewModels
                 return;
             }
 
-            if (!_flightMonitor.StartMonitoring(pilot, aircraft, ActiveMissions.ToList())) return;
+            if (!_flightMonitor.StartMonitoring(pilot, aircraft, flightMissions)) return;
             SyncMonitoringState();
         }
 
