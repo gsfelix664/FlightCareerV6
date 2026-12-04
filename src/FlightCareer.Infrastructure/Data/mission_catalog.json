@@ -49,6 +49,16 @@
             8,
             20
           ],
+          "areaRefKinds": [
+            "lago",
+            "barragem",
+            "ilha",
+            "cachoeira",
+            "cabo",
+            "praia",
+            "ponte",
+            "farol"
+          ],
           "pax": [
             1,
             1
@@ -638,6 +648,16 @@
           "areaNm": [
             15,
             30
+          ],
+          "areaRefKinds": [
+            "lago",
+            "barragem",
+            "ilha",
+            "cachoeira",
+            "cabo",
+            "praia",
+            "ponte",
+            "farol"
           ],
           "pax": [
             1,

@@ -43,6 +43,8 @@ namespace FlightCareer.Domain.Missions
         public int? Phase { get; set; }
         /// <summary>Distância (NM) [min, max] da área de instrução/cheque sintética em relação à origem.</summary>
         public int[]? AreaNm { get; set; }
+        /// <summary>Tipos de POI visual aceitos para ancorar a área sintética de instrução/cheque.</summary>
+        public List<string>? AreaRefKinds { get; set; }
     }
 
     public sealed class MissionCrewDefinition

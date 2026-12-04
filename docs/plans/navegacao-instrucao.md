@@ -45,3 +45,8 @@ Plano conferido contra o código: fatos corretos, com duas ressalvas.
   - `navegacao_vfr_ida`: tiers **2, 3 e 4**, distância mínima **28 NM** (`iniciante` 28–100, `intermediaria` 28–150).
   - `cheque`: tiers **2, 3 e 4**, dividido em duas variantes com peso 50/50 — `area` (15–30 NM da origem, 2 TGL) e `out_and_back` (perna 15–30 NM, total 30–60 NM, pouso com parada total no destino e retorno à origem; cai em `area` se não houver destino elegível). Desvio para alternativa no cheque ficou fora de escopo nesta entrega.
   - **Tier 4:** só entra como destino/escala quando a melhor pista tiver comprimento ≥ **2.500 ft** (`minRunwayFtByTier: {"4": 2500}`). Caso real `SBMT → SDTB` (22,9 NM): elegível apenas no **cheque `out_and_back`** (15–30 NM) e nunca na navegação (< 28 NM).
+
+## Decisão de 2026-12-04 (`VISUAL-REF` — referência visual em área sintética)
+- **Contexto:** Sem área real do DECEA, os setores sintéticos de `instrucao_local` e `cheque` (`area`) sorteavam apenas rumo cardeal e distância no vazio, enquanto escolas de aviação delimitam setores por referências visuais reconhecíveis do ar.
+- **Decisão do usuário (2026-12-04):** Ancorar as áreas sintéticas nos POIs visuais já disponíveis no repositório (`tourist_pois.json` / Wikidata: `lago`, `barragem`, `montanha`, `pico`, `ilha`, `cachoeira`, `vulcao`, `cabo`, `praia`, `ponte`, `farol`, via `areaRefKinds` no catálogo), mantendo ≥ 5 NM de aeroportos tier 1/2, deduplicando por nome pela maior popularidade e preservando o sorteio procedural atual como fallback quando não houver POI elegível.
+- **Tarefa futura:** Incorporar bases de cidades, rodovias e rios (GeoNames/OSM) para ampliar as referências visuais onde não há POIs naturais/estruturais do Wikidata.
