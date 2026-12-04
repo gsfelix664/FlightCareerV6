@@ -1,7 +1,7 @@
 # Roteiro de testes no MSFS — multipernas e manifesto (MP-1 a MP-7)
 
 > Para o usuário rodar no PC com MSFS 2024. Cada sessão que entregar uma MP acrescenta o bloco dela aqui.
-> Situação: **MP-1, MP-2 e MP-2B prontas**; MP-3 a MP-7 ainda não implementadas.
+> Situação: **MP-1, MP-2, MP-2B, INSTR-DIST e VISUAL-REF prontas**; MP-3 a MP-7 ainda não implementadas.
 > Anote em cada passo **OK / FALHOU + o que viu**. Em falha, mande `logs/app-errors.log` e um print (pasta do app: `src/FlightCareer.UI/bin/Debug/net10.0-windows/`).
 
 ## 0. Preparação (uma vez)
@@ -41,6 +41,17 @@
 | 2B.3 | Se já tiver no manifesto (de antes da MP-2B) instrução + contrato na mesma perna, clique em iniciar o voo. | Bloqueia com a mesma janela; descartar um dos dois libera. |
 | 2B.4 | Piloto na **fase 1**: abra o quadro em SBMT (renove o quadro se precisar). | Sem voo **panorâmico** liberado; só instrução, TGL, navegação, cheque e translados. Na fase 2 o panorâmico aparece. |
 | 2B.5 | VIP + outro contrato na mesma perna. | Continua **só aviso** (Sim/Não), não bloqueio. |
+
+## 2C. Instrução: distâncias (INSTR-DIST) e referência visual (VISUAL-REF)
+> Use o cheat de caixa (Debug › Caixa) se precisar; renove o quadro (Debug › Resetar e regerar missões) para ver contratos gerados com as regras novas.
+| # | Passo | Esperado |
+|---|---|---|
+| 2C.1 | Quadro de SBMT, regere algumas vezes. Olhe **cheques**. | Metade com área de instrução; metade "Cheque Prático: Navegação Curta SBMT → XXXX" com destino a 15–30 NM (ex.: **SDTB Atibaia**, SDNI, SBJD). |
+| 2C.2 | Olhe **navegações VFR só ida** e **triângulos**. | **Nunca** SDTB nem destino a menos de 28 NM. Triângulo: pernas de 28–75 NM e total de 150–200 NM; aparece tier 4 com pista ≥ 2.500 ft. |
+| 2C.3 | Fase 1: procure "triângulo longo". | Aparece bloqueado (exige fase 2), com 300–400 NM. |
+| 2C.4 | Instrução local em SBMT. | Continua indo para a área real **SBR458 "INSTRUÇÃO 1"** (perto de Atibaia) e volta a SBMT. |
+| 2C.5 | Leve o avião (traslado/pular) a **SDCO Sorocaba** e veja a instrução local. | Setor com nome de referência visual quando houver, ex.: "Setor SO (Represa de Itupararanga)", a 8–20 NM; nunca pico/serra. Sem referência na faixa: "Setor NE" simples. |
+| 2C.6 | Voe um cheque com destino (2C.1) no MSFS. | Pouso completo no destino conta a escala; volta e pouso em SBMT conclui o contrato e paga. |
 
 ## 3. Blocos futuros (preencher quando a MP for entregue)
 - **MP-3** ordem da rota (ótima + reordenar à mão).

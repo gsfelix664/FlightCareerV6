@@ -1,12 +1,12 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-12-04 (67ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** integrados na base: PANES-TEXTOS, COLISAO, botão único no Hangar, quadro, acentos, `iniciar.bat`, MISSAO-ORIGEM, BRIEF-PERNAS, CONTRATO-CICLO, FONTES-PADRAO, rótulo ICAO no mapa, linha magenta do HUD, **MP-1** (voo leva só os contratos do aeródromo do avião) **MP-2** (avisos de capacidade por perna, `ManifestRules`, `exclusiveCabin`; só avisa) e **MP-2B** (instrução/cheque na mesma perna de outro contrato **bloqueia**; panorâmico na fase 2). Build 0 erros, **1.861 testes**. Não conferidos na tela nem no MSFS.
+**Última atualização:** 2026-12-04 (67ª sessão, estendida), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** integrados na base: PANES-TEXTOS, COLISAO, botão único no Hangar, quadro, acentos, `iniciar.bat`, MISSAO-ORIGEM, BRIEF-PERNAS, CONTRATO-CICLO, FONTES-PADRAO, rótulo ICAO no mapa, linha magenta do HUD, **MP-1** (voo leva só os contratos do aeródromo do avião) **MP-2** (avisos de capacidade por perna, `ManifestRules`, `exclusiveCabin`; só avisa) **MP-2B** (instrução/cheque não divide perna; panorâmico na fase 2), **INSTR-DIST** (distâncias RBAC 61; Atibaia só no cheque), **VISUAL-REF** (área sintética em represa/lago/ilha...) e cheat de caixa no Debug. Build 0 erros, **1.876 testes**. Não conferidos na tela nem no MSFS.
 **Próxima tarefa:** **MP-3** (ordem da rota; `docs/plans/multipernas-manifesto.md` § 4). Ao entregar cada MP, acrescentar o bloco dela em `docs/plans/roteiro-msfs-multipernas.md` (pedido do usuário: roteiro de testes no MSFS ao fim de todas). BLUEPRINT-MODELO **adiado**.
 
 ## Conferir no app/MSFS (usuário)
-- **MP-1, MP-2 e MP-2B:** seguir `docs/plans/roteiro-msfs-multipernas.md` § 1, § 2 e § 2B.
+- **MP-1/2/2B, INSTR-DIST, VISUAL-REF:** seguir `docs/plans/roteiro-msfs-multipernas.md` § 1, 2, 2B e 2C.
 - **Linha magenta no HUD:** triângulo VFR → linha vai ao ponto de reporte, depois SDFT, SBPC e volta; troca ao passar o reporte e ao validar cada escala.
 - **Mapa do briefing:** triângulo VFR mostra o ICAO da origem (rótulo verde), sem duplicar quando volta à origem.
 - **Fontes (mín. 12):** abrir todas as telas e procurar texto cortado.
@@ -20,9 +20,9 @@
 - Destino de hidráulico, pneumático/pressurização/oxigênio/fogo, hélice, antenas.
 
 ## Decisões abertas (usuário)
+- Referências visuais: cidades, rodovias e rios (GeoNames/OSM) e espaço aéreo SBP/SBR/SBD fora do Brasil (openAIP, licença NC) são tarefas próprias.
 - Relevo: sem dado de terreno (nem função no SimConnect instalado). Mapa de altitude máxima por célula a partir de base pública seria tarefa própria.
-- `SDNY`: o cenário do MSFS chama Nova Iguaçu de "Aeroclube de Ushuaia". Tabela de correção de nomes no seed?
-- `SBJF` sem `mro`: sem fonte de oficina em Juiz de Fora; não incluído no `mro_hubs_curated.csv`.
+- `SDNY` com nome errado no cenário ("Aeroclube de Ushuaia"): tabela de correção no seed? `SBJF` sem `mro` (sem fonte).
 - Ideias de repos analisados: filtro por aproximação (ILS/RNAV) e crédito/hora no quadro; "modos" `.md` e script `doctor`.
 
 ## BLUEPRINT-MODELO (adiado; spec/arquitetura → Opus)
