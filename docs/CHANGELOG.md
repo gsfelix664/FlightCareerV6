@@ -3837,3 +3837,10 @@
 - `FlightMapControl.UpdateMultiLegRoute`: a origem (PARTIDA), a base de pernas locais e o destino final passam a mostrar o ICAO num rótulo (mesmo estilo dos marcadores do contrato); antes eram só um círculo verde com o ICAO no tooltip.
 - Não duplica: se o contrato já rotula o aeródromo como escala (`n · ICAO`) ou se o destino final é a própria origem, fica só o círculo.
 - Não testado visualmente no app (sem teste automatizado para o desenho do mapa).
+
+## 2026-12-04 - Linha magenta no mapa do HUD e limpeza (Claude)
+
+- `NextWaypointResolver` (Domain, 6 testes): próximo alvo na ordem da linha do contrato: pontos de sobrevoo (ex.: ponto de reporte) pendentes → próxima escala não validada (`MultiStopTracker.CompletedStopsCount`) → pista STOL até cumprir os pousos → destino final. Com escala já validada, ponto de sobrevoo perdido não prende a linha.
+- `FlightMapControl`: propriedades `NextWaypointLat/Lon` e linha magenta (`#FF00FF`, arco geodésico) do avião ao próximo waypoint, redesenhada a cada posição. Só o HUD (mini-mapa e tablet) liga; `DebugOverlayViewModel.RefreshNextWaypoint` usa `CurrentTrackerResults` em voo e os contratos aceitos antes do voo.
+- Limpeza: removido `EngineOilTempLabel` (sem uso); dois `catch { }` do mapa passam a registrar com `Debug.WriteLine`. Varredura de membros e comandos do HUD e do mapa não achou outros sem uso.
+- Não testado no app nem no MSFS.
