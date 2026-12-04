@@ -1,7 +1,7 @@
 # Roteiro de testes no MSFS — multipernas e manifesto (MP-1 a MP-7)
 
 > Para o usuário rodar no PC com MSFS 2024. Cada sessão que entregar uma MP acrescenta o bloco dela aqui.
-> Situação: **MP-1 e MP-2 prontas**; MP-3 a MP-7 ainda não implementadas.
+> Situação: **MP-1, MP-2 e MP-2B prontas**; MP-3 a MP-7 ainda não implementadas.
 > Anote em cada passo **OK / FALHOU + o que viu**. Em falha, mande `logs/app-errors.log` e um print (pasta do app: `src/FlightCareer.UI/bin/Debug/net10.0-windows/`).
 
 ## 0. Preparação (uma vez)
@@ -18,7 +18,7 @@
 | 1.3 | Volte a ativar o C172 de SBMT. | O contrato volta ao roteiro; o aviso some. |
 | 1.4 | Voe o contrato até o destino e corte o motor. | Liquidado no destino; nada "teleporta" para outro avião. |
 
-## 2. MP-2 — avisos de capacidade por perna (só avisa, nunca bloqueia)
+## 2. MP-2 — avisos de capacidade por perna (só avisa; exceção: instrução, § 2B)
 | # | Passo | Esperado |
 |---|---|---|
 | 2.1 | C172 em SBMT, sem contratos. Aceite 1 contrato com **2 PAX**. | Sem aviso de capacidade. |
@@ -30,8 +30,17 @@
 | 2.7 | Aceite um **VIP/executivo** e outro contrato para o **mesmo destino**. | Aviso "'<título>' exige cabine exclusiva e não pode dividir o voo com outros contratos." |
 | 2.8 | **MTOW:** C152 com tanque cheio + contrato que leve o peso de decolagem acima do MTOW. | Banner com "decolagem com N lbs para MTOW de M lbs." na perna. |
 | 2.9 | **Cabine conversível:** King Air em configuração **Carga** (Hangar), aceite carga entre o payload de fábrica e +30 %. | **Sem** aviso de payload (sem assentos, o payload útil é maior). Com PAX nessa configuração, o bloqueio antigo continua. |
-| 2.10 | **Gate pré-voo por perna:** em SBMT, aceite uma **instrução local** (perna 1, 1 aluno) e uma **carga** para outro destino (perna 2). No EFB do MSFS carregue **só** o aluno (perna 1). | Item "Payload e PAX" do gate fica **verde** com o peso da perna 1 (antes exigia instrução + carga). Diga se faz sentido para você voar a instrução **sem** a carga a bordo: é o que o planejador assume hoje. |
+| 2.10 | **Gate pré-voo por perna:** em SBMT, aceite uma **instrução local** (perna 1, 1 aluno) e uma **carga** para outro destino (perna 2). No EFB do MSFS carregue **só** o aluno (perna 1). | Item "Payload e PAX" do gate fica **verde** com o peso da perna 1 (antes exigia instrução + carga). A instrução é voada sem a carga (regra confirmada). |
 | 2.11 | Bloqueios antigos continuam: carga perigosa só cargueiro + PAX; contrato de fase acima da sua. | Continuam **bloqueando** (não viraram aviso). |
+
+## 2B. MP-2B — instrução não divide voo; panorâmico na fase 2
+| # | Passo | Esperado |
+|---|---|---|
+| 2B.1 | Em SBMT, aceite uma **navegação VFR** (triângulo) e depois uma carga ou pax de SBMT para a **1ª escala** do triângulo. | Ao aceitar o segundo: janela vermelha **"Voo de Instrução (NO-GO)"** "'<título>' é voo de instrução/cheque e não pode levar passageiros nem carga…"; o contrato **não** é aceito. |
+| 2B.2 | Mesmo teste com **circuito de TGL** + pax/carga para outro destino. | Sem bloqueio (a TGL é perna local separada, voada antes). |
+| 2B.3 | Se já tiver no manifesto (de antes da MP-2B) instrução + contrato na mesma perna, clique em iniciar o voo. | Bloqueia com a mesma janela; descartar um dos dois libera. |
+| 2B.4 | Piloto na **fase 1**: abra o quadro em SBMT (renove o quadro se precisar). | Sem voo **panorâmico** liberado; só instrução, TGL, navegação, cheque e translados. Na fase 2 o panorâmico aparece. |
+| 2B.5 | VIP + outro contrato na mesma perna. | Continua **só aviso** (Sim/Não), não bloqueio. |
 
 ## 3. Blocos futuros (preencher quando a MP for entregue)
 - **MP-3** ordem da rota (ótima + reordenar à mão).

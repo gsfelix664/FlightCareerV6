@@ -1,6 +1,6 @@
 # Multipernas e consolidação de contratos — análise e plano
 
-> **Estado (2026-12-04): MP-1 e MP-2 feitas.** Roteiro de testes no MSFS: `docs/plans/roteiro-msfs-multipernas.md` (cada MP acrescenta o seu bloco). Pedido do usuário: comparar a proposta dele (FlightManifest/FlightSession) com o projeto, planejar e implementar em sessão futura.
+> **Estado (2026-12-04): MP-1, MP-2 e MP-2B feitas.** Roteiro de testes no MSFS: `docs/plans/roteiro-msfs-multipernas.md` (cada MP acrescenta o seu bloco). Pedido do usuário: comparar a proposta dele (FlightManifest/FlightSession) com o projeto, planejar e implementar em sessão futura.
 > Base comparada: `feat/component-health-system` com MISSAO-ORIGEM e BRIEF-PERNAS. CONTRATO-CICLO (cancelamento, fora de pista, resgate, raio), pré-requisito, integrado em seguida no mesmo dia.
 
 ## 1. Conclusão

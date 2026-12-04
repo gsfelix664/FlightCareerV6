@@ -3870,3 +3870,6 @@
 - `Domain/Missions/ManifestRules.cs`: `ManifestIssue` ganha `bool IsBlocking = false`; adicionado `IsExclusiveBlocking` e `Blocking`; regra 5 de `CheckLoad` prioriza contratos bloqueantes (`IsBlocking = true`, mensagem específica); `FormatWarning` ordena bloqueantes primeiro mantendo a ordem estável.
 - `UI/ViewModels/MainViewModel.cs`: em `AcceptSelectedMissionsAsync` e `StartFlight`, avisos bloqueantes (`ManifestRules.Blocking`) exibem `"Voo de Instrução (NO-GO)"` (`MessageBoxImage.Error`) e retornam; `YesNo` existente lista apenas os avisos não bloqueantes.
 - Testes e docs: 8 novos testes em `ManifestRulesTests`, 1 novo + 1 ajustado em `MissionPhaseOneFitTests` e ajuste de fase do `voo_panoramico` em `Phase1ContractsTests`; atualizados `docs/plans/fases-carreira.md` e `docs/sistemas/missoes-quadro.md`. Build 0 erros; 1.861/1.861 testes aprovados; `missions_golden.json` inalterado. Não testado na tela nem no MSFS.
+
+## 2026-12-04 - Revisão da MP-2B (Claude)
+- APROVADO (`docs/reviews/MP-2B-revisao.md`). Decisão do usuário: instrução/cheque não leva pax nem carga comercial (bloqueia); panorâmico sai da fase 1. Roteiro de testes no MSFS ganhou o § 2B.
