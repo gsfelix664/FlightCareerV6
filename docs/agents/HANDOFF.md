@@ -1,11 +1,12 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-12-03 (64ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** integrados na base: textos das panes (PANES-TEXTOS), batida no solo com dano frontal (COLISAO), botão único no Hangar, quadro (filtro e largura), acentos, `iniciar.bat`, MISSAO-ORIGEM, BRIEF-PERNAS, CONTRATO-CICLO e FONTES-PADRAO. Build 0 erros, **1.819 testes**. Não conferidos na tela nem no MSFS.
+**Última atualização:** 2026-12-04 (65ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** integrados na base: textos das panes (PANES-TEXTOS), batida no solo com dano frontal (COLISAO), botão único no Hangar, quadro (filtro e largura), acentos, `iniciar.bat`, MISSAO-ORIGEM, BRIEF-PERNAS, CONTRATO-CICLO, FONTES-PADRAO e o rótulo do ICAO de origem/destino final no mapa do roteiro (`fix/mapa-rotulo-origem`). Build 0 erros, **1.819 testes**. Não conferidos na tela nem no MSFS.
 **Próxima tarefa:** multipernas, `docs/plans/multipernas-manifesto.md` (só plano; começar por MP-1; decisões no § 5). BLUEPRINT-MODELO **adiado**.
 
 ## Conferir no app/MSFS (usuário)
+- **Mapa do briefing:** triângulo VFR mostra o ICAO da origem (rótulo verde), sem duplicar quando volta à origem.
 - **Fontes (mín. 12):** abrir todas as telas e procurar texto cortado.
 - **Novo:** triângulo de SBMT volta a sair de SBMT; dois contratos iguais = uma perna; SBSJ (pax) + SBTA (carga); batida em árvore/solo gera dano frontal; botão único no Hangar.
 - **Escalas (CES):** Triângulo VFR SBSJ → SBJD → SBST → SBSJ. Perna 1 e corte do motor em SBJD → overlay "ESCALA CONCLUÍDA", botão "INICIAR VOO AGORA", hangar abastece. Remover a missão do manifesto → aviso; some do quadro de SBJD; ferry a SBSJ → aparece lá zerada. Se travar, mande o `logs/app-errors.log` (pasta do app).
