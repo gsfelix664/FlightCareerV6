@@ -101,6 +101,17 @@
                     </StackPanel>
                 </GroupBox>
 
+                <GroupBox Header="Caixa (CHEAT DE TESTE)" Foreground="#00E676" Margin="0,5">
+                    <Grid Margin="5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding CheatAmount, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Margin="0,0,5,0" ToolTip="Valor em dólares somado ao caixa do piloto"/>
+                        <Button Grid.Column="1" Content="💰 ADICIONAR AO CAIXA" Command="{Binding AddMoneyCommand}" Padding="10,2"/>
+                    </Grid>
+                </GroupBox>
+
                 <GroupBox Header="Telemetria Simulada" Foreground="White" Margin="0,5">
                     <StackPanel Margin="5">
                         <Grid>

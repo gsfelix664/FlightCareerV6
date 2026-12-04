@@ -184,6 +184,37 @@ namespace FlightCareer.UI.ViewModels
             }
         }
 
+        /// <summary>Cheat de teste: valor somado ao caixa do piloto pelo botão do Debug.</summary>
+        [ObservableProperty] private double _cheatAmount = 1_000_000;
+
+        [RelayCommand]
+        private async Task AddMoneyAsync()
+        {
+            try
+            {
+                var mainVm = _serviceProvider?.GetService<MainViewModel>();
+                var factory = _serviceProvider?.GetService<Microsoft.EntityFrameworkCore.IDbContextFactory<Infrastructure.Persistence.AppDbContext>>();
+                if (mainVm == null || factory == null || string.IsNullOrWhiteSpace(mainVm.PilotName) || CheatAmount <= 0)
+                {
+                    System.Windows.MessageBox.Show("Informe um valor positivo e abra uma carreira antes de adicionar dinheiro.", "Debug - Caixa", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                    return;
+                }
+
+                await using var db = await factory.CreateDbContextAsync();
+                var pilot = db.Pilots.FirstOrDefault(p => p.Name == mainVm.PilotName);
+                if (pilot == null) return;
+                pilot.Balance += CheatAmount;
+                await db.SaveChangesAsync();
+                await mainVm.RefreshPilotBalanceAsync();
+                System.Windows.MessageBox.Show($"{CheatAmount:C0} adicionados. Novo saldo: {pilot.Balance:C0}.", "Debug - Caixa", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[DebugViewModel] Falha ao adicionar dinheiro: {ex}");
+                System.Windows.MessageBox.Show($"Erro ao adicionar dinheiro: {ex.Message}", "Erro Debug", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
+        }
+
         public IRelayCommand UpdateCommand { get; }
         public IRelayCommand ToggleDebugCommand { get; }
         public IRelayCommand TeleportCommand { get; }
