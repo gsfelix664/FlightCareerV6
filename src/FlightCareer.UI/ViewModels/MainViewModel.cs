@@ -978,12 +978,13 @@ namespace FlightCareer.UI.ViewModels
                 var mission = item.Mission;
                 if (!ActiveMissions.Contains(mission))
                 {
-                    ActiveMissions.Add(mission);
-                    AvailableMissions.Remove(mission);
-                    _allMissionDisplayItems.Remove(item);
+                    // Marca o aceite antes do Add: o Add reconstrói o briefing, que só considera contratos aceitos (ManifestScope).
                     ContractLifecycle.CaptureOriginalSnapshot(mission);
                     mission.IsAccepted = true;
                     mission.PilotId = pilot.Id;
+                    ActiveMissions.Add(mission);
+                    AvailableMissions.Remove(mission);
+                    _allMissionDisplayItems.Remove(item);
                     await StageMissionStateAsync(mission);
                 }
             }
