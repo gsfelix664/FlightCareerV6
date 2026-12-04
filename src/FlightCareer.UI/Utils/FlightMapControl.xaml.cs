@@ -130,6 +130,47 @@ namespace FlightCareer.UI.Utils
         public bool AutoFrameOnRouteChange { get => (bool)GetValue(AutoFrameOnRouteChangeProperty); set => SetValue(AutoFrameOnRouteChangeProperty, value); }
         public int SelectedLegNumber { get => (int)GetValue(SelectedLegNumberProperty); set => SetValue(SelectedLegNumberProperty, value); }
 
+        // Linha magenta (estilo GPS) do avião ao próximo waypoint; 0/0 = sem linha. Só o HUD liga.
+        public static readonly DependencyProperty NextWaypointLatProperty = DependencyProperty.Register(nameof(NextWaypointLat), typeof(double), typeof(FlightMapControl), new PropertyMetadata(0.0, OnNextWaypointChanged));
+        public static readonly DependencyProperty NextWaypointLonProperty = DependencyProperty.Register(nameof(NextWaypointLon), typeof(double), typeof(FlightMapControl), new PropertyMetadata(0.0, OnNextWaypointChanged));
+        public double NextWaypointLat { get => (double)GetValue(NextWaypointLatProperty); set => SetValue(NextWaypointLatProperty, value); }
+        public double NextWaypointLon { get => (double)GetValue(NextWaypointLonProperty); set => SetValue(NextWaypointLonProperty, value); }
+        private GMapRoute? _magentaLine;
+
+        private static void OnNextWaypointChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+        {
+            if (d is FlightMapControl map) map.UpdateMagentaLine();
+        }
+
+        private void UpdateMagentaLine()
+        {
+            if (_magentaLine != null)
+            {
+                MainMap.Markers.Remove(_magentaLine);
+                _magentaLine = null;
+            }
+
+            bool hasTarget = NextWaypointLat != 0 || NextWaypointLon != 0;
+            bool hasAircraft = AircraftLat != 0 || AircraftLon != 0;
+            if (!hasTarget || !hasAircraft) return;
+
+            var points = GenerateGreatCircleArc(
+                new PointLatLng(AircraftLat, AircraftLon),
+                new PointLatLng(NextWaypointLat, NextWaypointLon), 15);
+            _magentaLine = new GMapRoute(points)
+            {
+                ZIndex = 150, // acima das rotas e marcadores do contrato, abaixo do avião (200)
+                Shape = new Path
+                {
+                    Stroke = (Brush)new BrushConverter().ConvertFromString("#FF00FF")!,
+                    StrokeThickness = 2.5,
+                    Opacity = 0.95,
+                    IsHitTestVisible = false
+                }
+            };
+            MainMap.Markers.Add(_magentaLine);
+        }
+
         private const double AircraftAnchorToleranceDeg = 0.05; // ~3 NM
         private ContractMapVisuals _contractVisuals = new();
         private GeoPoint? _lastDrawnOriginAnchor;
@@ -262,6 +303,7 @@ namespace FlightCareer.UI.Utils
             if (d is FlightMapControl map)
             {
                 map.UpdateAircraftPosition();
+                map.UpdateMagentaLine();
                 map.RefreshContractAnchors();
                 if (map.MissionsSource != null)
                 {

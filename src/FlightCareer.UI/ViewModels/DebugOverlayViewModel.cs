@@ -104,6 +104,9 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private double _originLon = 0;
         [ObservableProperty] private double _destLat = 0;
         [ObservableProperty] private double _destLon = 0;
+        // Linha magenta do mapa: próximo waypoint (reporte, escala, pista ou destino); 0/0 = sem linha
+        [ObservableProperty] private double _nextWaypointLat = 0;
+        [ObservableProperty] private double _nextWaypointLon = 0;
         [ObservableProperty] private string _originIcao = string.Empty;
         [ObservableProperty] private string _destIcao = string.Empty;
 
@@ -255,6 +258,24 @@ namespace FlightCareer.UI.ViewModels
             DestLon = resolved.DestLon;
 
             RefreshContractMarkers();
+            RefreshNextWaypoint();
+        }
+
+        private void RefreshNextWaypoint()
+        {
+            IReadOnlyList<Mission> missions = _flightMonitor.IsMonitoring
+                ? _flightMonitor.ActiveMissions
+                : AcceptedMissions?.ToList() ?? new List<Mission>();
+            var results = _flightMonitor.IsMonitoring ? _flightMonitor.CurrentTrackerResults : null;
+
+            var next = NextWaypointResolver.Resolve(missions, results, icao =>
+            {
+                var apt = LookupAirportCached(icao);
+                return apt == null ? null : new GeoPoint(apt.Latitude, apt.Longitude);
+            });
+
+            NextWaypointLat = next?.Lat ?? 0;
+            NextWaypointLon = next?.Lon ?? 0;
         }
 
         private void RefreshContractMarkers()

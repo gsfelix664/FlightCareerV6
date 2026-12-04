@@ -215,7 +215,9 @@
                                 DestLon="{Binding DestLon}"
                                 DestIcao="{Binding DestIcao}"
                                 OriginIcao="{Binding OriginIcao}"
-                                ContractMissions="{Binding ContractMissions}"/>
+                                ContractMissions="{Binding ContractMissions}"
+                                NextWaypointLat="{Binding NextWaypointLat}"
+                                NextWaypointLon="{Binding NextWaypointLon}"/>
 
                             <!-- Badge Mini-GPS / GPS STATUS no topo esquerdo do mapa -->
                             <Border VerticalAlignment="Top" HorizontalAlignment="Left" Background="#D9070B12" 
@@ -1204,7 +1206,9 @@
                                 DestLon="{Binding DestLon}"
                                 DestIcao="{Binding DestIcao}"
                                 OriginIcao="{Binding OriginIcao}"
-                                ContractMissions="{Binding ContractMissions}"/>
+                                ContractMissions="{Binding ContractMissions}"
+                                NextWaypointLat="{Binding NextWaypointLat}"
+                                NextWaypointLon="{Binding NextWaypointLon}"/>
 
                             <Border VerticalAlignment="Top" HorizontalAlignment="Left" Background="#D9070B12"
                                     BorderBrush="#263545" BorderThickness="1" CornerRadius="3" Padding="7,3" Margin="8" IsHitTestVisible="False">
