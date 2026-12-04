@@ -3873,3 +3873,6 @@
 
 ## 2026-12-04 - Revisão da MP-2B (Claude)
 - APROVADO (`docs/reviews/MP-2B-revisao.md`). Decisão do usuário: instrução/cheque não leva pax nem carga comercial (bloqueia); panorâmico sai da fase 1. Roteiro de testes no MSFS ganhou o § 2B.
+
+## 2026-12-04 - Cheat de caixa na tela de Debug (Claude)
+- `DebugWindow`/`DebugViewModel`: grupo "Caixa (CHEAT DE TESTE)" com valor (padrão $1.000.000) e botão "Adicionar ao caixa": soma ao `Pilot.Balance` por contexto curto (`IDbContextFactory`) e atualiza o saldo da tela principal (`RefreshPilotBalanceAsync`). Pedido do usuário para testar compras de aeronaves. Não testado na tela.
