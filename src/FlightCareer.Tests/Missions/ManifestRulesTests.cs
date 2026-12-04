@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Missions;
@@ -300,5 +301,159 @@ public class ManifestRulesTests
 
         var carga = new FlightCareer.Domain.Entities.Mission { Title = "Carga", OriginICAO = "SBMT", DestinationICAO = "SBSJ", PayloadLbs = 1500, CargoWeightLbs = 1500, IsAccepted = true };
         Assert.DoesNotContain(ManifestRules.CheckLoad(new[] { carga }, limits), i => i.Kind == ManifestIssueKind.Payload);
+    }
+
+    [Fact]
+    public void CheckLoad_InstrucaoComCarga_Bloqueia()
+    {
+        var limits = AircraftLoadLimits.From(maxPax: 4, maxPayloadLbs: 1500, configuration: null, hasConvertibleCabin: false);
+        var vip = MakeMission(subId: "vip_internacional", title: "VIP", pax: 1, payloadLbs: 200);
+        var tgl = MakeMission(subId: "circuito_tgl", title: "Circuito TGL", pax: 0, payloadLbs: 0);
+        var carga = MakeMission(subId: "carga_paletizada", title: "Carga", pax: 0, payloadLbs: 150, cargoWeightLbs: 150);
+
+        var issues = ManifestRules.CheckLoad(new[] { vip, tgl, carga }, limits);
+
+        var issue = Assert.Single(issues);
+        Assert.Equal(ManifestIssueKind.ExclusiveCabin, issue.Kind);
+        Assert.True(issue.IsBlocking);
+        Assert.Contains("voo de instrução/cheque", issue.Message);
+        Assert.Contains("Circuito TGL", issue.Message);
+    }
+
+    [Fact]
+    public void CheckLoad_CheckFlightComPax_Bloqueia()
+    {
+        var limits = AircraftLoadLimits.From(maxPax: 4, maxPayloadLbs: 1500, configuration: null, hasConvertibleCabin: false);
+        var checkFlight = MakeMission(subId: "check_flight", title: "Voo de Teste", pax: 0, payloadLbs: 0);
+        var pax = MakeMission(subId: "transporte_passageiros", title: "Pax", pax: 1, payloadLbs: 170);
+
+        var issues = ManifestRules.CheckLoad(new[] { checkFlight, pax }, limits);
+
+        var issue = Assert.Single(issues);
+        Assert.Equal(ManifestIssueKind.ExclusiveCabin, issue.Kind);
+        Assert.True(issue.IsBlocking);
+        Assert.Contains("voo de instrução/cheque", issue.Message);
+    }
+
+    [Fact]
+    public void CheckLoad_VipComOutro_SoAvisa()
+    {
+        var limits = AircraftLoadLimits.From(maxPax: 4, maxPayloadLbs: 1500, configuration: null, hasConvertibleCabin: false);
+        var vip = MakeMission(subId: "vip_internacional", title: "VIP Executivo", pax: 1, payloadLbs: 200);
+        var carga = MakeMission(subId: "carga_paletizada", title: "Carga Extra", pax: 0, payloadLbs: 100, cargoWeightLbs: 100);
+
+        var issues = ManifestRules.CheckLoad(new[] { vip, carga }, limits);
+
+        var issue = Assert.Single(issues);
+        Assert.Equal(ManifestIssueKind.ExclusiveCabin, issue.Kind);
+        Assert.False(issue.IsBlocking);
+        Assert.Contains("exige cabine exclusiva", issue.Message);
+    }
+
+    [Fact]
+    public void CheckLegs_NavegacaoVfrComCargaParaEscala_Bloqueia()
+    {
+        var contractData = JsonSerializer.Serialize(new MultiStopContractData
+        {
+            Stops = new List<StopPoint>
+            {
+                new() { Icao = "SNZG", Lat = -21.5, Lon = -46.5, ElevationFt = 2600 }
+            },
+            StopMode = "full_stop"
+        });
+
+        var nav = MakeMission(subId: "navegacao_vfr", title: "Navegação VFR", pax: 0, payloadLbs: 0, origin: "SDCO", dest: "SDCO");
+        nav.ContractData = contractData;
+        var carga = MakeMission(subId: "carga_paletizada", title: "Carga", pax: 0, payloadLbs: 150, cargoWeightLbs: 150, origin: "SDCO", dest: "SNZG");
+
+        var legs = BriefingLegPlanner.Plan(new[] { nav, carga }, "SDCO");
+        var limits = AircraftLoadLimits.From(maxPax: 4, maxPayloadLbs: 1500, configuration: null, hasConvertibleCabin: false);
+
+        var issues = ManifestRules.CheckLegs(legs, limits);
+
+        var blocking = ManifestRules.Blocking(issues);
+        Assert.Contains(blocking, i =>
+            i.Kind == ManifestIssueKind.ExclusiveCabin &&
+            i.LegNumber == 1 &&
+            i.From == "SDCO" &&
+            i.To == "SNZG" &&
+            i.IsBlocking);
+        Assert.All(blocking, i => Assert.True(i.IsBlocking));
+    }
+
+    [Fact]
+    public void CheckLegs_InstrucaoLocalECargaEmRota_NaoBloqueia()
+    {
+        var instrucao = MakeMission(subId: "instrucao_local", title: "Instrução Local", pax: 0, payloadLbs: 0, origin: "SBMT", dest: "SBMT");
+        var carga = MakeMission(subId: "carga_paletizada", title: "Carga", pax: 0, payloadLbs: 200, cargoWeightLbs: 200, origin: "SBMT", dest: "SBSJ");
+
+        var legs = BriefingLegPlanner.Plan(new[] { instrucao, carga }, "SBMT");
+        var limits = AircraftLoadLimits.From(maxPax: 2, maxPayloadLbs: 800, configuration: null, hasConvertibleCabin: false);
+
+        var issues = ManifestRules.CheckLegs(legs, limits);
+
+        Assert.Empty(ManifestRules.Blocking(issues));
+        Assert.Empty(issues);
+    }
+
+    [Fact]
+    public void Blocking_FiltraSoBloqueantes()
+    {
+        Assert.Empty(ManifestRules.Blocking(null));
+
+        var issues = new[]
+        {
+            new ManifestIssue(ManifestIssueKind.Seats, 1, "SBMT", "SBSJ", "A1", IsBlocking: false),
+            new ManifestIssue(ManifestIssueKind.ExclusiveCabin, 1, "SBMT", "SBSJ", "B1", IsBlocking: true),
+            new ManifestIssue(ManifestIssueKind.Payload, 1, "SBMT", "SBSJ", "A2", IsBlocking: false),
+            new ManifestIssue(ManifestIssueKind.ExclusiveCabin, 2, "SBSJ", "SBMT", "B2", IsBlocking: true)
+        };
+
+        var blocking = ManifestRules.Blocking(issues);
+
+        Assert.Equal(2, blocking.Count);
+        Assert.Equal(new[] { "B1", "B2" }, blocking.Select(b => b.Message).ToArray());
+    }
+
+    [Fact]
+    public void FormatWarning_BloqueantesPrimeiro()
+    {
+        var issues = new[]
+        {
+            new ManifestIssue(ManifestIssueKind.Seats, 1, "SBMT", "SBSJ", "A1", IsBlocking: false),
+            new ManifestIssue(ManifestIssueKind.ExclusiveCabin, 1, "SBMT", "SBSJ", "B1", IsBlocking: true),
+            new ManifestIssue(ManifestIssueKind.Payload, 1, "SBMT", "SBSJ", "A2", IsBlocking: false),
+            new ManifestIssue(ManifestIssueKind.ExclusiveCabin, 2, "SBSJ", "SBMT", "B2", IsBlocking: true)
+        };
+
+        Assert.Equal("• B1\n• B2\n• A1\n• A2", ManifestRules.FormatWarning(issues));
+        Assert.Equal("• B1\n• B2\n• e mais 2 aviso(s).", ManifestRules.FormatWarning(issues, maxListed: 2));
+    }
+
+    [Fact]
+    public void Catalogo_ExclusiveBlocking_Exatamente9Ids()
+    {
+        var expected = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "instrucao_local",
+            "circuito_tgl",
+            "navegacao_vfr",
+            "navegacao_vfr_ida",
+            "instrucao_ifr",
+            "adaptacao_noturna",
+            "cheque",
+            "instrucao_stol",
+            "check_flight"
+        };
+
+        var blockingDefs = MissionCatalog.Shared.Missions.Values
+            .Where(m => m.ExclusiveBlocking)
+            .ToList();
+
+        var actual = blockingDefs.Select(m => m.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        Assert.Equal(9, actual.Count);
+        Assert.True(expected.SetEquals(actual));
+        Assert.All(blockingDefs, m => Assert.True(m.ExclusiveCabin, $"{m.Id} deveria também ter ExclusiveCabin=true"));
     }
 }

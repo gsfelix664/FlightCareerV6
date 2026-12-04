@@ -964,11 +964,23 @@ namespace FlightCareer.UI.ViewModels
                     var legs = BriefingLegPlanner.Plan(candidatos, originIcao);
                     var limits = AircraftLoadLimits.From(type.MaxPax, type.MaxPayloadLbs, activeAircraft.Configuration, type.HasConvertibleCabin);
                     var issues = ManifestRules.CheckLegs(legs, limits);
-                    if (issues.Count > 0)
+                    var blocking = ManifestRules.Blocking(issues);
+                    if (blocking.Count > 0)
+                    {
+                        System.Windows.MessageBox.Show(
+                            $"{ManifestRules.FormatWarning(blocking)}\n\nVoe a instrução separada dos contratos de passageiro ou carga.",
+                            "Voo de Instrução (NO-GO)",
+                            System.Windows.MessageBoxButton.OK,
+                            System.Windows.MessageBoxImage.Error);
+                        return;
+                    }
+
+                    var warnings = issues.Where(i => !i.IsBlocking).ToList();
+                    if (warnings.Count > 0)
                     {
                         var capacityWarning = System.Windows.MessageBox.Show(
                             $"Aviso de capacidade ({type.Model}):\n\n" +
-                            $"{ManifestRules.FormatWarning(issues)}\n\n" +
+                            $"{ManifestRules.FormatWarning(warnings)}\n\n" +
                             $"Deseja aceitar mesmo assim (ex.: voar em mais de uma ida ou trocar de aeronave)?",
                             "Alerta de Capacidade da Aeronave",
                             System.Windows.MessageBoxButton.YesNo,
@@ -1109,10 +1121,22 @@ namespace FlightCareer.UI.ViewModels
                     aircraft.Configuration,
                     flightType.HasConvertibleCabin);
                 var flightIssues = ManifestRules.CheckLegs(flightLegs, flightLimits);
-                if (flightIssues.Count > 0)
+                var flightBlocking = ManifestRules.Blocking(flightIssues);
+                if (flightBlocking.Count > 0)
+                {
+                    System.Windows.MessageBox.Show(
+                        $"{ManifestRules.FormatWarning(flightBlocking)}\n\nVoe a instrução separada dos contratos de passageiro ou carga.",
+                        "Voo de Instrução (NO-GO)",
+                        System.Windows.MessageBoxButton.OK,
+                        System.Windows.MessageBoxImage.Error);
+                    return;
+                }
+
+                var flightWarnings = flightIssues.Where(i => !i.IsBlocking).ToList();
+                if (flightWarnings.Count > 0)
                 {
                     var capacityStart = System.Windows.MessageBox.Show(
-                        $"{ManifestRules.FormatWarning(flightIssues)}\n\nDeseja iniciar o voo mesmo assim?",
+                        $"{ManifestRules.FormatWarning(flightWarnings)}\n\nDeseja iniciar o voo mesmo assim?",
                         "Aviso de Capacidade",
                         System.Windows.MessageBoxButton.YesNo,
                         System.Windows.MessageBoxImage.Warning);

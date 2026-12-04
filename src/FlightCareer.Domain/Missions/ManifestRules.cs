@@ -54,7 +54,8 @@ public sealed record ManifestIssue(
     int LegNumber,
     string From,
     string To,
-    string Message);
+    string Message,
+    bool IsBlocking = false);
 
 public static class ManifestRules
 {
@@ -69,6 +70,14 @@ public static class ManifestRules
             return false;
 
         return (catalog ?? MissionCatalog.Shared).Get(m.SubId)?.ExclusiveCabin == true;
+    }
+
+    public static bool IsExclusiveBlocking(Mission m, MissionCatalog? catalog = null)
+    {
+        if (m == null || string.IsNullOrWhiteSpace(m.SubId))
+            return false;
+
+        return (catalog ?? MissionCatalog.Shared).Get(m.SubId)?.ExclusiveBlocking == true;
     }
 
     public static IReadOnlyList<ManifestIssue> CheckLoad(
@@ -133,12 +142,22 @@ public static class ManifestRules
         // 5. Cabine exclusiva
         if (items.Count >= 2)
         {
-            var firstExclusive = items.FirstOrDefault(m => IsExclusiveCabin(m, catalog));
-            if (firstExclusive != null)
+            var firstBlocking = items.FirstOrDefault(m => IsExclusiveBlocking(m, catalog));
+            if (firstBlocking != null)
             {
-                string titulo = string.IsNullOrWhiteSpace(firstExclusive.Title) ? "Contrato" : firstExclusive.Title.Trim();
-                string msg = $"{prefix}'{titulo}' exige cabine exclusiva e não pode dividir o voo com outros contratos.";
-                issues.Add(new ManifestIssue(ManifestIssueKind.ExclusiveCabin, legNumber, safeFrom, safeTo, msg));
+                string titulo = string.IsNullOrWhiteSpace(firstBlocking.Title) ? "Contrato" : firstBlocking.Title.Trim();
+                string msg = $"{prefix}'{titulo}' é voo de instrução/cheque e não pode levar passageiros nem carga de outros contratos.";
+                issues.Add(new ManifestIssue(ManifestIssueKind.ExclusiveCabin, legNumber, safeFrom, safeTo, msg, IsBlocking: true));
+            }
+            else
+            {
+                var firstExclusive = items.FirstOrDefault(m => IsExclusiveCabin(m, catalog));
+                if (firstExclusive != null)
+                {
+                    string titulo = string.IsNullOrWhiteSpace(firstExclusive.Title) ? "Contrato" : firstExclusive.Title.Trim();
+                    string msg = $"{prefix}'{titulo}' exige cabine exclusiva e não pode dividir o voo com outros contratos.";
+                    issues.Add(new ManifestIssue(ManifestIssueKind.ExclusiveCabin, legNumber, safeFrom, safeTo, msg));
+                }
             }
         }
 
@@ -184,20 +203,32 @@ public static class ManifestRules
         return new ManifestIssue(ManifestIssueKind.Mtow, legNumber, safeFrom, safeTo, msg);
     }
 
+    public static IReadOnlyList<ManifestIssue> Blocking(IReadOnlyList<ManifestIssue>? issues)
+    {
+        if (issues == null || issues.Count == 0)
+            return Array.Empty<ManifestIssue>();
+
+        return issues.Where(i => i != null && i.IsBlocking).ToList();
+    }
+
     public static string FormatWarning(IReadOnlyList<ManifestIssue> issues, int maxListed = 4)
     {
         if (issues == null || issues.Count == 0)
             return string.Empty;
 
-        int limit = maxListed > 0 ? maxListed : issues.Count;
-        var lines = new List<string>(Math.Min(limit, issues.Count) + 1);
+        var ordered = issues.Where(i => i.IsBlocking)
+            .Concat(issues.Where(i => !i.IsBlocking))
+            .ToList();
 
-        foreach (var issue in issues.Take(limit))
+        int limit = maxListed > 0 ? maxListed : ordered.Count;
+        var lines = new List<string>(Math.Min(limit, ordered.Count) + 1);
+
+        foreach (var issue in ordered.Take(limit))
         {
             lines.Add($"• {issue.Message}");
         }
 
-        int remaining = issues.Count - limit;
+        int remaining = ordered.Count - limit;
         if (remaining > 0)
         {
             lines.Add($"• e mais {remaining} aviso(s).");

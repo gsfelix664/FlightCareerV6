@@ -236,7 +236,7 @@ namespace FlightCareer.Tests.Missions
             var missionsPano = MissionGenerator.GenerateMissionsInMemory(
                 origin, neighborAirports, null, rng, now);
             // Verifica resolução das fases no catálogo
-            Assert.Equal(CareerPhase.Phase1_FlightSchool, CareerPhaseCatalog.Instance.ResolvePhase("voo_panoramico"));
+            Assert.Equal(CareerPhase.Phase2_SAE, CareerPhaseCatalog.Instance.ResolvePhase("voo_panoramico"));
             Assert.Equal(CareerPhase.Phase1_FlightSchool, CareerPhaseCatalog.Instance.ResolvePhase("circuito_tgl"));
             Assert.Equal(CareerPhase.Phase1_FlightSchool, CareerPhaseCatalog.Instance.ResolvePhase("translado_basico"));
 
