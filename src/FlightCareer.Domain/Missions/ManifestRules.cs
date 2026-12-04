@@ -22,7 +22,8 @@ public sealed record AircraftLoadLimits(
             bool isCargo = CabinConversion.IsCargoConfiguration(configuration);
             return new AircraftLoadLimits(
                 MaxPax: effective.MaxPax,
-                MaxPayloadLbs: maxPayloadLbs,
+                // Em carga, sem assentos o payload utilizável sobe até o teto do bagageiro expandido (CabinConversion).
+                MaxPayloadLbs: isCargo ? effective.MaxCargoLbs : maxPayloadLbs,
                 MaxCargoLbs: effective.MaxCargoLbs,
                 IsCargoConfiguration: isCargo,
                 HasConvertibleCabin: true);

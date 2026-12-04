@@ -290,4 +290,15 @@ public class ManifestRulesTests
         Assert.Equal("SBTA", issue.To);
         Assert.Equal("Perna 2 (SBSJ ➔ SBTA): decolagem com 2.650 lbs para MTOW de 2.500 lbs.", issue.Message);
     }
+
+    [Fact]
+    public void AircraftLoadLimits_CabineCarga_PayloadUsaCapacidadeExpandida()
+    {
+        // 4 assentos × 170 = 680 a mais, limitado a 1.200 × 1,3 = 1.560.
+        var limits = AircraftLoadLimits.From(maxPax: 4, maxPayloadLbs: 1200, configuration: CabinConversion.ConfigCargo, hasConvertibleCabin: true);
+        Assert.Equal(1560, limits.MaxPayloadLbs, 3);
+
+        var carga = new FlightCareer.Domain.Entities.Mission { Title = "Carga", OriginICAO = "SBMT", DestinationICAO = "SBSJ", PayloadLbs = 1500, CargoWeightLbs = 1500, IsAccepted = true };
+        Assert.DoesNotContain(ManifestRules.CheckLoad(new[] { carga }, limits), i => i.Kind == ManifestIssueKind.Payload);
+    }
 }
