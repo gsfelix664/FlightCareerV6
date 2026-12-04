@@ -1448,16 +1448,25 @@ namespace FlightCareer.Application.Services
 
                 var validPairs = new List<(AirportCandidate A, AirportCandidate B, double DistTotal)>();
 
-                for (int i = 0; i < eligible.Count; i++)
+                // As duas escalas ficam a [minLeg, maxLeg] da origem: filtrar antes evita o laço de pares sobre todos os elegíveis (tier 4 é numeroso).
+                var inLegRange = eligible
+                    .Where(c =>
+                    {
+                        double d = CalculateDistance(origin.Latitude, origin.Longitude, c.Airport.Latitude, c.Airport.Longitude);
+                        return d >= minLeg && d <= maxLeg;
+                    })
+                    .ToList();
+
+                for (int i = 0; i < inLegRange.Count; i++)
                 {
-                    var candA = eligible[i];
+                    var candA = inLegRange[i];
                     double distOriginA = CalculateDistance(origin.Latitude, origin.Longitude, candA.Airport.Latitude, candA.Airport.Longitude);
                     if (distOriginA < minLeg || distOriginA > maxLeg) continue;
 
-                    for (int j = 0; j < eligible.Count; j++)
+                    for (int j = 0; j < inLegRange.Count; j++)
                     {
                         if (i == j) continue;
-                        var candB = eligible[j];
+                        var candB = inLegRange[j];
 
                         double distAB = CalculateDistance(candA.Airport.Latitude, candA.Airport.Longitude, candB.Airport.Latitude, candB.Airport.Longitude);
                         if (distAB < minLeg || distAB > maxLeg) continue;
