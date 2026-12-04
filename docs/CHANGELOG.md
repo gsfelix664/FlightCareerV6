@@ -3831,3 +3831,9 @@
 - `UI/*.xaml` e `UI/Views/ThemedDialog.cs`: substituídas 655 ocorrências literais de `FontSize` nos 14 arquivos XAML no escopo e 5 em `ThemedDialog.cs` (`ResolveFont`), além de `FontSize="{StaticResource FontBody}"` nas 5 janelas no escopo; preservados overlays do simulador, `SplashWindow`, `AircraftDiagram` e marcadores do mapa.
 - Layout: ajustadas larguras de colunas/janelas, `MinHeight`/`Height`/`LineHeight`, `TextTrimming` e `TextWrapping` em `App.xaml`, `MainWindow.xaml`, `FlightMapControl.xaml`, `HangarZonePanel.xaml`, `LoginWindow.xaml`, `CreatePilotWindow.xaml`, `RefuelWindow.xaml`, `FerryFlightWindow.xaml`, `FinanceView.xaml`, `FlightLogsView.xaml`, `HangarView.xaml`, `BriefingView.xaml`, `MarketView.xaml` e `MissionsView.xaml` (preservando `ContractsColumn Width="460"`).
 - Testes e docs: criado `FlightCareer.Tests/UI/TipografiaTests.cs` (3 testes) e adicionada regra de tipografia em `AGENTS.md` § 5. Build 0 erros; 1.819/1.819 testes aprovados; `missions_golden.json` inalterado. Não testado visualmente na tela nem no MSFS.
+
+## 2026-12-04 - Rótulo do ICAO de origem no mapa do roteiro (Claude)
+
+- `FlightMapControl.UpdateMultiLegRoute`: a origem (PARTIDA), a base de pernas locais e o destino final passam a mostrar o ICAO num rótulo (mesmo estilo dos marcadores do contrato); antes eram só um círculo verde com o ICAO no tooltip.
+- Não duplica: se o contrato já rotula o aeródromo como escala (`n · ICAO`) ou se o destino final é a própria origem, fica só o círculo.
+- Não testado visualmente no app (sem teste automatizado para o desenho do mapa).

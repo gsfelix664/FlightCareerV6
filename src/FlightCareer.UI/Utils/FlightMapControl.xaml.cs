@@ -1034,6 +1034,20 @@ namespace FlightCareer.UI.Utils
             };
         }
 
+        // Origem/destino final do roteiro com o ICAO visível (o círculo simples só mostrava no tooltip).
+        // Se o contrato já rotula esse aeródromo como escala ("n · ICAO"), mantém o círculo para não duplicar.
+        private GMapMarker CreateRouteAirportMarker(PointLatLng pos, string icao, string hexColor, string tooltip)
+        {
+            bool labeledByContract = _contractVisuals.Markers.Any(m =>
+                m.Kind == ContractMarkerKind.Stop && m.Label.EndsWith(" " + icao, StringComparison.OrdinalIgnoreCase));
+            if (labeledByContract || string.IsNullOrWhiteSpace(icao))
+                return CreateRoutePointCircle(pos, hexColor, tooltip);
+
+            var marker = CreateContractMarker(pos, icao, hexColor, 122);
+            if (marker.Shape is FrameworkElement fe) fe.ToolTip = tooltip;
+            return marker;
+        }
+
         public void UpdateMultiLegRoute(bool reframe = true)
         {
             _routeFramingPoints.Clear();
@@ -1133,7 +1147,7 @@ namespace FlightCareer.UI.Utils
 
                         if (!plottedIcaos.Contains(leg.OriginICAO))
                         {
-                            var baseCircle = CreateRoutePointCircle(pBase, "#00E676", $"BASE: {leg.OriginICAO}");
+                            var baseCircle = CreateRouteAirportMarker(pBase, leg.OriginICAO, "#00E676", $"BASE: {leg.OriginICAO}");
                             _multiLegMarkers.Add(baseCircle);
                             MainMap.Markers.Add(baseCircle);
                             plottedIcaos.Add(leg.OriginICAO);
@@ -1170,7 +1184,7 @@ namespace FlightCareer.UI.Utils
 
                     if (isFirstLeg && !plottedIcaos.Contains(leg.OriginICAO))
                     {
-                        var originCircle = CreateRoutePointCircle(pStart, "#00E676", $"PARTIDA: {leg.OriginICAO}");
+                        var originCircle = CreateRouteAirportMarker(pStart, leg.OriginICAO, "#00E676", $"PARTIDA: {leg.OriginICAO}");
                         _multiLegMarkers.Add(originCircle);
                         MainMap.Markers.Add(originCircle);
                         plottedIcaos.Add(leg.OriginICAO);
@@ -1181,7 +1195,10 @@ namespace FlightCareer.UI.Utils
                         ? $"DESTINO FINAL: {leg.DestinationICAO} ({leg.DistanceNM:N0} NM)"
                         : $"ESCALA / DESTINO: {leg.DestinationICAO} ({leg.DistanceNM:N0} NM)";
 
-                    var destCircle = CreateRoutePointCircle(pEnd, pinColor, pinTooltip);
+                    // Destino final igual à origem (ida e volta) já tem rótulo: só o círculo
+                    var destCircle = isLastLeg && !plottedIcaos.Contains(leg.DestinationICAO)
+                        ? CreateRouteAirportMarker(pEnd, leg.DestinationICAO, pinColor, pinTooltip)
+                        : CreateRoutePointCircle(pEnd, pinColor, pinTooltip);
                     _multiLegMarkers.Add(destCircle);
                     MainMap.Markers.Add(destCircle);
                     plottedIcaos.Add(leg.DestinationICAO);
