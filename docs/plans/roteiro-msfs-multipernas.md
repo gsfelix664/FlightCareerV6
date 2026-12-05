@@ -53,10 +53,40 @@
 | 2C.5 | Leve o avião (traslado/pular) a **SDCO Sorocaba** e veja a instrução local. | Setor com nome de referência visual quando houver, ex.: "Setor SO (Represa de Itupararanga)", a 8–20 NM; nunca pico/serra. Sem referência na faixa: "Setor NE" simples. |
 | 2C.6 | Voe um cheque com destino (2C.1) no MSFS. | Pouso completo no destino conta a escala; volta e pouso em SBMT conclui o contrato e paga. |
 
-## 3. Blocos futuros (preencher quando a MP for entregue)
-- **MP-3** ordem da rota (ótima + reordenar à mão).
-- **MP-4** combustível da rota inteira + reserva e custo.
-- **MP-5** fim de perna: "Quadro local" / "Próxima perna" e filtro "cabe a bordo".
-- **MP-6** um rastreador por contrato multi-escala; nota por pouso.
-- **MP-7** espera no solo do bate-volta ("Aguardar").
-- **Teste final integrado** (plano § 4): exemplo A+B+C completo — aceite → perna 1 → liquidação → fechar e reabrir o app → perna 2; troca de avião com carga a bordo; milk run; cancelar com outro contrato a bordo.
+## 3. MP-3 — ordem da rota (ótima + manual)
+| # | Passo | Esperado |
+|---|---|---|
+| 3.1 | Em SBMT, aceite 3–4 contratos simples para destinos em direções diferentes, **na ordem errada** (o mais longe primeiro). | Briefing ordena do mais perto ao mais longe (menor distância total); HUD no voo aponta para o 1º destino da lista. |
+| 3.2 | Na perna final de um destino, use ▲/▼. | Ordem troca, "Rota automática" aparece; fechar e reabrir o app mantém a ordem. "Rota automática" volta à ótima. |
+| 3.3 | Multi-escala (não instrução) com escala de parada completa em X + carga de SBMT para X. | Uma só perna até X entregando a carga (sem SBMT→X→SBMT→X); corte do motor em X liquida a carga e conta a escala. |
+
+## 4. MP-4 — combustível da rota
+| # | Passo | Esperado |
+|---|---|---|
+| 4.1 | Rota de 3+ pernas com pouco combustível a bordo. | Bloco "Combustível da rota": total + reserva 45 min, "Abastecer em XXXX antes da perna N: ≈ G gal (US$)". |
+| 4.2 | Multi-escala que proíbe reabastecer, com o ponto de abastecimento numa escala dele. | Aviso vermelho "O contrato … proíbe reabastecer em XXXX: decole com mais ≈ G gal" (ou "o tanque não basta"). |
+| 4.3 | Tanque cheio e rota curta. | "Combustível a bordo cobre a rota com reserva". |
+
+## 5. MP-5 — fim da perna e quadro
+| # | Passo | Esperado |
+|---|---|---|
+| 5.1 | Termine uma perna com outro contrato ainda a bordo. | Overlay "ESCALA/VOO CONCLUÍDO" com botões **Quadro local** e **Próxima perna**; cada um traz o app à frente na tela certa (testar com o MSFS em tela cheia e em janela). |
+| 5.2 | Termine o último contrato. | Só **Quadro local**. |
+| 5.3 | Quadro com contratos a bordo. | Linha "A bordo: N pax · L lb — livre: …" (ou "Cabine exclusiva a bordo"); filtro **Cabe a bordo** esconde o que estouraria assentos/peso; duas levas acima da capacidade: a 2ª some. |
+
+## 6. MP-6 — rastreador por contrato e nota por pouso
+| # | Passo | Esperado |
+|---|---|---|
+| 6.1 | Dois contratos multi-escala no mesmo voo (ex.: dois triângulos ou multi_stop) com escalas diferentes. | Cada um conta as próprias escalas; o HUD mostra o primeiro ainda incompleto. |
+| 6.2 | Triângulo com ponto de reporte: passe pelo ponto, pouse na 1ª escala, feche e reabra o app, decole. | HUD "Pontos 1/1" (restaurado); outro contrato com o mesmo ponto **não** ganha o crédito. |
+| 6.3 | Complete um triângulo. | Perna parcial mostra "Pouso: NN"; na conclusão, "Nota dos pousos: NN (n pousos)". Pagamento e XP iguais ao de antes. |
+
+## 7. MP-7 — espera no solo do bate-volta
+| # | Passo | Esperado |
+|---|---|---|
+| 7.1 | Aceite "Ronda Médica e Vacinação" (fase 3) e pouse na escala. | Mensagem "Espera mínima no solo: 90 min (botão Aguardar no briefing)". |
+| 7.2 | Briefing logo depois. | Aviso "a equipe precisa de mais N min no solo" e botão **Aguardar** (avança o relógio de carreira, sem espera real). |
+| 7.3 | Tente iniciar o voo sem aguardar. | Pergunta Sim/Não; Sim avança o relógio e inicia; Não cancela. |
+
+## 8. Teste final integrado (plano § 4)
+- Exemplo A+B+C completo: aceite → perna 1 → liquidação → fechar e reabrir o app → perna 2; troca de avião com carga a bordo; milk run; cancelar com outro contrato a bordo.
