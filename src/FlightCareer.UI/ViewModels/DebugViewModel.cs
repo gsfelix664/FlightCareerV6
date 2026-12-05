@@ -171,16 +171,16 @@ namespace FlightCareer.UI.ViewModels
                     if (mainVm != null)
                     {
                         await mainVm.RefreshMarketMissionsAsync();
-                        System.Windows.MessageBox.Show("Missões do aeroporto atual foram resetadas e regeradas com sucesso com base nas regras atualizadas de hubs!", "Debug - Mercado de Missões", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                        Views.AppMessageBox.Show("Missões do aeroporto atual foram resetadas e regeradas com sucesso com base nas regras atualizadas de hubs!", "Debug - Mercado de Missões", Views.DialogKind.Success);
                         return;
                     }
                 }
 
-                System.Windows.MessageBox.Show("Não foi possível acessar a instância de MainViewModel.", "Aviso Debug", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                Views.AppMessageBox.Show("Não foi possível acessar a instância de MainViewModel.", "Aviso Debug", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"Erro ao resetar missões: {ex.Message}", "Erro Debug", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                Views.AppMessageBox.Show($"Erro ao resetar missões: {ex.Message}", "Erro Debug", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
         }
 
@@ -196,7 +196,7 @@ namespace FlightCareer.UI.ViewModels
                 var factory = _serviceProvider?.GetService<Microsoft.EntityFrameworkCore.IDbContextFactory<Infrastructure.Persistence.AppDbContext>>();
                 if (mainVm == null || factory == null || string.IsNullOrWhiteSpace(mainVm.PilotName) || CheatAmount <= 0)
                 {
-                    System.Windows.MessageBox.Show("Informe um valor positivo e abra uma carreira antes de adicionar dinheiro.", "Debug - Caixa", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                    Views.AppMessageBox.Show("Informe um valor positivo e abra uma carreira antes de adicionar dinheiro.", "Debug - Caixa", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
                     return;
                 }
 
@@ -206,12 +206,12 @@ namespace FlightCareer.UI.ViewModels
                 pilot.Balance += CheatAmount;
                 await db.SaveChangesAsync();
                 await mainVm.RefreshPilotBalanceAsync();
-                System.Windows.MessageBox.Show($"{CheatAmount:C0} adicionados. Novo saldo: {pilot.Balance:C0}.", "Debug - Caixa", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                Views.AppMessageBox.Show($"{CheatAmount:C0} adicionados. Novo saldo: {pilot.Balance:C0}.", "Debug - Caixa", Views.DialogKind.Success);
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[DebugViewModel] Falha ao adicionar dinheiro: {ex}");
-                System.Windows.MessageBox.Show($"Erro ao adicionar dinheiro: {ex.Message}", "Erro Debug", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                Views.AppMessageBox.Show($"Erro ao adicionar dinheiro: {ex.Message}", "Erro Debug", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
         }
 

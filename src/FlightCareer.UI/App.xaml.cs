@@ -41,7 +41,7 @@ namespace FlightCareer.UI
             DispatcherUnhandledException += (s, args) =>
             {
                 AppErrorLog.Write("DispatcherUnhandledException", args.Exception);
-                MessageBox.Show($"Erro de UI não tratado:\n\n{args.Exception.Message}\n\n{args.Exception.StackTrace}", "Erro Crítico", MessageBoxButton.OK, MessageBoxImage.Error);
+                Views.AppMessageBox.Show($"Erro de UI não tratado:\n\n{args.Exception.Message}\n\n{args.Exception.StackTrace}", "Erro Crítico", MessageBoxButton.OK, MessageBoxImage.Error);
                 args.Handled = true;
             };
 
@@ -49,7 +49,7 @@ namespace FlightCareer.UI
             {
                 var ex = (Exception)args.ExceptionObject;
                 AppErrorLog.Write("UnhandledException", ex);
-                MessageBox.Show($"Erro de Domínio não tratado:\n\n{ex.Message}", "Erro Fatal", MessageBoxButton.OK, MessageBoxImage.Error);
+                Views.AppMessageBox.Show($"Erro de Domínio não tratado:\n\n{ex.Message}", "Erro Fatal", MessageBoxButton.OK, MessageBoxImage.Error);
             };
 
             // Inicializar GMap.NET
@@ -186,7 +186,7 @@ namespace FlightCareer.UI
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Erro fatal durante a inicialização:\n\n{ex.Message}\n\n{ex.StackTrace}", "Erro de Inicialização", MessageBoxButton.OK, MessageBoxImage.Error);
+                Views.AppMessageBox.Show($"Erro fatal durante a inicialização:\n\n{ex.Message}\n\n{ex.StackTrace}", "Erro de Inicialização", MessageBoxButton.OK, MessageBoxImage.Error);
                 Shutdown();
             }
 

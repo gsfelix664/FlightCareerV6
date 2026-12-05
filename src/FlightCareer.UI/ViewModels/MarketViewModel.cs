@@ -289,7 +289,7 @@ namespace FlightCareer.UI.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Erro ao carregar mercado: {ex.Message}");
+                Views.AppMessageBox.Show($"Não foi possível carregar o mercado.\n\n{ex.Message}", "Erro no mercado", Views.DialogKind.Danger);
             }
             finally
             {
@@ -379,11 +379,11 @@ namespace FlightCareer.UI.ViewModels
 
             if (SelectedOffer.IsSold)
             {
-                MessageBox.Show("Esta aeronave já foi arrematada por outro comprador!", "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show("Esta aeronave já foi arrematada por outro comprador!", "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
-            var result = MessageBox.Show(
+            var result = Views.AppMessageBox.Show(
                 $"Confirmar a compra do {SelectedOffer.BaseType?.Model} ({SelectedOffer.Prefix}) por {SelectedOffer.SalePrice:C2}?", 
                 "Mercado de Aeronaves", 
                 MessageBoxButton.YesNo, 
@@ -397,7 +397,7 @@ namespace FlightCareer.UI.ViewModels
 
                 if (!success)
                 {
-                    MessageBox.Show(message, "Falha na Transação", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Views.AppMessageBox.Show(message, "Falha na Transação", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
@@ -408,7 +408,7 @@ namespace FlightCareer.UI.ViewModels
                     UserBalance = pilot.Balance;
                 }
 
-                MessageBox.Show(message, "Sucesso", MessageBoxButton.OK, MessageBoxImage.Information);
+                Views.AppMessageBox.Show(message, "Compra concluída", Views.DialogKind.Success);
 
                 // Remover ou atualizar status da oferta
                 var offerToRemove = SelectedOffer;
@@ -435,7 +435,7 @@ namespace FlightCareer.UI.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Falha na transação: {ex.Message}");
+                Views.AppMessageBox.Show($"A transação não foi concluída.\n\n{ex.Message}", "Falha na transação", Views.DialogKind.Danger);
             }
         }
 
@@ -465,7 +465,7 @@ namespace FlightCareer.UI.ViewModels
 
             if (aircraft == null)
             {
-                MessageBox.Show("Nenhuma aeronave selecionada para venda.");
+                Views.AppMessageBox.Show("Selecione uma aeronave para vender.", "Venda", Views.DialogKind.Warning);
                 return;
             }
 
@@ -476,7 +476,7 @@ namespace FlightCareer.UI.ViewModels
 
             if (pilot == null)
             {
-                MessageBox.Show("Piloto não encontrado.");
+                Views.AppMessageBox.Show("Perfil de piloto não encontrado.", "Erro de perfil", Views.DialogKind.Danger);
                 return;
             }
 
@@ -502,7 +502,7 @@ namespace FlightCareer.UI.ViewModels
             double brokerFee = Math.Round(grossValue * 0.08, 2);
             double netAmount = Math.Round(grossValue - brokerFee, 2);
 
-            var confirm = MessageBox.Show(
+            var confirm = Views.AppMessageBox.Show(
                 $"Confirmar a LIQUIDAÇÃO IMEDIATA da aeronave {aircraft.AircraftType?.Model} ({aircraft.Prefix})?\n\n" +
                 $"• Avaliação de Mercado Justo: ${grossValue:N2}\n" +
                 $"• Taxa de Corretagem (8%): -${brokerFee:N2}\n" +
@@ -555,7 +555,7 @@ namespace FlightCareer.UI.ViewModels
 
                 await _context.SaveChangesAsync();
 
-                MessageBox.Show($"Venda concluída com sucesso!\n\nForam creditados ${netAmount:N2} no caixa da sua empresa.", "Venda Realizada", MessageBoxButton.OK, MessageBoxImage.Information);
+                Views.AppMessageBox.Show($"Venda concluída com sucesso!\n\nForam creditados ${netAmount:N2} no caixa da sua empresa.", "Venda realizada", Views.DialogKind.Success);
 
                 await LoadPlayerAircraftsForSaleAsync();
                 OnPropertyChanged(nameof(BuyButtonText));
@@ -569,7 +569,7 @@ namespace FlightCareer.UI.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Falha ao processar a venda: {ex.Message}", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
+                Views.AppMessageBox.Show($"Falha ao processar a venda: {ex.Message}", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -579,7 +579,7 @@ namespace FlightCareer.UI.ViewModels
             var target = item ?? SelectedPlayerAircraft;
             if (target == null || target.Aircraft == null)
             {
-                MessageBox.Show("Selecione uma aeronave para anunciar.");
+                Views.AppMessageBox.Show("Selecione uma aeronave para anunciar.", "Anúncio", Views.DialogKind.Warning);
                 return;
             }
 
@@ -588,11 +588,11 @@ namespace FlightCareer.UI.ViewModels
             var (success, message, listing) = await _marketService.ListPlayerAircraftAsync(target.Aircraft.Id, _currentPilotName, asking);
             if (!success)
             {
-                MessageBox.Show(message, "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show(message, "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
-            MessageBox.Show(message, "Anúncio Publicado", MessageBoxButton.OK, MessageBoxImage.Information);
+            Views.AppMessageBox.Show(message, "Anúncio publicado", Views.DialogKind.Success);
             await LoadPlayerAircraftsForSaleAsync();
             await LoadOffersAsync();
         }
@@ -603,18 +603,18 @@ namespace FlightCareer.UI.ViewModels
             var target = item ?? SelectedPlayerAircraft;
             if (target == null || !target.ListingId.HasValue)
             {
-                MessageBox.Show("Esta aeronave não possui anúncio ativo para cancelar.");
+                Views.AppMessageBox.Show("Esta aeronave não tem anúncio ativo para cancelar.", "Anúncio", Views.DialogKind.Warning);
                 return;
             }
 
             var (success, message) = await _marketService.CancelPlayerListingAsync(target.ListingId.Value, _currentPilotName);
             if (!success)
             {
-                MessageBox.Show(message, "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show(message, "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
-            MessageBox.Show(message, "Anúncio Cancelado", MessageBoxButton.OK, MessageBoxImage.Information);
+            Views.AppMessageBox.Show(message, "Anúncio cancelado", Views.DialogKind.Success);
             await LoadPlayerAircraftsForSaleAsync();
             await LoadOffersAsync();
         }

@@ -356,7 +356,7 @@ namespace FlightCareer.UI.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Não foi possível abrir a pasta de logs:\n{ex.Message}");
+                Views.AppMessageBox.Show($"Não foi possível abrir a pasta de logs.\n\n{ex.Message}", "Pasta de logs", Views.DialogKind.Danger);
             }
         }
 
@@ -375,7 +375,7 @@ namespace FlightCareer.UI.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Não foi possível abrir o arquivo CSV:\n{ex.Message}");
+                Views.AppMessageBox.Show($"Não foi possível abrir o arquivo CSV.\n\n{ex.Message}", "Arquivo CSV", Views.DialogKind.Danger);
             }
         }
     }

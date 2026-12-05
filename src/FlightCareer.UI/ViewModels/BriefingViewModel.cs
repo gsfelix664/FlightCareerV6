@@ -1272,12 +1272,12 @@ Localização: {HangarAircraftLocation}
 ================================================";
 
                 Clipboard.SetText(text);
-                MessageBox.Show("Dados de Peso e Combustível copiados para a Área de Transferência!\n\nCole no Bloco de Notas ou consulte ao ajustar o W&B no simulador.", 
+                Views.AppMessageBox.Show("Dados de Peso e Combustível copiados para a Área de Transferência!\n\nCole no Bloco de Notas ou consulte ao ajustar o W&B no simulador.", 
                     "Despacho W&B Copiado", MessageBoxButton.OK, MessageBoxImage.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Falha ao copiar: {ex.Message}");
+                Views.AppMessageBox.Show($"Não foi possível copiar para a Área de Transferência.\n\n{ex.Message}", "Falha ao copiar", Views.DialogKind.Danger);
             }
         }
 
@@ -1293,7 +1293,7 @@ Localização: {HangarAircraftLocation}
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[BriefingViewModel] Falha ao copiar coordenadas: {ex.Message}");
-                MessageBox.Show($"Falha ao copiar: {ex.Message}");
+                Views.AppMessageBox.Show($"Não foi possível copiar para a Área de Transferência.\n\n{ex.Message}", "Falha ao copiar", Views.DialogKind.Danger);
             }
         }
 

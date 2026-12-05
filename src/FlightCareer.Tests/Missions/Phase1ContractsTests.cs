@@ -142,6 +142,45 @@ namespace FlightCareer.Tests.Missions
         }
 
         [Fact]
+        public void TouchAndGoCounter_QuiqueNaDecolagemComRolagem_NaoConta()
+        {
+            var counter = new TouchAndGoCounter();
+            counter.Reset(initialIsOnGround: true);
+
+            // Decola em t=20, volta ao chão em t=22 (2 s no ar), rola 3 s a > 20 kt e decola de novo
+            counter.Update(isOnGround: true, groundSpeedKt: 50.0, simSeconds: 15.0);
+            counter.Update(isOnGround: false, groundSpeedKt: 55.0, simSeconds: 20.0);
+            counter.Update(isOnGround: true, groundSpeedKt: 54.0, simSeconds: 22.0);
+            counter.Update(isOnGround: true, groundSpeedKt: 58.0, simSeconds: 24.0);
+            counter.Update(isOnGround: false, groundSpeedKt: 62.0, simSeconds: 25.0);
+            Assert.Equal(0, counter.Count);
+
+            // Depois, um circuito de verdade ainda conta
+            counter.Update(isOnGround: false, groundSpeedKt: 90.0, simSeconds: 200.0);
+            counter.Update(isOnGround: true, groundSpeedKt: 55.0, simSeconds: 300.0);
+            counter.Update(isOnGround: true, groundSpeedKt: 45.0, simSeconds: 303.0);
+            counter.Update(isOnGround: false, groundSpeedKt: 60.0, simSeconds: 306.0);
+            Assert.Equal(1, counter.Count);
+        }
+
+        [Fact]
+        public void TouchAndGoCounter_PousoQueQuicaEDepoisRola_ContaUmaVez()
+        {
+            var counter = new TouchAndGoCounter();
+            counter.Reset(initialIsOnGround: true);
+            counter.Update(isOnGround: true, groundSpeedKt: 50.0, simSeconds: 15.0);
+            counter.Update(isOnGround: false, groundSpeedKt: 55.0, simSeconds: 20.0);
+
+            // Circuito; toque em t=300 quica (0,4 s), volta a tocar em t=302 e rola até decolar
+            counter.Update(isOnGround: true, groundSpeedKt: 58.0, simSeconds: 300.0);
+            counter.Update(isOnGround: false, groundSpeedKt: 57.0, simSeconds: 300.4);
+            counter.Update(isOnGround: true, groundSpeedKt: 55.0, simSeconds: 302.0);
+            counter.Update(isOnGround: true, groundSpeedKt: 45.0, simSeconds: 305.0);
+            counter.Update(isOnGround: false, groundSpeedKt: 60.0, simSeconds: 308.0);
+            Assert.Equal(1, counter.Count);
+        }
+
+        [Fact]
         public void TouchAndGoCounter_QuiqueVoltaAoArMenosDe1s_NaoConta()
         {
             var counter = new TouchAndGoCounter();

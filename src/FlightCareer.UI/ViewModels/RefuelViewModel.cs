@@ -60,13 +60,13 @@ namespace FlightCareer.UI.ViewModels
         {
             if (TotalCost > _pilot.Balance)
             {
-                MessageBox.Show("Saldo insuficiente para este abastecimento!");
+                Views.AppMessageBox.Show("Saldo insuficiente para este abastecimento.", "Abastecimento", Views.DialogKind.Warning);
                 return;
             }
 
             if (GallonsToBuy <= 0)
             {
-                MessageBox.Show("A quantidade de combustível deve ser superior à atual!");
+                Views.AppMessageBox.Show("A quantidade de combustível deve ser maior que a atual.", "Abastecimento", Views.DialogKind.Warning);
                 return;
             }
 
@@ -88,7 +88,7 @@ namespace FlightCareer.UI.ViewModels
             _context.FinancialTransactions.Add(transaction);
             await _context.SaveChangesAsync();
 
-            MessageBox.Show($"Abastecimento concluído! Total: {TotalCost:C2}");
+            Views.AppMessageBox.Show($"Abastecimento concluído. Total: {TotalCost:C2}", "Abastecimento", Views.DialogKind.Success);
             window.DialogResult = true;
             window.Close();
         }
