@@ -1051,54 +1051,60 @@
 
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                 <WrapPanel Orientation="Horizontal">
-                                                    <TextBlock Text="METAR DESTINO (TRANSMISSÃO REAL NOAA)" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                                    <TextBlock Text=" • AO VIVO" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#00E676" FontFamily="Inter, Segoe UI, sans-serif" Margin="4,0,0,0"/>
+                                                    <TextBlock Text="METEOROLOGIA · NOAA" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                                    <TextBlock Text="• AO VIVO" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#00E676" FontFamily="Inter, Segoe UI, sans-serif" Margin="6,0,0,0"/>
                                                 </WrapPanel>
-                                                <TextBlock Text="{Binding SelectedMissionItem.WeatherSummary, FallbackValue='Consultando NOAA...'}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedMissionItem.WeatherTooltip}"/>
+                                                <!-- Resumo do destino numa linha (ICAO + vento); o METAR bruto vem abaixo, uma vez só -->
+                                                <TextBlock FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" ToolTip="{Binding SelectedMissionItem.WeatherTooltip}">
+                                                    <Run Text="DESTINO " Foreground="#8B9BAE" FontWeight="Bold" FontSize="{StaticResource FontCaption}"/><Run Text="{Binding SelectedMissionItem.DestinationICAO, Mode=OneWay, FallbackValue='----'}"/><Run Text=" · "/><Run Text="{Binding SelectedMissionItem.DestWindDisplay, Mode=OneWay, FallbackValue='vento --'}"/>
+                                                </TextBlock>
                                             </StackPanel>
                                         </Grid>
 
-                                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-                                            <TextBlock Text="ORIGEM: " FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                            <TextBlock Text="{Binding OriginWeatherDisplay}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Foreground="#E2E8F0" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis"/>
+                                        <!-- METAR do destino (ou "via estação próxima" / consultando) -->
+                                        <TextBlock Text="{Binding SelectedMissionItem.WeatherSummary, FallbackValue='Consultando NOAA...'}"
+                                                   FontFamily="JetBrains Mono, Consolas, monospace" FontSize="{StaticResource FontCaption}" Foreground="#67E8F9" TextWrapping="Wrap" Margin="0,6,0,0"
+                                                   ToolTip="{Binding SelectedMissionItem.WeatherTooltip}"/>
+
+                                        <!-- Origem = destino (voo local): o mesmo METAR não se repete -->
+                                        <TextBlock Text="Origem e destino na mesma estação." FontSize="{StaticResource FontCaption}" Foreground="#64748B" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,4,0,0">
+                                            <TextBlock.Visibility>
+                                                <MultiBinding Converter="{StaticResource SameTextToVisibilityConverter}" ConverterParameter="same">
+                                                    <Binding Path="OriginRawMetar"/>
+                                                    <Binding Path="SelectedMissionItem.RawMetar" FallbackValue=""/>
+                                                </MultiBinding>
+                                            </TextBlock.Visibility>
+                                        </TextBlock>
+
+                                        <!-- Origem: só quando o METAR é de outra estação -->
+                                        <StackPanel Margin="0,8,0,0">
+                                            <StackPanel.Visibility>
+                                                <MultiBinding Converter="{StaticResource SameTextToVisibilityConverter}">
+                                                    <Binding Path="OriginRawMetar"/>
+                                                    <Binding Path="SelectedMissionItem.RawMetar" FallbackValue=""/>
+                                                </MultiBinding>
+                                            </StackPanel.Visibility>
+                                            <Border Height="1" Background="#1E2A38" Margin="0,0,0,6"/>
+                                            <TextBlock FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#E2E8F0" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis">
+                                                <Run Text="ORIGEM " Foreground="#8B9BAE" FontWeight="Bold" FontSize="{StaticResource FontCaption}"/><Run Text="{Binding OriginWeatherDisplay, Mode=OneWay}"/>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding OriginRawMetar}"
+                                                       FontFamily="JetBrains Mono, Consolas, monospace" FontSize="{StaticResource FontCaption}" Foreground="#6EE7B7" TextWrapping="Wrap" Margin="0,4,0,0">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding OriginRawMetar}" Value="">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding OriginRawMetar}" Value="{x:Null}">
+                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
                                         </StackPanel>
-
-                                        <TextBlock Text="{Binding OriginRawMetar, StringFormat={}ORIGEM  {0}}"
-                                                   FontFamily="JetBrains Mono, Consolas, monospace" FontSize="{StaticResource FontCaption}" Foreground="#6EE7B7" TextWrapping="Wrap" Margin="0,5,0,0">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Visibility" Value="Visible"/>
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding OriginRawMetar}" Value="">
-                                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding OriginRawMetar}" Value="{x:Null}">
-                                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-
-                                        <TextBlock Text="{Binding SelectedMissionItem.RawMetar, StringFormat={}DESTINO {0}, FallbackValue=''}"
-                                                   FontFamily="JetBrains Mono, Consolas, monospace" FontSize="{StaticResource FontCaption}" Foreground="#67E8F9" TextWrapping="Wrap" Margin="0,3,0,0">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Visibility" Value="Visible"/>
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding SelectedMissionItem}" Value="{x:Null}">
-                                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding SelectedMissionItem.RawMetar}" Value="">
-                                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding SelectedMissionItem.RawMetar}" Value="{x:Null}">
-                                                            <Setter Property="Visibility" Value="Collapsed"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
                                     </StackPanel>
                                 </Border>
 

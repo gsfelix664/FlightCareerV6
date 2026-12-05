@@ -6,6 +6,7 @@ using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Parts;
 using FlightCareer.Domain.Repositories;
 using FlightCareer.Infrastructure.Persistence;
+using FlightCareer.Infrastructure.Services;
 using FlightCareer.UI.Models;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -189,8 +190,11 @@ namespace FlightCareer.UI.ViewModels
                 }
                 else if (SelectedCategoryFilter == "TURBOÉLICE")
                 {
-                    query = query.Where(o => o.CategoryBadge.Contains("Turboélice", StringComparison.OrdinalIgnoreCase) ||
-                                             o.CategoryBadge.Contains("Jato", StringComparison.OrdinalIgnoreCase));
+                    query = query.Where(o => o.CategoryBadge.Contains("Turboélice", StringComparison.OrdinalIgnoreCase));
+                }
+                else if (SelectedCategoryFilter == "JATO")
+                {
+                    query = query.Where(o => o.CategoryBadge.Contains("Jato", StringComparison.OrdinalIgnoreCase));
                 }
                 else if (SelectedCategoryFilter == "ATÉ $100K")
                 {
@@ -242,7 +246,7 @@ namespace FlightCareer.UI.ViewModels
                         TboHours = l.TboHours,
                         TsmoHours = l.TsmoHours,
                         StructuralIncidentHistory = l.StructuralIncidentHistory,
-                        CategoryBadge = l.CategoryBadge,
+                        CategoryBadge = l.AircraftType != null ? MarketCategoryClassifier.Classify(l.AircraftType) : l.CategoryBadge,
                         FuelAmount = l.FuelAmount,
                         SalePrice = l.AskingPrice,
                         BaseMarketValue = l.BaseMarketValue,
@@ -271,7 +275,7 @@ namespace FlightCareer.UI.ViewModels
                         TboHours = s.TboHours,
                         TsmoHours = s.TsmoHours,
                         StructuralIncidentHistory = s.StructuralIncidentHistory,
-                        CategoryBadge = s.CategoryBadge,
+                        CategoryBadge = s.AircraftType != null ? MarketCategoryClassifier.Classify(s.AircraftType) : s.CategoryBadge,
                         FuelAmount = s.FuelAmount,
                         SalePrice = s.AskingPrice,
                         BaseMarketValue = s.BaseMarketValue,

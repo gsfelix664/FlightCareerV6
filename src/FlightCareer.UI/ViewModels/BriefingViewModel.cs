@@ -152,7 +152,18 @@ namespace FlightCareer.UI.ViewModels
         partial void OnCanStartFlightChanged(bool value) => OnPropertyChanged(nameof(CanStartFlightOrCancel));
         partial void OnIsMonitoringChanged(bool value) => OnPropertyChanged(nameof(CanStartFlightOrCancel));
 
-        public string FlightDestination => SelectedMission?.DestinationICAO ?? (RouteLegs.LastOrDefault()?.DestinationICAO ?? "---");
+        // Destino final = chegada da última perna do roteiro (vale para vários contratos); sem roteiro, o da missão.
+        // As pernas são montadas depois da seleção (RebuildItineraryAndValidateAsync), que avisa a mudança.
+        public string FlightDestination
+        {
+            get
+            {
+                string? lastLeg = RouteLegs.LastOrDefault()?.DestinationICAO;
+                if (!string.IsNullOrWhiteSpace(lastLeg)) return lastLeg;
+                string? missionDest = SelectedMission?.DestinationICAO;
+                return string.IsNullOrWhiteSpace(missionDest) ? "---" : missionDest;
+            }
+        }
 
         partial void OnSelectedMissionChanged(Mission? value)
         {
@@ -704,6 +715,7 @@ namespace FlightCareer.UI.ViewModels
 
                 RouteSummaryDisplay = summaryHops.Any() ? string.Join(" ➔ ", summaryHops) : $"{originIcao} ➔ (SEM ROTA)";
                 TotalRouteDistanceNM = totalDistance;
+                OnPropertyChanged(nameof(FlightDestination));
 
                 double totalSpeed = HangarAircraftCruiseSpeed > 0 ? HangarAircraftCruiseSpeed : 110.0;
                 double totalMin = Math.Round((totalDistance / totalSpeed) * 60.0);
