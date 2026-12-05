@@ -3949,3 +3949,9 @@
 - Specs das MP-3 a MP-7 (Gemini em três worktrees em paralelo); revisões em `docs/reviews/MP-3..MP-7-revisao.md` (MP-3: BLOQUEADO legítimo resolvido com a opção A; MP-6: uma rodada de CORRIGIR por regressão no HUD de pontos restaurados).
 - Base: merge de TGL-QUIQUE/DIALOGOS (faltava), MP-6, MP-3, MP-7, MP-4 e MP-5; conflitos só de documentação. Build 0 erros, 1.947 testes.
 - `docs/plans/roteiro-msfs-multipernas.md` § 3 a 8 (MP-3 a MP-7 e teste integrado); plano multipernas com todas as MP feitas; decisão § 5.3 adotada pela recomendação (relógio de carreira com "Aguardar").
+
+## 2026-12-05 - Remove a nota por pouso dos multi-perna (MP-6B) (Gemini)
+- `Domain/Missions/LandingGrade.cs` removido; `MissionProgress.cs` (`LandingGrades`, `newLandingGrades` e bloco `mergedGrades` removidos mantendo retrocompatibilidade JSON e `LastStopArrivalUtc`) e `MissionTrackerResults.cs` (removido `LandingFpms`).
+- `Application/Services/FlightService.cs`: removidos cálculo/exibição de `"Nota dos pousos: ..."` na conclusão, `BuildLandingGradeEntries`, `newLandingGrades` e `" | Pouso: ..."` na mensagem parcial; mantidos `LastStopArrivalUtc` e espera mínima no solo da MP-7.
+- `UI/Services/FlightMonitor.cs` (**arquivo quente**): removidas apenas as 5 referências a `_landingFpms` / `LandingFpms` (campo na linha ~49, `_landingFpms.Clear()` em ~745, `_landingFpms.Add(...)` em `RegisterLanding` ~1936, e argumentos `LandingFpms:` em ~2268 e ~2335).
+- `Tests/Missions/`: `MultiLegTrackersAndLandingGradeTests.cs` renomeado para `MultiLegTrackersTests.cs`, removidos testes de `LandingGrade` e asserções de nota (mantendo testes de rastreadores/sobrevoo/progresso), adicionado `MissionProgressCodec_JsonComLandingGradesAntigo_DesserializaSemErro` e removido `LandingFpms:` de `GroundWaitTests.cs`; `missions_golden.json` intacto. Build: 0 erros; 1.938/1.938 testes aprovados. Não testado no MSFS.

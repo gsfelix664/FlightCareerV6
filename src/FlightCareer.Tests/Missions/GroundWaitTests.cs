@@ -274,8 +274,7 @@ namespace FlightCareer.Tests.Missions
                     flightDurationMinutes: 60.0,
                     trackers: new MissionTrackerResults(
                         MultiStopByMission: new Dictionary<Guid, MultiStopTracker> { [mission.Id] = tracker },
-                        VisitedByMission: new Dictionary<Guid, IReadOnlySet<string>> { [mission.Id] = new HashSet<string>() },
-                        LandingFpms: new[] { 180.0 }),
+                        VisitedByMission: new Dictionary<Guid, IReadOnlySet<string>> { [mission.Id] = new HashSet<string>() }),
                     finalFuelGal: 28.0);
 
                 Assert.True(outcome.Success);

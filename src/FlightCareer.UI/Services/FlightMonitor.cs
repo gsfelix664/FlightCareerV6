@@ -46,7 +46,6 @@ namespace FlightCareer.UI.Services
         private readonly Dictionary<Guid, MultiStopTracker> _multiStopTrackers = new();
         private readonly Dictionary<Guid, HashSet<string>> _overflyIdentsByMission = new();
         private readonly Dictionary<Guid, HashSet<string>> _restoredVisitedByMission = new();
-        private readonly List<double> _landingFpms = new();
         private readonly StolLandingTracker _stolTracker = new();
         private readonly CheckFlightTracker _checkFlightTracker = new();
         private readonly FerryRestrictionMonitor _ferryMonitor = new();
@@ -742,7 +741,6 @@ namespace FlightCareer.UI.Services
             _multiStopTrackers.Clear();
             _overflyIdentsByMission.Clear();
             _restoredVisitedByMission.Clear();
-            _landingFpms.Clear();
             _stolTracker.Reset(_simConnect.CurrentData.IsOnGround);
             _checkFlightTracker.Reset();
             _ferryMonitor.Reset(_simConnect.CurrentData.IsOnGround);
@@ -1933,7 +1931,6 @@ namespace FlightCareer.UI.Services
             if (!isBounce)
             {
                 _aircraft.LandingsCount++;
-                _landingFpms.Add(Math.Abs(touchdownFpm));
             }
             if (touchdownFpm > _worstTouchdownFpm) _worstTouchdownFpm = touchdownFpm;
             double contactG = Math.Max(data.GForce, _lastTouchdownEvent?.PeakG ?? 0);
@@ -2264,8 +2261,7 @@ namespace FlightCareer.UI.Services
                         Ferry: _ferryMonitor,
                         AerialWork: _aerialWorkTracker,
                         MultiStopByMission: new Dictionary<Guid, MultiStopTracker>(_multiStopTrackers),
-                        VisitedByMission: BuildVisitedByMission(),
-                        LandingFpms: _landingFpms.ToList()
+                        VisitedByMission: BuildVisitedByMission()
                     ),
                     terrainDamageApplied: true,
                     finalFuelGal: data.FuelTotalGallons
@@ -2331,8 +2327,7 @@ namespace FlightCareer.UI.Services
                 Ferry: _ferryMonitor,
                 AerialWork: _aerialWorkTracker,
                 MultiStopByMission: new Dictionary<Guid, MultiStopTracker>(_multiStopTrackers),
-                VisitedByMission: BuildVisitedByMission(),
-                LandingFpms: _landingFpms.ToList());
+                VisitedByMission: BuildVisitedByMission());
         }
 
         private MultiStopTracker? PrimaryMultiStopTracker()

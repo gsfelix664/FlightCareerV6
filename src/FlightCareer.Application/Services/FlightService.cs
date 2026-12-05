@@ -345,23 +345,6 @@ namespace FlightCareer.Application.Services
                         }
                         
                         var dbMission = await _context.Missions.FindAsync(mission.Id);
-                        if (MultiLegContract.IsMultiLeg(completedGen))
-                        {
-                            var prevCompleted = MissionProgressCodec.Deserialize(dbMission?.ProgressData ?? mission.ProgressData);
-                            var newCompletedGrades = BuildLandingGradeEntries(trackers?.LandingFpms, destinationIcao);
-                            var mergedCompletedGrades = MissionProgressCodec.Merge(
-                                prevCompleted,
-                                0,
-                                null,
-                                null,
-                                null,
-                                newLandingGrades: newCompletedGrades).LandingGrades;
-                            int? finalGrade = LandingGrade.Final(mergedCompletedGrades);
-                            if (finalGrade.HasValue && mergedCompletedGrades != null && mergedCompletedGrades.Count > 0)
-                            {
-                                missionWarnings.Add($"Nota dos pousos: {finalGrade.Value} ({mergedCompletedGrades.Count} pousos)");
-                            }
-                        }
                         if (dbMission != null) _context.Missions.Remove(dbMission);
 
                         _context.FinancialTransactions.Add(new FinancialTransaction
@@ -432,9 +415,6 @@ namespace FlightCareer.Application.Services
                                         : null;
                                     var currentVisited = trackers?.VisitedFor(mission.Id) ?? visitedWaypoints;
                                     double? segmentFuel = finalFuelGal ?? finalFuel;
-                                    var newLandingGrades = isMultiStop
-                                        ? BuildLandingGradeEntries(trackers?.LandingFpms, destinationIcao)
-                                        : null;
                                     bool advancedStop = isMultiStop && completedStops > (previous?.CompletedStops ?? 0);
                                     DateTime? stopArrivalUtc = advancedStop ? flightEndClockUtc : null;
                                     merged = MissionProgressCodec.Merge(
@@ -448,7 +428,6 @@ namespace FlightCareer.Application.Services
                                         failureReason,
                                         originalOriginIcao: isMultiStop && previous == null ? originBeforeUpdate : null,
                                         originalDistanceNm: isMultiStop && previous == null ? distanceBeforeUpdate : null,
-                                        newLandingGrades: newLandingGrades,
                                         lastStopArrivalUtc: stopArrivalUtc);
                                     string serialized = MissionProgressCodec.Serialize(merged);
                                     mission.ProgressData = serialized;
@@ -471,10 +450,6 @@ namespace FlightCareer.Application.Services
                                                 destinationIcao,
                                                 parsedContract.RequireNoRefuel,
                                                 advanced: advanced);
-                                            if (newLandingGrades != null && newLandingGrades.Count > 0)
-                                            {
-                                                partialMsg += $" | Pouso: {newLandingGrades[^1].Score}";
-                                            }
                                             if (advanced && parsedContract.MinGroundMinutes > 0)
                                             {
                                                 partialMsg += $"\nEspera mínima no solo: {parsedContract.MinGroundMinutes} min (botão Aguardar no briefing).";
@@ -926,26 +901,6 @@ namespace FlightCareer.Application.Services
             if (orig == null || dest == null) return null;
 
             return LocationUtils.CalculateDistance(orig.Latitude, orig.Longitude, dest.Latitude, dest.Longitude);
-        }
-
-        private static List<LandingGradeEntry>? BuildLandingGradeEntries(
-            IReadOnlyList<double>? landingFpms,
-            string? destinationIcao)
-        {
-            if (landingFpms == null || landingFpms.Count == 0)
-            {
-                return null;
-            }
-
-            var entries = new List<LandingGradeEntry>(landingFpms.Count);
-            for (int i = 0; i < landingFpms.Count; i++)
-            {
-                int roundedFpm = (int)Math.Round(Math.Abs(landingFpms[i]), MidpointRounding.AwayFromZero);
-                int score = LandingGrade.Score(roundedFpm);
-                string? icao = i == landingFpms.Count - 1 ? destinationIcao : null;
-                entries.Add(new LandingGradeEntry(icao, roundedFpm, score));
-            }
-            return entries;
         }
     }
 }

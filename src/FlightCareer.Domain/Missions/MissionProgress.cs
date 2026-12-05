@@ -17,7 +17,6 @@ namespace FlightCareer.Domain.Missions
         string? FailureReason = null,
         string? OriginalOriginIcao = null,
         double? OriginalDistanceNm = null,
-        IReadOnlyList<LandingGradeEntry>? LandingGrades = null,
         DateTime? LastStopArrivalUtc = null);
 
     /// <summary>
@@ -71,7 +70,6 @@ namespace FlightCareer.Domain.Missions
             string? failureReason = null,
             string? originalOriginIcao = null,
             double? originalDistanceNm = null,
-            IEnumerable<LandingGradeEntry>? newLandingGrades = null,
             DateTime? lastStopArrivalUtc = null)
         {
             int mergedStops = Math.Max(0, Math.Max(previous?.CompletedStops ?? 0, completedStops));
@@ -140,30 +138,6 @@ namespace FlightCareer.Domain.Missions
             string? mergedOriginalOrigin = prevOrigin ?? currOrigin;
             double? mergedOriginalDistance = previous?.OriginalDistanceNm ?? originalDistanceNm;
 
-            List<LandingGradeEntry>? mergedGrades = null;
-            if (previous?.LandingGrades != null)
-            {
-                foreach (var g in previous.LandingGrades)
-                {
-                    if (g != null)
-                    {
-                        mergedGrades ??= new List<LandingGradeEntry>();
-                        mergedGrades.Add(g);
-                    }
-                }
-            }
-            if (newLandingGrades != null)
-            {
-                foreach (var g in newLandingGrades)
-                {
-                    if (g != null)
-                    {
-                        mergedGrades ??= new List<LandingGradeEntry>();
-                        mergedGrades.Add(g);
-                    }
-                }
-            }
-
             DateTime? mergedLastStopArrivalUtc = lastStopArrivalUtc ?? previous?.LastStopArrivalUtc;
 
             return new MissionProgress(
@@ -175,7 +149,6 @@ namespace FlightCareer.Domain.Missions
                 mergedFailureReason,
                 mergedOriginalOrigin,
                 mergedOriginalDistance,
-                mergedGrades,
                 mergedLastStopArrivalUtc);
         }
     }
