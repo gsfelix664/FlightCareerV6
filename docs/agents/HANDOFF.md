@@ -10,8 +10,7 @@
 - **TGL:** decolar, quicar e decolar de novo → 0 TGL; circuito com pouso que quica e rola → 1 TGL.
 - **Inspeções:** pouso duro → "Inspecionar · $250" (C152); duas pendentes → dica da anual; anual libera o NO-GO.
 - **Multipernas (MP-1 a MP-7), INSTR-DIST, VISUAL-REF:** seguir `docs/plans/roteiro-msfs-multipernas.md` § 1 a 8.
-- **Linha magenta no HUD:** triângulo VFR → linha vai ao ponto de reporte, depois SDFT, SBPC e volta; troca ao passar o reporte e ao validar cada escala.
-- **Mapa do briefing:** triângulo VFR mostra o ICAO da origem (rótulo verde), sem duplicar quando volta à origem.
+- **Linha magenta no HUD:** triângulo VFR → linha vai ao ponto de reporte, depois SDFT, SBPC e volta; troca ao passar o reporte e ao validar cada escala. Mapa do briefing: ICAO da origem em verde, sem duplicar.
 - **Fontes (mín. 12):** abrir todas as telas e procurar texto cortado.
 - **Novo:** triângulo de SBMT volta a sair de SBMT; dois contratos iguais = uma perna; SBSJ (pax) + SBTA (carga); batida em árvore/solo gera dano frontal; botão único no Hangar.
 - **Escalas (CES):** Triângulo VFR SBSJ → SBJD → SBST → SBSJ. Perna 1 e corte do motor em SBJD → overlay "ESCALA CONCLUÍDA", botão "INICIAR VOO AGORA", hangar abastece. Remover a missão do manifesto → aviso; some do quadro de SBJD; ferry a SBSJ → aparece lá zerada. Se travar, mande o `logs/app-errors.log` (pasta do app).
@@ -28,9 +27,6 @@
 - Relevo: sem dado de terreno (nem função no SimConnect instalado). Mapa de altitude máxima por célula a partir de base pública seria tarefa própria.
 - `SDNY` com nome errado no cenário ("Aeroclube de Ushuaia"): tabela de correção no seed? `SBJF` sem `mro` (sem fonte).
 
-## BLUEPRINT-MODELO (adiado; spec/arquitetura → Opus)
-- Desenho vetorial próprio por modelo; hoje `tools/blueprints/gen_blueprints.py` → `blueprints.json` (22 silhuetas, 46 modelos). Referências em `referencias/blueprints/INDICE.md` (faltam Grand Caravan, NXCub, Twin Otter, CT, ES-30).
-
 ## Pendências
 - MP-3: carga com destino igual ao destino **final** de um multi-escala não é agrupada com ele (vira unidade própria com o mesmo destino). Limites das escalas em `docs/reviews/CES-2-revisao.md`.
 - MP-1: rota do overlay antes do voo (`DebugOverlayViewModel`) ainda usa todos os aceitos; com todos fora, o briefing mostra "Nenhum contrato aceito" junto do aviso.
@@ -40,3 +36,4 @@
 ## Notas
 - App aberto trava o build: `-p:OutDir=<pasta temporária>`. SDK 2024 em `C:\MSFS 2024 SDK`. PC do escritório: 4 GB, sem MSFS.
 - Logs: blackbox em `src/FlightCareer.UI/bin/Debug/net10.0-windows/logs/flights/`; erros em `.../logs/app-errors.log`; REC em `%LocalAppData%\FlightCareer\sensor-logs\` (UTC).
+- BLUEPRINT-MODELO (adiado; Opus): Desenho vetorial próprio por modelo; hoje `tools/blueprints/gen_blueprints.py` → `blueprints.json` (22 silhuetas, 46 modelos). Referências em `referencias/blueprints/INDICE.md` (faltam Grand Caravan, NXCub, Twin Otter, CT, ES-30).
