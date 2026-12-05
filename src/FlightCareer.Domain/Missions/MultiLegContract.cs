@@ -115,6 +115,7 @@ namespace FlightCareer.Domain.Missions
             mission.IsAccepted = false;
             mission.PilotId = null;
             mission.ProgressData = null;
+            mission.RouteOrder = null;
             mission.OriginICAO = originalOriginIcao;
 
             if (distanceNm.HasValue)

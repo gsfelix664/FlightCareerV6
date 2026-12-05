@@ -29,6 +29,10 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _actionSummary = string.Empty;
         [ObservableProperty] private string _eteFormatted = "--";
         [ObservableProperty] private bool _isSelected;
+        [ObservableProperty] private int _routeUnitIndex = -1;
+        [ObservableProperty] private bool _canReorder;
+        [ObservableProperty] private bool _canMoveUp;
+        [ObservableProperty] private bool _canMoveDown;
 
         [ObservableProperty] private Mission? _associatedMission;
         [ObservableProperty] private string _missionTitle = string.Empty;

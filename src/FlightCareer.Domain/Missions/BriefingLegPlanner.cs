@@ -100,12 +100,23 @@ public static class BriefingLegPlanner
         return "full_stop";
     }
 
-    public static IReadOnlyList<BriefingLegPlan> Plan(IReadOnlyList<Mission> accepted, string originIcao)
+    public static IReadOnlyList<BriefingLegPlan> Plan(IReadOnlyList<Mission> accepted, string originIcao) =>
+        Plan(accepted, originIcao, airportByIcao: null);
+
+    public static IReadOnlyList<BriefingLegPlan> Plan(
+        IReadOnlyList<Mission> accepted,
+        string originIcao,
+        Func<string, GeoPoint?>? airportByIcao)
     {
         if (accepted == null || accepted.Count == 0)
             return Array.Empty<BriefingLegPlan>();
 
         originIcao ??= string.Empty;
+
+        if (airportByIcao != null)
+        {
+            accepted = RouteOrderPlanner.Order(accepted, originIcao, airportByIcao);
+        }
 
         // 1. Grupo local na origem: missão com OriginICAO == originIcao e sem escalas
         //    e (DestinationICAO == originIcao ou categoria contém "Local", ignorando maiúsculas).
@@ -305,6 +316,38 @@ public static class BriefingLegPlanner
                     }
                     else
                     {
+                        var stopDelivered = Array.Empty<Mission>();
+                        if (string.Equals(stopMode, "full_stop", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var deliveredHere = new List<Mission>();
+                            foreach (var candidate in remainingCrossMissions)
+                            {
+                                if (ReferenceEquals(candidate, nextMission) || IsMultiStopContract(candidate))
+                                    continue;
+
+                                if (!string.Equals(candidate.DestinationICAO, target.Icao, StringComparison.OrdinalIgnoreCase))
+                                    continue;
+
+                                bool sameOrigin = string.Equals(candidate.OriginICAO, nextMission.OriginICAO, StringComparison.OrdinalIgnoreCase);
+                                bool alreadyBoarded = !string.IsNullOrWhiteSpace(candidate.OriginICAO)
+                                                   && visitedDepartures.Contains(candidate.OriginICAO);
+
+                                if (sameOrigin || alreadyBoarded)
+                                {
+                                    deliveredHere.Add(candidate);
+                                }
+                            }
+
+                            if (deliveredHere.Count > 0)
+                            {
+                                foreach (var dm in deliveredHere)
+                                {
+                                    remainingCrossMissions.Remove(dm);
+                                }
+                                stopDelivered = deliveredHere.ToArray();
+                            }
+                        }
+
                         drafts.Add(new DraftLeg(
                             From: legFrom,
                             To: target.Icao,
@@ -314,7 +357,7 @@ public static class BriefingLegPlanner
                             IsFinalLegOfMission: false,
                             ToLat: target.Lat,
                             ToLon: target.Lon,
-                            Delivered: Array.Empty<Mission>()
+                            Delivered: stopDelivered
                         ));
                     }
                     legFrom = target.Icao;
