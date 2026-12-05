@@ -33,6 +33,8 @@ namespace FlightCareer.UI.ViewModels
         private readonly IDbContextFactory<Infrastructure.Persistence.AppDbContext> _contextFactory;
         private readonly MetarService _metarService;
         private readonly List<IReadOnlyList<Mission>> _routeUnits = new();
+        private readonly List<RouteFuelLeg> _routeFuelLegs = new();
+        private readonly Dictionary<int, string> _refuelForbiddenContractTitleByLeg = new();
         private DateTime _lastLookup = DateTime.MinValue;
         private string _nearestAirportICAO = string.Empty;
         private string _nearestAirportMsfsIdent = string.Empty;
@@ -384,6 +386,10 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _rangeText = "0 NM";
         [ObservableProperty] private string _fuelCostText = "$0";
         [ObservableProperty] private string _fuelRangeWarning = string.Empty;
+        [ObservableProperty] private string _routeFuelSummaryText = string.Empty;
+        [ObservableProperty] private string _routeRefuelText = string.Empty;
+        [ObservableProperty] private string _routeRefuelWarning = string.Empty;
+        [ObservableProperty] private bool _routeRefuelNeeded;
         [ObservableProperty] private string _elsewhereContractsWarning = string.Empty;
         [ObservableProperty] private string _capacityWarning = string.Empty;
 
@@ -406,6 +412,8 @@ namespace FlightCareer.UI.ViewModels
         public double WbRemainderFraction => Math.Max(0.0, 1.0 - (WbOewFraction + WbPayloadFraction + WbFuelFraction));
         public double FuelTankRemainderFraction => Math.Max(0.0, 1.0 - FuelTankFraction);
         public bool HasFuelRangeWarning => !string.IsNullOrWhiteSpace(FuelRangeWarning);
+        public bool HasRouteFuelInfo => !string.IsNullOrWhiteSpace(RouteFuelSummaryText);
+        public bool HasRouteRefuelWarning => !string.IsNullOrWhiteSpace(RouteRefuelWarning);
         public bool HasElsewhereContractsWarning => !string.IsNullOrWhiteSpace(ElsewhereContractsWarning);
         public bool HasCapacityWarning => !string.IsNullOrWhiteSpace(CapacityWarning);
         public string WbLegPrefix => SelectedLeg != null ? "Cálculo para " : "Nenhuma perna selecionada";
@@ -563,6 +571,8 @@ namespace FlightCareer.UI.ViewModels
                 int? previousLegNumber = SelectedLeg?.LegNumber;
                 var expandedByMissionId = AcceptedContracts.ToDictionary(c => c.Mission.Id, c => c.IsExpanded);
                 RouteLegs.Clear();
+                _routeFuelLegs.Clear();
+                _refuelForbiddenContractTitleByLeg.Clear();
                 AcceptedContracts.Clear();
                 _airportTiers.Clear();
 
@@ -714,6 +724,16 @@ namespace FlightCareer.UI.ViewModels
                     }
 
                     totalDistance += dist;
+
+                    var blockingContract = RouteFuelPlanner.FindNoRefuelContractAtDeparture(legPlans, i);
+                    bool refuelForbidden = blockingContract != null;
+                    _routeFuelLegs.Add(new RouteFuelLeg(plan.From, plan.To, dist, refuelForbidden));
+                    if (blockingContract != null)
+                    {
+                        _refuelForbiddenContractTitleByLeg[i] = !string.IsNullOrWhiteSpace(blockingContract.Title)
+                            ? blockingContract.Title.Trim()
+                            : "multi-escala";
+                    }
 
                     // Formatar sumário da rota
                     if (i == 0)
@@ -1667,9 +1687,71 @@ Localização: {HangarAircraftLocation}
                 ? string.Create(PtBr, $"Alcance insuficiente para a perna ({SelectedLeg.DistanceNM:N0} NM) com reserva de 45 min.")
                 : string.Empty;
 
+            if (_routeFuelLegs.Count == 0)
+            {
+                RouteFuelSummaryText = string.Empty;
+                RouteRefuelText = string.Empty;
+                RouteRefuelWarning = string.Empty;
+                RouteRefuelNeeded = false;
+            }
+            else
+            {
+                var routePlan = RouteFuelPlanner.Plan(
+                    _routeFuelLegs,
+                    fuelGal,
+                    tankGal,
+                    gph,
+                    cruiseKts,
+                    icao =>
+                    {
+                        int tier = (!string.IsNullOrWhiteSpace(icao) && _airportTiers.TryGetValue(icao, out int tierVal)) ? tierVal : 3;
+                        return FuelPriceService.GetCurrentPrice(fuelTypeRaw, tier);
+                    });
+
+                RouteFuelSummaryText = string.Create(
+                    PtBr,
+                    $"Rota {Math.Round(routePlan.RouteNm):N0} NM · {routePlan.RouteFuelGal:N0} gal + reserva {routePlan.ReserveGal:N0} gal · a bordo {routePlan.FuelOnboardGal:0.#} gal");
+
+                if (!routePlan.FirstRefuelLegIndex.HasValue)
+                {
+                    RouteRefuelNeeded = false;
+                    RouteRefuelText = "Combustível a bordo cobre a rota com reserva";
+                }
+                else
+                {
+                    RouteRefuelNeeded = true;
+                    int legNumber = routePlan.FirstRefuelLegIndex.Value + 1;
+                    string icao = routePlan.RefuelIcao ?? "---";
+                    RouteRefuelText = routePlan.RefuelGal > 1e-9
+                        ? string.Create(PtBr, $"Abastecer em {icao} antes da perna {legNumber}: ≈ {Math.Ceiling(routePlan.RefuelGal):N0} gal (US$ {Math.Round(routePlan.RefuelCost):N0})")
+                        : string.Create(PtBr, $"Tanque cheio em {icao} não cobre a perna {legNumber} com reserva");
+                }
+
+                var routeWarnings = new List<string>();
+                if (routePlan.RefuelForbidden && routePlan.FirstRefuelLegIndex.HasValue)
+                {
+                    string icao = routePlan.RefuelIcao ?? "---";
+                    string title = _refuelForbiddenContractTitleByLeg.TryGetValue(routePlan.FirstRefuelLegIndex.Value, out var contractTitle)
+                        ? contractTitle
+                        : "multi-escala";
+                    routeWarnings.Add(routePlan.ExtraAtOriginGal > 1e-9
+                        ? string.Create(PtBr, $"O contrato {title} proíbe reabastecer em {icao}: decole com mais ≈ {Math.Ceiling(routePlan.ExtraAtOriginGal):N0} gal")
+                        : string.Create(PtBr, $"O contrato {title} proíbe reabastecer em {icao} e o tanque não basta: reveja a rota"));
+                }
+
+                if (routePlan.RouteExceedsTank)
+                {
+                    routeWarnings.Add("A rota exige mais de uma parada para abastecer.");
+                }
+
+                RouteRefuelWarning = routeWarnings.Count > 0 ? string.Join(" ", routeWarnings) : string.Empty;
+            }
+
             OnPropertyChanged(nameof(WbRemainderFraction));
             OnPropertyChanged(nameof(FuelTankRemainderFraction));
             OnPropertyChanged(nameof(HasFuelRangeWarning));
+            OnPropertyChanged(nameof(HasRouteFuelInfo));
+            OnPropertyChanged(nameof(HasRouteRefuelWarning));
             OnPropertyChanged(nameof(WbLegPrefix));
             OnPropertyChanged(nameof(WbLegRouteHighlight));
         }
