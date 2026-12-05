@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.Services;
 
 namespace FlightCareer.Domain.Parts
 {
@@ -10,7 +11,19 @@ namespace FlightCareer.Domain.Parts
         IReadOnlyList<AircraftPart> PartsToReplace,      // união (sem repetir Id) das peças ligadas
         IReadOnlyList<AircraftDefect> DefectsCharged,    // panes sem peça ligada: cobram RepairCost
         IReadOnlyList<AircraftDefect> DefectsIncluded,   // panes com peça ligada: custo 0, resolvidas pela troca
-        double DefectsCost);                             // soma de RepairCost de DefectsCharged
+        double DefectsCost,                              // panes cobradas + inspeções (com teto da anual)
+        int InspectionsCount = 0,                        // inspeções de ocorrência cobradas neste serviço
+        double InspectionUnitCost = 0.0,                 // preço de cada uma (0 = usa o RepairCost gravado)
+        double InspectionsCost = 0.0,                    // soma das inspeções, já com o teto
+        double AnnualInspectionCost = 0.0)               // teto: preço da anual do avião
+    {
+        /// <summary>A soma das inspeções bateu no preço da anual.</summary>
+        public bool InspectionsCapped => InspectionsCount > 0 && InspectionUnitCost > 0 && InspectionsCost < InspectionsCount * InspectionUnitCost - 0.005;
+
+        /// <summary>Preço da linha de uma pane cobrada (inspeção pelo preço atual; demais pelo RepairCost).</summary>
+        public double LineCost(AircraftDefect defect)
+            => InspectionUnitCost > 0 && DefectCatalog.IsInspection(defect.Code) ? InspectionUnitCost : defect.RepairCost;
+    }
 
     /// <summary>
     /// Vincula panes persistentes a peças físicas quebradas correspondentes e orça reparos unificados.
@@ -50,8 +63,10 @@ namespace FlightCareer.Domain.Parts
         /// Gera orçamento unificado de reparo para as panes abertas fornecidas.
         /// Panes com peças quebradas vinculadas são incluídas na troca física (custo da pane zero).
         /// Panes sem peças quebradas vinculadas cobram seu RepairCost normal.
+        /// Com <paramref name="aircraftPurchasePrice"/>, as inspeções de ocorrência são cobradas pelo preço atual
+        /// (40% da anual cada) e a soma delas não passa do preço da anual.
         /// </summary>
-        public static DefectRepairQuote Quote(IEnumerable<AircraftDefect> defects, IEnumerable<AircraftPart> installedParts)
+        public static DefectRepairQuote Quote(IEnumerable<AircraftDefect> defects, IEnumerable<AircraftPart> installedParts, double? aircraftPurchasePrice = null)
         {
             if (defects == null)
             {
@@ -66,6 +81,7 @@ namespace FlightCareer.Domain.Parts
             var defectsCharged = new List<AircraftDefect>();
             var defectsIncluded = new List<AircraftDefect>();
             double defectsCost = 0.0;
+            int inspections = 0;
 
             foreach (var defect in openDefects)
             {
@@ -84,11 +100,26 @@ namespace FlightCareer.Domain.Parts
                 else
                 {
                     defectsCharged.Add(defect);
-                    defectsCost += defect.RepairCost;
+                    if (aircraftPurchasePrice.HasValue && DefectCatalog.IsInspection(defect.Code))
+                    {
+                        inspections++;
+                    }
+                    else
+                    {
+                        defectsCost += defect.RepairCost;
+                    }
                 }
             }
 
-            return new DefectRepairQuote(partsToReplace, defectsCharged, defectsIncluded, Math.Round(defectsCost, 2));
+            if (!aircraftPurchasePrice.HasValue)
+            {
+                return new DefectRepairQuote(partsToReplace, defectsCharged, defectsIncluded, Math.Round(defectsCost, 2));
+            }
+
+            double price = aircraftPurchasePrice.Value;
+            double inspectionsCost = MaintenancePricing.EventInspectionBatchCost(inspections, price);
+            return new DefectRepairQuote(partsToReplace, defectsCharged, defectsIncluded, Math.Round(defectsCost + inspectionsCost, 2),
+                inspections, MaintenancePricing.EventInspectionCost(price), inspectionsCost, MaintenancePricing.AnnualInspectionCost(price));
         }
 
         /// <summary>

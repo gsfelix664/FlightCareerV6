@@ -593,7 +593,7 @@ namespace FlightCareer.Application.Simulation
                         // Inspeção 25h (Inspeção anual)
                         if (hoursUntil100h <= 0)
                         {
-                            double cost = MaintenancePricing.Cost100hInspection;
+                            double cost = MaintenancePricing.AnnualInspectionCost(aType.PurchasePrice);
                             balance -= cost;
                             dayMaintCost += cost;
                             hoursUntil100h = 25.0;

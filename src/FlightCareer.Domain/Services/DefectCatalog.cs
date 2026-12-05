@@ -132,16 +132,18 @@ namespace FlightCareer.Domain.Services
         public static DefectSpec Get(string code)
         {
             if (Specs.TryGetValue(code, out var spec)) return spec;
-            if (IsInspection(code)) return new DefectSpec(code, "Inspeção pendente", false, 400, DefectEnforcement.None);
+            if (IsInspection(code)) return new DefectSpec(code, "Inspeção pendente", false, FlightCareer.Domain.Components.MaintenancePricing.EventInspectionCost(0), DefectEnforcement.None);
             return new DefectSpec(code, code, true, 1000, DefectEnforcement.None);
         }
 
         /// <summary>
         /// Custo de reparo escalado pelo valor da aeronave (peças de turbina/jato custam mais que de um C152).
+        /// Inspeção de ocorrência: 40% da anual do mesmo avião (<see cref="FlightCareer.Domain.Components.MaintenancePricing.EventInspectionCost"/>).
         /// </summary>
         public static double CalculateRepairCost(string code, double aircraftPurchasePrice)
         {
-            double multiplier = Math.Clamp(aircraftPurchasePrice / 150000.0, 1.0, 25.0);
+            if (IsInspection(code)) return FlightCareer.Domain.Components.MaintenancePricing.EventInspectionCost(aircraftPurchasePrice);
+            double multiplier = FlightCareer.Domain.Components.MaintenancePricing.AircraftValueFactor(aircraftPurchasePrice);
             return Math.Round(Get(code).BaseRepairCost * multiplier, 2);
         }
     }
