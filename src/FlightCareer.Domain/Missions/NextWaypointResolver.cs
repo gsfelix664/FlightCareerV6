@@ -35,13 +35,13 @@ namespace FlightCareer.Domain.Missions
         {
             var stops = BriefingLegPlanner.ReadStops(mission);
             bool hasStops = stops != null && stops.Count > 0;
-            int completedStops = hasStops ? Math.Max(0, results?.MultiStop?.CompletedStopsCount ?? 0) : 0;
+            int completedStops = hasStops ? Math.Max(0, results?.MultiStopFor(mission.Id)?.CompletedStopsCount ?? 0) : 0;
 
             // 1. Pontos de sobrevoo pendentes. Com escalas, só valem antes da primeira (ex.: ponto de reporte):
             //    se o piloto já pousou na escala 1, o ponto perdido não prende a linha.
             if (completedStops == 0 && !string.IsNullOrWhiteSpace(mission.OverflyWaypoints))
             {
-                var visited = results?.VisitedWaypoints;
+                var visited = results?.VisitedFor(mission.Id);
                 foreach (var item in OverflyWaypointCodec.Parse(mission.OverflyWaypoints))
                 {
                     if (IsVisited(visited, item.Ident)) continue;

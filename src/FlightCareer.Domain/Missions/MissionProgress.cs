@@ -16,7 +16,8 @@ namespace FlightCareer.Domain.Missions
         bool OrderViolation = false,
         string? FailureReason = null,
         string? OriginalOriginIcao = null,
-        double? OriginalDistanceNm = null);
+        double? OriginalDistanceNm = null,
+        IReadOnlyList<LandingGradeEntry>? LandingGrades = null);
 
     /// <summary>
     /// Serialização, desserialização e mesclagem monotônica de <see cref="MissionProgress"/>.
@@ -68,7 +69,8 @@ namespace FlightCareer.Domain.Missions
             bool orderViolation = false,
             string? failureReason = null,
             string? originalOriginIcao = null,
-            double? originalDistanceNm = null)
+            double? originalDistanceNm = null,
+            IEnumerable<LandingGradeEntry>? newLandingGrades = null)
         {
             int mergedStops = Math.Max(0, Math.Max(previous?.CompletedStops ?? 0, completedStops));
 
@@ -136,6 +138,30 @@ namespace FlightCareer.Domain.Missions
             string? mergedOriginalOrigin = prevOrigin ?? currOrigin;
             double? mergedOriginalDistance = previous?.OriginalDistanceNm ?? originalDistanceNm;
 
+            List<LandingGradeEntry>? mergedGrades = null;
+            if (previous?.LandingGrades != null)
+            {
+                foreach (var g in previous.LandingGrades)
+                {
+                    if (g != null)
+                    {
+                        mergedGrades ??= new List<LandingGradeEntry>();
+                        mergedGrades.Add(g);
+                    }
+                }
+            }
+            if (newLandingGrades != null)
+            {
+                foreach (var g in newLandingGrades)
+                {
+                    if (g != null)
+                    {
+                        mergedGrades ??= new List<LandingGradeEntry>();
+                        mergedGrades.Add(g);
+                    }
+                }
+            }
+
             return new MissionProgress(
                 mergedStops,
                 mergedVisited,
@@ -144,7 +170,8 @@ namespace FlightCareer.Domain.Missions
                 mergedOrderViolation,
                 mergedFailureReason,
                 mergedOriginalOrigin,
-                mergedOriginalDistance);
+                mergedOriginalDistance,
+                mergedGrades);
         }
     }
 }

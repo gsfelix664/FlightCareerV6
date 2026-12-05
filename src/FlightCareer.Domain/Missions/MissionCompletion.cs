@@ -40,7 +40,7 @@ namespace FlightCareer.Domain.Missions
             // Integração dos resultados agregados de trackers
             if (trackers != null)
             {
-                visitedWaypoints = trackers.VisitedWaypoints ?? visitedWaypoints;
+                visitedWaypoints = trackers.VisitedFor(mission.Id) ?? visitedWaypoints;
                 if (trackers.TouchAndGoCount > 0) touchAndGoCount = trackers.TouchAndGoCount;
                 if (trackers.SurveyLegsCompleted > 0) surveyLegsCompleted = trackers.SurveyLegsCompleted;
                 if (trackers.SkydiveDropCompleted) skydiveDropCompleted = true;
@@ -142,16 +142,17 @@ namespace FlightCareer.Domain.Missions
             // Pinga-Pinga Regional (multi_stop)
             if (generator == "multi_stop")
             {
-                if (trackers?.MultiStop != null)
+                var multiStop = trackers?.MultiStopFor(mission.Id);
+                if (multiStop != null)
                 {
-                    if (trackers.MultiStop.RefuelViolationDetected)
+                    if (multiStop.RefuelViolationDetected)
                     {
-                        return new MissionCompletionResult(false, trackers.MultiStop.FailureReason ?? "Reabasteceu entre escalas.");
+                        return new MissionCompletionResult(false, multiStop.FailureReason ?? "Reabasteceu entre escalas.");
                     }
 
-                    if (!trackers.MultiStop.AllStopsCompleted)
+                    if (!multiStop.AllStopsCompleted)
                     {
-                        return new MissionCompletionResult(false, trackers.MultiStop.FailureReason ?? $"Escala {trackers.MultiStop.NextStopIcao} não visitada.");
+                        return new MissionCompletionResult(false, multiStop.FailureReason ?? $"Escala {multiStop.NextStopIcao} não visitada.");
                     }
                 }
             }
@@ -159,11 +160,12 @@ namespace FlightCareer.Domain.Missions
             // Navegação VFR em Triângulo (vfr_triangle)
             if (generator == "vfr_triangle")
             {
-                if (trackers?.MultiStop != null)
+                var multiStop = trackers?.MultiStopFor(mission.Id);
+                if (multiStop != null)
                 {
-                    if (!trackers.MultiStop.AllStopsCompleted)
+                    if (!multiStop.AllStopsCompleted)
                     {
-                        return new MissionCompletionResult(false, trackers.MultiStop.FailureReason ?? $"Escala {trackers.MultiStop.NextStopIcao} não visitada.");
+                        return new MissionCompletionResult(false, multiStop.FailureReason ?? $"Escala {multiStop.NextStopIcao} não visitada.");
                     }
                 }
             }
@@ -171,16 +173,17 @@ namespace FlightCareer.Domain.Missions
             // Ronda de Saúde e Viagens de Ida e Volta (round_trip)
             if (generator == "round_trip")
             {
-                if (trackers?.MultiStop != null)
+                var multiStop = trackers?.MultiStopFor(mission.Id);
+                if (multiStop != null)
                 {
-                    if (trackers.MultiStop.RefuelViolationDetected)
+                    if (multiStop.RefuelViolationDetected)
                     {
-                        return new MissionCompletionResult(false, trackers.MultiStop.FailureReason ?? "Reabasteceu entre escalas.");
+                        return new MissionCompletionResult(false, multiStop.FailureReason ?? "Reabasteceu entre escalas.");
                     }
 
-                    if (!trackers.MultiStop.AllStopsCompleted)
+                    if (!multiStop.AllStopsCompleted)
                     {
-                        return new MissionCompletionResult(false, trackers.MultiStop.FailureReason ?? $"Escala {trackers.MultiStop.NextStopIcao} não visitada.");
+                        return new MissionCompletionResult(false, multiStop.FailureReason ?? $"Escala {multiStop.NextStopIcao} não visitada.");
                     }
                 }
             }
