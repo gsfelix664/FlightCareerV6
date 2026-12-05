@@ -944,6 +944,29 @@
                                                Visibility="{Binding HasFuelRangeWarning, Converter={StaticResource BooleanToVisibilityConverter}}"
                                                FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#FBBF24" FontFamily="Inter, Segoe UI, sans-serif"
                                                TextWrapping="Wrap" Margin="0,8,0,0"/>
+
+                                    <!-- Combustível da rota inteira -->
+                                    <StackPanel Visibility="{Binding HasRouteFuelInfo, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <Border Height="1" Background="#1E2C3C" Margin="0,9,0,8"/>
+                                        <TextBlock Text="COMBUSTÍVEL DA ROTA" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#64748B" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                        <TextBlock Text="{Binding RouteFuelSummaryText}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#CBD5E1" FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                        <TextBlock Text="{Binding RouteRefuelText}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap" Margin="0,3,0,0">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="#34D399"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding RouteRefuelNeeded}" Value="True">
+                                                            <Setter Property="Foreground" Value="#FBBF24"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <TextBlock Text="{Binding RouteRefuelWarning}"
+                                                   Visibility="{Binding HasRouteRefuelWarning, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                   FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#F87171" FontFamily="Inter, Segoe UI, sans-serif"
+                                                   TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
                         </StackPanel>

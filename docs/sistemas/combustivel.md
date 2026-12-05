@@ -3,12 +3,13 @@
 > Estado atual do sistema. Lido sob demanda (índice em AGENTS.md › 7). Atualize este arquivo quando o estado do sistema mudar.
 
 - **O que faz:** Controla a compra, verificação, consumo e reabastecimento de combustível no simulador.
-- **Onde está:** `Domain/Fuel/FuelUsageAccumulator`, `Domain/Fuel/FuelIntegrityMonitor`, `Domain/Fuel/SimWeightState`, `Domain/Fuel/SimLoadMath`, `Application/Services/FuelPriceService`, `FlightMonitor`.
+- **Onde está:** `Domain/Fuel/FuelUsageAccumulator`, `Domain/Fuel/FuelIntegrityMonitor`, `Domain/Fuel/SimWeightState`, `Domain/Fuel/SimLoadMath`, `Domain/Missions/FuelEndurance`, `Domain/Missions/RouteFuelPlanner`, `Application/Services/FuelPriceService`, `FlightMonitor`, `BriefingViewModel`.
 - **Regras e integridade:**
   - Abastecimento manual (Decisão 2026-11-21): combustível é comprado no Hangar e inserido manualmente pelo piloto no MSFS. O addon não grava quantidade nos tanques. O briefing e o `StartMonitoring` conferem a quantidade a bordo contra a paga (tolerância máxima de 1 gal ou 2%) e bloqueiam a partida se divergir.
   - Integridade: uso de `UNLIMITED FUEL` bloqueia o início do monitoramento e reabastecimento em voo invalida a missão sem pagamento, cobrando o combustível consumido real dos motores (`GENERAL ENG FUEL USED SINCE START:1..4`).
   - Consumo apurado pelo acumulador dos motores e conferido contra a variação dos tanques (divergências > 10% registradas no blackbox).
   - Caminhão de combustível do sim (`REQUEST_FUEL_KEY` / `FuelTruckDelivery`): observado no solo em modo vigia; ao estabilizar a subida, cobra o valor pelo preço local do aeroporto (`FuelPriceService`), atualiza `PilotAircraft.FuelAmount` e consolida antes de iniciar o monitoramento.
+  - Planejamento da rota inteira no briefing (MP-4): `RouteFuelPlanner.Plan` simula o consumo perna a perna na ordem do manifesto com reserva de 45 min (`MissionDispatchEstimator.ReserveHours`), aponta a primeira perna/ICAO que exige abastecer, os galões limitados ao tanque e o custo estimado via `FuelPriceService`. Quando o ponto cai em escala de contrato com `RequireNoRefuel` (`RouteFuelPlanner.FindNoRefuelContractAtDeparture`), calcula o extra necessário na origem (ou avisa se não couber no tanque) e sinaliza `RouteExceedsTank` quando uma parada não basta. Apenas informativo (não bloqueia a partida).
 
 ## Decisões e detalhes técnicos (vindos do AGENTS.md › 6)
 
