@@ -254,6 +254,7 @@ namespace FlightCareer.Application.Services
                 var uncompletedMissionReasons = new List<string>();
                 var missionWarnings = new List<string>();
                 var partialLegMessages = new List<string>();
+                DateTime flightEndClockUtc = CareerClock.AdvanceFlight(pilot.CareerClockUtc, hours);
 
                 foreach (var mission in activeMissions)
                 {
@@ -434,6 +435,8 @@ namespace FlightCareer.Application.Services
                                     var newLandingGrades = isMultiStop
                                         ? BuildLandingGradeEntries(trackers?.LandingFpms, destinationIcao)
                                         : null;
+                                    bool advancedStop = isMultiStop && completedStops > (previous?.CompletedStops ?? 0);
+                                    DateTime? stopArrivalUtc = advancedStop ? flightEndClockUtc : null;
                                     merged = MissionProgressCodec.Merge(
                                         previous,
                                         completedStops,
@@ -445,7 +448,8 @@ namespace FlightCareer.Application.Services
                                         failureReason,
                                         originalOriginIcao: isMultiStop && previous == null ? originBeforeUpdate : null,
                                         originalDistanceNm: isMultiStop && previous == null ? distanceBeforeUpdate : null,
-                                        newLandingGrades: newLandingGrades);
+                                        newLandingGrades: newLandingGrades,
+                                        lastStopArrivalUtc: stopArrivalUtc);
                                     string serialized = MissionProgressCodec.Serialize(merged);
                                     mission.ProgressData = serialized;
                                     if (dbMission != null)
@@ -470,6 +474,10 @@ namespace FlightCareer.Application.Services
                                             if (newLandingGrades != null && newLandingGrades.Count > 0)
                                             {
                                                 partialMsg += $" | Pouso: {newLandingGrades[^1].Score}";
+                                            }
+                                            if (advanced && parsedContract.MinGroundMinutes > 0)
+                                            {
+                                                partialMsg += $"\nEspera mínima no solo: {parsedContract.MinGroundMinutes} min (botão Aguardar no briefing).";
                                             }
                                             partialLegMessages.Add(partialMsg);
                                         }
@@ -606,7 +614,7 @@ namespace FlightCareer.Application.Services
                 pilot.Balance += totalRevenue;
                 pilot.ExperiencePoints += totalXP;
                 pilot.TotalHours += hours;
-                pilot.CareerClockUtc = CareerClock.AdvanceFlight(pilot.CareerClockUtc, hours);
+                pilot.CareerClockUtc = flightEndClockUtc;
 
                 // 4. Registrar Voo no Logbook
                 var flight = new Flight

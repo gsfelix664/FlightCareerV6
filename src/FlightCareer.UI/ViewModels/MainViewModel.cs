@@ -1204,6 +1204,31 @@ namespace FlightCareer.UI.ViewModels
                 return;
             }
 
+            int groundWaitMinutes = GroundWait.MaxRemainingMinutes(flightMissions, pilot.CareerClockUtc);
+            if (groundWaitMinutes > 0)
+            {
+                string waitIcao = !string.IsNullOrWhiteSpace(aircraft.CurrentLocationICAO)
+                    ? aircraft.CurrentLocationICAO
+                    : (GroundWait.LongestWait(flightMissions, pilot.CareerClockUtc)?.Mission.OriginICAO ?? "---");
+                var waitChoice = Views.AppMessageBox.Show(
+                    $"A equipe ainda precisa de {groundWaitMinutes} min no solo em {waitIcao}. Aguardar agora e iniciar o voo?",
+                    "Espera no Solo",
+                    System.Windows.MessageBoxButton.YesNo,
+                    System.Windows.MessageBoxImage.Question);
+                if (waitChoice != System.Windows.MessageBoxResult.Yes) return;
+
+                var updatedClock = await _briefingViewModel.AdvanceCareerClockAsync(pilot.Id, groundWaitMinutes);
+                if (updatedClock.HasValue)
+                {
+                    pilot.CareerClockUtc = updatedClock.Value;
+                }
+                else
+                {
+                    pilot.CareerClockUtc = CareerClock.Advance(pilot.CareerClockUtc, groundWaitMinutes / 60.0);
+                    _briefingViewModel.UpdateGroundWait(pilot.CareerClockUtc);
+                }
+            }
+
             if (!_flightMonitor.StartMonitoring(pilot, aircraft, flightMissions)) return;
             SyncMonitoringState();
         }

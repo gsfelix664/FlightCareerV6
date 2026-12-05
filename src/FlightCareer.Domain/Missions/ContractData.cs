@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace FlightCareer.Domain.Missions
 {
@@ -28,6 +29,9 @@ namespace FlightCareer.Domain.Missions
         public List<StopPoint> Stops { get; set; } = new();
         public bool RequireNoRefuel { get; set; } = true;
         public string StopMode { get; set; } = "full_stop"; // "full_stop" | "touch_and_go"
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public int MinGroundMinutes { get; set; }
     }
 
     public sealed class StopPoint

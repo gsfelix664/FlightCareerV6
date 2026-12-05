@@ -2563,7 +2563,8 @@ namespace FlightCareer.Application.Services
             {
                 Stops = stops,
                 StopMode = "full_stop",
-                RequireNoRefuel = false
+                RequireNoRefuel = false,
+                MinGroundMinutes = Math.Max(0, sub.MinGroundMinutes)
             };
             string contractJson = System.Text.Json.JsonSerializer.Serialize(contractData);
 

@@ -71,6 +71,33 @@
                                            FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#FBBF24" FontFamily="Inter, Segoe UI, sans-serif"
                                            TextWrapping="Wrap" Margin="0,0,0,8"/>
 
+                                <!-- Aviso de espera mínima no solo (bate-volta) -->
+                                <Border Visibility="{Binding HasGroundWait, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                        Background="#261C0A" BorderBrush="#78530E" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding GroundWaitText}"
+                                                   FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#FBBF24"
+                                                   FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                        <Button Command="{Binding WaitOnGroundCommand}" Cursor="Hand" HorizontalAlignment="Left">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="waitBtn" Background="#142330" BorderBrush="#FBBF24" BorderThickness="1" CornerRadius="6" Padding="10,5">
+                                                        <TextBlock x:Name="waitTxt" Text="{Binding GroundWaitButtonText}"
+                                                                   FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#FBBF24"
+                                                                   FontFamily="Inter, Segoe UI, sans-serif"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="waitBtn" Property="Background" Value="#3B2B0E"/>
+                                                            <Setter TargetName="waitTxt" Property="Foreground" Value="#FDE68A"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+
                                 <ItemsControl ItemsSource="{Binding AcceptedContracts}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
