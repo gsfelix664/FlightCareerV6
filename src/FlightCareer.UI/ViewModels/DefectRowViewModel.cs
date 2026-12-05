@@ -15,13 +15,17 @@ namespace FlightCareer.UI.ViewModels
         public string TechnicalText { get; }
         public string RepairButtonText { get; }
 
-        public DefectRowViewModel(AircraftDefect defect, DifficultyEconomy economy, IEnumerable<AircraftPart>? installedParts = null)
+        public DefectRowViewModel(AircraftDefect defect, DifficultyEconomy economy, IEnumerable<AircraftPart>? installedParts = null, double? aircraftPurchasePrice = null)
         {
             Defect = defect;
             FriendlyText = DefectText.Friendly(defect);
             TechnicalText = DefectText.Technical(defect);
             string action = DefectText.ActionButtonLabel(defect, installedParts);
-            RepairButtonText = $"{action} · {economy.ApplyCost(defect.RepairCost):C0}";
+            // Inspeção de ocorrência: preço atual (40% da anual do avião), não o gravado quando a pane abriu
+            double cost = aircraftPurchasePrice.HasValue && DefectCatalog.IsInspection(defect.Code)
+                ? FlightCareer.Domain.Components.MaintenancePricing.EventInspectionCost(aircraftPurchasePrice.Value)
+                : defect.RepairCost;
+            RepairButtonText = $"{action} · {economy.ApplyCost(cost):C0}";
         }
     }
 }

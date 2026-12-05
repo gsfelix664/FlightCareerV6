@@ -521,6 +521,22 @@ namespace FlightCareer.UI.ViewModels
             ClearInterdictionIfResolved(aircraft);
         }
 
+        /// <summary>
+        /// Notas do orçamento das inspeções de ocorrência: teto da anual no mesmo serviço e,
+        /// com várias pendentes, a dica de que a anual cobre todas e ainda zera o contador.
+        /// </summary>
+        private static void AddInspectionPricingNotes(List<string> listItems, DefectRepairQuote quote)
+        {
+            if (quote.InspectionsCapped)
+            {
+                listItems.Add($"• Teto: {quote.InspectionsCount} inspeções no mesmo serviço custam no máximo o preço da anual ({quote.AnnualInspectionCost:C0})");
+            }
+            if (MaintenancePricing.ShouldSuggestAnnual(quote.InspectionsCount))
+            {
+                listItems.Add($"\nDica: a inspeção anual ({quote.AnnualInspectionCost:C0}) cobre todas as inspeções pendentes e ainda zera o contador de 25 h.");
+            }
+        }
+
         private static void ClearInterdictionIfResolved(PilotAircraft aircraft)
         {
             if (aircraft.IsInterdicted && aircraft.HoursUntilNext100hInspection > 0)
@@ -732,7 +748,7 @@ namespace FlightCareer.UI.ViewModels
             if (!CanOperate() || SelectedAircraft == null || defects.Count == 0) return;
             var ids = defects.Select(d => d.Id).ToHashSet();
 
-            var quote = DefectPartLink.Quote(defects, SelectedAircraft.Aircraft.Parts);
+            var quote = DefectPartLink.Quote(defects, SelectedAircraft.Aircraft.Parts, SelectedAircraft.PurchasePrice);
             var plan = PartReplacementPlanner.Plan(quote.PartsToReplace, _partCatalog, ResolveClassKey(SelectedAircraft.Aircraft), _careerClock, bands: _catalog.PartBands);
             double total = Math.Round(plan.TotalCost + quote.DefectsCost, 2);
             double downtimeHours = Math.Max(plan.DowntimeHours, CareerClock.DefaultRepairDowntimeHours);
@@ -742,8 +758,9 @@ namespace FlightCareer.UI.ViewModels
 
             foreach (var d in quote.DefectsCharged)
             {
-                listItems.Add($"• {d.Title}: {d.RepairCost:C0}");
+                listItems.Add($"• {d.Title}: {quote.LineCost(d):C0}");
             }
+            AddInspectionPricingNotes(listItems, quote);
 
             foreach (var d in quote.DefectsIncluded)
             {
@@ -899,7 +916,7 @@ namespace FlightCareer.UI.ViewModels
                 var componentParts = rows.SelectMany(r => r.ReplacementPlan!.Items.Select(i => i.Part)).ToList();
 
                 var defectsToResolve = SelectedAircraft.OpenDefects.Where(d => !d.IsResolved).ToList();
-                var quote = DefectPartLink.Quote(defectsToResolve, SelectedAircraft.Aircraft.Parts);
+                var quote = DefectPartLink.Quote(defectsToResolve, SelectedAircraft.Aircraft.Parts, SelectedAircraft.PurchasePrice);
 
                 var allPartsToReplace = new List<AircraftPart>();
                 var seenIds = new HashSet<Guid>();
@@ -934,8 +951,9 @@ namespace FlightCareer.UI.ViewModels
 
                 foreach (var d in quote.DefectsCharged)
                 {
-                    listItems.Add($"• {d.Title}: {d.RepairCost:C0}");
+                    listItems.Add($"• {d.Title}: {quote.LineCost(d):C0}");
                 }
+                AddInspectionPricingNotes(listItems, quote);
 
                 string list = string.Join("\n", listItems);
                 var defectIdsToResolve = defectsToResolve.Select(d => d.Id).ToHashSet();
@@ -981,7 +999,8 @@ namespace FlightCareer.UI.ViewModels
                 var defectsToResolve = SelectedAircraft.OpenDefects.Where(d => !d.IsResolved).ToList();
                 if (rows.Count == 0 && defectsToResolve.Count == 0) return;
 
-                double totalCost = Math.Round(rows.Sum(r => r.RepairCost) + defectsToResolve.Sum(d => d.RepairCost), 2);
+                var defectQuote = DefectPartLink.Quote(defectsToResolve, Array.Empty<AircraftPart>(), SelectedAircraft.PurchasePrice);
+                double totalCost = Math.Round(rows.Sum(r => r.RepairCost) + defectQuote.DefectsCost, 2);
                 var listItems = new List<string>();
                 foreach (var r in rows)
                 {
@@ -989,8 +1008,9 @@ namespace FlightCareer.UI.ViewModels
                 }
                 foreach (var d in defectsToResolve)
                 {
-                    listItems.Add($"• {d.Title}: {d.RepairCost:C0}");
+                    listItems.Add($"• {d.Title}: {defectQuote.LineCost(d):C0}");
                 }
+                AddInspectionPricingNotes(listItems, defectQuote);
 
                 string list = string.Join("\n", listItems);
                 var defectIdsToResolve = defectsToResolve.Select(d => d.Id).ToHashSet();
@@ -1141,9 +1161,21 @@ namespace FlightCareer.UI.ViewModels
         {
             if (!CanOperate() || SelectedAircraft == null) return;
             int flagged = 0;
+            // A anual revisa o avião inteiro: cumpre também as inspeções de ocorrência pendentes (inclusive NO-GO).
+            // Inspeção ligada a peça quebrada continua aberta: é reparo, orçado à parte.
+            var pendingInspections = SelectedAircraft.OpenDefects
+                .Where(d => !d.IsResolved && DefectText.IsInspectionOnly(d, SelectedAircraft.Aircraft.Parts))
+                .ToList();
+            var pendingIds = pendingInspections.Select(d => d.Id).ToHashSet();
+            string pendingText = pendingInspections.Count switch
+            {
+                0 => string.Empty,
+                1 => $"\n\nInclui a inspeção pendente: {pendingInspections[0].Title}.",
+                _ => $"\n\nInclui as {pendingInspections.Count} inspeções pendentes:\n" + string.Join("\n", pendingInspections.Select(d => $"• {d.Title}"))
+            };
             await RunPaidServiceAsync(
                 "Inspeção anual (25 h)",
-                "Inspeção regulatória completa: todos os componentes têm a saúde medida com exatidão e o contador da inspeção anual (25 h) é zerado. Não troca peças; reparos são orçados à parte.",
+                "Inspeção regulatória completa: todos os componentes têm a saúde medida com exatidão e o contador da inspeção anual (25 h) é zerado. Não troca peças; reparos são orçados à parte." + pendingText,
                 SelectedAircraft.Cost100hInspection,
                 "INSPEÇÃO ANUAL (25 H)",
                 (aircraft, components) =>
@@ -1164,8 +1196,19 @@ namespace FlightCareer.UI.ViewModels
                         aircraft.Pilot?.CareerClockUtc ?? _careerClock,
                         _catalog.PartBands);
                 },
-                successMessage: "Inspeção anual concluída. Veja as barras: agora todos os valores são exatos.",
+                successMessage: pendingIds.Count > 0
+                    ? "Inspeção anual concluída, com as inspeções pendentes. Veja as barras: agora todos os valores são exatos."
+                    : "Inspeção anual concluída. Veja as barras: agora todos os valores são exatos.",
                 getFlaggedCount: () => flagged,
+                applyInContext: pendingIds.Count > 0 ? async context =>
+                {
+                    var rowsDb = await context.AircraftDefects.Where(d => pendingIds.Contains(d.Id)).ToListAsync();
+                    foreach (var d in rowsDb)
+                    {
+                        d.IsResolved = true;
+                        d.ResolvedAtUtc = DateTime.UtcNow;
+                    }
+                } : null,
                 downtimeHours: CareerClock.Inspection100hDowntimeHours);
         }
 

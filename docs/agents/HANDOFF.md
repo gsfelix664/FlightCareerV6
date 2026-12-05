@@ -2,12 +2,13 @@
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
 **Última atualização:** 2026-12-05 (68ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** integrados na base: PANES-TEXTOS, COLISAO, botão único no Hangar, quadro, acentos, `iniciar.bat`, MISSAO-ORIGEM, BRIEF-PERNAS, CONTRATO-CICLO, FONTES-PADRAO, rótulo ICAO no mapa, linha magenta do HUD, **MP-1** (voo leva só os contratos do aeródromo do avião) **MP-2** (avisos de capacidade por perna, `ManifestRules`, `exclusiveCabin`; só avisa) **MP-2B** (instrução/cheque não divide perna; panorâmico na fase 2), **INSTR-DIST** (distâncias RBAC 61; Atibaia só no cheque), **VISUAL-REF** (área sintética em represa/lago/ilha...) cheat de caixa no Debug, **TGL-QUIQUE** (quique na decolagem não conta TGL) e **DIALOGOS** (`AppMessageBox` no tema do app em toda a UI). Build 0 erros, **1.878 testes**. Não conferidos na tela nem no MSFS.
+**Estado:** integrados na base: PANES-TEXTOS, COLISAO, botão único no Hangar, quadro, acentos, `iniciar.bat`, MISSAO-ORIGEM, BRIEF-PERNAS, CONTRATO-CICLO, FONTES-PADRAO, rótulo ICAO no mapa, linha magenta do HUD, **MP-1** (voo leva só os contratos do aeródromo do avião) **MP-2** (avisos de capacidade por perna, `ManifestRules`, `exclusiveCabin`; só avisa) **MP-2B** (instrução/cheque não divide perna; panorâmico na fase 2), **INSTR-DIST** (distâncias RBAC 61; Atibaia só no cheque), **VISUAL-REF** (área sintética em represa/lago/ilha...) cheat de caixa no Debug, **TGL-QUIQUE**, **DIALOGOS** (`AppMessageBox` em toda a UI) e **INSPECAO-PRECOS** (anual cobre as pendentes; ocorrência = 40% da anual com teto; escala pela raiz do preço). Build 0 erros, **1.886 testes**. Branches `fix/tgl-quique-dialogos` e `fix/inspecao-precos` ainda não integrados na base (merge bloqueado pela permissão). Não conferidos na tela nem no MSFS.
 **Próxima tarefa:** **MP-3** (ordem da rota; `docs/plans/multipernas-manifesto.md` § 4). Ao entregar cada MP, acrescentar o bloco dela em `docs/plans/roteiro-msfs-multipernas.md` (pedido do usuário: roteiro de testes no MSFS ao fim de todas). BLUEPRINT-MODELO **adiado**.
 
 ## Conferir no app/MSFS (usuário)
 - **Diálogos novos:** login (apagar perfil), criar piloto, mercado (compra/venda/anúncio), traslado, remover contrato, iniciar voo bloqueado. Enter = Sim/OK, Esc = Não/Cancelar.
 - **TGL:** decolar, quicar e decolar de novo → 0 TGL; circuito com pouso que quica e rola → 1 TGL.
+- **Inspeções:** pouso duro → "Inspecionar · $250" (C152); duas pendentes → dica da anual; anual libera o NO-GO.
 - **MP-1/2/2B, INSTR-DIST, VISUAL-REF:** seguir `docs/plans/roteiro-msfs-multipernas.md` § 1, 2, 2B e 2C.
 - **Linha magenta no HUD:** triângulo VFR → linha vai ao ponto de reporte, depois SDFT, SBPC e volta; troca ao passar o reporte e ao validar cada escala.
 - **Mapa do briefing:** triângulo VFR mostra o ICAO da origem (rótulo verde), sem duplicar quando volta à origem.
@@ -20,7 +21,7 @@
 - Hangar: etiquetas Trem/Motor; ícone de troca nas peças boas; "Reparar tudo" no cartão; Inspecionar/Trocar; Esc; coluna estreita; bimotor, A320, 747. Destino de hidráulico, pneumático/pressurização/oxigênio/fogo, hélice, antenas.
 
 ## Decisões abertas (usuário)
-- **Inspeções:** por ocorrência US$ 400 × (preço/150 mil, 1–25) cada; anual US$ 625; × dificuldade. A anual não resolve inspeções pendentes: deve resolver? Várias ocorrências no mesmo voo somam.
+- **Inspeções:** com a anual escalada, 1 de 5 bots agressivos quebra no dia 691 no `career-stab`; aceitar ou suavizar mais?
 - Referências visuais: cidades, rodovias e rios (GeoNames/OSM) e espaço aéreo SBP/SBR/SBD fora do Brasil (openAIP, licença NC) são tarefas próprias.
 - Relevo: sem dado de terreno (nem função no SimConnect instalado). Mapa de altitude máxima por célula a partir de base pública seria tarefa própria.
 - `SDNY` com nome errado no cenário ("Aeroclube de Ushuaia"): tabela de correção no seed? `SBJF` sem `mro` (sem fonte).

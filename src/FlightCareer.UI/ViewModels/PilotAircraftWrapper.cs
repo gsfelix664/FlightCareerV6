@@ -449,7 +449,7 @@ namespace FlightCareer.UI.ViewModels
             foreach (var d in defects)
             {
                 OpenDefects.Add(d);
-                DefectRows.Add(new DefectRowViewModel(d, _economy, Aircraft.Parts));
+                DefectRows.Add(new DefectRowViewModel(d, _economy, Aircraft.Parts, PurchasePrice));
             }
             OnPropertyChanged(nameof(HasOpenDefects));
             OnPropertyChanged(nameof(HasGroundingDefects));
@@ -506,7 +506,7 @@ namespace FlightCareer.UI.ViewModels
                 if (!PartComponentBridge.HasParts(Aircraft))
                 {
                     double componentsCost = Components.Where(c => c.CanRepair).Sum(c => c.RepairCost);
-                    double defectsCost = OpenDefects.Where(d => !d.IsResolved).Sum(d => d.RepairCost);
+                    double defectsCost = DefectPartLink.Quote(OpenDefects, Array.Empty<AircraftPart>(), PurchasePrice).DefectsCost;
                     return Math.Round(componentsCost + defectsCost, 2);
                 }
 
@@ -515,7 +515,7 @@ namespace FlightCareer.UI.ViewModels
                     .SelectMany(c => c.ReplacementPlan!.Items)
                     .Select(i => i.Part);
 
-                var quote = DefectPartLink.Quote(OpenDefects, Aircraft.Parts);
+                var quote = DefectPartLink.Quote(OpenDefects, Aircraft.Parts, PurchasePrice);
                 var allParts = new List<AircraftPart>();
                 var seenIds = new HashSet<Guid>();
                 foreach (var p in componentParts.Concat(quote.PartsToReplace))
@@ -606,7 +606,8 @@ namespace FlightCareer.UI.ViewModels
         public double EngineLifeHours => _catalog.Get(ComponentKind.Engine).LifeHoursFor(EngineClass);
 
         public double Cost50hInspection => MaintenancePricing.Cost50hInspection;
-        public double Cost100hInspection => MaintenancePricing.Cost100hInspection;
+        /// <summary>Anual escalada pelo valor do avião (US$ 625 × preço ÷ 150 mil, entre 1 e 25).</summary>
+        public double Cost100hInspection => MaintenancePricing.AnnualInspectionCost(PurchasePrice);
         public double Cost500hInspection => MaintenancePricing.Cost500hInspection;
         public double CostOverhaul => MaintenancePricing.CalculateOverhaulCost(PurchasePrice);
         public double CostToggleConfiguration => CabinConversion.GetCost(MTOW);

@@ -1198,7 +1198,7 @@ namespace FlightCareer.Application.Simulation
                 // 1. Só a inspeção anual (25h / 100h regulatória mandatória): paga taxa e inspeciona
                 if (hoursUntil100h <= 0)
                 {
-                    double cost = MaintenancePricing.Cost100hInspection * costMultiplier;
+                    double cost = MaintenancePricing.AnnualInspectionCost(aircraftType.PurchasePrice) * costMultiplier;
                     if (balance < cost && balance < 0)
                     {
                         isBankrupt = true;
@@ -1253,7 +1253,7 @@ namespace FlightCareer.Application.Simulation
             // 1. Inspeção anual (100h / 25h): SÓ inspeciona (não troca óleo nem zera contador de 12h)
             if (hoursUntil100h <= 0)
             {
-                double cost = MaintenancePricing.Cost100hInspection * costMultiplier;
+                double cost = MaintenancePricing.AnnualInspectionCost(aircraftType.PurchasePrice) * costMultiplier;
                 if (balance < cost && balance < 0)
                 {
                     isBankrupt = true;

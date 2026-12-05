@@ -85,14 +85,14 @@ namespace FlightCareer.Tests.Parts
         }
 
         [Fact]
-        public void DefectCatalog_GetInspectionCode_ReturnsNonGroundingAndCost400()
+        public void DefectCatalog_GetInspectionCode_ReturnsNonGroundingAnd40PercentOfAnnual()
         {
             var spec = DefectCatalog.Get("FOO_INSPECTION");
 
             Assert.Equal("FOO_INSPECTION", spec.Code);
             Assert.Equal("Inspeção pendente", spec.Title);
             Assert.False(spec.IsGrounding);
-            Assert.Equal(400, spec.BaseRepairCost);
+            Assert.Equal(250, spec.BaseRepairCost);
             Assert.Equal(DefectEnforcement.None, spec.Enforcement);
         }
 
