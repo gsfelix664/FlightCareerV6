@@ -481,6 +481,19 @@
                                     </Style>
                                 </Button.Style>
                             </Button>
+                            <Button Content="JATO" Command="{Binding SetCategoryFilterCommand}" CommandParameter="JATO">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource MkFilterPill}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedCategoryFilter}" Value="JATO">
+                                                <Setter Property="Background" Value="{StaticResource MkHover}"/>
+                                                <Setter Property="BorderBrush" Value="{StaticResource MkCyan}"/>
+                                                <Setter Property="Foreground" Value="{StaticResource MkCyan}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
                             <Button Content="ATÉ $100K" Command="{Binding SetCategoryFilterCommand}" CommandParameter="ATÉ $100K">
                                 <Button.Style>
                                     <Style TargetType="Button" BasedOn="{StaticResource MkFilterPill}">
@@ -855,8 +868,7 @@
 
                         <!-- Subsistema 1: Célula / Fuselagem -->
                         <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1"
-                                CornerRadius="8" Padding="11,9" Margin="0,0,0,7"
-                                ToolTip="{Binding SelectedOffer.AirframeCondition, StringFormat={}{0:F0}%}">
+                                CornerRadius="8" Padding="11,9" Margin="0,0,0,7">
                             <StackPanel>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -882,8 +894,7 @@
 
                         <!-- Subsistema 2: Grupo Motopropulsor -->
                         <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1"
-                                CornerRadius="8" Padding="11,9" Margin="0,0,0,7"
-                                ToolTip="{Binding SelectedOffer.EngineCondition, StringFormat={}{0:F0}%}">
+                                CornerRadius="8" Padding="11,9" Margin="0,0,0,7">
                             <StackPanel>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -909,8 +920,7 @@
 
                         <!-- Subsistema 3: Trem de Pouso & Pneus -->
                         <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1"
-                                CornerRadius="8" Padding="11,9" Margin="0,0,0,7"
-                                ToolTip="{Binding SelectedOffer.TiresCondition, StringFormat={}{0:F0}%}">
+                                CornerRadius="8" Padding="11,9" Margin="0,0,0,7">
                             <StackPanel>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -932,8 +942,7 @@
 
                         <!-- Subsistema 4: Aviônicos & Elétrica -->
                         <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1"
-                                CornerRadius="8" Padding="11,9" Margin="0,0,0,10"
-                                ToolTip="{Binding SelectedOffer.AvionicsCondition, StringFormat={}{0:F0}%}">
+                                CornerRadius="8" Padding="11,9" Margin="0,0,0,10">
                             <StackPanel>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -1381,7 +1390,7 @@
                                                 <controls:ConditionBars Level="{Binding AverageLevel}" SegmentWidth="12" SegmentHeight="12" HorizontalAlignment="Right"/>
                                             </Grid>
 
-                                            <Grid Margin="0,0,0,5" ToolTip="{Binding AirframeCondition, StringFormat={}{0:F0}%}">
+                                            <Grid Margin="0,0,0,5">
                                                 <TextBlock Text="Célula / Fuselagem" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}" VerticalAlignment="Center"/>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding AirframeConditionText}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
@@ -1390,7 +1399,7 @@
                                                 </StackPanel>
                                             </Grid>
 
-                                            <Grid Margin="0,0,0,5" ToolTip="{Binding EngineCondition, StringFormat={}{0:F0}%}">
+                                            <Grid Margin="0,0,0,5">
                                                 <TextBlock Text="Grupo Motopropulsor" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}" VerticalAlignment="Center"/>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding EngineConditionText}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
@@ -1399,7 +1408,7 @@
                                                 </StackPanel>
                                             </Grid>
 
-                                            <Grid Margin="0,0,0,5" ToolTip="{Binding TiresCondition, StringFormat={}{0:F0}%}">
+                                            <Grid Margin="0,0,0,5">
                                                 <TextBlock Text="Trem de Pouso &amp; Pneus" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}" VerticalAlignment="Center"/>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding TiresConditionText}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
@@ -1408,7 +1417,7 @@
                                                 </StackPanel>
                                             </Grid>
 
-                                            <Grid ToolTip="{Binding AvionicsCondition, StringFormat={}{0:F0}%}">
+                                            <Grid>
                                                 <TextBlock Text="Aviônicos &amp; Sistemas Elétricos" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}" VerticalAlignment="Center"/>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding AvionicsConditionText}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"

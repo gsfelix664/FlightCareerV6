@@ -118,6 +118,10 @@ namespace FlightCareer.Infrastructure.Services
                         .Where(l => !l.IsSold)
                         .ToListAsync();
 
+                    // Corrige anúncios gravados com a categoria antiga
+                    foreach (var listing in activeListings.Where(l => l.AircraftType != null))
+                        listing.CategoryBadge = DetermineCategoryBadge(listing.AircraftType!);
+
                     // 1. Saídas por Compra NPC
                     foreach (var listing in activeListings)
                     {
@@ -628,34 +632,8 @@ namespace FlightCareer.Infrastructure.Services
             };
         }
 
-        private string DetermineCategoryBadge(AircraftType type)
-        {
-            var model = type.Model?.ToUpperInvariant() ?? string.Empty;
-            var typeDesc = type.Type?.ToUpperInvariant() ?? string.Empty;
-            var fuel = type.FuelType?.ToUpperInvariant() ?? string.Empty;
-
-            if (fuel.Contains("JET") && (type.CruiseSpeedKts > 320 || model.Contains("CITATION") || model.Contains("A320") || model.Contains("737") || model.Contains("CJ4") || typeDesc.Contains("JET")))
-            {
-                return "Jato";
-            }
-
-            if (typeDesc.Contains("TURBOPROP") || model.Contains("KING AIR") || model.Contains("CARAVAN") || model.Contains("TBM") || model.Contains("PC-12"))
-            {
-                return "Turboélice";
-            }
-
-            if (typeDesc.Contains("MEP") || model.Contains("BARON") || model.Contains("SENECA") || model.Contains("TWIN") || model.Contains("DA62") || model.Contains("DUCHESS"))
-            {
-                return "Bimotor Pistão";
-            }
-
-            if (model.Contains("X-CUB") || model.Contains("SAVANNAH") || model.Contains("STOL") || type.MinRunwayLength < 800)
-            {
-                return "STOL / Utilitário";
-            }
-
-            return "Monomotor Pistão";
-        }
+        // Categoria pelo tipo de motor do perfil da aeronave (antes a velocidade jogava TBM/A400M em "Jato")
+        private static string DetermineCategoryBadge(AircraftType type) => MarketCategoryClassifier.Classify(type);
 
         private double GetCategoryMultiplier(string categoryBadge)
         {

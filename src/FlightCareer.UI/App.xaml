@@ -54,6 +54,7 @@
          <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter"/>
          <utils:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter"/>
          <utils:InverseBooleanConverter x:Key="InverseBooleanConverter"/>
+         <utils:SameTextToVisibilityConverter x:Key="SameTextToVisibilityConverter"/>
          <utils:InverseBooleanToOpacityConverter x:Key="InverseBooleanToOpacityConverter"/>
          <utils:FractionToGridLengthConverter x:Key="FractionToGridLengthConverter"/>
 

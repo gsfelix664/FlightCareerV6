@@ -409,6 +409,7 @@ namespace FlightCareer.UI.Utils
             if (d is FlightMapControl map)
             {
                 map.UpdateContractVisuals();
+                if (map.MissionsSource != null) map.UpdateRadarLayer();
             }
         }
 
@@ -430,6 +431,8 @@ namespace FlightCareer.UI.Utils
 
             _contractVisuals = ContractMarkerBuilder.Build(ExtractMissions(ContractMissions), ResolveAirport);
             UpdateContractVisuals();
+            // O radar omite o rótulo dos aeroportos que o contrato já rotula: redesenha com o contrato novo
+            if (MissionsSource != null) UpdateRadarLayer();
         }
 
         private GeoPoint? ResolveAirport(string icao)
@@ -880,16 +883,20 @@ namespace FlightCareer.UI.Utils
                     });
 
                     _aircraftMarker.ZIndex = 200;
+                    _aircraftMarker.Offset = new Point(-9, -9);
                     _aircraftMarker.Shape = groundIcon;
                 }
                 else
                 {
                     // === MODO EM VOO (AIRBORNE) ===
                     // APENAS a silhueta vetorial da aeronave ciano com rotação de proa em tempo real
-                    var planeGrid = new Grid
+                    // O ícone é centrado na posição GPS (Offset) e gira em torno do centro da silhueta,
+                    // para a rota magenta sair do meio do avião em qualquer proa.
+                    var planeGrid = new Canvas
                     {
                         Width = 28,
                         Height = 28,
+                        RenderTransform = new RotateTransform(AircraftHeading, 14, 14),
                         ToolTip = $"EM VOO | ALT: {Altitude:N0} ft | GS: {GroundSpeed:N0} kt | HDG: {AircraftHeading:N0}°"
                     };
 
@@ -899,15 +906,15 @@ namespace FlightCareer.UI.Utils
                         Data = planeGeom,
                         Fill = (Brush)new BrushConverter().ConvertFromString("#00E5FF")!, // Ciano Aviônica
                         Stroke = (Brush)new BrushConverter().ConvertFromString("#0B0F14")!,
-                        StrokeThickness = 1.5,
-                        HorizontalAlignment = HorizontalAlignment.Center,
-                        VerticalAlignment = VerticalAlignment.Center,
-                        RenderTransformOrigin = new Point(0.5, 0.5),
-                        RenderTransform = new RotateTransform(AircraftHeading)
+                        StrokeThickness = 1.5
                     };
+                    // Silhueta vai de x −1..25 e y 2..25 (centro 12; 13,5): desloca para o centro em (14; 14)
+                    Canvas.SetLeft(planePath, 2);
+                    Canvas.SetTop(planePath, 0.5);
                     planeGrid.Children.Add(planePath);
 
                     _aircraftMarker.ZIndex = 200;
+                    _aircraftMarker.Offset = new Point(-14, -14);
                     _aircraftMarker.Shape = planeGrid;
                 }
 
@@ -1478,6 +1485,7 @@ namespace FlightCareer.UI.Utils
             }
 
             var visible = MissionRadarLayout.VisibleLabels(boxes);
+            var contractLabeled = IcaosLabeledByContract();
 
             for (int i = 0; i < _radarAirports.Count; i++)
             {
@@ -1558,7 +1566,9 @@ namespace FlightCareer.UI.Utils
                 Canvas.SetTop(hitArea, -9);
                 canvas.Children.Add(hitArea);
 
-                if (visible.Contains(i))
+                // O selo da escala do contrato ("n · ICAO") já escreve o ICAO nesse ponto: o rótulo do radar
+                // ficaria por baixo dele, repetido. A caixa continua na colisão para afastar os vizinhos do selo.
+                if (visible.Contains(i) && !contractLabeled.Contains(ap.Icao))
                 {
                     var label = labels[i];
                     Canvas.SetLeft(label, 9);
@@ -1588,6 +1598,22 @@ namespace FlightCareer.UI.Utils
                 _radarMarkers.Add(marker);
                 MainMap.Markers.Add(marker);
             }
+        }
+
+        // ICAOs que um selo de escala do contrato ("n · ICAO") já mostra no mapa.
+        private HashSet<string> IcaosLabeledByContract()
+        {
+            var set = new HashSet<string>(StringComparer.Ordinal);
+            if (!ShowContractLabels) return set;
+
+            foreach (var m in _contractVisuals.Markers)
+            {
+                if (m.Kind != ContractMarkerKind.Stop || string.IsNullOrWhiteSpace(m.Label)) continue;
+                int sep = m.Label.LastIndexOf(' ');
+                string icao = MissionRadarLayout.NormalizeIcao(sep >= 0 ? m.Label[(sep + 1)..] : m.Label);
+                if (icao.Length > 0) set.Add(icao);
+            }
+            return set;
         }
 
         private void UpdateBatchRoutes()
