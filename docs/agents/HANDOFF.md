@@ -20,7 +20,6 @@
 - Hangar: etiquetas Trem/Motor; ícone de troca nas peças boas; "Reparar tudo" no cartão; Inspecionar/Trocar; Esc; coluna estreita; bimotor, A320, 747. Destino de hidráulico, pneumático/pressurização/oxigênio/fogo, hélice, antenas.
 
 ## Decisões abertas (usuário)
-- **MP-7:** espera de 90 min só na Ronda Médica, relógio de carreira com botão (§ 5.3 do plano, opção recomendada adotada): confirmar valor e forma.
 - **MP-6:** a nota dos pousos é só informativa; deve pesar no pagamento/XP do contrato multi-perna?
 - **Inspeções:** com a anual escalada, 1 de 5 bots agressivos quebra no dia 691 no `career-stab`; aceitar ou suavizar mais?
 - Referências visuais: cidades, rodovias e rios (GeoNames/OSM) e espaço aéreo SBP/SBR/SBD fora do Brasil (openAIP, licença NC) são tarefas próprias.

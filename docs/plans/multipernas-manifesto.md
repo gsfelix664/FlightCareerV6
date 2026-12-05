@@ -60,7 +60,7 @@ Ordem sugerida: MP-1 → MP-2 → MP-3 → MP-4/MP-5 → MP-6 → MP-7. Golden d
 ## 5. Decisões em aberto (usuário)
 1. **Prazo de entrega** do contrato aceito: hoje não vence (combina com "voar em outro dia"). Recomendação: não criar por ora; se criar, relógio de carreira e multa, só em urgentes.
 2. ~~Excesso de capacidade~~ **decidido (2026-12-04): só avisar** (aceite e início do voo pedem confirmação).
-3. ~~Espera no solo~~ **decidido (2026-12-05):** relógio de carreira com botão "Aguardar" (MP-7).
+3. ~~Espera no solo~~ **decidido (2026-12-05):** relógio de carreira com botão "Aguardar" (MP-7); confirmado pelo usuário: 90 min só na Ronda Médica (`saude_familia`).
 4. ~~Cabine exclusiva~~ **decidido (2026-12-04):** VIP/executivo, aeromédico (UTI e órgãos), instrução e cheque (inclui `check_flight`), paraquedismo; `exclusiveCabin` no `mission_catalog.json`.
 
 ## 6. Decisões já tomadas (2026-12-03) — ciclo do contrato
