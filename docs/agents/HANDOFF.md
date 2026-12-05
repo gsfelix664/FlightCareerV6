@@ -1,15 +1,15 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
-**Última atualização:** 2026-12-05 (68ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** integrados na base: PANES-TEXTOS, COLISAO, botão único no Hangar, quadro, acentos, `iniciar.bat`, MISSAO-ORIGEM, BRIEF-PERNAS, CONTRATO-CICLO, FONTES-PADRAO, rótulo ICAO no mapa, linha magenta do HUD, **MP-1** (voo leva só os contratos do aeródromo do avião) **MP-2** (avisos de capacidade por perna, `ManifestRules`, `exclusiveCabin`; só avisa) **MP-2B** (instrução/cheque não divide perna; panorâmico na fase 2), **INSTR-DIST** (distâncias RBAC 61; Atibaia só no cheque), **VISUAL-REF** (área sintética em represa/lago/ilha...) cheat de caixa no Debug, **TGL-QUIQUE**, **DIALOGOS** (`AppMessageBox` em toda a UI) e **INSPECAO-PRECOS** (anual cobre as pendentes; ocorrência = 40% da anual com teto; escala pela raiz do preço). Build 0 erros, **1.886 testes**. Branches `fix/tgl-quique-dialogos` e `fix/inspecao-precos` ainda não integrados na base (merge bloqueado pela permissão). Não conferidos na tela nem no MSFS.
-**Próxima tarefa:** **MP-3** (ordem da rota; `docs/plans/multipernas-manifesto.md` § 4). Ao entregar cada MP, acrescentar o bloco dela em `docs/plans/roteiro-msfs-multipernas.md` (pedido do usuário: roteiro de testes no MSFS ao fim de todas). BLUEPRINT-MODELO **adiado**.
+**Última atualização:** 2026-12-05 (69ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** integrados na base: PANES-TEXTOS, COLISAO, botão único no Hangar, MISSAO-ORIGEM, BRIEF-PERNAS, CONTRATO-CICLO, FONTES-PADRAO, linha magenta do HUD, INSTR-DIST, VISUAL-REF, TGL-QUIQUE, DIALOGOS, INSPECAO-PRECOS e **todo o plano multipernas MP-1 a MP-7**: **MP-3** ordem da rota ótima (≤ 7 permutação, acima vizinho mais próximo) + ▲/▼ e "Rota automática" (`Mission.RouteOrder`), carga para escala de parada completa entregue na escala; **MP-4** combustível da rota inteira + reserva, ponto e custo de abastecimento, aviso em contrato sem reabastecimento; **MP-5** botões "Quadro local"/"Próxima perna" no overlay e filtro "Cabe a bordo"; **MP-6** um rastreador por contrato multi-escala, pontos restaurados por missão e nota por pouso (informativa); **MP-7** espera no solo do bate-volta (`saude_familia` 90 min) com "Aguardar" no relógio de carreira. Build 0 erros, **1.947 testes**. Nada conferido na tela nem no MSFS.
+**Próxima tarefa:** usuário roda `docs/plans/roteiro-msfs-multipernas.md` (§ 1 a 8) no MSFS e reporta. Sem tarefa de código pendente do plano; BLUEPRINT-MODELO **adiado**.
 
 ## Conferir no app/MSFS (usuário)
 - **Diálogos novos:** login (apagar perfil), criar piloto, mercado (compra/venda/anúncio), traslado, remover contrato, iniciar voo bloqueado. Enter = Sim/OK, Esc = Não/Cancelar.
 - **TGL:** decolar, quicar e decolar de novo → 0 TGL; circuito com pouso que quica e rola → 1 TGL.
 - **Inspeções:** pouso duro → "Inspecionar · $250" (C152); duas pendentes → dica da anual; anual libera o NO-GO.
-- **MP-1/2/2B, INSTR-DIST, VISUAL-REF:** seguir `docs/plans/roteiro-msfs-multipernas.md` § 1, 2, 2B e 2C.
+- **Multipernas (MP-1 a MP-7), INSTR-DIST, VISUAL-REF:** seguir `docs/plans/roteiro-msfs-multipernas.md` § 1 a 8.
 - **Linha magenta no HUD:** triângulo VFR → linha vai ao ponto de reporte, depois SDFT, SBPC e volta; troca ao passar o reporte e ao validar cada escala.
 - **Mapa do briefing:** triângulo VFR mostra o ICAO da origem (rótulo verde), sem duplicar quando volta à origem.
 - **Fontes (mín. 12):** abrir todas as telas e procurar texto cortado.
@@ -21,6 +21,8 @@
 - Hangar: etiquetas Trem/Motor; ícone de troca nas peças boas; "Reparar tudo" no cartão; Inspecionar/Trocar; Esc; coluna estreita; bimotor, A320, 747. Destino de hidráulico, pneumático/pressurização/oxigênio/fogo, hélice, antenas.
 
 ## Decisões abertas (usuário)
+- **MP-7:** espera de 90 min só na Ronda Médica, relógio de carreira com botão (§ 5.3 do plano, opção recomendada adotada): confirmar valor e forma.
+- **MP-6:** a nota dos pousos é só informativa; deve pesar no pagamento/XP do contrato multi-perna?
 - **Inspeções:** com a anual escalada, 1 de 5 bots agressivos quebra no dia 691 no `career-stab`; aceitar ou suavizar mais?
 - Referências visuais: cidades, rodovias e rios (GeoNames/OSM) e espaço aéreo SBP/SBR/SBD fora do Brasil (openAIP, licença NC) são tarefas próprias.
 - Relevo: sem dado de terreno (nem função no SimConnect instalado). Mapa de altitude máxima por célula a partir de base pública seria tarefa própria.
@@ -30,9 +32,8 @@
 - Desenho vetorial próprio por modelo; hoje `tools/blueprints/gen_blueprints.py` → `blueprints.json` (22 silhuetas, 46 modelos). Referências em `referencias/blueprints/INDICE.md` (faltam Grand Caravan, NXCub, Twin Otter, CT, ES-30).
 
 ## Pendências
-- MP-3: `navegacao_vfr` + carga para a 1ª escala gera pernas SDCO→SNZG→SDCO→SNZG (encadeamento ruim; hoje bloqueia pela MP-2B).
+- MP-3: carga com destino igual ao destino **final** de um multi-escala não é agrupada com ele (vira unidade própria com o mesmo destino). Limites das escalas em `docs/reviews/CES-2-revisao.md`.
 - MP-1: rota do overlay antes do voo (`DebugOverlayViewModel`) ainda usa todos os aceitos; com todos fora, o briefing mostra "Nenhum contrato aceito" junto do aviso.
-- Escalas: duas multi-escala dividem o rastreador; ponto restaurado vale para outra missão com o mesmo ICAO (MP-6). Limites em `docs/reviews/CES-2-revisao.md`.
 - SBST (base militar) sem torre no banco (o cenário não tem objeto de torre).
 - Barra de carga sem os 170 lb do piloto; METAR em cache sem aviso; combustível fixo 6,0 lbs/gal; `SimPauseDetector` no solo.
 
