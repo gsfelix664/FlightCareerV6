@@ -73,5 +73,8 @@ namespace FlightCareer.Domain.Entities
 
         /// <summary>Snapshot do XP original gravado na aceitação.</summary>
         public int? OriginalExperienceGain { get; set; }
+
+        /// <summary>Ordem manual definida pelo jogador no briefing para a rota do manifesto. Nulo = ordem automática.</summary>
+        public int? RouteOrder { get; set; }
     }
 }

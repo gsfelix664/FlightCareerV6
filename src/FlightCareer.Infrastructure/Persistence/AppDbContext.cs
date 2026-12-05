@@ -218,6 +218,7 @@ namespace FlightCareer.Infrastructure.Persistence
                 "ALTER TABLE Missions ADD COLUMN OriginalOriginICAO TEXT NULL;",
                 "ALTER TABLE Missions ADD COLUMN OriginalDistanceNM REAL NULL;",
                 "ALTER TABLE Missions ADD COLUMN OriginalExperienceGain INTEGER NULL;",
+                "ALTER TABLE Missions ADD COLUMN RouteOrder INTEGER NULL;",
 
                 // Normalização de Dados Aeronáuticos e Correção de Bases Existentes
                 "UPDATE Airports SET Country = 'BR' WHERE (ICAO LIKE 'SB%' OR ICAO LIKE 'SS%' OR ICAO LIKE 'SW%' OR ICAO LIKE 'SD%' OR ICAO LIKE 'SJ%' OR ICAO LIKE 'SN%' OR ICAO LIKE 'SI%') AND (Country IN ('SB','SS','SW','SJ','SD','SI','SN') OR Country = '' OR Country IS NULL);",
