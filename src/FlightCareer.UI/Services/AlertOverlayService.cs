@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Windows;
 using FlightCareer.UI.ViewModels;
@@ -25,7 +26,15 @@ namespace FlightCareer.UI.Services
             };
         }
 
-        public void Show(string title, string message, AlertKind kind, bool sticky = false)
+        public void Show(string title, string message, AlertKind kind, bool sticky = false) =>
+            Show(title, message, kind, sticky, actions: null);
+
+        public void Show(
+            string title,
+            string message,
+            AlertKind kind,
+            bool sticky,
+            IReadOnlyList<AlertAction>? actions)
         {
             var dispatcher = System.Windows.Application.Current?.Dispatcher;
             if (dispatcher == null) return;
@@ -37,7 +46,7 @@ namespace FlightCareer.UI.Services
                     {
                         _window = new AlertOverlayWindow { DataContext = _viewModel };
                     }
-                    _viewModel.Show(title, message, kind, sticky);
+                    _viewModel.Show(title, message, kind, sticky, actions);
                 }
                 catch (Exception ex)
                 {

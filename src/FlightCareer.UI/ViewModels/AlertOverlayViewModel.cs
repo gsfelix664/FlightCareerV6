@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
+using System.Linq;
 using System.Windows.Media;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -9,22 +12,33 @@ namespace FlightCareer.UI.ViewModels
 {
     public enum AlertKind { Info, Warning, Error }
 
+    /// <summary>Ação clicável exibida em um toast do overlay.</summary>
+    public sealed record AlertAction(string Label, Action Execute);
+
     /// <summary>Uma mensagem do addon mostrada no overlay por cima do simulador.</summary>
     public partial class AlertToastViewModel : ObservableObject
     {
-        public AlertToastViewModel(string title, string message, AlertKind kind, bool sticky = false)
+        public AlertToastViewModel(
+            string title,
+            string message,
+            AlertKind kind,
+            bool sticky = false,
+            IReadOnlyList<AlertAction>? actions = null)
         {
             _sticky = sticky;
             Title = title;
             Message = message;
             Kind = kind;
             Time = DateTime.Now.ToString("HH:mm:ss");
+            Actions = actions ?? Array.Empty<AlertAction>();
         }
 
         public string Title { get; }
         public string Message { get; }
         public AlertKind Kind { get; }
         public string Time { get; }
+        public IReadOnlyList<AlertAction> Actions { get; }
+        public bool HasActions => Actions.Count > 0;
         private readonly bool _sticky;
         public bool IsSticky => _sticky || Kind == AlertKind.Error;
 
@@ -65,9 +79,17 @@ namespace FlightCareer.UI.ViewModels
         /// <summary>Disparado quando a fila passa de vazia para não vazia (true) ou o contrário (false).</summary>
         public event Action<bool>? HasToastsChanged;
 
-        public void Show(string title, string message, AlertKind kind, bool sticky = false)
+        public void Show(string title, string message, AlertKind kind, bool sticky = false) =>
+            Show(title, message, kind, sticky, actions: null);
+
+        public void Show(
+            string title,
+            string message,
+            AlertKind kind,
+            bool sticky,
+            IReadOnlyList<AlertAction>? actions)
         {
-            var toast = new AlertToastViewModel(title, message, kind, sticky);
+            var toast = new AlertToastViewModel(title, message, kind, sticky, actions);
             bool wasEmpty = Toasts.Count == 0;
             Toasts.Add(toast);
             while (Toasts.Count > MaxVisible) Toasts.RemoveAt(0);
@@ -82,6 +104,27 @@ namespace FlightCareer.UI.ViewModels
                     Dismiss(toast);
                 };
                 timer.Start();
+            }
+        }
+
+        [RelayCommand]
+        private void ExecuteAction(AlertAction? action)
+        {
+            if (action == null) return;
+
+            var owner = Toasts.FirstOrDefault(t => t.Actions.Any(a => ReferenceEquals(a, action)));
+            if (owner != null)
+            {
+                Dismiss(owner);
+            }
+
+            try
+            {
+                action.Execute?.Invoke();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[AlertOverlay] Falha ao executar ação '{action.Label}': {ex.Message}");
             }
         }
 
