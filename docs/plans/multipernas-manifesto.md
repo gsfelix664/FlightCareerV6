@@ -1,6 +1,6 @@
 # Multipernas e consolidação de contratos — análise e plano
 
-> **Estado (2026-12-05): MP-1, MP-2, MP-2B e MP-6 feitas.** Roteiro de testes no MSFS: `docs/plans/roteiro-msfs-multipernas.md` (cada MP acrescenta o seu bloco). Pedido do usuário: comparar a proposta dele (FlightManifest/FlightSession) com o projeto, planejar e implementar em sessão futura.
+> **Estado (2026-12-05): MP-1, MP-2, MP-2B, MP-6 e MP-7 feitas.** Roteiro de testes no MSFS: `docs/plans/roteiro-msfs-multipernas.md` (cada MP acrescenta o seu bloco). Pedido do usuário: comparar a proposta dele (FlightManifest/FlightSession) com o projeto, planejar e implementar em sessão futura.
 > Base comparada: `feat/component-health-system` com MISSAO-ORIGEM e BRIEF-PERNAS. CONTRATO-CICLO (cancelamento, fora de pista, resgate, raio), pré-requisito, integrado em seguida no mesmo dia.
 
 ## 1. Conclusão
@@ -51,7 +51,7 @@ A ideia central (contrato ≠ execução perna a perna) **já é o modelo do pro
 | **MP-4** | Combustível da rota inteira + reserva: indica a primeira perna que exige abastecer e o custo estimado (`FuelPriceService`); respeita `RequireNoRefuel` | `FuelEndurance`, briefing | MP-3 |
 | **MP-5** | Fim da perna: botão "Quadro local" e "Próxima perna"; quadro com capacidade restante e filtro "cabe a bordo" | overlay, quadro | MP-2 |
 | **MP-6** | **Feito (2026-12-05)**: um rastreador por contrato multi-escala (§ 3.4, § 3.5) e nota por pouso guardada em `ProgressData`; nota final na última perna | `FlightMonitor` (quente), `MissionProgress`, `LandingGrade`, `FlightService` | MP-1 |
-| **MP-7** | Espera no solo do bate-volta: `minGroundMinutes` no `ContractData`, contada no relógio de carreira, com "Aguardar" que avança o relógio (sem espera real). Padrão 0 | gerador, `FlightService`, tela | CICLO |
+| **MP-7** | **Feito (2026-12-05)**: espera no solo do bate-volta (`MinGroundMinutes` 90 em `saude_familia`, `LastStopArrivalUtc`, `GroundWait`), botão "Aguardar" no briefing e confirmação em `StartFlight` | gerador, `FlightService`, `GroundWait`, briefing, `MainViewModel` | CICLO |
 
 Ordem sugerida: MP-1 → MP-2 → MP-3 → MP-4/MP-5 → MP-6 → MP-7. Golden de missões muda só em MP-2 (flag) e MP-7.
 
@@ -60,7 +60,7 @@ Ordem sugerida: MP-1 → MP-2 → MP-3 → MP-4/MP-5 → MP-6 → MP-7. Golden d
 ## 5. Decisões em aberto (usuário)
 1. **Prazo de entrega** do contrato aceito: hoje não vence (combina com "voar em outro dia"). Recomendação: não criar por ora; se criar, relógio de carreira e multa, só em urgentes.
 2. ~~Excesso de capacidade~~ **decidido (2026-12-04): só avisar** (aceite e início do voo pedem confirmação).
-3. Espera no solo: relógio de carreira com botão (recomendado) ou tempo real?
+3. ~~Espera no solo~~ **decidido (2026-12-05):** relógio de carreira com botão "Aguardar" (MP-7).
 4. ~~Cabine exclusiva~~ **decidido (2026-12-04):** VIP/executivo, aeromédico (UTI e órgãos), instrução e cheque (inclui `check_flight`), paraquedismo; `exclusiveCabin` no `mission_catalog.json`.
 
 ## 6. Decisões já tomadas (2026-12-03) — ciclo do contrato

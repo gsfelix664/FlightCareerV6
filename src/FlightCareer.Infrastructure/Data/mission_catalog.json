@@ -4327,6 +4327,7 @@
       "payFamily": "medevac",
       "xpType": "medevac",
       "generator": "round_trip",
+      "minGroundMinutes": 90,
       "baseByTier": {
         "1": 0,
         "2": 6,

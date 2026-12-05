@@ -17,7 +17,8 @@ namespace FlightCareer.Domain.Missions
         string? FailureReason = null,
         string? OriginalOriginIcao = null,
         double? OriginalDistanceNm = null,
-        IReadOnlyList<LandingGradeEntry>? LandingGrades = null);
+        IReadOnlyList<LandingGradeEntry>? LandingGrades = null,
+        DateTime? LastStopArrivalUtc = null);
 
     /// <summary>
     /// Serialização, desserialização e mesclagem monotônica de <see cref="MissionProgress"/>.
@@ -70,7 +71,8 @@ namespace FlightCareer.Domain.Missions
             string? failureReason = null,
             string? originalOriginIcao = null,
             double? originalDistanceNm = null,
-            IEnumerable<LandingGradeEntry>? newLandingGrades = null)
+            IEnumerable<LandingGradeEntry>? newLandingGrades = null,
+            DateTime? lastStopArrivalUtc = null)
         {
             int mergedStops = Math.Max(0, Math.Max(previous?.CompletedStops ?? 0, completedStops));
 
@@ -162,6 +164,8 @@ namespace FlightCareer.Domain.Missions
                 }
             }
 
+            DateTime? mergedLastStopArrivalUtc = lastStopArrivalUtc ?? previous?.LastStopArrivalUtc;
+
             return new MissionProgress(
                 mergedStops,
                 mergedVisited,
@@ -171,7 +175,8 @@ namespace FlightCareer.Domain.Missions
                 mergedFailureReason,
                 mergedOriginalOrigin,
                 mergedOriginalDistance,
-                mergedGrades);
+                mergedGrades,
+                mergedLastStopArrivalUtc);
         }
     }
 }

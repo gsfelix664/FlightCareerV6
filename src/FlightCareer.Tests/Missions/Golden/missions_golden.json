@@ -2615,7 +2615,7 @@
     "Title": "Ronda Médica e Vacinação: SBSJ a SNAA",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Stops\u0022:[{\u0022Icao\u0022:\u0022SNAA\u0022,\u0022Lat\u0022:-21.8,\u0022Lon\u0022:-48.2,\u0022ElevationFt\u0022:1800}],\u0022RequireNoRefuel\u0022:false,\u0022StopMode\u0022:\u0022full_stop\u0022}"
+    "ContractData": "{\u0022Stops\u0022:[{\u0022Icao\u0022:\u0022SNAA\u0022,\u0022Lat\u0022:-21.8,\u0022Lon\u0022:-48.2,\u0022ElevationFt\u0022:1800}],\u0022RequireNoRefuel\u0022:false,\u0022StopMode\u0022:\u0022full_stop\u0022,\u0022MinGroundMinutes\u0022:90}"
   },
   {
     "Seed": 778233,
@@ -2867,7 +2867,7 @@
     "Title": "Atendimento Médico Preventivo (SBNP)",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Stops\u0022:[{\u0022Icao\u0022:\u0022SBNP\u0022,\u0022Lat\u0022:-22.5497,\u0022Lon\u0022:-55.7028,\u0022ElevationFt\u0022:2156}],\u0022RequireNoRefuel\u0022:false,\u0022StopMode\u0022:\u0022full_stop\u0022}"
+    "ContractData": "{\u0022Stops\u0022:[{\u0022Icao\u0022:\u0022SBNP\u0022,\u0022Lat\u0022:-22.5497,\u0022Lon\u0022:-55.7028,\u0022ElevationFt\u0022:2156}],\u0022RequireNoRefuel\u0022:false,\u0022StopMode\u0022:\u0022full_stop\u0022,\u0022MinGroundMinutes\u0022:90}"
   },
   {
     "Seed": 778370,
@@ -3875,7 +3875,7 @@
     "Title": "Ronda de Saúde e Imunização (SBBW)",
     "RequiredTouchAndGoes": 0,
     "OverflyWaypoints": null,
-    "ContractData": "{\u0022Stops\u0022:[{\u0022Icao\u0022:\u0022SBBW\u0022,\u0022Lat\u0022:-15.8611,\u0022Lon\u0022:-52.3892,\u0022ElevationFt\u0022:1148}],\u0022RequireNoRefuel\u0022:false,\u0022StopMode\u0022:\u0022full_stop\u0022}"
+    "ContractData": "{\u0022Stops\u0022:[{\u0022Icao\u0022:\u0022SBBW\u0022,\u0022Lat\u0022:-15.8611,\u0022Lon\u0022:-52.3892,\u0022ElevationFt\u0022:1148}],\u0022RequireNoRefuel\u0022:false,\u0022StopMode\u0022:\u0022full_stop\u0022,\u0022MinGroundMinutes\u0022:90}"
   },
   {
     "Seed": 778781,

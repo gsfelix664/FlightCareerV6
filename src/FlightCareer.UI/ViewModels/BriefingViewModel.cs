@@ -30,6 +30,7 @@ namespace FlightCareer.UI.ViewModels
 
         private readonly SimConnectService _simConnect;
         private readonly Infrastructure.Persistence.AppDbContext _context;
+        private readonly IDbContextFactory<Infrastructure.Persistence.AppDbContext> _contextFactory;
         private readonly MetarService _metarService;
         private DateTime _lastLookup = DateTime.MinValue;
         private string _nearestAirportICAO = string.Empty;
@@ -38,6 +39,8 @@ namespace FlightCareer.UI.ViewModels
         private AircraftType? _activeAircraftType;
         private string? _activeAircraftConfiguration;
         private DifficultyMode _pilotDifficulty = DifficultyMode.Medium;
+        private Guid? _pilotId;
+        private DateTime _pilotCareerClockUtc;
         private readonly Dictionary<string, int> _airportTiers = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, Runway> _longestRunways = new(StringComparer.OrdinalIgnoreCase);
 
@@ -238,6 +241,8 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _fuelRangeWarning = string.Empty;
         [ObservableProperty] private string _elsewhereContractsWarning = string.Empty;
         [ObservableProperty] private string _capacityWarning = string.Empty;
+        [ObservableProperty] private string _groundWaitText = string.Empty;
+        [ObservableProperty] private int _groundWaitMinutes;
 
         partial void OnElsewhereContractsWarningChanged(string value)
         {
@@ -247,6 +252,12 @@ namespace FlightCareer.UI.ViewModels
         partial void OnCapacityWarningChanged(string value)
         {
             OnPropertyChanged(nameof(HasCapacityWarning));
+        }
+
+        partial void OnGroundWaitMinutesChanged(int value)
+        {
+            OnPropertyChanged(nameof(HasGroundWait));
+            OnPropertyChanged(nameof(GroundWaitButtonText));
         }
 
         // Cabeçalho da aeronave ativa (acima do W&B).
@@ -260,6 +271,8 @@ namespace FlightCareer.UI.ViewModels
         public bool HasFuelRangeWarning => !string.IsNullOrWhiteSpace(FuelRangeWarning);
         public bool HasElsewhereContractsWarning => !string.IsNullOrWhiteSpace(ElsewhereContractsWarning);
         public bool HasCapacityWarning => !string.IsNullOrWhiteSpace(CapacityWarning);
+        public bool HasGroundWait => GroundWaitMinutes > 0;
+        public string GroundWaitButtonText => GroundWaitMinutes > 0 ? $"Aguardar {GroundWaitMinutes} min" : "Aguardar";
         public string WbLegPrefix => SelectedLeg != null ? "Cálculo para " : "Nenhuma perna selecionada";
         public string WbLegRouteHighlight => SelectedLeg != null ? $"LEG {SelectedLeg.LegNumber} ({SelectedLeg.OriginICAO} ➔ {SelectedLeg.DestinationICAO})" : string.Empty;
 
@@ -273,10 +286,12 @@ namespace FlightCareer.UI.ViewModels
         public BriefingViewModel(SimConnectService simConnect, 
             ObservableCollection<Mission> activeMissions,
             Infrastructure.Persistence.AppDbContext context,
+            IDbContextFactory<Infrastructure.Persistence.AppDbContext> contextFactory,
             MetarService metarService)
         {
             _simConnect = simConnect;
             _context = context;
+            _contextFactory = contextFactory;
             _metarService = metarService;
             AcceptedMissions = activeMissions;
 
@@ -426,6 +441,7 @@ namespace FlightCareer.UI.ViewModels
                 var split = ManifestScope.Split(AcceptedMissions, localConhecido ? HangarAircraftLocation : null);
                 _flightMissions = split.OnBoard.ToList();
                 ElsewhereContractsWarning = ManifestScope.ElsewhereWarning(split.Elsewhere);
+                UpdateGroundWait(_pilotCareerClockUtc);
                 OnPropertyChanged(nameof(FlightMissions));
                 OnPropertyChanged(nameof(TotalManifestWeight));
                 OnPropertyChanged(nameof(TotalPaxCount));
@@ -1376,6 +1392,8 @@ Localização: {HangarAircraftLocation}
 
                 if (pilot != null)
                 {
+                    _pilotId = pilot.Id;
+                    _pilotCareerClockUtc = pilot.CareerClockUtc;
                     _pilotDifficulty = pilot.Difficulty;
                     var active = pilot.ActiveAircraftId.HasValue
                         ? pilot.Hangar.FirstOrDefault(a => a.Id == pilot.ActiveAircraftId.Value)
@@ -1387,6 +1405,62 @@ Localização: {HangarAircraftLocation}
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[BriefingViewModel] Erro ao ler piloto e aeronave ativa: {ex.Message}");
+            }
+        }
+
+        public void UpdateGroundWait(DateTime careerClockUtc)
+        {
+            _pilotCareerClockUtc = careerClockUtc;
+            var longest = GroundWait.LongestWait(_flightMissions, careerClockUtc);
+            if (longest == null || longest.Value.RemainingMinutes <= 0)
+            {
+                GroundWaitMinutes = 0;
+                GroundWaitText = string.Empty;
+                return;
+            }
+
+            int mins = longest.Value.RemainingMinutes;
+            string label = GroundWait.FormatBriefingLabel(longest.Value.Mission);
+            GroundWaitMinutes = mins;
+            GroundWaitText = $"{label}: a equipe precisa de mais {mins} min no solo.";
+        }
+
+        public async Task<DateTime?> AdvanceCareerClockAsync(Guid pilotId, int minutes)
+        {
+            if (minutes <= 0) return null;
+
+            await using var db = await _contextFactory.CreateDbContextAsync();
+            var dbPilot = await db.Pilots.FindAsync(pilotId);
+            if (dbPilot == null) return null;
+
+            dbPilot.CareerClockUtc = CareerClock.Advance(dbPilot.CareerClockUtc, minutes / 60.0);
+            await db.SaveChangesAsync();
+
+            var tracked = _context.ChangeTracker.Entries<Pilot>()
+                .FirstOrDefault(e => e.Entity.Id == dbPilot.Id);
+            if (tracked != null)
+            {
+                tracked.Entity.CareerClockUtc = dbPilot.CareerClockUtc;
+                tracked.Property(p => p.CareerClockUtc).IsModified = false;
+            }
+
+            UpdateGroundWait(dbPilot.CareerClockUtc);
+            return dbPilot.CareerClockUtc;
+        }
+
+        [RelayCommand]
+        private async Task WaitOnGroundAsync()
+        {
+            int minutes = GroundWaitMinutes;
+            if (minutes <= 0 || !_pilotId.HasValue) return;
+
+            try
+            {
+                await AdvanceCareerClockAsync(_pilotId.Value, minutes);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[BriefingViewModel] Erro ao aguardar no solo: {ex.Message}");
             }
         }
 

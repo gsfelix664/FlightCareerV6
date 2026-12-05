@@ -73,6 +73,7 @@ namespace FlightCareer.Domain.Missions
         public string PayFamily { get; set; } = string.Empty;
         public string XpType { get; set; } = string.Empty;
         public string Generator { get; set; } = "standard";
+        public int MinGroundMinutes { get; set; }
         public Dictionary<string, double> BaseByTier { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, double> OriginProfiles { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         public Dictionary<string, double>? Season { get; set; }
