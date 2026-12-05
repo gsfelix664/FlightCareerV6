@@ -3892,3 +3892,8 @@
 - INSTR-DIST APROVADO (`docs/reviews/INSTR-DIST-revisao.md`); ajuste: triângulo filtra escalas pela faixa de perna antes do laço de pares (desempenho com tier 4).
 - VISUAL-REF APROVADO (`docs/reviews/VISUAL-REF-revisao.md`); ajuste de segurança: sem âncora em pico/montanha/vulcão (não há dado de relevo para a faixa de altitude).
 - Roteiro de testes no MSFS: § 2C (`docs/plans/roteiro-msfs-multipernas.md`). 1.876 testes.
+
+## 2026-12-05 - TGL no quique da decolagem e diálogos no tema do app (Claude)
+- (TGL-QUIQUE) `TouchAndGoCounter`: toque só vira TGL se o avião ficou ≥ 30 s simulados no ar desde a última decolagem (`MinAirborneSeconds`). Quique na decolagem com rolagem não conta mais; pouso que quica e depois rola conta uma vez. 2 testes novos.
+- (DIALOGOS) `ThemedDialog` redesenhado (cabeçalho com ícone por tipo, faixa de cor, sombra, texto rolável, foco/hover nos botões, Ctrl+C copia) e novo `Views/AppMessageBox` com a mesma assinatura da `MessageBox`. As 80 chamadas de `MessageBox.Show` da UI passaram a usá-lo (lógica das mensagens inalterada); mensagens sem título ganharam título e tipo, sucessos em verde. Se o tema falhar (ex.: erro fatal na inicialização), cai na `MessageBox` nativa.
+- Custos levantados (sem mudança): inspeção por ocorrência (`*_INSPECTION`) US$ 400 × (preço/150 mil, entre 1 e 25); anual US$ 625; ambos × dificuldade (0,8/1,0/1,15). A anual não resolve inspeções pendentes. 1.878 testes. Não conferido na tela nem no MSFS.

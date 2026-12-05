@@ -190,19 +190,19 @@ namespace FlightCareer.UI.ViewModels
         {
             if (!HasValidDestination || _destAirport == null)
             {
-                MessageBox.Show("Selecione um destino válido primeiro pesquisando pelo código ICAO ou nome da cidade.", "Destino Inválido", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show("Selecione um destino válido primeiro pesquisando pelo código ICAO ou nome da cidade.", "Destino Inválido", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             if (_pilot == null)
             {
-                MessageBox.Show("Perfil de piloto não encontrado.", "Erro de Perfil", MessageBoxButton.OK, MessageBoxImage.Error);
+                Views.AppMessageBox.Show("Perfil de piloto não encontrado.", "Erro de Perfil", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
             if (_aircraft == null)
             {
-                MessageBox.Show("Você precisa ter uma aeronave ativa selecionada no seu Hangar para realizar o translado.", "Aeronave Necessária", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show("Você precisa ter uma aeronave ativa selecionada no seu Hangar para realizar o translado.", "Aeronave Necessária", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -234,7 +234,7 @@ namespace FlightCareer.UI.ViewModels
             await _context.Missions.AddAsync(ferryMission);
             await _context.SaveChangesAsync();
 
-            MessageBox.Show(
+            Views.AppMessageBox.Show(
                 $"Voo de translado configurado com sucesso!\n\n" +
                 $"Origem: {OriginIcao}\n" +
                 $"Destino: {_destAirport.ICAO} ({_destAirport.Name})\n" +
@@ -253,29 +253,29 @@ namespace FlightCareer.UI.ViewModels
         {
             if (!HasValidDestination || _destAirport == null)
             {
-                MessageBox.Show("Selecione um destino válido primeiro pesquisando pelo código ICAO ou nome da cidade.", "Destino Inválido", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show("Selecione um destino válido primeiro pesquisando pelo código ICAO ou nome da cidade.", "Destino Inválido", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             if (_pilot == null)
             {
-                MessageBox.Show("Perfil de piloto não encontrado.", "Erro de Perfil", MessageBoxButton.OK, MessageBoxImage.Error);
+                Views.AppMessageBox.Show("Perfil de piloto não encontrado.", "Erro de Perfil", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
             if (_aircraft == null)
             {
-                MessageBox.Show("Você precisa ter uma aeronave ativa selecionada no seu Hangar para realizar o translado.", "Aeronave Necessária", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show("Você precisa ter uma aeronave ativa selecionada no seu Hangar para realizar o translado.", "Aeronave Necessária", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             if (!CanAffordJump)
             {
-                MessageBox.Show($"Saldo insuficiente! Você precisa de {TotalJumpCost:C2}, mas seu saldo atual é {PilotBalance:C2}.", "Saldo Insuficiente", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show($"Saldo insuficiente! Você precisa de {TotalJumpCost:C2}, mas seu saldo atual é {PilotBalance:C2}.", "Saldo Insuficiente", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
-            var confirm = MessageBox.Show(
+            var confirm = Views.AppMessageBox.Show(
                 $"CONFIRMAÇÃO DE TRANSLADO IMEDIATO (PULAR)\n\n" +
                 $"Origem: {OriginIcao}\n" +
                 $"Destino: {_destAirport.ICAO} ({_destAirport.Name})\n" +
@@ -327,7 +327,7 @@ namespace FlightCareer.UI.ViewModels
 
                 await _context.SaveChangesAsync();
 
-                MessageBox.Show(
+                Views.AppMessageBox.Show(
                     $"TRANSLADO CONCLUÍDO COM SUCESSO!\n\n" +
                     $"Sua aeronave {AircraftPrefix} e sua empresa foram reposicionadas em {_destAirport.ICAO} ({_destAirport.Name}).\n" +
                     $"O mercado de missões deste aeroporto foi carregado.",
@@ -340,7 +340,7 @@ namespace FlightCareer.UI.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Erro ao processar translado: {ex.Message}", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
+                Views.AppMessageBox.Show($"Erro ao processar translado: {ex.Message}", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

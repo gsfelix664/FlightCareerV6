@@ -6,6 +6,9 @@ namespace FlightCareer.Domain.Missions
     /// Conta toques-e-arremetidas (TGL) válidos durante um voo monitorado.
     /// TGL = toque (não quique, duração no solo >= 1.0 s) com rolagem (GS máxima > 20 kt),
     /// sem parada completa (GS nunca caiu abaixo de 5.0 kt), seguido de nova decolagem.
+    /// Só conta se, antes do toque, o avião voou de fato (no ar por pelo menos
+    /// <see cref="MinAirborneSeconds"/> de tempo simulado): o "quique" logo após a
+    /// decolagem (sai do chão, toca de novo e decola) não é TGL.
     /// A decolagem inicial do voo é ignorada.
     /// </summary>
     public sealed class TouchAndGoCounter
@@ -13,13 +16,20 @@ namespace FlightCareer.Domain.Missions
         public const double MinRollDurationSeconds = 1.0;
         public const double MinGroundSpeedForRollKt = 20.0;
         public const double FullStopSpeedThresholdKt = 5.0;
+        /// <summary>Tempo mínimo no ar (simulado) antes do toque para que ele possa virar TGL.
+        /// Um circuito de tráfego leva minutos; o quique na decolagem, poucos segundos.</summary>
+        public const double MinAirborneSeconds = 30.0;
 
         private int _count;
         private bool _wasOnGround;
         private bool _hasTakenOffOnce;
         private double _touchdownSimTime;
+        private double _liftoffSimTime;
         private double _maxGsDuringRoll;
         private bool _fullStopOccurred;
+        // Houve voo de verdade antes deste toque. Um quique (< 1 s no solo) não apaga:
+        // o pouso que quica e depois rola continua valendo como TGL.
+        private bool _circuitFlown;
 
         public int Count => _count;
 
@@ -38,8 +48,11 @@ namespace FlightCareer.Domain.Missions
             // Se iniciou no solo, a primeira decolagem é a decolagem inicial (não é TGL).
             _hasTakenOffOnce = !initialIsOnGround;
             _touchdownSimTime = 0.0;
+            _liftoffSimTime = 0.0;
             _maxGsDuringRoll = 0.0;
             _fullStopOccurred = false;
+            // Começou no ar: não se sabe há quanto tempo voa; o primeiro toque pode ser TGL.
+            _circuitFlown = !initialIsOnGround;
         }
 
         public void Update(bool isOnGround, double groundSpeedKt, double simSeconds)
@@ -47,9 +60,13 @@ namespace FlightCareer.Domain.Missions
             if (!_wasOnGround && isOnGround)
             {
                 // Transição AR -> SOLO (toque na pista)
+                if (_hasTakenOffOnce && simSeconds - _liftoffSimTime >= MinAirborneSeconds)
+                {
+                    _circuitFlown = true;
+                }
                 _touchdownSimTime = simSeconds;
                 _maxGsDuringRoll = groundSpeedKt;
-                _fullStopOccurred = groundSpeedKt < 5.0;
+                _fullStopOccurred = groundSpeedKt < FullStopSpeedThresholdKt;
             }
             else if (_wasOnGround && isOnGround)
             {
@@ -58,7 +75,7 @@ namespace FlightCareer.Domain.Missions
                 {
                     _maxGsDuringRoll = groundSpeedKt;
                 }
-                if (groundSpeedKt < 5.0)
+                if (groundSpeedKt < FullStopSpeedThresholdKt)
                 {
                     _fullStopOccurred = true;
                 }
@@ -66,6 +83,7 @@ namespace FlightCareer.Domain.Missions
             else if (_wasOnGround && !isOnGround)
             {
                 // Transição SOLO -> AR (decolagem)
+                _liftoffSimTime = simSeconds;
                 if (!_hasTakenOffOnce)
                 {
                     // Decolagem inicial do voo
@@ -74,9 +92,15 @@ namespace FlightCareer.Domain.Missions
                 else
                 {
                     double rollDuration = simSeconds - _touchdownSimTime;
-                    if (IsValidTouchAndGo(rollDuration, _maxGsDuringRoll, _fullStopOccurred))
+                    bool isBounce = rollDuration < MinRollDurationSeconds;
+                    if (_circuitFlown && IsValidTouchAndGo(rollDuration, _maxGsDuringRoll, _fullStopOccurred))
                     {
                         _count++;
+                    }
+                    // Quique mantém o circuito pendente; qualquer rolagem real o consome.
+                    if (!isBounce)
+                    {
+                        _circuitFlown = false;
                     }
                 }
             }

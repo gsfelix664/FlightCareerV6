@@ -560,7 +560,7 @@ namespace FlightCareer.UI.ViewModels
             var pilot = pilots.FirstOrDefault(p => p.Name == PilotName);
             if (pilot == null || pilot.ActiveAircraftId == null)
             {
-                System.Windows.MessageBox.Show("Você precisa ter uma aeronave ativa selecionada no Hangar para planejar um translado.", "Aeronave Necessária", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                Views.AppMessageBox.Show("Você precisa ter uma aeronave ativa selecionada no Hangar para planejar um translado.", "Aeronave Necessária", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
                 return;
             }
 
@@ -654,7 +654,7 @@ namespace FlightCareer.UI.ViewModels
                 string legsNote = completedStops > 0
                     ? $"As {completedStops} escala(s) e o transporte feito serão perdidos, sem pagamento (o XP já ganho nas pernas fica)."
                     : "O transporte feito até aqui será perdido, sem pagamento.";
-                var result = System.Windows.MessageBox.Show(
+                var result = Views.AppMessageBox.Show(
                     $"Cancelar o contrato \"{mission.Title}\"?\n\n" +
                     $"{legsNote}\n\n" +
                     $"O contrato volta ao quadro de {originalOrigin} como se não tivesse sido voado: para aceitá-lo de novo, leve o avião até {originalOrigin}. O avião fica em {CurrentAirportICAO}.",
@@ -666,7 +666,7 @@ namespace FlightCareer.UI.ViewModels
             }
             else
             {
-                var result = System.Windows.MessageBox.Show(
+                var result = Views.AppMessageBox.Show(
                     "Deseja remover esta missão do seu manifesto?",
                     "Remover Missão",
                     System.Windows.MessageBoxButton.YesNo,
@@ -752,7 +752,7 @@ namespace FlightCareer.UI.ViewModels
             string doneMsg = isMoved
                 ? $"Contrato cancelado. Ele voltou ao quadro de {originalOrigin}. O avião fica em {CurrentAirportICAO}."
                 : $"Contrato removido do manifesto. Ele voltou ao quadro de {originalOrigin}.";
-            System.Windows.MessageBox.Show(doneMsg);
+            Views.AppMessageBox.Show(doneMsg, isMoved ? "Contrato cancelado" : "Contrato removido", Views.DialogKind.Success);
         }
 
         public void ApplyMissionFilters(Guid? preferredSelectedId = null)
@@ -894,7 +894,7 @@ namespace FlightCareer.UI.ViewModels
             if (blocked.Count > 0)
             {
                 var firstBlocked = blocked.First();
-                System.Windows.MessageBox.Show(
+                Views.AppMessageBox.Show(
                     $"Sua empresa ({pilot.CareerPhase.GetDisplayName()}) ainda não possui homologação para realizar contratos da '{firstBlocked.Mission.RequiredPhase.GetDisplayName()}'.\n\nEvolua a fase da sua empresa para desbloquear esta operação.",
                     "Contrato Bloqueado por Homologação",
                     System.Windows.MessageBoxButton.OK,
@@ -905,7 +905,7 @@ namespace FlightCareer.UI.ViewModels
             var dgReason = DangerousGoodsRules.CheckManifest(ActiveMissions.Concat(itemsToAccept.Select(i => i.Mission)));
             if (dgReason != null)
             {
-                System.Windows.MessageBox.Show(
+                Views.AppMessageBox.Show(
                     dgReason,
                     "Carga Perigosa",
                     System.Windows.MessageBoxButton.OK,
@@ -924,7 +924,7 @@ namespace FlightCareer.UI.ViewModels
 
                     if (CabinConversion.IsCargoConfiguration(activeAircraft.Configuration) && itemsToAccept.Any(m => m.PassengerCount > 0))
                     {
-                        System.Windows.MessageBox.Show(
+                        Views.AppMessageBox.Show(
                             $"A aeronave ativa ({activeAircraft.Prefix}) está configurada para CARGA (sem assentos de passageiros).\n\n" +
                             $"Para aceitar contratos com passageiros, alterne a configuração da cabine para Passageiro no Hangar.",
                             "Configuração Incompatível",
@@ -935,7 +935,7 @@ namespace FlightCareer.UI.ViewModels
 
                     if (!CabinConversion.IsCargoConfiguration(activeAircraft.Configuration) && itemsToAccept.Any(m => m.PassengerCount == 0 && m.PayloadLbs > effectiveCap.MaxCargoLbs))
                     {
-                        System.Windows.MessageBox.Show(
+                        Views.AppMessageBox.Show(
                             $"A aeronave ativa ({activeAircraft.Prefix}) está configurada para PASSAGEIRO.\n\n" +
                             $"Contratos de carga pura estão limitados à capacidade do bagageiro ({effectiveCap.MaxCargoLbs:N0} LBS).\n" +
                             $"Para transportar cargas maiores, alterne a configuração da cabine para Carga no Hangar.",
@@ -967,7 +967,7 @@ namespace FlightCareer.UI.ViewModels
                     var blocking = ManifestRules.Blocking(issues);
                     if (blocking.Count > 0)
                     {
-                        System.Windows.MessageBox.Show(
+                        Views.AppMessageBox.Show(
                             $"{ManifestRules.FormatWarning(blocking)}\n\nVoe a instrução separada dos contratos de passageiro ou carga.",
                             "Voo de Instrução (NO-GO)",
                             System.Windows.MessageBoxButton.OK,
@@ -978,7 +978,7 @@ namespace FlightCareer.UI.ViewModels
                     var warnings = issues.Where(i => !i.IsBlocking).ToList();
                     if (warnings.Count > 0)
                     {
-                        var capacityWarning = System.Windows.MessageBox.Show(
+                        var capacityWarning = Views.AppMessageBox.Show(
                             $"Aviso de capacidade ({type.Model}):\n\n" +
                             $"{ManifestRules.FormatWarning(warnings)}\n\n" +
                             $"Deseja aceitar mesmo assim (ex.: voar em mais de uma ida ou trocar de aeronave)?",
@@ -997,7 +997,7 @@ namespace FlightCareer.UI.ViewModels
                 ? $"Destino: {itemsToAccept[0].DestinationICAO} ({itemsToAccept[0].DestinationCity})\nDistância: {itemsToAccept[0].DistanceNM:N0} NM\nPeso: {itemsToAccept[0].PayloadLbs:N0} LBS\nRecompensa: {itemsToAccept[0].RewardMoney:C0}\n\nDeseja aceitar o contrato e prosseguir para o Briefing?"
                 : $"Você selecionou {itemsToAccept.Count} contratos.\nPeso Total: {itemsToAccept.Sum(m => m.PayloadLbs):N0} LBS\nReceita Estimada: {itemsToAccept.Sum(m => m.RewardMoney):C0}\n\nDeseja aceitar todos os contratos selecionados e prosseguir para o Briefing?";
 
-            var confirmResult = System.Windows.MessageBox.Show(message, title, System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+            var confirmResult = Views.AppMessageBox.Show(message, title, System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
             if (confirmResult != System.Windows.MessageBoxResult.Yes) return;
 
             foreach (var item in itemsToAccept)
@@ -1059,7 +1059,7 @@ namespace FlightCareer.UI.ViewModels
             var pilot = pilots.FirstOrDefault(p => p.Name == PilotName);
             if (pilot == null || pilot.ActiveAircraftId == null)
             {
-                System.Windows.MessageBox.Show("Você precisa de uma aeronave ativa para voar! Verifique no Hangar.");
+                Views.AppMessageBox.Show("Você precisa de uma aeronave ativa para voar. Selecione uma no Hangar.", "Aeronave necessária", Views.DialogKind.Warning);
                 return;
             }
 
@@ -1068,7 +1068,7 @@ namespace FlightCareer.UI.ViewModels
 
             if (aircraft.IsInterdicted)
             {
-                System.Windows.MessageBox.Show($"Voo não autorizado! A aeronave {aircraft.Prefix} está INTERDITADA.\n\nMotivo: {aircraft.InterdictionReason}\n\nRealize a manutenção regulatória obrigatória no Hangar antes da decolagem.", "Aeronave Interditada", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                Views.AppMessageBox.Show($"Voo não autorizado! A aeronave {aircraft.Prefix} está INTERDITADA.\n\nMotivo: {aircraft.InterdictionReason}\n\nRealize a manutenção regulatória obrigatória no Hangar antes da decolagem.", "Aeronave Interditada", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
                 return;
             }
 
@@ -1077,7 +1077,7 @@ namespace FlightCareer.UI.ViewModels
             var prohibitedMission = flightMissions.FirstOrDefault(m => m.RequiredPhase > pilot.CareerPhase);
             if (prohibitedMission != null)
             {
-                System.Windows.MessageBox.Show($"Operação não homologada!\nA missão '{prohibitedMission.Title}' exige a {prohibitedMission.RequiredPhase.GetDisplayName()}, mas sua empresa opera na {pilot.CareerPhase.GetDisplayName()}.\n\nRemova a missão do manifesto ou obtenha a certificação necessária.", "Homologação Regulatória Insuficiente", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                Views.AppMessageBox.Show($"Operação não homologada!\nA missão '{prohibitedMission.Title}' exige a {prohibitedMission.RequiredPhase.GetDisplayName()}, mas sua empresa opera na {pilot.CareerPhase.GetDisplayName()}.\n\nRemova a missão do manifesto ou obtenha a certificação necessária.", "Homologação Regulatória Insuficiente", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
                 return;
             }
 
@@ -1085,14 +1085,14 @@ namespace FlightCareer.UI.ViewModels
             {
                 if (flightMissions.Any(m => m.PassengerCount > 0) && CabinConversion.IsCargoConfiguration(aircraft.Configuration))
                 {
-                    System.Windows.MessageBox.Show($"A aeronave {aircraft.Prefix} está configurada para CARGA (sem assentos de passageiros).\n\nPara transportar passageiros, alterne a configuração da cabine para Passageiro no Hangar.", "Configuração Incompatível", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                    Views.AppMessageBox.Show($"A aeronave {aircraft.Prefix} está configurada para CARGA (sem assentos de passageiros).\n\nPara transportar passageiros, alterne a configuração da cabine para Passageiro no Hangar.", "Configuração Incompatível", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
                     return;
                 }
 
                 var effectiveFlightCap = CabinConversion.GetEffectiveCapacity(aircraft.AircraftType.MaxPax, aircraft.AircraftType.MaxPayloadLbs, aircraft.Configuration, hasConvertibleCabin: true);
                 if (!CabinConversion.IsCargoConfiguration(aircraft.Configuration) && flightMissions.Any(m => m.PassengerCount == 0 && m.PayloadLbs > effectiveFlightCap.MaxCargoLbs))
                 {
-                    System.Windows.MessageBox.Show($"A aeronave {aircraft.Prefix} está em configuração PASSAGEIRO e possui contrato de carga que excede o bagageiro ({effectiveFlightCap.MaxCargoLbs:N0} LBS).\n\nConverta a cabine para Carga no Hangar para transportar este volume.", "Carga Excede Capacidade de Bagagem", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                    Views.AppMessageBox.Show($"A aeronave {aircraft.Prefix} está em configuração PASSAGEIRO e possui contrato de carga que excede o bagageiro ({effectiveFlightCap.MaxCargoLbs:N0} LBS).\n\nConverta a cabine para Carga no Hangar para transportar este volume.", "Carga Excede Capacidade de Bagagem", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
                     return;
                 }
             }
@@ -1100,7 +1100,7 @@ namespace FlightCareer.UI.ViewModels
             var dgFlightReason = DangerousGoodsRules.CheckManifest(flightMissions);
             if (dgFlightReason != null)
             {
-                System.Windows.MessageBox.Show(
+                Views.AppMessageBox.Show(
                     dgFlightReason,
                     "Carga Perigosa (NO-GO)",
                     System.Windows.MessageBoxButton.OK,
@@ -1124,7 +1124,7 @@ namespace FlightCareer.UI.ViewModels
                 var flightBlocking = ManifestRules.Blocking(flightIssues);
                 if (flightBlocking.Count > 0)
                 {
-                    System.Windows.MessageBox.Show(
+                    Views.AppMessageBox.Show(
                         $"{ManifestRules.FormatWarning(flightBlocking)}\n\nVoe a instrução separada dos contratos de passageiro ou carga.",
                         "Voo de Instrução (NO-GO)",
                         System.Windows.MessageBoxButton.OK,
@@ -1135,7 +1135,7 @@ namespace FlightCareer.UI.ViewModels
                 var flightWarnings = flightIssues.Where(i => !i.IsBlocking).ToList();
                 if (flightWarnings.Count > 0)
                 {
-                    var capacityStart = System.Windows.MessageBox.Show(
+                    var capacityStart = Views.AppMessageBox.Show(
                         $"{ManifestRules.FormatWarning(flightWarnings)}\n\nDeseja iniciar o voo mesmo assim?",
                         "Aviso de Capacidade",
                         System.Windows.MessageBoxButton.YesNo,
@@ -1149,7 +1149,7 @@ namespace FlightCareer.UI.ViewModels
             if (groundingDefects.Count > 0)
             {
                 var lista = string.Join("\n", groundingDefects.Select(d => $"• {d.Title} ({d.DetectedAtUtc.ToLocalTime():dd/MM HH:mm})"));
-                System.Windows.MessageBox.Show($"Voo não autorizado! A aeronave {aircraft.Prefix} tem itens inoperantes:\n\n{lista}\n\nRepare as panes na oficina do Hangar antes de iniciar ou receber por missões.", "Pane em Aberto (NO-GO)", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                Views.AppMessageBox.Show($"Voo não autorizado! A aeronave {aircraft.Prefix} tem itens inoperantes:\n\n{lista}\n\nRepare as panes na oficina do Hangar antes de iniciar ou receber por missões.", "Pane em Aberto (NO-GO)", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
                 return;
             }
 
@@ -1167,7 +1167,7 @@ namespace FlightCareer.UI.ViewModels
             var insuranceBlock = InsurancePolicy.BlockReason(aircraft.InsuranceExpirationDate, pilot.CareerClockUtc, aircraft.Prefix);
             if (insuranceBlock != null)
             {
-                System.Windows.MessageBox.Show(insuranceBlock, "Seguro vencido (NO-GO)", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                Views.AppMessageBox.Show(insuranceBlock, "Seguro vencido (NO-GO)", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
                 return;
             }
 
@@ -1184,7 +1184,7 @@ namespace FlightCareer.UI.ViewModels
 
             if (pilot.CareerPhase >= CareerPhase.Phase7_InternationalAirline)
             {
-                System.Windows.MessageBox.Show(
+                Views.AppMessageBox.Show(
                     "Parabéns! Sua companhia já atingiu a homologação máxima da aviação: Fase 7 (Companhia internacional / widebody)!\n\n" +
                     "Não há mais fases a desbloquear. Seus níveis continuam progredindo livremente pelo ganho de experiência (XP).", 
                     "Fase Máxima Atingida", 
@@ -1225,12 +1225,12 @@ namespace FlightCareer.UI.ViewModels
                 if (!hoursOk) statusMsg += $"- Faltam {(reqHours - TotalHours):F1} horas de voo registradas no manche.\n";
                 if (!balanceOk) statusMsg += $"- Capital insuficiente. Faltam {(cost - Balance):C2} em caixa para pagar a homologação regulatória.\n";
 
-                System.Windows.MessageBox.Show(statusMsg, "Progresso de Certificação", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                Views.AppMessageBox.Show(statusMsg, "Progresso de Certificação", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
                 return;
             }
 
             statusMsg += $"Todos os requisitos ({summaryLine}) foram atingidos!\n\nDeseja pagar a taxa de {cost:C2} e homologar sua empresa para a {nextPhase.GetDisplayName()} agora?";
-            var result = System.Windows.MessageBox.Show(statusMsg, "Evolução de Fase da Carreira", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+            var result = Views.AppMessageBox.Show(statusMsg, "Evolução de Fase da Carreira", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
             if (result != System.Windows.MessageBoxResult.Yes) return;
 
             pilot.Balance -= cost;
@@ -1250,12 +1250,12 @@ namespace FlightCareer.UI.ViewModels
             await _context.SaveChangesAsync();
             await InitializeForPilotAsync(pilot.Name);
 
-            System.Windows.MessageBox.Show($"HOMOLOGAÇÃO APROVADA!\n\nSua empresa agora opera oficialmente sob a: {nextPhase.GetDisplayName()}.\nNovas missões e operações comerciais foram desbloqueadas!", "Certificação Concluída", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            Views.AppMessageBox.Show($"HOMOLOGAÇÃO APROVADA!\n\nSua empresa agora opera oficialmente sob a: {nextPhase.GetDisplayName()}.\nNovas missões e operações comerciais foram desbloqueadas!", "Certificação Concluída", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
         }
 
         private async Task CancelFlightAsync()
         {
-            var result = System.Windows.MessageBox.Show(
+            var result = Views.AppMessageBox.Show(
                 "ATENÇÃO: Você deseja CANCELAR o monitoramento deste voo?\n\n" +
                 "Caso você já tenha iniciado a decolagem ou movido a aeronave, sua localização atual, combustível e desgaste serão SALVOS no banco de dados." +
                 "\n\nContratos aceitos e escalas já voadas continuam no manifesto. Para desistir de um contrato, remova a missão do manifesto.", 

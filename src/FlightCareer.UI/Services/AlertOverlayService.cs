@@ -43,7 +43,7 @@ namespace FlightCareer.UI.Services
                 {
                     // Sem overlay, a mensagem não pode se perder: volta para a caixa do app
                     Debug.WriteLine($"[AlertOverlay] Falha ao mostrar no overlay: {ex.Message}");
-                    MessageBox.Show(message, title, MessageBoxButton.OK,
+                    Views.AppMessageBox.Show(message, title, MessageBoxButton.OK,
                         kind == AlertKind.Error ? MessageBoxImage.Error : MessageBoxImage.Information);
                 }
             });
