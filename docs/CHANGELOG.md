@@ -3955,3 +3955,6 @@
 - `Application/Services/FlightService.cs`: removidos cálculo/exibição de `"Nota dos pousos: ..."` na conclusão, `BuildLandingGradeEntries`, `newLandingGrades` e `" | Pouso: ..."` na mensagem parcial; mantidos `LastStopArrivalUtc` e espera mínima no solo da MP-7.
 - `UI/Services/FlightMonitor.cs` (**arquivo quente**): removidas apenas as 5 referências a `_landingFpms` / `LandingFpms` (campo na linha ~49, `_landingFpms.Clear()` em ~745, `_landingFpms.Add(...)` em `RegisterLanding` ~1936, e argumentos `LandingFpms:` em ~2268 e ~2335).
 - `Tests/Missions/`: `MultiLegTrackersAndLandingGradeTests.cs` renomeado para `MultiLegTrackersTests.cs`, removidos testes de `LandingGrade` e asserções de nota (mantendo testes de rastreadores/sobrevoo/progresso), adicionado `MissionProgressCodec_JsonComLandingGradesAntigo_DesserializaSemErro` e removido `LandingFpms:` de `GroundWaitTests.cs`; `missions_golden.json` intacto. Build: 0 erros; 1.938/1.938 testes aprovados. Não testado no MSFS.
+
+## 2026-12-05 - Revisão da MP-6B (Claude)
+- APROVADO. Decisão do usuário: sem nota por pouso nos multi-perna; cada perna mostra só o XP. Build 0 erros, 1.938 testes.

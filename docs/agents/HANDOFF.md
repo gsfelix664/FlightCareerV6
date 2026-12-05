@@ -2,7 +2,7 @@
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 
 **Última atualização:** 2026-12-05 (69ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** integrados na base: PANES-TEXTOS, COLISAO, botão único no Hangar, MISSAO-ORIGEM, BRIEF-PERNAS, CONTRATO-CICLO, FONTES-PADRAO, linha magenta do HUD, INSTR-DIST, VISUAL-REF, TGL-QUIQUE, DIALOGOS, INSPECAO-PRECOS e **todo o plano multipernas MP-1 a MP-7**: **MP-3** ordem da rota ótima (≤ 7 permutação, acima vizinho mais próximo) + ▲/▼ e "Rota automática" (`Mission.RouteOrder`), carga para escala de parada completa entregue na escala; **MP-4** combustível da rota inteira + reserva, ponto e custo de abastecimento, aviso em contrato sem reabastecimento; **MP-5** botões "Quadro local"/"Próxima perna" no overlay e filtro "Cabe a bordo"; **MP-6** um rastreador por contrato multi-escala, pontos restaurados por missão e nota por pouso (informativa); **MP-7** espera no solo do bate-volta (`saude_familia` 90 min) com "Aguardar" no relógio de carreira. Build 0 erros, **1.947 testes**. Nada conferido na tela nem no MSFS.
+**Estado:** integrados na base: PANES-TEXTOS, COLISAO, botão único no Hangar, MISSAO-ORIGEM, BRIEF-PERNAS, CONTRATO-CICLO, FONTES-PADRAO, linha magenta do HUD, INSTR-DIST, VISUAL-REF, TGL-QUIQUE, DIALOGOS, INSPECAO-PRECOS e **todo o plano multipernas MP-1 a MP-7**: **MP-3** ordem da rota ótima (≤ 7 permutação, acima vizinho mais próximo) + ▲/▼ e "Rota automática" (`Mission.RouteOrder`), carga para escala de parada completa entregue na escala; **MP-4** combustível da rota inteira + reserva, ponto e custo de abastecimento, aviso em contrato sem reabastecimento; **MP-5** botões "Quadro local"/"Próxima perna" no overlay e filtro "Cabe a bordo"; **MP-6** um rastreador por contrato multi-escala, pontos restaurados por missão (nota por pouso removida a pedido do usuário: só XP por perna, MP-6B); **MP-7** espera no solo do bate-volta (`saude_familia` 90 min) com "Aguardar" no relógio de carreira. Build 0 erros, **1.938 testes**. Nada conferido na tela nem no MSFS.
 **Próxima tarefa:** usuário roda `docs/plans/roteiro-msfs-multipernas.md` (§ 1 a 8) no MSFS e reporta. Sem tarefa de código pendente do plano; BLUEPRINT-MODELO **adiado**.
 
 ## Conferir no app/MSFS (usuário)
@@ -20,7 +20,6 @@
 - Hangar: etiquetas Trem/Motor; ícone de troca nas peças boas; "Reparar tudo" no cartão; Inspecionar/Trocar; Esc; coluna estreita; bimotor, A320, 747. Destino de hidráulico, pneumático/pressurização/oxigênio/fogo, hélice, antenas.
 
 ## Decisões abertas (usuário)
-- **MP-6:** a nota dos pousos é só informativa; deve pesar no pagamento/XP do contrato multi-perna?
 - **Inspeções:** com a anual escalada, 1 de 5 bots agressivos quebra no dia 691 no `career-stab`; aceitar ou suavizar mais?
 - Referências visuais: cidades, rodovias e rios (GeoNames/OSM) e espaço aéreo SBP/SBR/SBD fora do Brasil (openAIP, licença NC) são tarefas próprias.
 - Relevo: sem dado de terreno (nem função no SimConnect instalado). Mapa de altitude máxima por célula a partir de base pública seria tarefa própria.
