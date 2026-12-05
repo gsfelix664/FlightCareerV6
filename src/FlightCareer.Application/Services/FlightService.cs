@@ -330,8 +330,10 @@ namespace FlightCareer.Application.Services
                         double missionReward = mission.RewardMoney;
                         totalRevenue += missionReward;
                         missionsDone++;
+                        var completedDef = Domain.Missions.MissionCatalog.Shared.Get(mission.SubId);
+                        string completedGen = completedDef?.Generator ?? string.Empty;
                         // Paraquedistas não contam como passageiros no pouso (taxa de embarque) depois do salto
-                        if (Domain.Missions.MissionCatalog.Shared.Get(mission.SubId)?.Generator != "skydive")
+                        if (completedGen != "skydive")
                         {
                             passengersCompleted += mission.PassengerCount;
                         }
@@ -342,6 +344,23 @@ namespace FlightCareer.Application.Services
                         }
                         
                         var dbMission = await _context.Missions.FindAsync(mission.Id);
+                        if (MultiLegContract.IsMultiLeg(completedGen))
+                        {
+                            var prevCompleted = MissionProgressCodec.Deserialize(dbMission?.ProgressData ?? mission.ProgressData);
+                            var newCompletedGrades = BuildLandingGradeEntries(trackers?.LandingFpms, destinationIcao);
+                            var mergedCompletedGrades = MissionProgressCodec.Merge(
+                                prevCompleted,
+                                0,
+                                null,
+                                null,
+                                null,
+                                newLandingGrades: newCompletedGrades).LandingGrades;
+                            int? finalGrade = LandingGrade.Final(mergedCompletedGrades);
+                            if (finalGrade.HasValue && mergedCompletedGrades != null && mergedCompletedGrades.Count > 0)
+                            {
+                                missionWarnings.Add($"Nota dos pousos: {finalGrade.Value} ({mergedCompletedGrades.Count} pousos)");
+                            }
+                        }
                         if (dbMission != null) _context.Missions.Remove(dbMission);
 
                         _context.FinancialTransactions.Add(new FinancialTransaction
@@ -403,14 +422,18 @@ namespace FlightCareer.Application.Services
                                 if (isMultiStop || missionWaypoints.Count > 0 || !string.IsNullOrWhiteSpace(existingProgressJson))
                                 {
                                     var previous = MissionProgressCodec.Deserialize(existingProgressJson);
-                                    int completedStops = isMultiStop ? (trackers?.MultiStop?.CompletedStopsCount ?? 0) : 0;
-                                    bool refuelViolation = isMultiStop && (trackers?.MultiStop?.RefuelViolationDetected ?? false);
-                                    bool orderViolation = isMultiStop && (trackers?.MultiStop?.OrderViolationDetected ?? false);
+                                    var multiStopTracker = isMultiStop ? trackers?.MultiStopFor(mission.Id) : null;
+                                    int completedStops = multiStopTracker?.CompletedStopsCount ?? 0;
+                                    bool refuelViolation = multiStopTracker?.RefuelViolationDetected ?? false;
+                                    bool orderViolation = multiStopTracker?.OrderViolationDetected ?? false;
                                     string? failureReason = (refuelViolation || orderViolation)
-                                        ? trackers?.MultiStop?.ViolationReason
+                                        ? multiStopTracker?.ViolationReason
                                         : null;
-                                    var currentVisited = trackers?.VisitedWaypoints ?? visitedWaypoints;
+                                    var currentVisited = trackers?.VisitedFor(mission.Id) ?? visitedWaypoints;
                                     double? segmentFuel = finalFuelGal ?? finalFuel;
+                                    var newLandingGrades = isMultiStop
+                                        ? BuildLandingGradeEntries(trackers?.LandingFpms, destinationIcao)
+                                        : null;
                                     merged = MissionProgressCodec.Merge(
                                         previous,
                                         completedStops,
@@ -421,7 +444,8 @@ namespace FlightCareer.Application.Services
                                         orderViolation,
                                         failureReason,
                                         originalOriginIcao: isMultiStop && previous == null ? originBeforeUpdate : null,
-                                        originalDistanceNm: isMultiStop && previous == null ? distanceBeforeUpdate : null);
+                                        originalDistanceNm: isMultiStop && previous == null ? distanceBeforeUpdate : null,
+                                        newLandingGrades: newLandingGrades);
                                     string serialized = MissionProgressCodec.Serialize(merged);
                                     mission.ProgressData = serialized;
                                     if (dbMission != null)
@@ -436,13 +460,18 @@ namespace FlightCareer.Application.Services
                                         {
                                             int totalStops = parsedContract.Stops?.Count ?? 0;
                                             bool advanced = merged.CompletedStops > (previous?.CompletedStops ?? 0);
-                                            partialLegMessages.Add(ContractLegText.PartialLeg(
+                                            string partialMsg = ContractLegText.PartialLeg(
                                                 mission.Title,
                                                 merged.CompletedStops,
                                                 totalStops,
                                                 destinationIcao,
                                                 parsedContract.RequireNoRefuel,
-                                                advanced: advanced));
+                                                advanced: advanced);
+                                            if (newLandingGrades != null && newLandingGrades.Count > 0)
+                                            {
+                                                partialMsg += $" | Pouso: {newLandingGrades[^1].Score}";
+                                            }
+                                            partialLegMessages.Add(partialMsg);
                                         }
                                     }
                                 }
@@ -889,6 +918,26 @@ namespace FlightCareer.Application.Services
             if (orig == null || dest == null) return null;
 
             return LocationUtils.CalculateDistance(orig.Latitude, orig.Longitude, dest.Latitude, dest.Longitude);
+        }
+
+        private static List<LandingGradeEntry>? BuildLandingGradeEntries(
+            IReadOnlyList<double>? landingFpms,
+            string? destinationIcao)
+        {
+            if (landingFpms == null || landingFpms.Count == 0)
+            {
+                return null;
+            }
+
+            var entries = new List<LandingGradeEntry>(landingFpms.Count);
+            for (int i = 0; i < landingFpms.Count; i++)
+            {
+                int roundedFpm = (int)Math.Round(Math.Abs(landingFpms[i]), MidpointRounding.AwayFromZero);
+                int score = LandingGrade.Score(roundedFpm);
+                string? icao = i == landingFpms.Count - 1 ? destinationIcao : null;
+                entries.Add(new LandingGradeEntry(icao, roundedFpm, score));
+            }
+            return entries;
         }
     }
 }

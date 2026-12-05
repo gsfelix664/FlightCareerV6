@@ -43,7 +43,10 @@ namespace FlightCareer.UI.Services
         private readonly OverflyTracker _overflyTracker = new();
         private readonly SurveyLegTracker _surveyTracker = new();
         private readonly SkydiveDropTracker _skydiveTracker = new();
-        private readonly MultiStopTracker _multiStopTracker = new();
+        private readonly Dictionary<Guid, MultiStopTracker> _multiStopTrackers = new();
+        private readonly Dictionary<Guid, HashSet<string>> _overflyIdentsByMission = new();
+        private readonly Dictionary<Guid, HashSet<string>> _restoredVisitedByMission = new();
+        private readonly List<double> _landingFpms = new();
         private readonly StolLandingTracker _stolTracker = new();
         private readonly CheckFlightTracker _checkFlightTracker = new();
         private readonly FerryRestrictionMonitor _ferryMonitor = new();
@@ -736,7 +739,10 @@ namespace FlightCareer.UI.Services
             _overflyTracker.Reset();
             _surveyTracker.Reset();
             _skydiveTracker.Reset();
-            _multiStopTracker.Reset(_simConnect.CurrentData.IsOnGround);
+            _multiStopTrackers.Clear();
+            _overflyIdentsByMission.Clear();
+            _restoredVisitedByMission.Clear();
+            _landingFpms.Clear();
             _stolTracker.Reset(_simConnect.CurrentData.IsOnGround);
             _checkFlightTracker.Reset();
             _ferryMonitor.Reset(_simConnect.CurrentData.IsOnGround);
@@ -774,17 +780,19 @@ namespace FlightCareer.UI.Services
                         var multi = System.Text.Json.JsonSerializer.Deserialize<MultiStopContractData>(m.ContractData);
                         if (multi != null)
                         {
-                            _multiStopTracker.Configure(multi, _simConnect.CurrentData.IsOnGround);
+                            var tracker = new MultiStopTracker();
+                            tracker.Configure(multi, _simConnect.CurrentData.IsOnGround);
                             var progress = MissionProgressCodec.Deserialize(m.ProgressData);
                             if (progress != null)
                             {
-                                _multiStopTracker.RestoreProgress(
+                                tracker.RestoreProgress(
                                     progress.CompletedStops,
                                     progress.LastSegmentFuelGal,
                                     progress.RefuelViolation,
                                     progress.OrderViolation,
                                     progress.FailureReason);
                             }
+                            _multiStopTrackers[m.Id] = tracker;
                         }
                     }
                     catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[FlightMonitor] Contrato multi-stop inválido ({m.Id}): {ex.Message}"); }
@@ -835,6 +843,7 @@ namespace FlightCareer.UI.Services
                     if (!string.IsNullOrWhiteSpace(m.OverflyWaypoints))
                     {
                         var parsedItems = OverflyWaypointCodec.Parse(m.OverflyWaypoints);
+                        var missionIdents = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         double originElev = 0.0;
                         if (parsedItems.Any(i => !i.IsAirport))
                         {
@@ -844,6 +853,11 @@ namespace FlightCareer.UI.Services
 
                         foreach (var item in parsedItems)
                         {
+                            if (!string.IsNullOrWhiteSpace(item.Ident))
+                            {
+                                missionIdents.Add(item.Ident.Trim());
+                            }
+
                             if (item.IsAirport)
                             {
                                 var airp = wpContext.Airports.AsNoTracking().FirstOrDefault(a => a.ICAO == item.Ident);
@@ -860,6 +874,11 @@ namespace FlightCareer.UI.Services
                                 }
                             }
                         }
+
+                        if (missionIdents.Count > 0)
+                        {
+                            _overflyIdentsByMission[m.Id] = missionIdents;
+                        }
                     }
                 }
                 if (wpList.Count > 0)
@@ -867,11 +886,33 @@ namespace FlightCareer.UI.Services
                     _overflyTracker.ConfigureWaypoints(wpList);
                     foreach (var m in missions)
                     {
+                        if (!_overflyIdentsByMission.TryGetValue(m.Id, out var missionIdents)) continue;
                         var progress = MissionProgressCodec.Deserialize(m.ProgressData);
-                        if (progress != null && progress.VisitedWaypoints.Count > 0)
+                        if (progress == null || progress.VisitedWaypoints.Count == 0) continue;
+
+                        var restored = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                        foreach (var visited in progress.VisitedWaypoints)
                         {
-                            _overflyTracker.RestoreVisited(progress.VisitedWaypoints);
+                            if (!string.IsNullOrWhiteSpace(visited) && missionIdents.Contains(visited.Trim()))
+                            {
+                                restored.Add(visited.Trim());
+                            }
                         }
+
+                        if (restored.Count > 0)
+                        {
+                            _restoredVisitedByMission[m.Id] = restored;
+                        }
+                    }
+
+                    if (_restoredVisitedByMission.Count > 0)
+                    {
+                        var uniqueIdents = OverflyRestore.UniqueIdents(
+                            _overflyIdentsByMission.Select(kv => (kv.Key, (IEnumerable<string>)kv.Value)));
+                        var restoredUnique = _restoredVisitedByMission.Values
+                            .SelectMany(v => v)
+                            .Where(uniqueIdents.Contains);
+                        _overflyTracker.RestoreVisited(restoredUnique);
                     }
                 }
             }
@@ -1383,9 +1424,12 @@ namespace FlightCareer.UI.Services
                 _skydiveTracker.Update(data.Latitude, data.Longitude, data.Altitude, data.Airspeed, chtCooling, simDt);
             }
             // Rastreadores da E2C-1: mesmo simDt do tempo de voo (respeita a pausa e o sim rate)
-            if (_multiStopTracker.HasActiveContract)
+            foreach (var tracker in _multiStopTrackers.Values)
             {
-                _multiStopTracker.Update(data.IsOnGround, data.Latitude, data.Longitude, data.GroundSpeed, data.FuelTotalGallons, simDt);
+                if (tracker.HasActiveContract)
+                {
+                    tracker.Update(data.IsOnGround, data.Latitude, data.Longitude, data.GroundSpeed, data.FuelTotalGallons, simDt);
+                }
             }
             if (_stolTracker.HasActiveContract)
             {
@@ -1411,7 +1455,7 @@ namespace FlightCareer.UI.Services
                     _overflyTracker,
                     _surveyTracker,
                     _skydiveTracker,
-                    _multiStopTracker,
+                    PrimaryMultiStopTracker(),
                     _stolTracker,
                     _checkFlightTracker,
                     _ferryMonitor,
@@ -1889,6 +1933,7 @@ namespace FlightCareer.UI.Services
             if (!isBounce)
             {
                 _aircraft.LandingsCount++;
+                _landingFpms.Add(Math.Abs(touchdownFpm));
             }
             if (touchdownFpm > _worstTouchdownFpm) _worstTouchdownFpm = touchdownFpm;
             double contactG = Math.Max(data.GForce, _lastTouchdownEvent?.PeakG ?? 0);
@@ -2213,11 +2258,14 @@ namespace FlightCareer.UI.Services
                         SkydiveDropCompleted: _skydiveTracker.DropCompleted,
                         SkydiveThermalShock: _skydiveTracker.ThermalShockDetected,
                         SkydiveMaxCoolingRate: _skydiveTracker.MaxCoolingRateObserved,
-                        MultiStop: _multiStopTracker,
+                        MultiStop: PrimaryMultiStopTracker(),
                         Stol: _stolTracker,
                         CheckFlight: _checkFlightTracker,
                         Ferry: _ferryMonitor,
-                        AerialWork: _aerialWorkTracker
+                        AerialWork: _aerialWorkTracker,
+                        MultiStopByMission: new Dictionary<Guid, MultiStopTracker>(_multiStopTrackers),
+                        VisitedByMission: BuildVisitedByMission(),
+                        LandingFpms: _landingFpms.ToList()
                     ),
                     terrainDamageApplied: true,
                     finalFuelGal: data.FuelTotalGallons
@@ -2277,11 +2325,58 @@ namespace FlightCareer.UI.Services
                 SkydiveDropCompleted: _skydiveTracker.DropCompleted,
                 SkydiveThermalShock: _skydiveTracker.ThermalShockDetected,
                 SkydiveMaxCoolingRate: _skydiveTracker.MaxCoolingRateObserved,
-                MultiStop: _multiStopTracker,
+                MultiStop: PrimaryMultiStopTracker(),
                 Stol: _stolTracker,
                 CheckFlight: _checkFlightTracker,
                 Ferry: _ferryMonitor,
-                AerialWork: _aerialWorkTracker);
+                AerialWork: _aerialWorkTracker,
+                MultiStopByMission: new Dictionary<Guid, MultiStopTracker>(_multiStopTrackers),
+                VisitedByMission: BuildVisitedByMission(),
+                LandingFpms: _landingFpms.ToList());
+        }
+
+        private MultiStopTracker? PrimaryMultiStopTracker()
+        {
+            MultiStopTracker? firstWithTracker = null;
+            foreach (var m in _activeMissions)
+            {
+                if (_multiStopTrackers.TryGetValue(m.Id, out var tracker))
+                {
+                    firstWithTracker ??= tracker;
+                    if (tracker.HasActiveContract && !tracker.AllStopsCompleted)
+                    {
+                        return tracker;
+                    }
+                }
+            }
+            return firstWithTracker;
+        }
+
+        private IReadOnlyDictionary<Guid, IReadOnlySet<string>> BuildVisitedByMission()
+        {
+            var result = new Dictionary<Guid, IReadOnlySet<string>>();
+            foreach (var (missionId, idents) in _overflyIdentsByMission)
+            {
+                var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                if (_restoredVisitedByMission.TryGetValue(missionId, out var restored))
+                {
+                    foreach (var ident in restored)
+                    {
+                        visited.Add(ident);
+                    }
+                }
+
+                foreach (var ident in idents)
+                {
+                    if (_overflyTracker.IsPointVisited(ident))
+                    {
+                        visited.Add(ident);
+                    }
+                }
+
+                result[missionId] = visited;
+            }
+            return result;
         }
 
         private IReadOnlyList<AirportPosition> LoadDestinationCandidateAirports(IReadOnlyList<Mission> missions)

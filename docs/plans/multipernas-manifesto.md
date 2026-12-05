@@ -1,6 +1,6 @@
 # Multipernas e consolidação de contratos — análise e plano
 
-> **Estado (2026-12-04): MP-1, MP-2 e MP-2B feitas.** Roteiro de testes no MSFS: `docs/plans/roteiro-msfs-multipernas.md` (cada MP acrescenta o seu bloco). Pedido do usuário: comparar a proposta dele (FlightManifest/FlightSession) com o projeto, planejar e implementar em sessão futura.
+> **Estado (2026-12-05): MP-1, MP-2, MP-2B e MP-6 feitas.** Roteiro de testes no MSFS: `docs/plans/roteiro-msfs-multipernas.md` (cada MP acrescenta o seu bloco). Pedido do usuário: comparar a proposta dele (FlightManifest/FlightSession) com o projeto, planejar e implementar em sessão futura.
 > Base comparada: `feat/component-health-system` com MISSAO-ORIGEM e BRIEF-PERNAS. CONTRATO-CICLO (cancelamento, fora de pista, resgate, raio), pré-requisito, integrado em seguida no mesmo dia.
 
 ## 1. Conclusão
@@ -39,8 +39,8 @@ A ideia central (contrato ≠ execução perna a perna) **já é o modelo do pro
 1. **Contrato não está ligado à aeronave** (`Mission` só tem `PilotId`). Ao trocar de avião, o voo do outro leva todas as missões aceitas (`StartMonitoring(..., ActiveMissions)`) e a carga "teleporta". É a lacuna mais séria.
 2. O aviso de capacidade soma só `itemsToAccept` e usa `MaxPayloadLbs` do tipo; pode-se lotar o avião em duas levas.
 3. O gate do briefing compara o simulador com `TotalManifestWeight` (todos os aceitos), não com o `Onboard` da perna atual.
-4. `ConfigureTrackers`: dois contratos multi-escala no mesmo voo dividem o `_multiStopTracker` (vale o último).
-5. Ponto de sobrevoo restaurado vale para outra missão com o mesmo identificador.
+4. ~~`ConfigureTrackers`: dois contratos multi-escala no mesmo voo dividem o `_multiStopTracker` (vale o último).~~ **Resolvido na MP-6 (2026-12-05).**
+5. ~~Ponto de sobrevoo restaurado vale para outra missão com o mesmo identificador.~~ **Resolvido na MP-6 (2026-12-05).**
 
 ## 4. Plano (uma tarefa por branch; Domain puro com testes; specs no Opus)
 | ID | Entrega | Arquivos principais | Depende |
@@ -50,7 +50,7 @@ A ideia central (contrato ≠ execução perna a perna) **já é o modelo do pro
 | **MP-3** | Ordem da rota: permutação ótima até 7 destinos, vizinho mais próximo acima; respeita a ordem interna das escalas; reordenar à mão, gravado em `Mission.RouteOrder` | `BriefingLegPlanner`, briefing | MP-2 |
 | **MP-4** | Combustível da rota inteira + reserva: indica a primeira perna que exige abastecer e o custo estimado (`FuelPriceService`); respeita `RequireNoRefuel` | `FuelEndurance`, briefing | MP-3 |
 | **MP-5** | Fim da perna: botão "Quadro local" e "Próxima perna"; quadro com capacidade restante e filtro "cabe a bordo" | overlay, quadro | MP-2 |
-| **MP-6** | Um rastreador por contrato multi-escala (§ 3.4, § 3.5) e nota por pouso da instrução guardada em `ProgressData`; nota final na última perna | `FlightMonitor` (quente), `MissionProgress` | MP-1 |
+| **MP-6** | **Feito (2026-12-05)**: um rastreador por contrato multi-escala (§ 3.4, § 3.5) e nota por pouso guardada em `ProgressData`; nota final na última perna | `FlightMonitor` (quente), `MissionProgress`, `LandingGrade`, `FlightService` | MP-1 |
 | **MP-7** | Espera no solo do bate-volta: `minGroundMinutes` no `ContractData`, contada no relógio de carreira, com "Aguardar" que avança o relógio (sem espera real). Padrão 0 | gerador, `FlightService`, tela | CICLO |
 
 Ordem sugerida: MP-1 → MP-2 → MP-3 → MP-4/MP-5 → MP-6 → MP-7. Golden de missões muda só em MP-2 (flag) e MP-7.
