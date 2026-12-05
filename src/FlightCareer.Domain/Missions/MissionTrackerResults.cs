@@ -20,8 +20,7 @@ namespace FlightCareer.Domain.Missions
         FerryRestrictionMonitor? Ferry = null,
         AerialWorkTracker? AerialWork = null,
         IReadOnlyDictionary<Guid, MultiStopTracker>? MultiStopByMission = null,
-        IReadOnlyDictionary<Guid, IReadOnlySet<string>>? VisitedByMission = null,
-        IReadOnlyList<double>? LandingFpms = null
+        IReadOnlyDictionary<Guid, IReadOnlySet<string>>? VisitedByMission = null
     )
     {
         public MultiStopTracker? MultiStopFor(Guid missionId) =>

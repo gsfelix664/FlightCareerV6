@@ -14,7 +14,7 @@ using Xunit;
 
 namespace FlightCareer.Tests.Missions
 {
-    public class MultiLegTrackersAndLandingGradeTests
+    public class MultiLegTrackersTests
     {
         private static MultiStopContractData MakeContract(params (string Icao, double Lat, double Lon)[] stops) =>
             new()
@@ -184,94 +184,25 @@ namespace FlightCareer.Tests.Missions
             Assert.Equal("SBJD", nextForB!.Ident);
         }
 
-        [Theory]
-        [InlineData(180, 100)]
-        [InlineData(-180, 100)]
-        [InlineData(181, 95)]
-        [InlineData(350, 95)]
-        [InlineData(500, 85)]
-        [InlineData(750, 65)]
-        [InlineData(900, 40)]
-        public void LandingGrade_Score_Faixas(double fpm, int expectedScore)
-        {
-            Assert.Equal(expectedScore, LandingGrade.Score(fpm));
-        }
-
         [Fact]
-        public void LandingGrade_Final_MediaArredondadaENuloSeVazio()
+        public void MissionProgressCodec_JsonComLandingGradesAntigo_DesserializaSemErro()
         {
-            Assert.Null(LandingGrade.Final(null));
-            Assert.Null(LandingGrade.Final(Array.Empty<LandingGradeEntry>()));
+            const string legacyJson =
+                "{\"CompletedStops\":1,\"VisitedWaypoints\":[\"SBST\"],\"LastSegmentFuelGal\":24.5," +
+                "\"LandingGrades\":[{\"Icao\":\"SBST\",\"TouchdownFpm\":210,\"Score\":95}]," +
+                "\"LastStopArrivalUtc\":\"2026-12-05T12:00:00Z\"}";
 
-            var two = new[]
-            {
-                new LandingGradeEntry("SBST", 150, 100),
-                new LandingGradeEntry("SBSJ", 220, 95)
-            };
-            Assert.Equal(98, LandingGrade.Final(two));
-
-            var three = new[]
-            {
-                new LandingGradeEntry("SBST", 150, 100),
-                new LandingGradeEntry("SDCO", 400, 85),
-                new LandingGradeEntry("SBSJ", 600, 65)
-            };
-            Assert.Equal(83, LandingGrade.Final(three));
-        }
-
-        [Fact]
-        public void MissionProgressCodec_Merge_AnexaNotasSemPerderAnteriores()
-        {
-            var first = MissionProgressCodec.Merge(
-                previous: null,
-                completedStops: 1,
-                allowedWaypoints: Array.Empty<string>(),
-                visitedWaypoints: Array.Empty<string>(),
-                lastSegmentFuelGal: 20.0,
-                newLandingGrades: new[] { new LandingGradeEntry("SBST", 210, 95) });
-
-            var second = MissionProgressCodec.Merge(
-                previous: first,
-                completedStops: 2,
-                allowedWaypoints: Array.Empty<string>(),
-                visitedWaypoints: Array.Empty<string>(),
-                lastSegmentFuelGal: 15.0,
-                newLandingGrades: new[]
-                {
-                    new LandingGradeEntry(null, 160, 100),
-                    new LandingGradeEntry("SDCO", 410, 85)
-                });
-
-            var thirdWithoutNew = MissionProgressCodec.Merge(
-                previous: second,
-                completedStops: 2,
-                allowedWaypoints: Array.Empty<string>(),
-                visitedWaypoints: Array.Empty<string>(),
-                lastSegmentFuelGal: 14.0);
-
-            string json = MissionProgressCodec.Serialize(thirdWithoutNew);
-            var restored = MissionProgressCodec.Deserialize(json);
-
-            Assert.NotNull(restored?.LandingGrades);
-            Assert.Equal(3, restored!.LandingGrades!.Count);
-            Assert.Equal(new LandingGradeEntry("SBST", 210, 95), restored.LandingGrades[0]);
-            Assert.Equal(new LandingGradeEntry(null, 160, 100), restored.LandingGrades[1]);
-            Assert.Equal(new LandingGradeEntry("SDCO", 410, 85), restored.LandingGrades[2]);
-        }
-
-        [Fact]
-        public void MissionProgressCodec_JsonAntigoSemNotas_DesserializaComNulo()
-        {
-            const string legacyJson = "{\"CompletedStops\":1,\"VisitedWaypoints\":[\"SBST\"],\"LastSegmentFuelGal\":24.5}";
             var restored = MissionProgressCodec.Deserialize(legacyJson);
 
             Assert.NotNull(restored);
             Assert.Equal(1, restored!.CompletedStops);
-            Assert.Null(restored.LandingGrades);
+            Assert.Equal(new[] { "SBST" }, restored.VisitedWaypoints);
+            Assert.Equal(24.5, restored.LastSegmentFuelGal);
+            Assert.Equal(new DateTime(2026, 12, 5, 12, 0, 0, DateTimeKind.Utc), restored.LastStopArrivalUtc);
         }
 
         [Fact]
-        public async Task FlightService_VfrTrianglePernaParcial_GravaNotaDePousoEMostraNotaFinalNaConclusao()
+        public async Task FlightService_VfrTrianglePernaParcial_GravaProgressoEConcluiSemNota()
         {
             await using var connection = new SqliteConnection("Data Source=:memory:");
             await connection.OpenAsync();
@@ -307,7 +238,7 @@ namespace FlightCareer.Tests.Missions
                 await db.SaveChangesAsync();
             }
 
-            // Perna 1: pouso parcial em SBST com toque de 220 fpm (nota 95)
+            // Perna 1: pouso parcial em SBST
             var trackerLeg1 = MakeTracker(contract, 1);
             await using (var db = new AppDbContext(options))
             {
@@ -326,25 +257,25 @@ namespace FlightCareer.Tests.Missions
                     flightDurationMinutes: 35.0,
                     trackers: new MissionTrackerResults(
                         MultiStopByMission: new Dictionary<Guid, MultiStopTracker> { [mission.Id] = trackerLeg1 },
-                        VisitedByMission: new Dictionary<Guid, IReadOnlySet<string>> { [mission.Id] = new HashSet<string>() },
-                        LandingFpms: new[] { 220.0 }),
+                        VisitedByMission: new Dictionary<Guid, IReadOnlySet<string>> { [mission.Id] = new HashSet<string>() }),
                     finalFuelGal: 20.0);
 
                 Assert.True(outcome1.Success);
                 Assert.Single(outcome1.PartialLegMessages);
-                Assert.Contains(" | Pouso: 95", outcome1.PartialLegMessages[0]);
+                Assert.Contains("1/1", outcome1.PartialLegMessages[0]);
+                Assert.DoesNotContain("Pouso:", outcome1.PartialLegMessages[0]);
             }
 
             await using (var db = new AppDbContext(options))
             {
                 var saved = await db.Missions.AsNoTracking().FirstAsync(x => x.Id == mission.Id);
                 var progress = MissionProgressCodec.Deserialize(saved.ProgressData);
-                Assert.NotNull(progress?.LandingGrades);
-                Assert.Single(progress!.LandingGrades!);
-                Assert.Equal(new LandingGradeEntry("SBST", 220, 95), progress.LandingGrades[0]);
+                Assert.NotNull(progress);
+                Assert.Equal(1, progress!.CompletedStops);
+                Assert.Equal(20.0, progress.LastSegmentFuelGal);
             }
 
-            // Perna 2: retorno a SBSJ com toque de 150 fpm (nota 100) -> média (95+100)/2 = 98, sem alterar pagamento
+            // Perna 2: retorno a SBSJ
             var trackerLeg2 = MakeTracker(contract, 1);
             await using (var db = new AppDbContext(options))
             {
@@ -363,14 +294,13 @@ namespace FlightCareer.Tests.Missions
                     flightDurationMinutes: 35.0,
                     trackers: new MissionTrackerResults(
                         MultiStopByMission: new Dictionary<Guid, MultiStopTracker> { [mission.Id] = trackerLeg2 },
-                        VisitedByMission: new Dictionary<Guid, IReadOnlySet<string>> { [mission.Id] = new HashSet<string>() },
-                        LandingFpms: new[] { 150.0 }),
+                        VisitedByMission: new Dictionary<Guid, IReadOnlySet<string>> { [mission.Id] = new HashSet<string>() }),
                     finalFuelGal: 15.0);
 
                 Assert.True(outcome2.Success);
                 Assert.Equal(1, outcome2.CompletedMissions);
                 Assert.Equal(900.0, outcome2.Revenue);
-                Assert.Contains("Nota dos pousos: 98 (2 pousos)", outcome2.Message);
+                Assert.DoesNotContain("Nota dos pousos", outcome2.Message);
             }
         }
 

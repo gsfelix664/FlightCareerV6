@@ -74,12 +74,12 @@
 | 5.2 | Termine o último contrato. | Só **Quadro local**. |
 | 5.3 | Quadro com contratos a bordo. | Linha "A bordo: N pax · L lb — livre: …" (ou "Cabine exclusiva a bordo"); filtro **Cabe a bordo** esconde o que estouraria assentos/peso; duas levas acima da capacidade: a 2ª some. |
 
-## 6. MP-6 — rastreador por contrato e nota por pouso
+## 6. MP-6 — rastreador por contrato (nota por pouso removida na MP-6B)
 | # | Passo | Esperado |
 |---|---|---|
 | 6.1 | Dois contratos multi-escala no mesmo voo (ex.: dois triângulos ou multi_stop) com escalas diferentes. | Cada um conta as próprias escalas; o HUD mostra o primeiro ainda incompleto. |
 | 6.2 | Triângulo com ponto de reporte: passe pelo ponto, pouse na 1ª escala, feche e reabra o app, decole. | HUD "Pontos 1/1" (restaurado); outro contrato com o mesmo ponto **não** ganha o crédito. |
-| 6.3 | Complete um triângulo. | Perna parcial mostra "Pouso: NN"; na conclusão, "Nota dos pousos: NN (n pousos)". Pagamento e XP iguais ao de antes. |
+| 6.3 | Complete um triângulo. | Cada perna mostra só Recompensa/XP; nenhuma nota de pouso. |
 
 ## 7. MP-7 — espera no solo do bate-volta
 | # | Passo | Esperado |
