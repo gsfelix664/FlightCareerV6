@@ -72,12 +72,14 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _searchQuery = string.Empty;
         [ObservableProperty] private double _maxDistanceFilter = 1000.0;
         [ObservableProperty] private bool _filterOnlyCompatiblePayload = false;
+        [ObservableProperty] private bool _filterOnlyFitsOnboard = false;
         [ObservableProperty] private string _mapAirportFilterIcao = string.Empty;
         [ObservableProperty] private bool _hasFilteredMissions = true;
         [ObservableProperty] private int _selectedBatchCount = 0;
         [ObservableProperty] private MissionSortOption _selectedSortOption = MissionSortOption.Pagamento;
         public IReadOnlyList<MissionSortOptionItem> SortOptions => MissionBoardSort.Options;
 
+        private AircraftLoadLimits? _activeAircraftLimits;
         private readonly List<MissionDisplayItem> _allMissionDisplayItems = new();
         public ObservableCollection<MissionDisplayItem> FilteredMissions { get; } = new();
         public ObservableCollection<MissionDisplayItem> MapMissions { get; } = new();
@@ -85,6 +87,7 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private MissionBatchSummary _batchSummary = MissionBoardText.Batch(Array.Empty<MissionBatchEntry>());
         [ObservableProperty] private string _originWeatherDisplay = "METAR da origem: consultando...";
         [ObservableProperty] private string _activeAircraftSpecsDisplay = "Sem aeronave ativa";
+        [ObservableProperty] private string _remainingCapacityText = string.Empty;
         [ObservableProperty] private double _activeAircraftRangeNm;
         [ObservableProperty] private string _originRawMetar = string.Empty;
         [ObservableProperty] private string _originQnhDisplay = "—";
@@ -117,6 +120,7 @@ namespace FlightCareer.UI.ViewModels
             ApplyMissionFilters();
         }
         partial void OnFilterOnlyCompatiblePayloadChanged(bool value) => ApplyMissionFilters();
+        partial void OnFilterOnlyFitsOnboardChanged(bool value) => ApplyMissionFilters();
         partial void OnMapAirportFilterIcaoChanged(string value) => ApplyMissionFilters();
         partial void OnSelectedSortOptionChanged(MissionSortOption value) => ApplyMissionFilters();
 
@@ -296,6 +300,7 @@ namespace FlightCareer.UI.ViewModels
                 System.Windows.Application.Current?.Dispatcher?.BeginInvoke(() => AirportSyncText = status);
             _briefingViewModel = new BriefingViewModel(_simConnect, ActiveMissions, _context, _contextFactory, _metarService);
             _financeViewModel = new FinanceViewModel(_context);
+            ActiveMissions.CollectionChanged += (_, _) => OnActiveMissionsChanged();
 
             RefreshMetarsCommand = new AsyncRelayCommand(FetchRealMetarsForMissionsAsync);
 
@@ -461,12 +466,57 @@ namespace FlightCareer.UI.ViewModels
         }
 
         /// <summary>Mensagens do voo vão para o overlay por cima do simulador (AlertOverlayService).</summary>
-        private static void ShowFlightMessage(string title, string message, AlertKind kind, bool sticky = false)
+        private static void ShowFlightMessage(
+            string title,
+            string message,
+            AlertKind kind,
+            bool sticky = false,
+            IReadOnlyList<AlertAction>? actions = null)
         {
             var provider = ((App)System.Windows.Application.Current).ServiceProvider;
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
                 .GetRequiredService<Services.AlertOverlayService>(provider)
-                .Show(title, message, kind, sticky);
+                .Show(title, message, kind, sticky, actions);
+        }
+
+        private static void BringMainWindowToFront()
+        {
+            var mainWindow = System.Windows.Application.Current?.MainWindow;
+            if (mainWindow == null) return;
+
+            if (mainWindow.WindowState == System.Windows.WindowState.Minimized)
+            {
+                mainWindow.WindowState = System.Windows.WindowState.Normal;
+            }
+
+            if (!mainWindow.IsVisible)
+            {
+                mainWindow.Show();
+            }
+
+            mainWindow.Activate();
+        }
+
+        private void OnActiveMissionsChanged()
+        {
+            UpdateRemainingCapacity();
+            if (FilterOnlyFitsOnboard)
+            {
+                ApplyMissionFilters();
+            }
+        }
+
+        private void UpdateRemainingCapacity()
+        {
+            if (_activeAircraftLimits == null)
+            {
+                RemainingCapacityText = string.Empty;
+                return;
+            }
+
+            string local = CurrentAirportICAO ?? string.Empty;
+            var onboard = ManifestScope.Split(ActiveMissions, local).OnBoard;
+            RemainingCapacityText = ManifestFit.FormatRemaining(onboard, local, _activeAircraftLimits);
         }
 
         private void OnTotalLoss(PilotAircraft aircraft)
@@ -789,6 +839,21 @@ namespace FlightCareer.UI.ViewModels
                 query = query.Where(m => !m.IsOverweight);
             }
 
+            // 5. Cabe a bordo (capacidade restante na 1ª perna descontando contratos já a bordo)
+            var limits = _activeAircraftLimits;
+            string local = CurrentAirportICAO ?? string.Empty;
+            var onboard = limits != null
+                ? ManifestScope.Split(ActiveMissions, local).OnBoard
+                : Array.Empty<Mission>();
+            RemainingCapacityText = limits != null
+                ? ManifestFit.FormatRemaining(onboard, local, limits)
+                : string.Empty;
+
+            if (FilterOnlyFitsOnboard && limits != null)
+            {
+                query = query.Where(m => ManifestFit.Fits(onboard, m.Mission, local, limits));
+            }
+
             var mapItems = query.ToList();
             MapMissions.Clear();
             foreach (var item in mapItems)
@@ -862,6 +927,7 @@ namespace FlightCareer.UI.ViewModels
             SearchQuery = string.Empty;
             MaxDistanceFilter = 1000.0;
             FilterOnlyCompatiblePayload = false;
+            FilterOnlyFitsOnboard = false;
             MapAirportFilterIcao = string.Empty;
         }
 
@@ -1330,18 +1396,39 @@ namespace FlightCareer.UI.ViewModels
                         {
                             // Sem o motivo, o piloto vê $0 com qualidade alta e não sabe por quê
                             ShowFlightMessage("CONTRATO NÃO CUMPRIDO", $"{summary}{partialBlock}\n{string.Join("\n", outcome.IncompleteReasons)}\nO contrato voltou ao mercado, sem multa.", AlertKind.Warning, sticky: true);
-                        }
-                        else if (outcome.CompletedMissions == 0 && outcome.PartialLegMessages.Count > 0)
-                        {
-                            ShowFlightMessage("ESCALA CONCLUÍDA", $"{summary}{partialBlock}", AlertKind.Info, sticky: true);
+
+                            // Recarregar tudo do banco (isso vai atualizar as missões ativas restantes)
+                            await InitializeForPilotAsync(PilotName);
                         }
                         else
                         {
-                            ShowFlightMessage("VOO CONCLUÍDO", $"{summary}{partialBlock}", AlertKind.Info, sticky: true);
-                        }
+                            // Recarregar antes para saber se ainda restam contratos a bordo
+                            await InitializeForPilotAsync(PilotName);
 
-                        // Recarregar tudo do banco (isso vai atualizar as missões ativas restantes)
-                        await InitializeForPilotAsync(PilotName);
+                            string title = outcome.CompletedMissions == 0 && outcome.PartialLegMessages.Count > 0
+                                ? "ESCALA CONCLUÍDA"
+                                : "VOO CONCLUÍDO";
+
+                            var actions = new List<AlertAction>
+                            {
+                                new("Quadro local", () =>
+                                {
+                                    ShowMissionsCommand.Execute(null);
+                                    BringMainWindowToFront();
+                                })
+                            };
+
+                            if (ManifestScope.Split(ActiveMissions, CurrentAirportICAO).OnBoard.Count > 0)
+                            {
+                                actions.Add(new("Próxima perna", () =>
+                                {
+                                    ShowBriefingCommand.Execute(null);
+                                    BringMainWindowToFront();
+                                }));
+                            }
+
+                            ShowFlightMessage(title, $"{summary}{partialBlock}", AlertKind.Info, sticky: true, actions: actions);
+                        }
                     }
                     else
                     {
@@ -1453,6 +1540,9 @@ namespace FlightCareer.UI.ViewModels
                 }
                 ActiveAircraftSpecsDisplay = specParts.Count > 0 ? string.Join(" · ", specParts) : "Sem aeronave ativa";
                 ActiveAircraftRangeNm = activeType?.RangeNM ?? 0;
+                _activeAircraftLimits = activeType != null
+                    ? AircraftLoadLimits.From(activeType.MaxPax, activeType.MaxPayloadLbs, activeAircraft.Configuration, activeType.HasConvertibleCabin)
+                    : null;
 
                 CurrentAirportICAO = activeAircraft.CurrentLocationICAO;
                 if (pilot.CurrentAirportICAO != CurrentAirportICAO)
@@ -1465,6 +1555,7 @@ namespace FlightCareer.UI.ViewModels
             {
                 ActiveAircraftSpecsDisplay = "Sem aeronave ativa";
                 ActiveAircraftRangeNm = 0;
+                _activeAircraftLimits = null;
                 CurrentAirportICAO = pilot.CurrentAirportICAO;
             }
 
@@ -1494,6 +1585,7 @@ namespace FlightCareer.UI.ViewModels
             {
                 ActiveMissions.Clear();
                 foreach (var m in acceptedMissions) ActiveMissions.Add(m);
+                UpdateRemainingCapacity();
             });
 
             var airport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == CurrentAirportICAO);

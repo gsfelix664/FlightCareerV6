@@ -203,6 +203,30 @@
                                        Foreground="#00E5FF"
                                        TextTrimming="CharacterEllipsis"
                                        ToolTip="{Binding ActiveAircraftSpecsDisplay}"/>
+                            <TextBlock Margin="0,2,0,0"
+                                       Text="{Binding RemainingCapacityText}"
+                                       FontFamily="JetBrains Mono, Consolas, monospace"
+                                       FontSize="{StaticResource FontCaption}"
+                                       TextWrapping="Wrap"
+                                       ToolTip="{Binding RemainingCapacityText}">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="#00E676"/>
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding RemainingCapacityText}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding RemainingCapacityText}" Value="{x:Null}">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding RemainingCapacityText}" Value="Cabine exclusiva a bordo">
+                                                <Setter Property="Foreground" Value="#FFB300"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </StackPanel>
                     </Border>
 
@@ -447,12 +471,20 @@
                                     <TextBlock Grid.Column="2" Text="{Binding MaxDistanceDisplay}" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="78" TextAlignment="Right"/>
                                 </Grid>
 
-                                <!-- Carga Compatível -->
-                                <CheckBox IsChecked="{Binding FilterOnlyCompatiblePayload, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Cursor="Hand">
-                                    <CheckBox.Content>
-                                        <TextBlock Text="Carga compatível" FontSize="{StaticResource FontBody}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                    </CheckBox.Content>
-                                </CheckBox>
+                                <!-- Carga Compatível & Cabe a Bordo -->
+                                <WrapPanel Orientation="Horizontal">
+                                    <CheckBox IsChecked="{Binding FilterOnlyCompatiblePayload, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Margin="0,0,14,0" Cursor="Hand">
+                                        <CheckBox.Content>
+                                            <TextBlock Text="Carga compatível" FontSize="{StaticResource FontBody}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                        </CheckBox.Content>
+                                    </CheckBox>
+                                    <CheckBox IsChecked="{Binding FilterOnlyFitsOnboard, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Cursor="Hand"
+                                              ToolTip="Mostra apenas contratos que cabem junto aos já aceitos a bordo sem gerar avisos nem bloqueio.">
+                                        <CheckBox.Content>
+                                            <TextBlock Text="Cabe a bordo" FontSize="{StaticResource FontBody}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                        </CheckBox.Content>
+                                    </CheckBox>
+                                </WrapPanel>
                             </StackPanel>
                         </StackPanel>
                     </Border>
