@@ -30,7 +30,9 @@ namespace FlightCareer.UI.ViewModels
 
         private readonly SimConnectService _simConnect;
         private readonly Infrastructure.Persistence.AppDbContext _context;
+        private readonly IDbContextFactory<Infrastructure.Persistence.AppDbContext> _contextFactory;
         private readonly MetarService _metarService;
+        private readonly List<IReadOnlyList<Mission>> _routeUnits = new();
         private DateTime _lastLookup = DateTime.MinValue;
         private string _nearestAirportICAO = string.Empty;
         private string _nearestAirportMsfsIdent = string.Empty;
@@ -194,6 +196,7 @@ namespace FlightCareer.UI.ViewModels
 
         // Seleção de perna e meteorologia
         [ObservableProperty] private FlightLegModel? _selectedLeg;
+        [ObservableProperty] private bool _hasManualRouteOrder;
         [ObservableProperty] private LegWeatherView? _originWeather;
         [ObservableProperty] private LegWeatherView? _destWeather;
 
@@ -215,6 +218,151 @@ namespace FlightCareer.UI.ViewModels
             {
                 SelectedLeg = leg;
             }
+        }
+
+        [RelayCommand]
+        private Task MoveLegUnitUpAsync(FlightLegModel? leg) => MoveRouteUnitAsync(leg, -1);
+
+        [RelayCommand]
+        private Task MoveLegUnitDownAsync(FlightLegModel? leg) => MoveRouteUnitAsync(leg, +1);
+
+        private async Task MoveRouteUnitAsync(FlightLegModel? leg, int delta)
+        {
+            if (leg == null || !leg.CanReorder || leg.RouteUnitIndex < 0)
+                return;
+
+            int fromIndex = leg.RouteUnitIndex;
+            int toIndex = fromIndex + delta;
+            if (toIndex < 0 || toIndex >= _routeUnits.Count)
+                return;
+
+            var reorderedUnits = _routeUnits.ToList();
+            (reorderedUnits[fromIndex], reorderedUnits[toIndex]) = (reorderedUnits[toIndex], reorderedUnits[fromIndex]);
+
+            var updates = new Dictionary<Guid, int?>();
+            int order = 1;
+            foreach (var unit in reorderedUnits)
+            {
+                foreach (var mission in unit)
+                {
+                    mission.RouteOrder = order;
+                    if (mission.Id != Guid.Empty)
+                    {
+                        updates[mission.Id] = order;
+                    }
+                    order++;
+                }
+            }
+
+            await SaveRouteOrdersAsync(updates);
+            await RebuildItineraryAndValidateAsync();
+        }
+
+        [RelayCommand]
+        private async Task ResetRouteOrderAsync()
+        {
+            if (!_flightMissions.Any())
+                return;
+
+            var updates = new Dictionary<Guid, int?>();
+            foreach (var mission in _flightMissions)
+            {
+                mission.RouteOrder = null;
+                if (mission.Id != Guid.Empty)
+                {
+                    updates[mission.Id] = null;
+                }
+            }
+
+            await SaveRouteOrdersAsync(updates);
+            await RebuildItineraryAndValidateAsync();
+        }
+
+        private async Task SaveRouteOrdersAsync(Dictionary<Guid, int?> updates)
+        {
+            if (updates.Count == 0)
+                return;
+
+            try
+            {
+                var ids = updates.Keys.ToList();
+                await using var db = await _contextFactory.CreateDbContextAsync();
+                var dbMissions = await db.Missions
+                    .Where(m => ids.Contains(m.Id))
+                    .ToListAsync();
+
+                foreach (var dbMission in dbMissions)
+                {
+                    if (updates.TryGetValue(dbMission.Id, out var newOrder))
+                    {
+                        dbMission.RouteOrder = newOrder;
+                    }
+                }
+
+                await db.SaveChangesAsync();
+
+                foreach (var entry in _context.ChangeTracker.Entries<Mission>())
+                {
+                    if (updates.TryGetValue(entry.Entity.Id, out var newOrder))
+                    {
+                        entry.Entity.RouteOrder = newOrder;
+                        entry.Property(m => m.RouteOrder).IsModified = false;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[BriefingViewModel] Erro ao gravar RouteOrder: {ex.Message}");
+            }
+        }
+
+        internal static async Task<Dictionary<string, GeoPoint>> LoadAirportCoordsAsync(
+            IDbContextFactory<Infrastructure.Persistence.AppDbContext> contextFactory,
+            IEnumerable<Mission> missions,
+            string? originIcao)
+        {
+            var icaos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (!string.IsNullOrWhiteSpace(originIcao))
+            {
+                icaos.Add(originIcao.Trim().ToUpperInvariant());
+            }
+
+            foreach (var m in missions)
+            {
+                if (m == null) continue;
+
+                if (!string.IsNullOrWhiteSpace(m.OriginICAO))
+                    icaos.Add(m.OriginICAO.Trim().ToUpperInvariant());
+                if (!string.IsNullOrWhiteSpace(m.DestinationICAO))
+                    icaos.Add(m.DestinationICAO.Trim().ToUpperInvariant());
+
+                foreach (var stop in BriefingLegPlanner.ReadStops(m))
+                {
+                    if (!string.IsNullOrWhiteSpace(stop.Icao))
+                        icaos.Add(stop.Icao.Trim().ToUpperInvariant());
+                }
+            }
+
+            var result = new Dictionary<string, GeoPoint>(StringComparer.OrdinalIgnoreCase);
+            if (icaos.Count == 0)
+                return result;
+
+            var icaoList = icaos.ToList();
+            await using var db = await contextFactory.CreateDbContextAsync();
+            var rows = await db.Airports.AsNoTracking()
+                .Where(a => icaoList.Contains(a.ICAO))
+                .Select(a => new { a.ICAO, a.Latitude, a.Longitude })
+                .ToListAsync();
+
+            foreach (var row in rows)
+            {
+                if (!string.IsNullOrWhiteSpace(row.ICAO))
+                {
+                    result[row.ICAO] = new GeoPoint(row.Latitude, row.Longitude);
+                }
+            }
+
+            return result;
         }
 
         // W&B da perna selecionada e combustível (somente leitura)
@@ -273,10 +421,12 @@ namespace FlightCareer.UI.ViewModels
         public BriefingViewModel(SimConnectService simConnect, 
             ObservableCollection<Mission> activeMissions,
             Infrastructure.Persistence.AppDbContext context,
+            IDbContextFactory<Infrastructure.Persistence.AppDbContext> contextFactory,
             MetarService metarService)
         {
             _simConnect = simConnect;
             _context = context;
+            _contextFactory = contextFactory;
             _metarService = metarService;
             AcceptedMissions = activeMissions;
 
@@ -450,6 +600,8 @@ namespace FlightCareer.UI.ViewModels
 
                 if (!_flightMissions.Any())
                 {
+                    _routeUnits.Clear();
+                    HasManualRouteOrder = false;
                     RouteSummaryDisplay = $"{originIcao} ➔ (SEM MISSÕES)";
                     TotalRouteDistanceNM = 0;
                     TotalRouteEteFormatted = "--";
@@ -468,8 +620,48 @@ namespace FlightCareer.UI.ViewModels
                     return;
                 }
 
-                // Construção sequencial das pernas (Multi-Leg, TGL, Voo Local e Escalas)
-                var legPlans = BriefingLegPlanner.Plan(_flightMissions, originIcao);
+                // Construção sequencial das pernas (Multi-Leg, TGL, Voo Local e Escalas) com ordenação de rota
+                HasManualRouteOrder = _flightMissions.Any(m => m.RouteOrder.HasValue);
+                var airportCoords = await LoadAirportCoordsAsync(_contextFactory, _flightMissions, originIcao);
+                var legPlans = BriefingLegPlanner.Plan(
+                    _flightMissions,
+                    originIcao,
+                    icao => airportCoords.TryGetValue(icao, out var pt) ? pt : null);
+
+                _routeUnits.Clear();
+                var closingLegToUnitIndex = new Dictionary<int, int>();
+                var currentUnitMissions = new List<Mission>();
+                var seenUnitMissions = new HashSet<Mission>(ReferenceEqualityComparer.Instance);
+                for (int i = 0; i < legPlans.Count; i++)
+                {
+                    var p = legPlans[i];
+                    if (p.Kind == BriefingLegKind.TouchAndGo || p.Kind == BriefingLegKind.Local)
+                        continue;
+
+                    if (p.Mission != null && seenUnitMissions.Add(p.Mission))
+                        currentUnitMissions.Add(p.Mission);
+
+                    foreach (var d in p.Delivered)
+                    {
+                        if (seenUnitMissions.Add(d))
+                            currentUnitMissions.Add(d);
+                    }
+
+                    if (p.Kind == BriefingLegKind.Navigation && p.IsFinalLegOfMission && currentUnitMissions.Count > 0)
+                    {
+                        int unitIdx = _routeUnits.Count;
+                        _routeUnits.Add(currentUnitMissions.ToList());
+                        closingLegToUnitIndex[i] = unitIdx;
+                        currentUnitMissions.Clear();
+                        seenUnitMissions.Clear();
+                    }
+                }
+                if (currentUnitMissions.Count > 0 && legPlans.Count > 0)
+                {
+                    int unitIdx = _routeUnits.Count;
+                    _routeUnits.Add(currentUnitMissions.ToList());
+                    closingLegToUnitIndex[legPlans.Count - 1] = unitIdx;
+                }
 
                 // Montar lista de pontos para o sumário de rota
                 var summaryHops = new List<string>();
@@ -643,6 +835,9 @@ namespace FlightCareer.UI.ViewModels
                         ? $"{plan.Delivered.Count} contratos"
                         : (plan.Mission?.Title ?? fallbackTitle);
 
+                    bool isClosingUnitLeg = closingLegToUnitIndex.TryGetValue(i, out int unitIndex);
+                    bool canReorder = isClosingUnitLeg && _routeUnits.Count > 1;
+
                     RouteLegs.Add(new FlightLegModel
                     {
                         LegNumber = legIndex++,
@@ -671,7 +866,11 @@ namespace FlightCareer.UI.ViewModels
                         MtowPercent = mtowPct,
                         IsOverweight = mtowPct > 100.0,
                         ActionSummary = actionText,
-                        EteFormatted = legEte
+                        EteFormatted = legEte,
+                        RouteUnitIndex = isClosingUnitLeg ? unitIndex : -1,
+                        CanReorder = canReorder,
+                        CanMoveUp = canReorder && unitIndex > 0,
+                        CanMoveDown = canReorder && unitIndex < _routeUnits.Count - 1
                     });
                 }
 

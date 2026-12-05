@@ -294,7 +294,7 @@ namespace FlightCareer.UI.ViewModels
             _airportSyncText = _airportImporter.CurrentStatus;
             _airportImporter.StatusChanged += status =>
                 System.Windows.Application.Current?.Dispatcher?.BeginInvoke(() => AirportSyncText = status);
-            _briefingViewModel = new BriefingViewModel(_simConnect, ActiveMissions, _context, _metarService);
+            _briefingViewModel = new BriefingViewModel(_simConnect, ActiveMissions, _context, _contextFactory, _metarService);
             _financeViewModel = new FinanceViewModel(_context);
 
             RefreshMetarsCommand = new AsyncRelayCommand(FetchRealMetarsForMissionsAsync);
@@ -961,7 +961,11 @@ namespace FlightCareer.UI.ViewModels
                 if (candidatos.Count > 0)
                 {
                     string originIcao = !string.IsNullOrWhiteSpace(local) ? local : candidatos[0].OriginICAO;
-                    var legs = BriefingLegPlanner.Plan(candidatos, originIcao);
+                    var acceptCoords = await BriefingViewModel.LoadAirportCoordsAsync(_contextFactory, candidatos, originIcao);
+                    var legs = BriefingLegPlanner.Plan(
+                        candidatos,
+                        originIcao,
+                        icao => acceptCoords.TryGetValue(icao, out var pt) ? pt : null);
                     var limits = AircraftLoadLimits.From(type.MaxPax, type.MaxPayloadLbs, activeAircraft.Configuration, type.HasConvertibleCabin);
                     var issues = ManifestRules.CheckLegs(legs, limits);
                     var blocking = ManifestRules.Blocking(issues);
@@ -1046,6 +1050,7 @@ namespace FlightCareer.UI.ViewModels
             db.OriginalOriginICAO = mission.OriginalOriginICAO;
             db.OriginalDistanceNM = mission.OriginalDistanceNM;
             db.OriginalExperienceGain = mission.OriginalExperienceGain;
+            db.RouteOrder = mission.RouteOrder;
         }
 
         private async void AcceptMission()
@@ -1108,40 +1113,68 @@ namespace FlightCareer.UI.ViewModels
                 return;
             }
 
-            if (aircraft.AircraftType != null && flightMissions.Count > 0)
+            if (flightMissions.Count > 0)
             {
-                var flightType = aircraft.AircraftType;
                 string flightOrigin = !string.IsNullOrWhiteSpace(aircraft.CurrentLocationICAO)
                     ? aircraft.CurrentLocationICAO
                     : flightMissions[0].OriginICAO;
-                var flightLegs = BriefingLegPlanner.Plan(flightMissions, flightOrigin);
-                var flightLimits = AircraftLoadLimits.From(
-                    flightType.MaxPax,
-                    flightType.MaxPayloadLbs,
-                    aircraft.Configuration,
-                    flightType.HasConvertibleCabin);
-                var flightIssues = ManifestRules.CheckLegs(flightLegs, flightLimits);
-                var flightBlocking = ManifestRules.Blocking(flightIssues);
-                if (flightBlocking.Count > 0)
+                var flightCoords = await BriefingViewModel.LoadAirportCoordsAsync(_contextFactory, flightMissions, flightOrigin);
+                var flightLegs = BriefingLegPlanner.Plan(
+                    flightMissions,
+                    flightOrigin,
+                    icao => flightCoords.TryGetValue(icao, out var pt) ? pt : null);
+
+                var orderedMissions = new List<Mission>(flightMissions.Count);
+                var seenOrdered = new HashSet<Mission>(ReferenceEqualityComparer.Instance);
+                foreach (var leg in flightLegs)
                 {
-                    Views.AppMessageBox.Show(
-                        $"{ManifestRules.FormatWarning(flightBlocking)}\n\nVoe a instrução separada dos contratos de passageiro ou carga.",
-                        "Voo de Instrução (NO-GO)",
-                        System.Windows.MessageBoxButton.OK,
-                        System.Windows.MessageBoxImage.Error);
-                    return;
+                    if (leg.Mission != null && seenOrdered.Add(leg.Mission))
+                        orderedMissions.Add(leg.Mission);
+
+                    foreach (var d in leg.Delivered)
+                    {
+                        if (seenOrdered.Add(d))
+                            orderedMissions.Add(d);
+                    }
                 }
-
-                var flightWarnings = flightIssues.Where(i => !i.IsBlocking).ToList();
-                if (flightWarnings.Count > 0)
+                foreach (var remaining in flightMissions)
                 {
-                    var capacityStart = Views.AppMessageBox.Show(
-                        $"{ManifestRules.FormatWarning(flightWarnings)}\n\nDeseja iniciar o voo mesmo assim?",
-                        "Aviso de Capacidade",
-                        System.Windows.MessageBoxButton.YesNo,
-                        System.Windows.MessageBoxImage.Warning);
+                    if (seenOrdered.Add(remaining))
+                        orderedMissions.Add(remaining);
+                }
+                flightMissions = orderedMissions;
 
-                    if (capacityStart != System.Windows.MessageBoxResult.Yes) return;
+                if (aircraft.AircraftType != null)
+                {
+                    var flightType = aircraft.AircraftType;
+                    var flightLimits = AircraftLoadLimits.From(
+                        flightType.MaxPax,
+                        flightType.MaxPayloadLbs,
+                        aircraft.Configuration,
+                        flightType.HasConvertibleCabin);
+                    var flightIssues = ManifestRules.CheckLegs(flightLegs, flightLimits);
+                    var flightBlocking = ManifestRules.Blocking(flightIssues);
+                    if (flightBlocking.Count > 0)
+                    {
+                        Views.AppMessageBox.Show(
+                            $"{ManifestRules.FormatWarning(flightBlocking)}\n\nVoe a instrução separada dos contratos de passageiro ou carga.",
+                            "Voo de Instrução (NO-GO)",
+                            System.Windows.MessageBoxButton.OK,
+                            System.Windows.MessageBoxImage.Error);
+                        return;
+                    }
+
+                    var flightWarnings = flightIssues.Where(i => !i.IsBlocking).ToList();
+                    if (flightWarnings.Count > 0)
+                    {
+                        var capacityStart = Views.AppMessageBox.Show(
+                            $"{ManifestRules.FormatWarning(flightWarnings)}\n\nDeseja iniciar o voo mesmo assim?",
+                            "Aviso de Capacidade",
+                            System.Windows.MessageBoxButton.YesNo,
+                            System.Windows.MessageBoxImage.Warning);
+
+                        if (capacityStart != System.Windows.MessageBoxResult.Yes) return;
+                    }
                 }
             }
 

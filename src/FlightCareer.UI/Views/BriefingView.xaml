@@ -308,8 +308,33 @@
                                     <TextBlock Text="{Binding TotalRouteEteFormatted}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#FBBF24" FontFamily="JetBrains Mono, Consolas, monospace"/>
                                 </StackPanel>
                             </Grid>
-                            <TextBlock Text="{Binding RouteSummaryDisplay}" FontSize="{StaticResource FontBody}" Foreground="#94A3B8" FontFamily="JetBrains Mono, Consolas, monospace"
-                                       TextTrimming="CharacterEllipsis" Margin="11,3,0,0"/>
+                            <Grid Margin="11,3,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding RouteSummaryDisplay}" FontSize="{StaticResource FontBody}" Foreground="#94A3B8" FontFamily="JetBrains Mono, Consolas, monospace"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <Button Grid.Column="1"
+                                        Command="{Binding ResetRouteOrderCommand}"
+                                        Visibility="{Binding HasManualRouteOrder, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                        Cursor="Hand" VerticalAlignment="Center"
+                                        ToolTip="Voltar à ordem otimizada pela menor distância">
+                                    <Button.Template>
+                                        <ControlTemplate TargetType="Button">
+                                            <Border x:Name="resetBg" Background="Transparent" BorderBrush="#2A394A" BorderThickness="1" CornerRadius="4" Padding="6,2">
+                                                <TextBlock x:Name="resetTxt" Text="Rota automática" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Foreground="#22D3EE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="resetBg" Property="Background" Value="#102130"/>
+                                                    <Setter TargetName="resetBg" Property="BorderBrush" Value="#22D3EE"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Button.Template>
+                                </Button>
+                            </Grid>
                         </StackPanel>
 
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
@@ -317,89 +342,147 @@
                                 <ItemsControl ItemsSource="{Binding RouteLegs}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
-                                            <Button Command="{Binding DataContext.SelectLegCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                    CommandParameter="{Binding}"
-                                                    Cursor="Hand" HorizontalContentAlignment="Stretch" Margin="0,0,0,8">
-                                                <Button.Template>
-                                                    <ControlTemplate TargetType="Button">
-                                                        <Border x:Name="legBorder" CornerRadius="8" Padding="10,8" BorderThickness="1">
-                                                            <Border.Style>
-                                                                <Style TargetType="Border">
-                                                                    <Setter Property="Background" Value="#0B121B"/>
-                                                                    <Setter Property="BorderBrush" Value="#223041"/>
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                                            <Setter Property="Background" Value="#102130"/>
-                                                                            <Setter Property="BorderBrush" Value="#22D3EE"/>
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </Border.Style>
-                                                            <ContentPresenter/>
-                                                        </Border>
-                                                    </ControlTemplate>
-                                                </Button.Template>
+                                            <Border CornerRadius="8" Padding="10,8" BorderThickness="1" Margin="0,0,0,8">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="#0B121B"/>
+                                                        <Setter Property="BorderBrush" Value="#223041"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                <Setter Property="Background" Value="#102130"/>
+                                                                <Setter Property="BorderBrush" Value="#22D3EE"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
 
-                                                <StackPanel>
-                                                    <!-- Linha superior: Selo LEG n + rota + NM • ~ETE -->
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                        </Grid.ColumnDefinitions>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
 
-                                                        <Border Grid.Column="0" CornerRadius="4" Padding="6,2" Margin="0,0,8,0" VerticalAlignment="Center">
-                                                            <Border.Style>
-                                                                <Style TargetType="Border">
-                                                                    <Setter Property="Background" Value="#1F2B37"/>
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                                            <Setter Property="Background" Value="#0E3A4A"/>
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </Border.Style>
-                                                            <TextBlock Text="{Binding LegNumber, StringFormat='LEG {0}'}" FontSize="{StaticResource FontBody}" FontWeight="Bold" FontFamily="JetBrains Mono, Consolas, monospace">
-                                                                <TextBlock.Style>
-                                                                    <Style TargetType="TextBlock">
-                                                                        <Setter Property="Foreground" Value="#94A3B8"/>
-                                                                        <Style.Triggers>
-                                                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                                                <Setter Property="Foreground" Value="#22D3EE"/>
-                                                                            </DataTrigger>
-                                                                        </Style.Triggers>
-                                                                    </Style>
-                                                                </TextBlock.Style>
-                                                            </TextBlock>
-                                                        </Border>
+                                                    <Button Grid.Column="0"
+                                                            Command="{Binding DataContext.SelectLegCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                            CommandParameter="{Binding}"
+                                                            Cursor="Hand" HorizontalContentAlignment="Stretch">
+                                                        <Button.Template>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border Background="Transparent">
+                                                                    <ContentPresenter/>
+                                                                </Border>
+                                                            </ControlTemplate>
+                                                        </Button.Template>
 
-                                                        <TextBlock Grid.Column="1" Text="{Binding RouteDisplay}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="#F8FAFC"
-                                                                   FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-
-                                                        <TextBlock Grid.Column="2" FontSize="{StaticResource FontBody}" Foreground="#94A3B8" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" Margin="6,0,0,0">
-                                                            <Run Text="{Binding DistanceDisplay, Mode=OneWay}" Foreground="#FBBF24" FontWeight="Bold"/>
-                                                            <Run Text=" • ~"/>
-                                                            <Run Text="{Binding EteFormatted, Mode=OneWay}"/>
-                                                        </TextBlock>
-                                                    </Grid>
-
-                                                    <!-- Caixa de ação e payload na etapa -->
-                                                    <Border Background="#141E2B" BorderBrush="#1F2D3D" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,6,0,0">
                                                         <StackPanel>
-                                                            <TextBlock Text="{Binding ActionSummary}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#34D399"
-                                                                       FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap"/>
-                                                            <TextBlock FontSize="{StaticResource FontBody}" Foreground="#CBD5E1" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,3,0,0">
-                                                                <Run Text="Payload na etapa: " Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                                                <Run Text="{Binding LegPayloadLbs, Mode=OneWay, StringFormat={}{0:N0} lbs}" FontWeight="Bold"/>
-                                                                <Run Text=" ("/>
-                                                                <Run Text="{Binding OnboardPax, Mode=OneWay}"/>
-                                                                <Run Text=" PAX)"/>
-                                                            </TextBlock>
+                                                            <!-- Linha superior: Selo LEG n + rota + NM • ~ETE -->
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+
+                                                                <Border Grid.Column="0" CornerRadius="4" Padding="6,2" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                                    <Border.Style>
+                                                                        <Style TargetType="Border">
+                                                                            <Setter Property="Background" Value="#1F2B37"/>
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                                    <Setter Property="Background" Value="#0E3A4A"/>
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Border.Style>
+                                                                    <TextBlock Text="{Binding LegNumber, StringFormat='LEG {0}'}" FontSize="{StaticResource FontBody}" FontWeight="Bold" FontFamily="JetBrains Mono, Consolas, monospace">
+                                                                        <TextBlock.Style>
+                                                                            <Style TargetType="TextBlock">
+                                                                                <Setter Property="Foreground" Value="#94A3B8"/>
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                                                        <Setter Property="Foreground" Value="#22D3EE"/>
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </TextBlock.Style>
+                                                                    </TextBlock>
+                                                                </Border>
+
+                                                                <TextBlock Grid.Column="1" Text="{Binding RouteDisplay}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="#F8FAFC"
+                                                                           FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+
+                                                                <TextBlock Grid.Column="2" FontSize="{StaticResource FontBody}" Foreground="#94A3B8" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center" Margin="6,0,0,0">
+                                                                    <Run Text="{Binding DistanceDisplay, Mode=OneWay}" Foreground="#FBBF24" FontWeight="Bold"/>
+                                                                    <Run Text=" • ~"/>
+                                                                    <Run Text="{Binding EteFormatted, Mode=OneWay}"/>
+                                                                </TextBlock>
+                                                            </Grid>
+
+                                                            <!-- Caixa de ação e payload na etapa -->
+                                                            <Border Background="#141E2B" BorderBrush="#1F2D3D" BorderThickness="1" CornerRadius="6" Padding="8,6" Margin="0,6,0,0">
+                                                                <StackPanel>
+                                                                    <TextBlock Text="{Binding ActionSummary}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#34D399"
+                                                                               FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap"/>
+                                                                    <TextBlock FontSize="{StaticResource FontBody}" Foreground="#CBD5E1" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,3,0,0">
+                                                                        <Run Text="Payload na etapa: " Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                                                        <Run Text="{Binding LegPayloadLbs, Mode=OneWay, StringFormat={}{0:N0} lbs}" FontWeight="Bold"/>
+                                                                        <Run Text=" ("/>
+                                                                        <Run Text="{Binding OnboardPax, Mode=OneWay}"/>
+                                                                        <Run Text=" PAX)"/>
+                                                                    </TextBlock>
+                                                                </StackPanel>
+                                                            </Border>
                                                         </StackPanel>
-                                                    </Border>
-                                                </StackPanel>
-                                            </Button>
+                                                    </Button>
+
+                                                    <!-- Botões ▲/▼ para reordenar unidades de rota -->
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="8,0,0,0"
+                                                                Visibility="{Binding CanReorder, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                        <Button Command="{Binding DataContext.MoveLegUnitUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}"
+                                                                IsEnabled="{Binding CanMoveUp}"
+                                                                ToolTip="Antecipar" Cursor="Hand" Margin="0,0,0,4">
+                                                            <Button.Template>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border x:Name="btnBg" Background="#141E2B" BorderBrush="#2A394A" BorderThickness="1" CornerRadius="4" Padding="6,2">
+                                                                        <TextBlock x:Name="btnTxt" Text="▲" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#CBD5E1" HorizontalAlignment="Center"/>
+                                                                    </Border>
+                                                                    <ControlTemplate.Triggers>
+                                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                                            <Setter TargetName="btnBg" Property="BorderBrush" Value="#22D3EE"/>
+                                                                            <Setter TargetName="btnTxt" Property="Foreground" Value="#22D3EE"/>
+                                                                        </Trigger>
+                                                                        <Trigger Property="IsEnabled" Value="False">
+                                                                            <Setter TargetName="btnBg" Property="Opacity" Value="0.3"/>
+                                                                        </Trigger>
+                                                                    </ControlTemplate.Triggers>
+                                                                </ControlTemplate>
+                                                            </Button.Template>
+                                                        </Button>
+                                                        <Button Command="{Binding DataContext.MoveLegUnitDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                CommandParameter="{Binding}"
+                                                                IsEnabled="{Binding CanMoveDown}"
+                                                                ToolTip="Adiar" Cursor="Hand">
+                                                            <Button.Template>
+                                                                <ControlTemplate TargetType="Button">
+                                                                    <Border x:Name="btnBg" Background="#141E2B" BorderBrush="#2A394A" BorderThickness="1" CornerRadius="4" Padding="6,2">
+                                                                        <TextBlock x:Name="btnTxt" Text="▼" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#CBD5E1" HorizontalAlignment="Center"/>
+                                                                    </Border>
+                                                                    <ControlTemplate.Triggers>
+                                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                                            <Setter TargetName="btnBg" Property="BorderBrush" Value="#22D3EE"/>
+                                                                            <Setter TargetName="btnTxt" Property="Foreground" Value="#22D3EE"/>
+                                                                        </Trigger>
+                                                                        <Trigger Property="IsEnabled" Value="False">
+                                                                            <Setter TargetName="btnBg" Property="Opacity" Value="0.3"/>
+                                                                        </Trigger>
+                                                                    </ControlTemplate.Triggers>
+                                                                </ControlTemplate>
+                                                            </Button.Template>
+                                                        </Button>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>

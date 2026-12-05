@@ -334,4 +334,131 @@ public class RouteOrderPlannerTests
             Assert.Equal(3, m.RouteOrder);
         }
     }
+
+    [Fact]
+    public void Plan_SimplesParaEscalaFullStop_EntregueNaEscalaSemPernaRepetida()
+    {
+        var coords = new Dictionary<string, GeoPoint>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["SDCO"] = new(0, 0),
+            ["SNZG"] = new(0, 1),
+            ["SBXX"] = new(0, 2)
+        };
+
+        var contractData = JsonSerializer.Serialize(new MultiStopContractData
+        {
+            Stops = new List<StopPoint>
+            {
+                new() { Icao = "SNZG", Lat = 0, Lon = 1 }
+            },
+            StopMode = "full_stop"
+        });
+
+        var multi = MakeMission("SDCO", "SBXX", contractData: contractData);
+        var carga = MakeMission("SDCO", "SNZG");
+        carga.CargoWeightLbs = 200;
+
+        var plans = BriefingLegPlanner.Plan(new[] { multi, carga }, "SDCO", LookupFrom(coords));
+
+        Assert.Equal(2, plans.Count);
+        Assert.Equal("SDCO", plans[0].From);
+        Assert.Equal("SNZG", plans[0].To);
+        Assert.Equal(BriefingLegKind.ContractStop, plans[0].Kind);
+        Assert.Equal(new[] { carga }, plans[0].Delivered);
+        Assert.Contains(multi, plans[0].Onboard);
+        Assert.Contains(carga, plans[0].Onboard);
+
+        Assert.Equal("SNZG", plans[1].From);
+        Assert.Equal("SBXX", plans[1].To);
+        Assert.Equal(BriefingLegKind.Navigation, plans[1].Kind);
+        Assert.Equal(new[] { multi }, plans[1].Delivered);
+        Assert.Equal(new[] { multi }, plans[1].Onboard);
+    }
+
+    [Fact]
+    public void Plan_SimplesParaEscalaTouchAndGo_NaoAbsorve()
+    {
+        var coords = new Dictionary<string, GeoPoint>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["SDCO"] = new(0, 0),
+            ["SNZG"] = new(0, 1),
+            ["SBXX"] = new(0, 2)
+        };
+
+        var contractData = JsonSerializer.Serialize(new MultiStopContractData
+        {
+            Stops = new List<StopPoint>
+            {
+                new() { Icao = "SNZG", Lat = 0, Lon = 1 }
+            },
+            StopMode = "touch_and_go"
+        });
+
+        // Força multi antes de carga (RouteOrder 1 vs 2) para provar que a escala touch_and_go não entrega nem absorve a carga.
+        var multi = MakeMission("SDCO", "SBXX", routeOrder: 1, contractData: contractData);
+        var carga = MakeMission("SDCO", "SNZG", routeOrder: 2);
+        carga.CargoWeightLbs = 200;
+
+        var plans = BriefingLegPlanner.Plan(new[] { multi, carga }, "SDCO", LookupFrom(coords));
+
+        Assert.Equal(3, plans.Count);
+        var tglStop = Assert.Single(plans, p => p.Kind == BriefingLegKind.ContractStop);
+        Assert.Equal("SNZG", tglStop.To);
+        Assert.Equal("touch_and_go", tglStop.StopMode);
+        Assert.Empty(tglStop.Delivered);
+
+        var multiLeg = Assert.Single(plans, p => p.Kind == BriefingLegKind.Navigation && ReferenceEquals(p.Mission, multi));
+        Assert.Equal(new[] { multi }, multiLeg.Delivered);
+
+        var cargaLeg = Assert.Single(plans, p => p.Kind == BriefingLegKind.Navigation && ReferenceEquals(p.Mission, carga));
+        Assert.Equal("SNZG", cargaLeg.To);
+        Assert.Equal(new[] { carga }, cargaLeg.Delivered);
+    }
+
+    [Fact]
+    public void Plan_ComLookup_RotaDeQuatroDestinosNaOrdemOtima()
+    {
+        var coords = new Dictionary<string, GeoPoint>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["ORIG"] = new(0, 0),
+            ["DESTA"] = new(0, 1.0),
+            ["DESTB"] = new(0, -1.2),
+            ["DESTC"] = new(0, 2.8),
+            ["DESTD"] = new(0, 4.0)
+        };
+
+        var mA = MakeMission("ORIG", "DESTA");
+        var mB = MakeMission("ORIG", "DESTB");
+        var mC = MakeMission("ORIG", "DESTC");
+        var mD = MakeMission("ORIG", "DESTD");
+
+        var plans = BriefingLegPlanner.Plan(new[] { mA, mC, mD, mB }, "ORIG", LookupFrom(coords));
+
+        Assert.Equal(4, plans.Count);
+        Assert.Equal(("ORIG", "DESTB"), (plans[0].From, plans[0].To));
+        Assert.Equal(("DESTB", "DESTA"), (plans[1].From, plans[1].To));
+        Assert.Equal(("DESTA", "DESTC"), (plans[2].From, plans[2].To));
+        Assert.Equal(("DESTC", "DESTD"), (plans[3].From, plans[3].To));
+    }
+
+    [Fact]
+    public void Plan_SemLookup_MantemOrdemDeEntrada()
+    {
+        var longe = MakeMission("ORIG", "LONG");
+        var perto = MakeMission("ORIG", "PERT");
+        var meio = MakeMission("ORIG", "MEIO");
+
+        var plans2Args = BriefingLegPlanner.Plan(new[] { longe, perto, meio }, "ORIG");
+        var plansNull = BriefingLegPlanner.Plan(new[] { longe, perto, meio }, "ORIG", null);
+
+        Assert.Equal(3, plans2Args.Count);
+        Assert.Equal(("ORIG", "LONG"), (plans2Args[0].From, plans2Args[0].To));
+        Assert.Equal(("LONG", "PERT"), (plans2Args[1].From, plans2Args[1].To));
+        Assert.Equal(("PERT", "MEIO"), (plans2Args[2].From, plans2Args[2].To));
+
+        Assert.Equal(3, plansNull.Count);
+        Assert.Equal(("ORIG", "LONG"), (plansNull[0].From, plansNull[0].To));
+        Assert.Equal(("LONG", "PERT"), (plansNull[1].From, plansNull[1].To));
+        Assert.Equal(("PERT", "MEIO"), (plansNull[2].From, plansNull[2].To));
+    }
 }

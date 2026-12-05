@@ -1,6 +1,6 @@
 # Multipernas e consolidação de contratos — análise e plano
 
-> **Estado (2026-12-04): MP-1, MP-2 e MP-2B feitas.** Roteiro de testes no MSFS: `docs/plans/roteiro-msfs-multipernas.md` (cada MP acrescenta o seu bloco). Pedido do usuário: comparar a proposta dele (FlightManifest/FlightSession) com o projeto, planejar e implementar em sessão futura.
+> **Estado (2026-12-05): MP-1, MP-2, MP-2B e MP-3 feitas.** Roteiro de testes no MSFS: `docs/plans/roteiro-msfs-multipernas.md` (cada MP acrescenta o seu bloco). Pedido do usuário: comparar a proposta dele (FlightManifest/FlightSession) com o projeto, planejar e implementar em sessão futura.
 > Base comparada: `feat/component-health-system` com MISSAO-ORIGEM e BRIEF-PERNAS. CONTRATO-CICLO (cancelamento, fora de pista, resgate, raio), pré-requisito, integrado em seguida no mesmo dia.
 
 ## 1. Conclusão
@@ -47,7 +47,7 @@ A ideia central (contrato ≠ execução perna a perna) **já é o modelo do pro
 |---|---|---|---|
 | **MP-1** | **Feito (2026-12-04)**: contratos a bordo = `OriginICAO` igual ao local da aeronave (`ManifestScope`); sem `CarrierAircraftId`, sem bloqueio de venda | `ManifestScope`, `MainViewModel`, `BriefingViewModel`, `BriefingView.xaml` | CICLO |
 | **MP-2** | **Feito (2026-12-04)**: `Domain/Missions/ManifestRules`: por perna, pax ≤ assentos, peso ≤ payload/MTOW (cabine conversível), carga perigosa e `exclusiveCabin` do `mission_catalog.json` (VIP, aeromédico, instrução, paraquedismo...). Aceite e início do voo **só avisam** (§ 5.2). Inclui § 3.2 e § 3.3 | catálogo, `MainViewModel`, `BriefingViewModel` | MP-1 |
-| **MP-3** | Ordem da rota: permutação ótima até 7 destinos, vizinho mais próximo acima; respeita a ordem interna das escalas; reordenar à mão, gravado em `Mission.RouteOrder` | `BriefingLegPlanner`, briefing | MP-2 |
+| **MP-3** | **Feito (2026-12-05)**: ordem da rota por `RouteOrderPlanner` (permutação ótima até 7 unidades, vizinho mais próximo acima, escalas `full_stop` absorvem simples), reordenação manual ▲/▼ + "Rota automática" gravada em `Mission.RouteOrder` e `StartMonitoring` na ordem da rota | `RouteOrderPlanner`, `BriefingLegPlanner`, briefing, `MainViewModel` | MP-2 |
 | **MP-4** | Combustível da rota inteira + reserva: indica a primeira perna que exige abastecer e o custo estimado (`FuelPriceService`); respeita `RequireNoRefuel` | `FuelEndurance`, briefing | MP-3 |
 | **MP-5** | Fim da perna: botão "Quadro local" e "Próxima perna"; quadro com capacidade restante e filtro "cabe a bordo" | overlay, quadro | MP-2 |
 | **MP-6** | Um rastreador por contrato multi-escala (§ 3.4, § 3.5) e nota por pouso da instrução guardada em `ProgressData`; nota final na última perna | `FlightMonitor` (quente), `MissionProgress` | MP-1 |

@@ -332,7 +332,7 @@ public class BriefingLegPlannerTests
     }
 
     [Fact]
-    public void Plan_MultiPernaComTrechoCoincidente_NaoAbsorveSimples()
+    public void Plan_MultiPernaComTrechoCoincidente_EntregaSimplesNaEscala()
     {
         var contractData = JsonSerializer.Serialize(new MultiStopContractData
         {
@@ -358,21 +358,19 @@ public class BriefingLegPlannerTests
             CargoWeightLbs = 200
         };
 
-        // Ordem 1: multi-perna primeiro
+        // Ordem 1: multi-perna primeiro — simples é entregue na escala full_stop em SBSJ sem perna repetida
         var plans1 = BriefingLegPlanner.Plan(new[] { mMulti, mSimples }, "SBMT");
-        Assert.Equal(3, plans1.Count);
+        Assert.Equal(2, plans1.Count);
         Assert.Equal("SBMT", plans1[0].From);
         Assert.Equal("SBSJ", plans1[0].To);
         Assert.Equal(BriefingLegKind.ContractStop, plans1[0].Kind);
-        Assert.Empty(plans1[0].Delivered);
+        Assert.Equal(new[] { mSimples }, plans1[0].Delivered);
+        Assert.Equal(new[] { mMulti, mSimples }, plans1[0].Onboard);
         Assert.Equal("SBSJ", plans1[1].From);
         Assert.Equal("SBMT", plans1[1].To);
         Assert.Equal(BriefingLegKind.Navigation, plans1[1].Kind);
         Assert.Equal(new[] { mMulti }, plans1[1].Delivered);
-        Assert.Equal("SBMT", plans1[2].From);
-        Assert.Equal("SBSJ", plans1[2].To);
-        Assert.Equal(BriefingLegKind.Navigation, plans1[2].Kind);
-        Assert.Equal(new[] { mSimples }, plans1[2].Delivered);
+        Assert.Equal(new[] { mMulti }, plans1[1].Onboard);
 
         // Ordem 2: simples primeiro — simples não absorve multi-perna (e currentHop em SBSJ evita hop duplicado, como antes)
         var plans2 = BriefingLegPlanner.Plan(new[] { mSimples, mMulti }, "SBMT");

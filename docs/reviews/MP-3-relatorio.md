@@ -1,45 +1,45 @@
 # MP-3 — Ordem da rota do manifesto (otimizada + manual)
 
-**Branch:** feat/mp-3-rota · **Commit:** (commit único parcial na branch após este relatório) · **Data:** 2026-12-05 · **Status:** BLOQUEADO
+**Branch:** feat/mp-3-rota · **Commits:** `46fb695` (parte 1) + commit rodada 2 a seguir · **Data:** 2026-12-05 · **Status:** PRONTO
 
 ## Plano (antes de codar)
-- Na investigação da spec MP-3 foi identificado conflito bloqueante entre a mudança exigida em `BriefingLegPlanner.Plan` (entrega de contrato simples na escala `full_stop`, valendo com e sem lookup) e o teste existente `BriefingLegPlannerTests.Plan_MultiPernaComTrechoCoincidente_NaoAbsorveSimples` (`Ordem 1`, linhas 361–375), além da regra da spec de não editar testes existentes e parar como BLOQUEADO caso algum dependa do comportamento antigo (perna repetida).
-- Escopo seguro implementado e commitado nesta rodada (sem quebrar testes existentes nem alterar arquivos de UI/documentação de conclusão):
-  1. Adicionar `int? RouteOrder` em `Mission` e a respectiva coluna `ALTER TABLE Missions ADD COLUMN RouteOrder INTEGER NULL;` em `AppDbContext.EnsureSchemaUpdatedAsync`.
-  2. Zerar `mission.RouteOrder = null;` em `MultiLegContract.ApplyCancellation` (acionado por `ContractLifecycle.ReturnToBoard` no cancelamento/retorno ao quadro).
-  3. Criar `RouteOrderPlanner` (`Domain/Missions/RouteOrderPlanner.cs`) com `ExactLimit = 7`, permutação exata ≤ 7, vizinho mais próximo > 7, preservação de locais/TGL, `RouteOrder` manual, absorção em escala `full_stop` e sem coordenada ao fim.
-  4. Criar `RouteOrderPlannerTests.cs` com os 8 testes `Order_*` da spec § 5 mais testes de cancelamento e migração idempotente SQLite.
-  5. Parar e relatar as dúvidas ao revisor antes de alterar `BriefingLegPlanner.cs`, testes `Plan_*`, UI (`BriefingViewModel`, `BriefingView.xaml`, `FlightLegModel`, `MainViewModel`) e documentação de encerramento.
+- **Rodada 1 (`46fb695`):** adicionar `Mission.RouteOrder`, coluna `RouteOrder` em `AppDbContext.EnsureSchemaUpdatedAsync`, limpeza em `MultiLegContract.ApplyCancellation`, `RouteOrderPlanner` (`ExactLimit = 7`) e os 10 primeiros testes em `RouteOrderPlannerTests.cs`; parar como `BLOQUEADO` para decisão sobre `BriefingLegPlannerTests.Plan_MultiPernaComTrechoCoincidente_NaoAbsorveSimples` e injeção de `IDbContextFactory<AppDbContext>`.
+- **Rodada 2 (após autorização do revisor):**
+  1. Atualizar `BriefingLegPlanner.Plan` com a sobrecarga `(accepted, originIcao, airportByIcao)` chamando `RouteOrderPlanner.Order` quando houver lookup e entregando contratos simples já embarcados nas escalas `ContractStop` `full_stop` (valendo com e sem lookup).
+  2. Atualizar `BriefingLegPlannerTests.Plan_MultiPernaComTrechoCoincidente_NaoAbsorveSimples` → `Plan_MultiPernaComTrechoCoincidente_EntregaSimplesNaEscala` (`Ordem 1`) e adicionar os 4 testes `Plan_*` da spec § 5 em `RouteOrderPlannerTests.cs`.
+  3. Adicionar propriedades de unidade/reordenação em `FlightLegModel`, injetar `IDbContextFactory<AppDbContext>` no `BriefingViewModel`, carregar coordenadas em consulta única e implementar `▲`/`▼` + `"Rota automática"` gravando `RouteOrder` em contexto curto.
+  4. Atualizar `MainViewModel` (`BriefingViewModel` ctor, lookup em `AcceptSelectedMissionsAsync` e `StartFlight`, `db.RouteOrder` em `StageMissionStateAsync`, reordenação de `flightMissions` antes de `_flightMonitor.StartMonitoring`).
+  5. Validar build/testes completos e atualizar `docs/sistemas/missoes-quadro.md`, `docs/plans/multipernas-manifesto.md` e `docs/CHANGELOG.md`.
 
 ## O que foi feito
-- `src/FlightCareer.Domain/Entities/Mission.cs`: adicionada propriedade `public int? RouteOrder { get; set; }`.
-- `src/FlightCareer.Infrastructure/Persistence/AppDbContext.cs`: adicionada exclusivamente a linha `"ALTER TABLE Missions ADD COLUMN RouteOrder INTEGER NULL;",` em `EnsureSchemaUpdatedAsync` (nenhuma outra alteração no arquivo quente).
-- `src/FlightCareer.Domain/Missions/MultiLegContract.cs`: adicionado `mission.RouteOrder = null;` em `ApplyCancellation` (cobre cancelamento no manifesto em `MainViewModel.RemoveMission` e retorno/perda total em `FlightService` via `ContractLifecycle.ReturnToBoard`).
-- `src/FlightCareer.Domain/Missions/RouteOrderPlanner.cs` (novo): implementadas todas as 7 regras de `Order(missions, originIcao, airportByIcao)` em lógica pura de domínio (locais/TGL na origem, unidades multi-escala com absorção de simples apenas em escala `full_stop` restante, agrupamento de simples por destino, prioridade de `RouteOrder` manual crescente, otimização exata lexicográfica até `ExactLimit = 7`, vizinho mais próximo acima de 7, unidades sem coordenada ao fim na ordem de entrada).
-- `src/FlightCareer.Tests/Missions/RouteOrderPlannerTests.cs` (novo): adicionados 10 testes xUnit cobrindo os 8 cenários `Order_*` da spec § 5, `ReturnToBoard_ZeraRouteOrder` e `EnsureSchemaUpdatedAsync_BancoAntigoSemRouteOrder_AdicionaColunaIdempotente`.
-- **Pendente para a próxima rodada após resposta do revisor:** `BriefingLegPlanner.cs` (sobrecarga com lookup + entrega na escala `full_stop`), 4 testes `Plan_*` em `RouteOrderPlannerTests.cs`, UI em `BriefingViewModel`/`BriefingView.xaml`/`FlightLegModel`/`MainViewModel` (botões ▲/▼, "Rota automática", lookup de aeroportos e ordenação no `StartMonitoring`) e atualizações de `docs/CHANGELOG.md`, `docs/sistemas/missoes-quadro.md` e `docs/plans/multipernas-manifesto.md`.
+- **Rodada 1 (`46fb695`):**
+  - `src/FlightCareer.Domain/Entities/Mission.cs`: `public int? RouteOrder { get; set; }`.
+  - `src/FlightCareer.Infrastructure/Persistence/AppDbContext.cs`: `"ALTER TABLE Missions ADD COLUMN RouteOrder INTEGER NULL;",` em `EnsureSchemaUpdatedAsync`.
+  - `src/FlightCareer.Domain/Missions/MultiLegContract.cs`: `mission.RouteOrder = null;` em `ApplyCancellation`.
+  - `src/FlightCareer.Domain/Missions/RouteOrderPlanner.cs`: ordenação pura por menor distância (locais na origem primeiro, multi-escala com absorção em `full_stop`, simples agrupados por destino, `RouteOrder` manual crescente, permutação exata lexicográfica até `ExactLimit = 7`, vizinho mais próximo acima, sem coordenada ao fim).
+- **Rodada 2:**
+  - `src/FlightCareer.Domain/Missions/BriefingLegPlanner.cs`: nova sobrecarga `Plan(IReadOnlyList<Mission> accepted, string originIcao, Func<string, GeoPoint?>? airportByIcao)` delegando o método de 2 argumentos para `airportByIcao: null`; no ramo `ContractStop` com `stopMode == "full_stop"`, contratos simples já embarcados com `DestinationICAO == target.Icao` passam para `Delivered` da escala e saem de `remainingCrossMissions`.
+  - `src/FlightCareer.Tests/Missions/BriefingLegPlannerTests.cs`: renomeado e atualizado somente `Plan_MultiPernaComTrechoCoincidente_EntregaSimplesNaEscala` (`Ordem 1`: 2 pernas, `ContractStop` `SBMT→SBSJ` com `Delivered = [mSimples]`, depois `SBSJ→SBMT`). Nenhum outro teste existente alterado.
+  - `src/FlightCareer.Tests/Missions/RouteOrderPlannerTests.cs`: adicionados os 4 testes `Plan_SimplesParaEscalaFullStop_EntregueNaEscalaSemPernaRepetida`, `Plan_SimplesParaEscalaTouchAndGo_NaoAbsorve`, `Plan_ComLookup_RotaDeQuatroDestinosNaOrdemOtima` e `Plan_SemLookup_MantemOrdemDeEntrada` (em `Plan_SimplesParaEscalaTouchAndGo_NaoAbsorve`, `multi` e `carga` receberam `routeOrder` 1 e 2 porque `RouteOrderPlanner` otimizaria `[carga, multi]` antes — 60 NM vs 120 NM — e já pousaria em `SNZG`, suprimindo a escala TGL).
+  - `src/FlightCareer.UI/ViewModels/FlightLegModel.cs`: adicionados `RouteUnitIndex`, `CanReorder`, `CanMoveUp` e `CanMoveDown`.
+  - `src/FlightCareer.UI/ViewModels/BriefingViewModel.cs`: injetado `IDbContextFactory<AppDbContext>`, criado `LoadAirportCoordsAsync` (consulta única `AsNoTracking`), mapeadas unidades não locais em `_routeUnits` com `HasManualRouteOrder`, e adicionados `MoveLegUnitUpCommand`, `MoveLegUnitDownCommand` e `ResetRouteOrderCommand` gravando `RouteOrder` em contexto curto e sincronizando entradas rastreadas no `_context`.
+  - `src/FlightCareer.UI/Views/BriefingView.xaml`: botão `"Rota automática"` no cabeçalho de `ROTEIRO MULTI-LEG` (visível só quando `HasManualRouteOrder`) e botões `▲`/`▼` (`ToolTip="Antecipar"` / `"Adiar"`) nas pernas que fecham cada unidade não local, usando apenas recursos `FontCaption`/`FontBody`/`FontEmphasis`.
+  - `src/FlightCareer.UI/ViewModels/MainViewModel.cs`: passado `_contextFactory` para `BriefingViewModel`, passado lookup de coordenadas nas chamadas de `Plan` em `AcceptSelectedMissionsAsync` e `StartFlight`, copiado `db.RouteOrder = mission.RouteOrder` em `StageMissionStateAsync` e reordenada a lista `flightMissions` na ordem das pernas antes de `_flightMonitor.StartMonitoring`.
+  - `docs/sistemas/missoes-quadro.md`, `docs/plans/multipernas-manifesto.md`, `docs/CHANGELOG.md`: atualizados conforme critérios da spec.
 
 ## Critérios de aceite
-- [x] `dotnet build src/FlightCareer.slnx` 0 erros e `dotnet test src/FlightCareer.Tests` 100 % com todos os testes existentes **sem edição** — verificado após todas as edições (`0 Error(s)`, `1888` aprovados, `0` falhas).
-- [x] `missions_golden.json` inalterado — gerador e catálogos intocados.
-- [x] `AppDbContext.cs` alterado apenas na linha do `ALTER TABLE`; `MainViewModel.cs` intocado nesta rodada.
-- [ ] `BriefingLegPlanner.Plan` (sobrecarga + entrega na escala `full_stop`), 4 testes `Plan_*`, botões ▲/▼ / "Rota automática" na UI, ordem das missões no `StartMonitoring` e atualização de `CHANGELOG`/`missoes-quadro`/`multipernas-manifesto` — **BLOQUEADO** aguardando decisão do revisor na seção de Dúvidas abaixo.
+- [x] `dotnet build src/FlightCareer.slnx` com `0` erros e `dotnet test src/FlightCareer.Tests` 100 % aprovado (`1.892/1.892`), com apenas o teste autorizado em `BriefingLegPlannerTests` atualizado.
+- [x] `missions_golden.json` inalterado — confirmado por `git diff --stat`.
+- [x] `AppDbContext.cs` sem alterações adicionais nesta rodada; `App.xaml.cs` intocado.
+- [x] `docs/CHANGELOG.md`, `docs/sistemas/missoes-quadro.md` e `docs/plans/multipernas-manifesto.md` atualizados.
 
 ## Build e testes
-- `dotnet build src/FlightCareer.slnx -v q -nologo`: 0 erros (`BUILD_EXIT=0`).
-- `dotnet test src/FlightCareer.Tests --no-build`: 1.888 aprovados, 0 falhas, 0 ignorados (`TEST_EXIT=0`; 1.878 existentes intactos + 10 novos em `RouteOrderPlannerTests`).
+- `dotnet build src/FlightCareer.slnx -v q -nologo`: `0 Error(s)`, `BUILD_EXIT=0` (11 warnings pré-existentes, 0 novos).
+- `dotnet test src/FlightCareer.Tests --no-build`: `1.892` aprovados, `0` falhas, `0` ignorados (`TEST_EXIT=0`; 14 testes novos em `RouteOrderPlannerTests`, incluindo os 4 `Plan_*` da rodada 2).
 
 ## Não testado
-- Não implementado nem testado: sobrecarga `BriefingLegPlanner.Plan` com lookup e entrega na escala `full_stop`, 4 testes `Plan_*`, interface do briefing (botões ▲/▼, "Rota automática", gravação de `RouteOrder`), ordem passada ao `StartMonitoring`, HUD (`NextWaypointResolver`) e execução no MSFS.
+- Execução visual na tela do app: botões `▲`/`▼`, botão `"Rota automática"`, gravação real de `Mission.RouteOrder` no SQLite ao reordenar e recarga do briefing.
+- Execução em voo no MSFS: ordem das missões entregue ao `FlightMonitor.StartMonitoring` e seta/linha do HUD (`NextWaypointResolver`) seguindo a ordem da rota.
 
 ## Dúvidas e decisões para o revisor
-1. **Conflito bloqueante em `BriefingLegPlannerTests.cs:335-390` (`Plan_MultiPernaComTrechoCoincidente_NaoAbsorveSimples`):**
-   - A spec § 4 determina que a entrega de contrato simples na escala `ContractStop` com `stopMode == "full_stop"` **"vale com e sem lookup"**, mas orienta também: *"Confira que os testes atuais continuam passando; se algum teste atual depender do comportamento antigo (perna repetida), pare e relate (BLOQUEADO) em vez de editar o teste."* (e § 3 / § 6.1 reforçam *"todos os testes atuais devem passar sem edição"*).
-   - Em `src/FlightCareer.Tests/Missions/BriefingLegPlannerTests.cs:361-375` (`Ordem 1` de `Plan_MultiPernaComTrechoCoincidente_NaoAbsorveSimples`), o teste chama `BriefingLegPlanner.Plan(new[] { mMulti, mSimples }, "SBMT")` (2 argumentos, onde `mMulti` tem escala `full_stop` em `SBSJ` e `mSimples` é `SBMT -> SBSJ`) e afirma explicitamente o comportamento antigo de perna repetida: `plans1.Count == 3`, `Assert.Empty(plans1[0].Delivered)` na perna `ContractStop` `SBMT -> SBSJ`, `plans1[1]` `SBSJ -> SBMT` e a perna repetida `plans1[2]` `SBMT -> SBSJ` entregando `mSimples`.
-   - Conferido também `src/FlightCareer.Tests/Missions/ManifestRulesTests.cs:354-382` (`CheckLegs_NavegacaoVfrComCargaParaEscala_Bloqueia`): ele **não** quebra porque `Onboard` na 1ª perna (`SDCO -> SNZG`) continua contendo ambos os contratos.
-   - **Pergunta:** qual opção seguir na próxima rodada?
-     - **Opção A:** autorizar atualizar `Plan_MultiPernaComTrechoCoincidente_NaoAbsorveSimples` (`Ordem 1`) e a frase correspondente em `docs/sistemas/missoes-quadro.md:43` para refletir o novo comportamento (entrega na escala `full_stop`, 2 pernas, valendo com e sem lookup).
-     - **Opção B:** manter `Plan(accepted, origin)` de 2 argumentos com o comportamento antigo (preservando `BriefingLegPlannerTests.cs` sem edição) e aplicar a entrega na escala `full_stop` apenas quando `airportByIcao != null` (adaptando `Plan_SimplesParaEscalaFullStop_EntregueNaEscalaSemPernaRepetida` para passar lookup).
-2. **Injeção de `IDbContextFactory<AppDbContext>` no `BriefingViewModel` (confirmação para a próxima rodada):**
-   - `BriefingViewModel` hoje recebe apenas `AppDbContext` no construtor (`BriefingViewModel.cs:273-276`), enquanto `MainViewModel` (`MainViewModel.cs:297`, único chamador) já possui `_contextFactory`.
-   - Confirmar se podemos adicionar `IDbContextFactory<AppDbContext>` ao construtor de `BriefingViewModel` para gravar `RouteOrder` em contexto curto (conforme `AGENTS.md` › 5/6 e spec § 4), além de copiar `db.RouteOrder = mission.RouteOrder` em `MainViewModel.StageMissionStateAsync` (`MainViewModel.cs:1034`).
+- Nenhuma pendência aberta após a rodada 2.
