@@ -373,5 +373,72 @@ namespace FlightCareer.Tests.Missions
                 Assert.Contains("Nota dos pousos: 98 (2 pousos)", outcome2.Message);
             }
         }
+
+        [Fact]
+        public void OverflyRestore_UniqueIdents_MantemExclusivosEExcluiCompartilhados()
+        {
+            Assert.Empty(OverflyRestore.UniqueIdents(null));
+            Assert.Empty(OverflyRestore.UniqueIdents(Array.Empty<(Guid, IEnumerable<string>)>()));
+
+            var idA = Guid.NewGuid();
+            var idB = Guid.NewGuid();
+            var unique = OverflyRestore.UniqueIdents(new[]
+            {
+                (idA, (IEnumerable<string>)new[] { "Represa", "Pico", " represa " }),
+                (idB, (IEnumerable<string>)new[] { "Lago", "PICO" })
+            });
+
+            Assert.Equal(2, unique.Count);
+            Assert.Contains("Represa", unique);
+            Assert.Contains("Lago", unique);
+            Assert.DoesNotContain("Pico", unique);
+        }
+
+        [Fact]
+        public void OverflyRestore_HudRestauraUnicoSemCreditoCruzado()
+        {
+            // Cenário 1: triângulo retomado com 1 missão ativa restaura ponto no HUD (Pontos 1/1)
+            var idSolo = Guid.NewGuid();
+            var trackerSolo = new OverflyTracker();
+            trackerSolo.ConfigureWaypoints(new[]
+            {
+                new OverflyPoint("Represa", -23.1, -45.7, 2000.0)
+            });
+            var uniqueSolo = OverflyRestore.UniqueIdents(new[]
+            {
+                (idSolo, (IEnumerable<string>)new[] { "Represa" })
+            });
+            trackerSolo.RestoreVisited(new[] { "Represa" }.Where(uniqueSolo.Contains));
+
+            var hudLines = ContractProgressFormatter.BuildLines(
+                Array.Empty<Mission>(),
+                new ContractProgressInputs(Overfly: trackerSolo));
+            var overflyLine = Assert.Single(hudLines);
+            Assert.Equal("Pontos 1/1", overflyLine.Text);
+            Assert.Equal(ContractObjectiveState.Done, overflyLine.State);
+
+            // Cenário 2: duas missões compartilham "Represa", mas só A tem "Represa" e "Torre" restaurados
+            var idA = Guid.NewGuid();
+            var idB = Guid.NewGuid();
+            var trackerMulti = new OverflyTracker();
+            trackerMulti.ConfigureWaypoints(new[]
+            {
+                new OverflyPoint("Represa", -23.1, -45.7, 2000.0),
+                new OverflyPoint("Torre", -23.2, -45.8, 2000.0),
+                new OverflyPoint("Lago", -23.3, -45.9, 2000.0)
+            });
+
+            var uniqueMulti = OverflyRestore.UniqueIdents(new[]
+            {
+                (idA, (IEnumerable<string>)new[] { "Represa", "Torre" }),
+                (idB, (IEnumerable<string>)new[] { "Represa", "Lago" })
+            });
+            var restoredFromA = new[] { "Represa", "Torre" };
+            trackerMulti.RestoreVisited(restoredFromA.Where(uniqueMulti.Contains));
+
+            Assert.True(trackerMulti.IsPointVisited("Torre"));
+            Assert.False(trackerMulti.IsPointVisited("Represa"));
+            Assert.False(trackerMulti.IsPointVisited("Lago"));
+        }
     }
 }

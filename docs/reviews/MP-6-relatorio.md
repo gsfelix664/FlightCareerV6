@@ -45,3 +45,12 @@
 
 ## Dúvidas e decisões para o revisor
 - Nenhuma dúvida. Confirmado que `OverflyTracker.Update` não depende de sequência de `RestoreVisited`, permitindo remoção completa da restauração compartilhada em `_overflyTracker`.
+
+## Correções (rodada 1)
+- `src/FlightCareer.Domain/Missions/OverflyRestore.cs`: criado helper estático puro `OverflyRestore.UniqueIdents(IEnumerable<(Guid Id, IEnumerable<string> Idents)>?)`, retornando apenas os identificadores de sobrevoo presentes em uma única missão ativa (case-insensitive, com `Trim`, tolerando duplicatas dentro da mesma missão e excluindo idents compartilhados entre duas ou mais missões).
+- `src/FlightCareer.UI/Services/FlightMonitor.cs`:
+  - Adicionado cache `_overflyIdentsByMission` (`Dictionary<Guid, HashSet<string>>`), limpo no início do monitoramento junto com `_restoredVisitedByMission`.
+  - Na configuração de `OverflyWaypoints`, os idents de cada missão são cacheados uma única vez em `_overflyIdentsByMission` durante o `OverflyWaypointCodec.Parse` inicial; a montagem de `_restoredVisitedByMission` e `BuildVisitedByMission()` passam a reutilizar esse dicionário sem repetir `Parse` a cada pacote de telemetria.
+  - Após montar `_restoredVisitedByMission`, `_overflyTracker.RestoreVisited(...)` volta a ser chamado **apenas** com os pontos restaurados cujo ident está em `OverflyRestore.UniqueIdents(...)`, mantendo o HUD (`Pontos X/Y`) correto em contratos retomados sem gerar crédito cruzado para idents compartilhados.
+- `src/FlightCareer.Tests/Missions/MultiLegTrackersAndLandingGradeTests.cs`: adicionados 2 testes (`OverflyRestore_UniqueIdents_MantemExclusivosEExcluiCompartilhados` e `OverflyRestore_HudRestauraUnicoSemCreditoCruzado`) cobrindo a regra pura e a exibição no `ContractProgressFormatter` com `OverflyTracker`. O `FlightMonitor` em si não é coberto pelos testes do Domain e depende de teste ao vivo no MSFS.
+- Build e testes após as correções: `dotnet build src/FlightCareer.slnx -v q -nologo` (0 erros, 0 avisos novos) e `dotnet test src/FlightCareer.Tests --no-build` (1.895 aprovados, 0 falhas, 0 pulados). Commit da rodada 1: `fix(missions): HUD restaura pontos de uma só missão (MP-6)` (após `a960bb4`).

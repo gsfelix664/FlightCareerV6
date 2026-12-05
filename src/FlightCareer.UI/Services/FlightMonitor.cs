@@ -44,6 +44,7 @@ namespace FlightCareer.UI.Services
         private readonly SurveyLegTracker _surveyTracker = new();
         private readonly SkydiveDropTracker _skydiveTracker = new();
         private readonly Dictionary<Guid, MultiStopTracker> _multiStopTrackers = new();
+        private readonly Dictionary<Guid, HashSet<string>> _overflyIdentsByMission = new();
         private readonly Dictionary<Guid, HashSet<string>> _restoredVisitedByMission = new();
         private readonly List<double> _landingFpms = new();
         private readonly StolLandingTracker _stolTracker = new();
@@ -739,6 +740,7 @@ namespace FlightCareer.UI.Services
             _surveyTracker.Reset();
             _skydiveTracker.Reset();
             _multiStopTrackers.Clear();
+            _overflyIdentsByMission.Clear();
             _restoredVisitedByMission.Clear();
             _landingFpms.Clear();
             _stolTracker.Reset(_simConnect.CurrentData.IsOnGround);
@@ -841,6 +843,7 @@ namespace FlightCareer.UI.Services
                     if (!string.IsNullOrWhiteSpace(m.OverflyWaypoints))
                     {
                         var parsedItems = OverflyWaypointCodec.Parse(m.OverflyWaypoints);
+                        var missionIdents = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         double originElev = 0.0;
                         if (parsedItems.Any(i => !i.IsAirport))
                         {
@@ -850,6 +853,11 @@ namespace FlightCareer.UI.Services
 
                         foreach (var item in parsedItems)
                         {
+                            if (!string.IsNullOrWhiteSpace(item.Ident))
+                            {
+                                missionIdents.Add(item.Ident.Trim());
+                            }
+
                             if (item.IsAirport)
                             {
                                 var airp = wpContext.Airports.AsNoTracking().FirstOrDefault(a => a.ICAO == item.Ident);
@@ -866,6 +874,11 @@ namespace FlightCareer.UI.Services
                                 }
                             }
                         }
+
+                        if (missionIdents.Count > 0)
+                        {
+                            _overflyIdentsByMission[m.Id] = missionIdents;
+                        }
                     }
                 }
                 if (wpList.Count > 0)
@@ -873,13 +886,9 @@ namespace FlightCareer.UI.Services
                     _overflyTracker.ConfigureWaypoints(wpList);
                     foreach (var m in missions)
                     {
-                        if (string.IsNullOrWhiteSpace(m.OverflyWaypoints)) continue;
+                        if (!_overflyIdentsByMission.TryGetValue(m.Id, out var missionIdents)) continue;
                         var progress = MissionProgressCodec.Deserialize(m.ProgressData);
                         if (progress == null || progress.VisitedWaypoints.Count == 0) continue;
-
-                        var missionIdents = OverflyWaypointCodec.Parse(m.OverflyWaypoints)
-                            .Select(p => p.Ident)
-                            .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
                         var restored = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                         foreach (var visited in progress.VisitedWaypoints)
@@ -894,6 +903,16 @@ namespace FlightCareer.UI.Services
                         {
                             _restoredVisitedByMission[m.Id] = restored;
                         }
+                    }
+
+                    if (_restoredVisitedByMission.Count > 0)
+                    {
+                        var uniqueIdents = OverflyRestore.UniqueIdents(
+                            _overflyIdentsByMission.Select(kv => (kv.Key, (IEnumerable<string>)kv.Value)));
+                        var restoredUnique = _restoredVisitedByMission.Values
+                            .SelectMany(v => v)
+                            .Where(uniqueIdents.Contains);
+                        _overflyTracker.RestoreVisited(restoredUnique);
                     }
                 }
             }
@@ -2336,12 +2355,10 @@ namespace FlightCareer.UI.Services
         private IReadOnlyDictionary<Guid, IReadOnlySet<string>> BuildVisitedByMission()
         {
             var result = new Dictionary<Guid, IReadOnlySet<string>>();
-            foreach (var m in _activeMissions)
+            foreach (var (missionId, idents) in _overflyIdentsByMission)
             {
-                if (string.IsNullOrWhiteSpace(m.OverflyWaypoints)) continue;
-
                 var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                if (_restoredVisitedByMission.TryGetValue(m.Id, out var restored))
+                if (_restoredVisitedByMission.TryGetValue(missionId, out var restored))
                 {
                     foreach (var ident in restored)
                     {
@@ -2349,15 +2366,15 @@ namespace FlightCareer.UI.Services
                     }
                 }
 
-                foreach (var item in OverflyWaypointCodec.Parse(m.OverflyWaypoints))
+                foreach (var ident in idents)
                 {
-                    if (_overflyTracker.IsPointVisited(item.Ident))
+                    if (_overflyTracker.IsPointVisited(ident))
                     {
-                        visited.Add(item.Ident);
+                        visited.Add(ident);
                     }
                 }
 
-                result[m.Id] = visited;
+                result[missionId] = visited;
             }
             return result;
         }
