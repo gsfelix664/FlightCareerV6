@@ -1,16 +1,16 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-06 (76ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** B-7 resolvido (Gemini, revisado e integrado): sem leitura rápida, o toque usa a `VERTICAL SPEED` do 1º quadro no solo (`SlowTouchdownEstimator`) e só há quique com saída do solo. Replay do voo 1: 128/256/160 FPM, 0 quique, nota 87 % (antes 313–801, quique a cada segundo, 32 %). Build 0 erros, **1.976 testes** + 3 do `TestPilot.Tests`. Não testado no MSFS ao vivo.
+**Última atualização:** 2026-12-06 (77ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** B-2 resolvido em parte: `ground_tire_skid` só conta com freio aplicado (o MSFS liga `GEAR IS SKIDDING` em cada toque sem freio). O restante da perda (~0,93 %/pouso no principal, 1,17 % no nariz) é a vida calibrada de 75/60 ciclos (real ÷ 4, 19/11), **decisão aberta do usuário** (manter ou aliviar). Replay do voo 1: pneus −3,45/−3,50 % em 3 pousos (antes −3,75/−3,70). Build 0 erros, **1.977 testes** + 3 do `TestPilot.Tests`. Não testado no MSFS ao vivo.
 
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
-1. Primeiro P2 do BACKLOG: **B-2** (pneus −3 a −4 % por voo com toques suaves), depois **B-5** (um quique contado como vários TOQUE). Reproduza com o piloto de teste antes e depois:
-   `dotnet run --project src/FlightCareer.TestPilot -- replay "%LOCALAPPDATA%\FlightCareer\sensor-logs\<voo>-input.jsonl.gz"`. Relatório em `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/<data-hora>/resumo.md`.
-2. O voo 1 não tem leitura rápida; para B-2/B-5 o ideal é o voo 2 com REC completo (pedir ao usuário). Com o voo 1 já dá para medir o dano de pneu por pouso no caminho de 1 s.
+1. **B-5** (um quique contado como vários TOQUE). No replay do voo 1 já pós-B-7 os pneus contaram 3 ciclos em 3 pousos (sem ciclo extra); confirmar com o voo 2 com leitura rápida (pedir ao usuário). Piloto de teste:
+   `dotnet run --project src/FlightCareer.TestPilot -- replay "%LOCALAPPDATA%\FlightCareer\sensor-logs\<voo>-input.jsonl.gz" --keep-db` (o banco guardado permite comparar `AircraftParts` antes/depois).
+2. Se o usuário decidir aliviar os pneus: `lifeCycles` de `tires.main`/`tires.nose` em `parts_catalog.json` (e o teste `FlightReplayTests` que fixa a faixa de perda).
 3. F-1 restante: H-3 (mutações e caos com semente) e H-4 (gerador sintético e lote `fuzz`).
 
 ## Notas
