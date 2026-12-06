@@ -3977,3 +3977,8 @@
 - Apagadas as 47 specs de `docs/agents/specs/` (todas integradas; QUADRO-MAPA-4 abandonada, CALIBRA-F4 substituída pela F4b) e todos os relatórios/revisões de `docs/reviews/` (exceto o README), com as capturas do MERCADO-EFB. Links nos planos trocados por "(histórico no git)".
 - Limites conhecidos da CES-2 passaram para `docs/sistemas/missoes-quadro.md`. `achados-voo-sdco.md`: SDZH (03/12) e SDFT (04/12) foram desvios (não pagar é o esperado).
 - Pendências dos planos parciais (AIRSIM-3, disjuntores, faixa amarela, peças F4.2b/F4.3, taxas F2–F4, XP, missões, AircraftMatcher, SimVars, blueprint) consolidadas no `docs/agents/HANDOFF.md`.
+
+## 2026-12-06 - TGL pago sem toque no voo de 05/12: causa (TGL-SEM-TOQUE) (Claude)
+- Causa: o voo de 05/12 06:25–06:33 (C172, SBMT, "Circuito de Tráfego (1 TGL)") rodou com o app anterior ao TGL-QUIQUE (commit `89ab144`, 06:50 do mesmo dia). O contador antigo contava o quique na corrida (0,6 s no ar, 5 s rolando a ~70 kt) como TGL. Com o contador atual a mesma sequência dá 0; nenhum outro caminho de pagamento foi achado.
+- Teste de regressão `TouchAndGoCounter_VooSbmt20261205_QuiqueNaCorridaSemCircuito_NaoConta` (sequência do REC a 1 Hz): falha com o contador anterior ao `89ab144` e passa com o atual. Sem mudança de código.
+- Build 0 erros, 1.954 testes. Não testado no MSFS.

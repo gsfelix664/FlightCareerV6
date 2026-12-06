@@ -164,6 +164,28 @@ namespace FlightCareer.Tests.Missions
         }
 
         [Fact]
+        public void TouchAndGoCounter_VooSbmt20261205_QuiqueNaCorridaSemCircuito_NaoConta()
+        {
+            // Sequência real do REC de 05/12 (C172, SBMT, "Circuito de Tráfego (1 TGL)") amostrada a 1 Hz,
+            // como o pacote principal: sai do chão em 183,7 s, toca em 184,3, rola 5 s a ~70 kt, sai em 189,6,
+            // toca em 190,7, sai em 193,0 e só volta ao chão no pouso final (442 s), que rola até parar.
+            // O app desse voo era anterior ao TGL-QUIQUE: o quique com rolagem contou 1 TGL e o contrato foi pago.
+            var counter = new TouchAndGoCounter();
+            counter.Reset(initialIsOnGround: true);
+
+            for (int t = 170; t <= 183; t++) counter.Update(true, 40.0 + (t - 170) * 2.0, t);
+            counter.Update(false, 68.0, 184.0);
+            for (int t = 185; t <= 189; t++) counter.Update(true, 68.0 + (t - 185), t);
+            counter.Update(false, 72.0, 190.0);
+            counter.Update(true, 70.0, 191.0);
+            counter.Update(true, 69.0, 192.0);
+            for (int t = 193; t <= 441; t++) counter.Update(false, 75.0, t);
+            for (int t = 442; t <= 470; t++) counter.Update(true, Math.Max(0.0, 54.0 - (t - 442) * 2.5), t);
+
+            Assert.Equal(0, counter.Count);
+        }
+
+        [Fact]
         public void TouchAndGoCounter_PousoQueQuicaEDepoisRola_ContaUmaVez()
         {
             var counter = new TouchAndGoCounter();

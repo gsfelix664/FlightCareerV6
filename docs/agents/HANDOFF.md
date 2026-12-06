@@ -1,8 +1,8 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 **Última atualização:** 2026-12-06 (73ª sessão), Claude, PC de casa. Base `feat/component-health-system` (sincronizada com o GitHub).
-**Estado:** na base tudo até ALT-AREA (área sintética 1.500–3.500 ft AGL). Docs limpos em 2026-12-06: specs, relatórios e revisões concluídos e 8 planos encerrados saíram (estão no git). Branch `fix/tgl-sem-toque` (worktree `FLIGHTCAREERV6-tgl`): teste de regressão do TGL pago sem toque (o voo de 05/12 rodou antes do TGL-QUIQUE), aguardando revisão e merge. Build 0 erros, **1.953 testes**.
-**Próxima tarefa:** revisar e integrar `fix/tgl-sem-toque`; depois um item de "Corrigir" (menor risco) ou o usuário confere a lista abaixo.
+**Estado:** na base tudo até ALT-AREA (área sintética 1.500–3.500 ft AGL). Docs limpos em 2026-12-06: specs, relatórios e revisões concluídos e 8 planos encerrados saíram (estão no git). TGL-SEM-TOQUE integrado: o TGL pago sem toque de 05/12 veio do app anterior ao TGL-QUIQUE; teste de regressão na base. Build 0 erros, **1.954 testes**.
+**Próxima tarefa:** um item de "Corrigir" (menor risco: tailstrike para monomotor leve) ou o usuário confere a lista abaixo.
 
 ## Conferir no app/MSFS (usuário)
 - **Multipernas, INSTR-DIST, VISUAL-REF, escalas:** `docs/plans/roteiro-msfs-multipernas.md` § 1 a 8. Travou: mande `logs/app-errors.log`.
