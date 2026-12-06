@@ -3982,3 +3982,10 @@
 - Causa: o voo de 05/12 06:25–06:33 (C172, SBMT, "Circuito de Tráfego (1 TGL)") rodou com o app anterior ao TGL-QUIQUE (commit `89ab144`, 06:50 do mesmo dia). O contador antigo contava o quique na corrida (0,6 s no ar, 5 s rolando a ~70 kt) como TGL. Com o contador atual a mesma sequência dá 0; nenhum outro caminho de pagamento foi achado.
 - Teste de regressão `TouchAndGoCounter_VooSbmt20261205_QuiqueNaCorridaSemCircuito_NaoConta` (sequência do REC a 1 Hz): falha com o contador anterior ao `89ab144` e passa com o atual. Sem mudança de código.
 - Build 0 erros, 1.954 testes. Não testado no MSFS.
+
+## 2026-12-06 - Tailstrike de monomotor leve, backlog único e plano do piloto de teste (Claude) (TAILSTRIKE-LEVE)
+- `wear_rules.json`: `touchdown_tailstrike` passa a valer só para turbina (`none: tailwheel, piston`); regra nova `touchdown_tailstrike_light` para pistão com bequilha no nariz, bandas 14/16/18° (estimativa: flare normal do C172 vai a 10–12°). Corrige o falso positivo do voo de 05/12 (10,3° a 18 fpm). Testes: `Tailstrike_MonomotorLeveNaoMarcaFlareNormal`; cobertura passa a 48 regras.
+- `docs/BACKLOG.md`: fonte única de bugs (com ID e prioridade), conferências e funcionalidades; o HANDOFF aponta para ele.
+- `docs/plans/piloto-teste-automatico.md` (F-1): piloto de teste que injeta voos pela janela de Debug passando pelo `FlightMonitor` real, cenários de abuso, lote de N voos e slew sem invalidar no modo de teste.
+- Logs antigos do REC apagados a pedido do usuário (novo voo completo será analisado).
+- Não testado no MSFS.

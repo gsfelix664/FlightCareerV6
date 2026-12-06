@@ -1,0 +1,51 @@
+# Backlog único (bugs, conferências e funcionalidades)
+
+> **Fonte única do que falta fazer.** Criado em 2026-12-06 para os bugs de voo não se perderem entre o HANDOFF, `achados-voo-sdco.md` e `TESTES-PENDENTES.md`.
+> Detalhe técnico fica no plano/achado citado na coluna "Onde"; aqui só uma linha por item.
+
+## Como usar
+1. **Achou um bug num voo?** O agente que analisa o log acrescenta uma linha em "Aberto" com ID novo (`B-<nº>`), data do voo e onde está o detalhe.
+2. **Prioridade:** `P1` quebra pagamento, XP, salvamento ou trava o app; `P2` regra errada (dano, inspeção, falso positivo); `P3` texto, visual, calibração fina.
+3. **Corrigiu?** Move para "Feito — conferir no voo" com o commit/ID do CHANGELOG. **Conferiu no voo?** Apaga a linha (o histórico fica no git e no CHANGELOG).
+4. **Próxima tarefa = o primeiro `P1` aberto**; sem `P1`, o primeiro `P2`. Funcionalidades novas só quando não houver `P1`.
+5. O HANDOFF não repete esta lista: aponta para cá.
+
+## Aberto (bugs)
+| ID | P | Origem | Bug | Onde |
+|---|---|---|---|---|
+| B-2 | P2 | voos 25/11 e 2–5/12 | Pneus −3 a −4 % por voo com toques suaves (`tireDamagePer100Fpm` = 2,0) | `plans/achados-voo-sdco.md` |
+| B-3 | P3 | 05/12 | METAR emprestado só procura nas estações já em cache (pode vir de longe) | `sistemas/missoes-quadro.md` |
+| B-4 | P3 | — | Dados sem fonte: SBST sem torre, `SDNY` = Ushuaia no MSFS, `SBJF` sem `mro` | — |
+
+## Feito — conferir no voo
+| ID | Correção | Como conferir |
+|---|---|---|
+| B-1 | Tailstrike de monomotor leve a pistão: 14/16/18° (antes 9,5°) — `touchdown_tailstrike_light` (2026-12-06) | Flare normal do C172 (10–12°) não gera "Inspecionar cauda" |
+| — | TGL: quique na decolagem → 0; pouso que quica e rola → 1 | `agents/TESTES-PENDENTES.md` |
+| — | Multipernas, INSTR-DIST, VISUAL-REF, escalas | `plans/roteiro-msfs-multipernas.md` § 1–8 |
+| — | Diálogos (Enter = Sim, Esc = Não); inspeções (pouso duro → "Inspecionar"; anual libera NO-GO) | — |
+| — | Mercado/mapa/briefing: filtros JATO/TURBOÉLICE, "Destino final", METAR, ícone, linha magenta, tracejada não presa | — |
+| — | Hangar: Trem/Motor, "Reparar tudo", bimotor, A320, 747; batida gera dano frontal; faixa amarela | `plans/perda-desempenho-amarelo.md` § 3 |
+| — | `SimPauseDetector` (marcha lenta no solo não é pausa); altitude 1.500–3.500 ft AGL na área sintética | — |
+| — | Itens antigos de 22/11 e 26/11 | `agents/TESTES-PENDENTES.md` |
+
+## Funcionalidades (em ordem sugerida)
+| ID | Item | Onde |
+|---|---|---|
+| F-1 | **Piloto de teste automático + slew sem invalidar** (acelera a caça de bugs) | `plans/piloto-teste-automatico.md` |
+| F-2 | AIRSIM-3: missões só com `IsInSimulator`, contrato com aeroporto sumido sem multa | `plans/importador-aeroportos-simconnect.md` §§ 4.4, 4.5, 7 |
+| F-3 | Panes por disjuntor/circuito, mapa elétrico, flap elétrico × mecânico | `plans/iluminacao-panes-disjuntor.md` |
+| F-4 | Perda de desempenho na faixa amarela (depende do teste § 3) | `plans/perda-desempenho-amarelo.md` § 2 |
+| F-5 | Peças: perda econômica F4.2b/F4.3; MEL, calendário 24 meses, cascatas, TBO, top overhaul | `plans/pecas-desgaste-falhas.md`, `pecas-sugestoes-usuario.md` |
+| F-6 | Taxas/solo F2–F4 (GPU, degelo, pushback) | `plans/taxas-aeroporto-servicos-solo.md` § 5 |
+| F-7 | XP: pesos da nota por tipo de missão e declividade | `plans/xp-proficiencia.md` §§ 5.2, 6.5 |
+| F-8 | Missões: tipos futuros, horários e histórias RP | `plans/catalogo-missoes.md` §§ 10–11, `missoes-locais-rp.md` |
+| F-9 | AircraftMatcher, payload/CG, variantes; SimVars passos 1, 1b, 2, 4, 6 | `plans/simconnect-wb-deteccao-aeronave.md`, `validacao-simvars.md` |
+| F-10 | BLUEPRINT-MODELO (Opus) e career-stab do seguro | `plans/hangar-efb.md` §§ 4, 6 |
+
+## Decisões abertas (usuário)
+- `CargaMax` do `aircrafts.csv` já desconta os 170 lb do piloto?
+- Inspeções: com a anual escalada, 1 de 5 bots agressivos quebra no dia 691 (`career-stab`); aceitar ou suavizar?
+- Multipernas: prazo de entrega do contrato aceito (recomendação: não criar por ora).
+- Tarefas a autorizar: referências visuais (`navegacao-instrucao.md`), espaço aéreo fora do Brasil, relevo por célula.
+- Piloto de teste: voos de teste num piloto/carreira separado ou na carreira principal? (`piloto-teste-automatico.md` § 5)

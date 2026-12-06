@@ -2534,7 +2534,8 @@
       "nativeOverstress": null,
       "appliesTo": {
         "none": [
-          "tailwheel"
+          "tailwheel",
+          "piston"
         ]
       },
       "source": "estimativa — revisar (referência usual: Boeing / Airbus Tailstrike Maintenance Manual)",
@@ -2588,6 +2589,99 @@
         {
           "name": "Impacto severo (Dano estrutural na cauda)",
           "threshold": 14.5,
+          "parts": [
+            {
+              "partId": "empennage.stabilizers",
+              "eventDamagePct": 14.0
+            },
+            {
+              "partId": "fuselage.longerons_stringers",
+              "eventDamagePct": 12.0
+            },
+            {
+              "partId": "fuselage.skin_fairings",
+              "eventDamagePct": 16.0
+            }
+          ],
+          "inspection": {
+            "defectCode": "TAILSTRIKE_INSPECTION",
+            "isGrounding": true,
+            "minSeconds": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "touchdown_tailstrike_light",
+      "description": "Impacto de cauda no toque de pouso em avião leve a pistão com bequilha no nariz (flare normal vai até ~10–12°)",
+      "kind": "Event",
+      "limitKey": null,
+      "direction": null,
+      "metric": "touchdownPitchDegrees",
+      "sensors": [
+        "gear-plane-touchdown-pitch-degrees",
+        "gear-plane-touchdown-normal-velocity"
+      ],
+      "nativeOverstress": null,
+      "appliesTo": {
+        "all": [
+          "piston"
+        ],
+        "none": [
+          "tailwheel"
+        ]
+      },
+      "source": "estimativa — revisar: monomotor leve (C172/C152) faz o flare a 10–12° sem tocar a cauda; voo de 05/12 com 10,3° deu falso positivo no limite de 9,5°",
+      "bands": [
+        {
+          "name": "Raspagem leve (Toque com pitch no limite)",
+          "threshold": 14.0,
+          "parts": [
+            {
+              "partId": "empennage.stabilizers",
+              "eventDamagePct": 1.5
+            },
+            {
+              "partId": "fuselage.longerons_stringers",
+              "eventDamagePct": 1.0
+            },
+            {
+              "partId": "fuselage.skin_fairings",
+              "eventDamagePct": 2.0
+            }
+          ],
+          "inspection": {
+            "defectCode": "TAILSTRIKE_INSPECTION",
+            "isGrounding": false,
+            "minSeconds": 0.0
+          }
+        },
+        {
+          "name": "Contato firme (Atrito de cauda)",
+          "threshold": 16.0,
+          "parts": [
+            {
+              "partId": "empennage.stabilizers",
+              "eventDamagePct": 5.0
+            },
+            {
+              "partId": "fuselage.longerons_stringers",
+              "eventDamagePct": 4.0
+            },
+            {
+              "partId": "fuselage.skin_fairings",
+              "eventDamagePct": 6.0
+            }
+          ],
+          "inspection": {
+            "defectCode": "TAILSTRIKE_INSPECTION",
+            "isGrounding": true,
+            "minSeconds": 0.0
+          }
+        },
+        {
+          "name": "Impacto severo (Dano estrutural na cauda)",
+          "threshold": 18.0,
           "parts": [
             {
               "partId": "empennage.stabilizers",

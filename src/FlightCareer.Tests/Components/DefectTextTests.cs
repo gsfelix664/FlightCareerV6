@@ -468,10 +468,33 @@ namespace FlightCareer.Tests.Components
 
             var tricycleParts = CreateTailParts();
             var tricycleFeatures = new[] { AircraftFeatures.Piston, AircraftFeatures.SingleEngine, AircraftFeatures.FixedGear, AircraftFeatures.NoseWheelSteering };
-            var tricycleResult = engine.ApplyEvent(tricycleParts, WearRuleMetrics.TouchdownPitchDegrees, 10.0, tricycleFeatures);
+            var tricycleResult = engine.ApplyEvent(tricycleParts, WearRuleMetrics.TouchdownPitchDegrees, 14.5, tricycleFeatures);
 
             Assert.Contains(tricycleResult.Inspections, i => i.DefectCode == "TAILSTRIKE_INSPECTION");
             Assert.True(tricycleResult.TotalDamageApplied > 0.0);
+        }
+
+        [Fact]
+        public void Tailstrike_MonomotorLeveNaoMarcaFlareNormal()
+        {
+            // Voo de 05/12 (C172 PR-DJJ): pouso de 18 fpm com 10,3° de nariz gerou inspeção de cauda.
+            var engine = new PartWearEngine(PartCatalog.LoadDefault(), WearRuleCatalog.LoadDefault());
+            static List<AircraftPart> Parts() => new()
+            {
+                new AircraftPart { Id = Guid.NewGuid(), PartId = "empennage.stabilizers", Health = 100.0 },
+                new AircraftPart { Id = Guid.NewGuid(), PartId = "fuselage.longerons_stringers", Health = 100.0 },
+                new AircraftPart { Id = Guid.NewGuid(), PartId = "fuselage.skin_fairings", Health = 100.0 }
+            };
+
+            var c172 = new[] { AircraftFeatures.Piston, AircraftFeatures.SingleEngine, AircraftFeatures.FixedGear, AircraftFeatures.NoseWheelSteering };
+            var leve = engine.ApplyEvent(Parts(), WearRuleMetrics.TouchdownPitchDegrees, 10.3, c172);
+            Assert.Empty(leve.Inspections);
+            Assert.Equal(0.0, leve.TotalDamageApplied);
+
+            // Turbina mantém o limite de avião de linha (9,5°).
+            var jato = new[] { AircraftFeatures.Jet, AircraftFeatures.MultiEngine, AircraftFeatures.RetractableGear, AircraftFeatures.NoseWheelSteering };
+            var pesado = engine.ApplyEvent(Parts(), WearRuleMetrics.TouchdownPitchDegrees, 10.3, jato);
+            Assert.Contains(pesado.Inspections, i => i.DefectCode == "TAILSTRIKE_INSPECTION");
         }
     }
 }
