@@ -234,13 +234,15 @@ namespace FlightCareer.Tests.Parts
 
             var allEvents = new List<DerivedPartEvent>();
 
-            // 4 s derrapando a 25 kt
+            // 4 s derrapando a 25 kt com freio aplicado
             for (int i = 0; i < 4; i++)
             {
                 var f = CreateBaseFrame(new Dictionary<string, double>
                 {
                     ["ctx-sim-on-ground"] = 1.0,
                     ["ctx-ground-velocity"] = 25.0,
+                    ["brake-left-position"] = 0.6 * 32767.0,
+                    ["brake-right-position"] = 0.6 * 32767.0,
                     ["gear-is-skidding"] = 1.0
                 });
                 allEvents.AddRange(deriver.Update(f, 1.0, features));
@@ -283,6 +285,28 @@ namespace FlightCareer.Tests.Parts
                 });
                 allEvents.AddRange(deriver.Update(fEnd, 1.0, features));
             }
+            Assert.DoesNotContain(allEvents, e => e.MetricKey == WearRuleMetrics.SkidSeconds);
+        }
+
+        [Fact]
+        public void Derrapagem_sem_freio_no_toque_nao_emite()
+        {
+            // B-2: no toque e na corrida o MSFS liga GEAR IS SKIDDING por ~0,5–1 s sem freio (spin-up da roda).
+            var deriver = new PartEventDeriver();
+            var features = new[] { AircraftFeatures.Piston };
+            var allEvents = new List<DerivedPartEvent>();
+
+            foreach (double skid in new[] { 1.0, 1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0 })
+            {
+                var f = CreateBaseFrame(new Dictionary<string, double>
+                {
+                    ["ctx-sim-on-ground"] = 1.0,
+                    ["ctx-ground-velocity"] = 75.0,
+                    ["gear-is-skidding"] = skid
+                });
+                allEvents.AddRange(deriver.Update(f, 1.0, features));
+            }
+
             Assert.DoesNotContain(allEvents, e => e.MetricKey == WearRuleMetrics.SkidSeconds);
         }
 

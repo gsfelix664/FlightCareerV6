@@ -911,7 +911,19 @@ namespace FlightCareer.Domain.Parts
                 return;
             }
 
-            bool skidding = onGround && gsKnots > 12.0 && isSkidding >= 0.5;
+            // Flat spot exige roda travada pelo freio. Sem freio, o MSFS liga GEAR IS SKIDDING por ~0,5–1 s em cada
+            // toque (spin-up) e na corrida de decolagem, com GEAR SKIDDING FACTOR = 0 (voo de 2026-12-06, B-2).
+            // Sem a posição dos freios no frame, mantém o comportamento antigo.
+            bool braking = true;
+            if (frame.Values.TryGetValue("brake-left-position", out double bLeft) &&
+                frame.Values.TryGetValue("brake-right-position", out double bRight))
+            {
+                double brakeAvg = (Math.Clamp(bLeft / 32767.0, 0.0, 1.0) + Math.Clamp(bRight / 32767.0, 0.0, 1.0)) / 2.0;
+                bool parking = frame.Values.TryGetValue("brake-parking-position", out double pb) && pb >= 0.5;
+                braking = brakeAvg >= 0.10 || parking;
+            }
+
+            bool skidding = onGround && gsKnots > 12.0 && isSkidding >= 0.5 && braking;
 
             if (skidding)
             {

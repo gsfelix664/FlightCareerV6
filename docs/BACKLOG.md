@@ -13,7 +13,6 @@
 ## Aberto (bugs)
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
-| B-2 | P2 | voos 25/11, 2–5/12 e 06/12 | Pneus −3 a −4 % por voo com toques suaves (`tireDamagePer100Fpm` = 2,0). 06/12: 64,1 → 59,7 % com 5 toques ≤ 220 fpm (ver B-5) | `plans/achados-voo-sdco.md` |
 | B-5 | P2 | 06/12 (C172, SDAM) | Um quique de 0,1–0,3 s no TGL 1 gerou dois eventos TOQUE (1793,4 s e 1794,4 s, traces sobrepostos) e um terceiro 9 s depois (1803,1 s, 33 fpm a 84 kt). Conferir se cada evento aplica dano de pneu/trem (pode explicar parte do B-2) | blackbox `flight_20261206_092203_SDAM_SDAM_PR-DJJ.csv` |
 | B-6 | P3 | 06/12 | Resumo do blackbox mostra "Touchdown FPM: 220" (TGL 2), não o pouso final (103 fpm). Conferir se a nota do pouso usa o pior toque de propósito | mesmo blackbox |
 | B-3 | P3 | 05/12 | METAR emprestado só procura nas estações já em cache (pode vir de longe) | `sistemas/missoes-quadro.md` |
@@ -24,6 +23,7 @@
 |---|---|---|
 | B-1 | Tailstrike de monomotor leve a pistão: 14/16/18° (antes 9,5°) — `touchdown_tailstrike_light` (2026-12-06) | Flare normal do C172 (10–12°) não gera "Inspecionar cauda" |
 | B-7 | Toque pela telemetria de 1 s sem leitura rápida usa `VERTICAL SPEED` do 1º quadro no solo (`SlowTouchdownEstimator`) e exige saída do solo para quique (`fix(voo): toque pela razão vertical sem leitura rápida (B-7)`, 2026-12-06) | Confirmar em voo sem leitura rápida (replay do voo 1: 3 pousos 128/256/160 FPM, 0 bounce, 0 pouso duro) |
+| B-2 | Pneus no pouso suave: `ground_tire_skid` só conta com freio aplicado (spin-up do toque não é derrapagem). O resto (~0,93 %/pouso no principal, 1,17 % no nariz) é a vida calibrada de 75/60 ciclos (real ÷ 4, 19/11); replay do voo 1: principal −3,75 → −3,45 % em 3 pousos (2026-12-06) | Pouso suave com freio leve não gera evento de derrapagem; frenagem forte com roda travada ainda gera |
 | — | TGL: quique na decolagem → 0; pouso que quica e rola → 1 | `agents/TESTES-PENDENTES.md` |
 | — | Multipernas, INSTR-DIST, VISUAL-REF, escalas | `plans/roteiro-msfs-multipernas.md` § 1–8 |
 | — | Diálogos (Enter = Sim, Esc = Não); inspeções (pouso duro → "Inspecionar"; anual libera NO-GO) | — |
