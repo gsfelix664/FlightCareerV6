@@ -302,6 +302,35 @@ public static class BriefingLegPlanner
                     bool isLast = (i == filtered.Count - 1);
                     if (isLast)
                     {
+                        // O destino final é sempre pouso completo: contratos simples já a bordo com o mesmo destino
+                        // descem nesta perna (antes viravam uma perna extra com o mesmo destino).
+                        var deliveredFinal = new List<Mission> { nextMission };
+                        foreach (var candidate in remainingCrossMissions)
+                        {
+                            if (ReferenceEquals(candidate, nextMission) || IsMultiStopContract(candidate))
+                                continue;
+
+                            if (!string.Equals(candidate.DestinationICAO, target.Icao, StringComparison.OrdinalIgnoreCase))
+                                continue;
+
+                            bool sameOrigin = string.Equals(candidate.OriginICAO, nextMission.OriginICAO, StringComparison.OrdinalIgnoreCase);
+                            bool alreadyBoarded = !string.IsNullOrWhiteSpace(candidate.OriginICAO)
+                                               && visitedDepartures.Contains(candidate.OriginICAO);
+
+                            if (sameOrigin || alreadyBoarded)
+                            {
+                                deliveredFinal.Add(candidate);
+                            }
+                        }
+
+                        foreach (var dm in deliveredFinal)
+                        {
+                            if (!ReferenceEquals(dm, nextMission))
+                            {
+                                remainingCrossMissions.Remove(dm);
+                            }
+                        }
+
                         drafts.Add(new DraftLeg(
                             From: legFrom,
                             To: target.Icao,
@@ -311,7 +340,7 @@ public static class BriefingLegPlanner
                             IsFinalLegOfMission: true,
                             ToLat: null,
                             ToLon: null,
-                            Delivered: new[] { nextMission }
+                            Delivered: deliveredFinal
                         ));
                     }
                     else

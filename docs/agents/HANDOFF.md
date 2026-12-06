@@ -1,8 +1,8 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-05 (71ª sessão), Claude, PC de casa. Base `feat/component-health-system` (sincronizada com o GitHub).
-**Estado:** na base o plano multipernas inteiro (MP-1 a MP-7; detalhes no CHANGELOG), INSTR-DIST, VISUAL-REF, TGL-QUIQUE, DIALOGOS, INSPECAO-PRECOS, MERCADO-CATEGORIA, DESTINO-FINAL, MAPA-ROTULO, METAR-CARD e AVIAO-CENTRO. Build 0 erros, **1.951 testes**. Nada disso conferido na tela nem no MSFS.
-**Próxima tarefa:** usuário confere (lista abaixo, a começar por `docs/plans/roteiro-msfs-multipernas.md` § 1 a 8) e reporta; sem retorno, escolher um item de "Corrigir" (menor risco) ou de "Implementar".
+**Última atualização:** 2026-12-05 (72ª sessão), Claude, PC de casa. Base `feat/component-health-system` (sincronizada com o GitHub).
+**Estado:** na base o plano multipernas inteiro (MP-1 a MP-7; detalhes no CHANGELOG), INSTR-DIST, VISUAL-REF, TGL-QUIQUE, DIALOGOS, INSPECAO-PRECOS, MERCADO-CATEGORIA, DESTINO-FINAL, MAPA-ROTULO, METAR-CARD e AVIAO-CENTRO. Branch `fix/pendencias-mp1-mp3` (sem commit, aguardando aprovação do usuário): pendências da MP-1 e MP-3, METAR emprestado com aviso, combustível do quadro por densidade. Build 0 erros, **1.953 testes**. Nada conferido na tela nem no MSFS.
+**Próxima tarefa:** aprovar commit e merge de `fix/pendencias-mp1-mp3`; depois o usuário confere (lista abaixo, a começar por `docs/plans/roteiro-msfs-multipernas.md` § 1 a 8) e reporta; sem retorno, escolher um item de "Corrigir" (menor risco) ou de "Implementar".
 
 ## Conferir no app/MSFS (usuário)
 - **Multipernas, INSTR-DIST, VISUAL-REF, escalas (CES):** roteiro `roteiro-msfs-multipernas.md` § 1 a 8 (inclui triângulo SBSJ → SBJD → SBST → SBSJ, overlay "ESCALA CONCLUÍDA", remover contrato do manifesto). Travou: mande `logs/app-errors.log`.
@@ -16,11 +16,10 @@
 - **Faixa amarela (40–20 %):** teste do `perda-desempenho-amarelo.md` § 3 ainda não feito.
 
 ## Corrigir (bugs e limitações conhecidos)
-- MP-3: carga com destino igual ao destino **final** de um multi-escala não é agrupada com ele. Limites das escalas: `docs/reviews/CES-2-revisao.md`.
-- MP-1: rota do overlay antes do voo (`DebugOverlayViewModel`) usa todos os aceitos; com todos fora, o briefing mostra "Nenhum contrato aceito" junto do aviso.
-- Barra de carga sem os 170 lb do piloto; METAR em cache sem aviso; combustível fixo 6,0 lbs/gal; `SimPauseDetector` no solo.
+- Limites das escalas: `docs/reviews/CES-2-revisao.md`. `SimPauseDetector` no solo.
+- METAR emprestado: só procura entre as estações já em cache (pode vir de longe); agora o briefing mostra "Via XXXX (N NM)".
 - `achados-voo-sdco.md` › A investigar: `FuelUsageAccumulator` reinicia após pausa; pausa do MSFS não detectada (efeito em horas/desgaste).
-- SBST sem torre no banco; `SDNY` com nome errado no cenário; `SBJF` sem `mro`.
+- Dados do cenário (não corrigíveis sem inventar): SBST sem torre (vem do MSFS), `SDNY` = Ushuaia no MSFS, `SBJF` sem `mro` (falta fonte de oficina lá).
 
 ## Implementar (sem spec; planos citados)
 - **AIRSIM-3:** missões só com `IsInSimulator`; contrato com aeroporto sumido devolvido sem multa (`importador-aeroportos-simconnect.md` § 7).
@@ -31,6 +30,7 @@
 - **BLUEPRINT-MODELO** (adiado; Opus): desenho próprio por modelo (`tools/blueprints/`, `referencias/blueprints/INDICE.md`).
 
 ## Decisões abertas (usuário)
+- Barra de carga do quadro e `ManifestRules` não somam os 170 lb do piloto: a `CargaMax` do `aircrafts.csv` já desconta o piloto? (se não, somar nos dois).
 - Inspeções: com a anual escalada, 1 de 5 bots agressivos quebra no dia 691 (`career-stab`); aceitar ou suavizar mais?
 - Multipernas: prazo de entrega do contrato aceito (recomendação: não criar por ora).
 - Tarefas próprias a autorizar: referências visuais (cidades, rodovias, rios), espaço aéreo fora do Brasil (openAIP, NC), mapa de relevo por célula.

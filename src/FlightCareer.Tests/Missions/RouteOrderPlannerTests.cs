@@ -461,4 +461,44 @@ public class RouteOrderPlannerTests
         Assert.Equal(("LONG", "PERT"), (plansNull[1].From, plansNull[1].To));
         Assert.Equal(("PERT", "MEIO"), (plansNull[2].From, plansNull[2].To));
     }
+
+    [Theory]
+    [InlineData("full_stop")]
+    [InlineData("touch_and_go")]
+    public void Plan_SimplesParaDestinoFinalDoMultiEscala_EntregueNaUltimaPerna(string stopMode)
+    {
+        var coords = new Dictionary<string, GeoPoint>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["SDCO"] = new(0, 0),
+            ["SNZG"] = new(0, 1),
+            ["SBXX"] = new(0, 2),
+            ["SBYY"] = new(0, 0.5)
+        };
+
+        var contractData = JsonSerializer.Serialize(new MultiStopContractData
+        {
+            Stops = new List<StopPoint> { new() { Icao = "SNZG", Lat = 0, Lon = 1 } },
+            StopMode = stopMode
+        });
+
+        var multi = MakeMission("SDCO", "SBXX", contractData: contractData);
+        var outro = MakeMission("SDCO", "SBYY");
+        var carga = MakeMission("SDCO", "SBXX");
+
+        // Entrada com o simples para o destino final antes do multi e um simples no meio:
+        // a carga para SBXX tem de ir junto do multi, sem perna repetida SBXX → SBXX.
+        var ordered = RouteOrderPlanner.Order(new[] { carga, outro, multi }, "SDCO", LookupFrom(coords));
+        Assert.Equal(new[] { outro, multi, carga }, ordered);
+
+        var plans = BriefingLegPlanner.Plan(new[] { carga, outro, multi }, "SDCO", LookupFrom(coords));
+
+        Assert.Equal(3, plans.Count);
+        Assert.Equal(("SDCO", "SBYY"), (plans[0].From, plans[0].To));
+        Assert.Equal(("SBYY", "SNZG"), (plans[1].From, plans[1].To));
+        Assert.Equal(("SNZG", "SBXX"), (plans[2].From, plans[2].To));
+        Assert.Equal(BriefingLegKind.Navigation, plans[2].Kind);
+        Assert.Equal(new[] { multi, carga }, plans[2].Delivered);
+        Assert.Contains(carga, plans[1].Onboard);
+        Assert.Contains(carga, plans[2].Onboard);
+    }
 }
