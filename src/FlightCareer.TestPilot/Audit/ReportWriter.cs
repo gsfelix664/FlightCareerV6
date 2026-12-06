@@ -1,0 +1,238 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text;
+using FlightCareer.TestPilot.Engine;
+
+namespace FlightCareer.TestPilot.Audit
+{
+    public static class ReportWriter
+    {
+        private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
+
+        public static void Write(string runDirectory, string flightName, ReplayResult r, IReadOnlyList<AuditCheck> checks)
+        {
+            if (string.IsNullOrWhiteSpace(runDirectory))
+            {
+                throw new ArgumentException("Diretório de saída não informado.", nameof(runDirectory));
+            }
+            ArgumentNullException.ThrowIfNull(r);
+            ArgumentNullException.ThrowIfNull(checks);
+
+            Directory.CreateDirectory(runDirectory);
+
+            WriteCsv(Path.Combine(runDirectory, "relatorio.csv"), flightName, checks);
+            WriteMarkdown(Path.Combine(runDirectory, "resumo.md"), flightName, r, checks);
+        }
+
+        private static void WriteCsv(string path, string flightName, IReadOnlyList<AuditCheck> checks)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine("voo;verificacao;status;esperado;observado;detalhe");
+
+            foreach (var c in checks)
+            {
+                sb.Append(EscapeCsv(flightName)).Append(';')
+                  .Append(EscapeCsv(c.Id)).Append(';')
+                  .Append(EscapeCsv(StatusLabel(c.Status))).Append(';')
+                  .Append(EscapeCsv(c.Expected)).Append(';')
+                  .Append(EscapeCsv(c.Observed)).Append(';')
+                  .AppendLine(EscapeCsv(c.Detail));
+            }
+
+            File.WriteAllText(path, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        }
+
+        private static void WriteMarkdown(string path, string flightName, ReplayResult r, IReadOnlyList<AuditCheck> checks)
+        {
+            int okCount = checks.Count(c => c.Status == AuditStatus.Ok);
+            int warnCount = checks.Count(c => c.Status == AuditStatus.Aviso);
+            int failCount = checks.Count(c => c.Status == AuditStatus.Falha);
+
+            var failures = checks.Where(c => c.Status == AuditStatus.Falha).ToList();
+            var warnings = checks.Where(c => c.Status == AuditStatus.Aviso).ToList();
+
+            var sb = new StringBuilder();
+            sb.AppendLine($"# Resumo da auditoria — {flightName} ({DateTime.Now:yyyy-MM-dd HH:mm:ss})");
+            sb.AppendLine();
+            sb.AppendLine($"**Contagem:** {okCount} OK · {warnCount} AVISO · {failCount} FALHA");
+            sb.AppendLine();
+
+            sb.AppendLine("## Falhas");
+            if (failures.Count == 0)
+            {
+                sb.AppendLine("Nenhuma falha.");
+            }
+            else
+            {
+                foreach (var f in failures)
+                {
+                    string detail = string.IsNullOrWhiteSpace(f.Detail) ? string.Empty : $" — {f.Detail}";
+                    sb.AppendLine($"- **{f.Id}**: esperado `{f.Expected}`, observado `{f.Observed}`{detail}");
+                }
+            }
+            sb.AppendLine();
+
+            sb.AppendLine("## Avisos");
+            if (warnings.Count == 0)
+            {
+                sb.AppendLine("Nenhum aviso.");
+            }
+            else
+            {
+                foreach (var w in warnings)
+                {
+                    string detail = string.IsNullOrWhiteSpace(w.Detail) ? string.Empty : $" — {w.Detail}";
+                    sb.AppendLine($"- **{w.Id}**: esperado `{w.Expected}`, observado `{w.Observed}`{detail}");
+                }
+            }
+            sb.AppendLine();
+
+            sb.AppendLine("## Resultado");
+            if (!r.Started)
+            {
+                sb.AppendLine($"- **Estado:** BLOQUEADO AO INICIAR ({r.StartBlockedReason})");
+            }
+            else if (r.Outcome != null)
+            {
+                sb.AppendLine($"- **Sucesso:** {r.Outcome.Success}");
+                sb.AppendLine($"- **Receita:** R$ {r.Outcome.Revenue.ToString("F2", PtBr)}");
+                sb.AppendLine($"- **XP:** {r.Outcome.XP}");
+                sb.AppendLine($"- **Mensagem:** {r.Outcome.Message}");
+            }
+            else if (r.Cancelled)
+            {
+                sb.AppendLine("- **Estado:** CANCELADO antes da decolagem");
+            }
+            else if (r.TotalLoss)
+            {
+                sb.AppendLine("- **Estado:** PERDA TOTAL");
+            }
+            else
+            {
+                sb.AppendLine("- **Estado:** NÃO TERMINOU");
+            }
+
+            var vDuration = TimeSpan.FromSeconds(r.VirtualFlightSeconds);
+            sb.AppendLine($"- **Duração virtual:** {vDuration:hh\\:mm\\:ss} ({(r.VirtualFlightSeconds / 60.0).ToString("F1", PtBr)} min)");
+            sb.AppendLine($"- **Tempo real:** {r.WallSeconds.ToString("F2", PtBr)} s ({r.EventsDelivered} eventos)");
+            sb.AppendLine($"- **Combustível final a bordo:** {r.FinalOnboardFuelGallons.ToString("F1", PtBr)} gal");
+            sb.AppendLine($"- **Blackbox:** {r.BlackboxPath ?? "(nenhum gerado)"}");
+            sb.AppendLine();
+
+            sb.AppendLine("## Preparação");
+            if (r.Prepared == null)
+            {
+                sb.AppendLine("Preparação não concluída.");
+            }
+            else
+            {
+                var p = r.Prepared;
+                sb.AppendLine($"- **Piloto:** `{p.PilotId}`");
+                sb.AppendLine($"- **Avião:** {p.AircraftPrefix} (`{p.AircraftId}`)");
+                sb.AppendLine($"- **Origem:** {p.OriginIcao}");
+                sb.AppendLine($"- **Destino esperado:** {p.ExpectedDestinationIcao}");
+                sb.AppendLine($"- **Missão:** `[{(string.IsNullOrWhiteSpace(p.MissionSubId) ? "-" : p.MissionSubId)}]` {p.MissionTitle} (`{p.MissionId}`)");
+                sb.AppendLine($"- **Cabe na trajetória:** {(p.MissionFitsTrack ? "Sim" : "Não")} ({p.MissionFitReason})");
+                sb.AppendLine($"- **Início usado:** {p.StartUtc:yyyy-MM-dd HH:mm:ss}Z");
+                sb.AppendLine($"- **Combustível inicial:** {p.StartFuelGallons.ToString("F1", PtBr)} gal");
+                sb.AppendLine($"- **Ajustes ({p.Adjustments.Count}):**");
+                if (p.Adjustments.Count == 0)
+                {
+                    sb.AppendLine("  - Nenhum ajuste.");
+                }
+                else
+                {
+                    foreach (var adj in p.Adjustments)
+                    {
+                        sb.AppendLine($"  - {adj}");
+                    }
+                }
+            }
+            sb.AppendLine();
+
+            sb.AppendLine("## Verificações");
+            sb.AppendLine("| Verificação | Status | Esperado | Observado | Detalhe |");
+            sb.AppendLine("|---|---|---|---|---|");
+            foreach (var c in checks)
+            {
+                sb.Append("| ").Append(EscapeMd(c.Id))
+                  .Append(" | ").Append(StatusLabel(c.Status))
+                  .Append(" | ").Append(EscapeMd(c.Expected))
+                  .Append(" | ").Append(EscapeMd(c.Observed))
+                  .Append(" | ").Append(EscapeMd(c.Detail))
+                  .AppendLine(" |");
+            }
+            sb.AppendLine();
+
+            sb.AppendLine("## Alertas do addon");
+            if (r.Alerts.Count == 0)
+            {
+                sb.AppendLine("Nenhum alerta.");
+            }
+            else
+            {
+                foreach (var alert in r.Alerts)
+                {
+                    sb.AppendLine($"- {alert}");
+                }
+            }
+            sb.AppendLine();
+
+            sb.AppendLine("## Status");
+            if (r.StatusLog.Count == 0)
+            {
+                sb.AppendLine("Nenhum status registrado.");
+            }
+            else
+            {
+                foreach (var (utc, status) in r.StatusLog)
+                {
+                    sb.AppendLine($"- `{utc:HH:mm:ss}Z` {status}");
+                }
+            }
+            sb.AppendLine();
+
+            sb.AppendLine("## Marcadores do piloto");
+            if (r.Marks.Count == 0)
+            {
+                sb.AppendLine("Nenhum marcador.");
+            }
+            else
+            {
+                foreach (var mark in r.Marks)
+                {
+                    sb.AppendLine($"- {mark}");
+                }
+            }
+
+            File.WriteAllText(path, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+        }
+
+        private static string StatusLabel(AuditStatus status) => status switch
+        {
+            AuditStatus.Ok => "OK",
+            AuditStatus.Aviso => "AVISO",
+            AuditStatus.Falha => "FALHA",
+            _ => status.ToString().ToUpperInvariant()
+        };
+
+        private static string EscapeCsv(string? value)
+        {
+            string s = value ?? string.Empty;
+            if (s.IndexOfAny(new[] { ';', '"', '\r', '\n' }) >= 0)
+            {
+                return $"\"{s.Replace("\"", "\"\"")}\"";
+            }
+            return s;
+        }
+
+        private static string EscapeMd(string? value)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+            return value.Replace("|", "\\|").Replace("\r\n", " ").Replace("\n", " ").Replace("\r", " ");
+        }
+    }
+}

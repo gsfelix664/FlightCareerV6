@@ -28,3 +28,5 @@ dotnet run --project src/FlightCareer.TestPilot -- replay <input.jsonl.gz> [--re
 - `--seed`: semente determinística para `IRandomSource` (padrão `1`).
 - `--out`: pasta base das execuções (padrão `<pasta do exe>/logs/test-pilot/<yyyyMMdd-HHmmss>/`).
 - `--keep-db`: copia o banco de trabalho para a pasta da execução antes de limpar a pasta temporária.
+- Saída na pasta da execução: `execucao.log`, `relatorio.csv` (UTF-8 com BOM, `;`) e `resumo.md` (falhas no topo).
+- Códigos de saída: `0` = nenhuma verificação `FALHA`; `1` = alguma verificação `FALHA` ou erro de execução; `2` = erro de uso/argumentos/arquivo não encontrado.

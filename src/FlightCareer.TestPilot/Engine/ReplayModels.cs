@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FlightCareer.Application.DTOs;
+using FlightCareer.TestPilot.Audit;
 
 namespace FlightCareer.TestPilot.Engine
 {
@@ -29,7 +30,9 @@ namespace FlightCareer.TestPilot.Engine
         string ExpectedDestinationIcao,
         DateTime StartUtc,
         double StartFuelGallons,
-        IReadOnlyList<string> Adjustments);
+        IReadOnlyList<string> Adjustments,
+        bool MissionFitsTrack = true,
+        string MissionFitReason = "");
 
     public sealed class ReplayResult
     {
@@ -40,6 +43,11 @@ namespace FlightCareer.TestPilot.Engine
         public bool TotalLoss { get; set; }
         public FlightOutcome? Outcome { get; set; }
         public PreparedFlight? Prepared { get; set; }
+        public CareerSnapshot? Before { get; set; }
+        public CareerSnapshot? After { get; set; }
+        public long AppErrorsBytesBefore { get; set; }
+        public string AppErrorsNewText { get; set; } = string.Empty;
+        public double FinalOnboardFuelGallons { get; set; }
         public List<string> Alerts { get; } = new();
         public List<(DateTime Utc, string Status)> StatusLog { get; } = new();
         public List<string> Marks { get; } = new();
