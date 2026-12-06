@@ -13,7 +13,9 @@
 ## Aberto (bugs)
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
-| B-2 | P2 | voos 25/11 e 2–5/12 | Pneus −3 a −4 % por voo com toques suaves (`tireDamagePer100Fpm` = 2,0) | `plans/achados-voo-sdco.md` |
+| B-2 | P2 | voos 25/11, 2–5/12 e 06/12 | Pneus −3 a −4 % por voo com toques suaves (`tireDamagePer100Fpm` = 2,0). 06/12: 64,1 → 59,7 % com 5 toques ≤ 220 fpm (ver B-5) | `plans/achados-voo-sdco.md` |
+| B-5 | P2 | 06/12 (C172, SDAM) | Um quique de 0,1–0,3 s no TGL 1 gerou dois eventos TOQUE (1793,4 s e 1794,4 s, traces sobrepostos) e um terceiro 9 s depois (1803,1 s, 33 fpm a 84 kt). Conferir se cada evento aplica dano de pneu/trem (pode explicar parte do B-2) | blackbox `flight_20261206_092203_SDAM_SDAM_PR-DJJ.csv` |
+| B-6 | P3 | 06/12 | Resumo do blackbox mostra "Touchdown FPM: 220" (TGL 2), não o pouso final (103 fpm). Conferir se a nota do pouso usa o pior toque de propósito | mesmo blackbox |
 | B-3 | P3 | 05/12 | METAR emprestado só procura nas estações já em cache (pode vir de longe) | `sistemas/missoes-quadro.md` |
 | B-4 | P3 | — | Dados sem fonte: SBST sem torre, `SDNY` = Ushuaia no MSFS, `SBJF` sem `mro` | — |
 

@@ -79,6 +79,15 @@ namespace FlightCareer.UI.Services
             _contextReader = contextReader ?? throw new ArgumentNullException(nameof(contextReader));
             // Grava também o que o addon recebe (pacote a pacote) para reprodução e piloto de teste.
             if (simConnect != null) _inputRecorder = new SimInputRecorder(simConnect);
+            if (_inputRecorder != null && simConnect is SimConnectService concrete)
+            {
+                // Eventos fora da interface: toque/crash a cada 2 frames, panes e comandos do piloto.
+                var input = _inputRecorder;
+                concrete.OnFastFlightReceived += s => input.Record("fast", s);
+                concrete.OnFailureStateReceived += s => input.Record("failure", s);
+                concrete.OnMaskedEvent += (name, data) => input.Record("masked", new { name, data });
+                concrete.OnObservedEvent += (name, data) => input.Record("observed", new { name, data });
+            }
         }
 
         /// <summary>Arquivo <c>-input.jsonl.gz</c> da gravação atual (entrada do addon), se houver.</summary>
