@@ -16,7 +16,7 @@ namespace FlightCareer.Infrastructure.Services
     /// Grava tudo o que o addon recebe do simulador, pacote a pacote, para reproduzir o voo no app
     /// (modo Debug) e servir de base ao piloto de teste (docs/plans/piloto-teste-automatico.md).
     /// Formato: JSON Lines compactado (<c>-input.jsonl.gz</c>), uma linha por evento:
-    /// <c>{"t":"UTC ISO","k":"tel|fuel|weight|integrity|crash|reload|mark","d":{...}}</c>.
+    /// <c>{"t":"UTC ISO","k":"tel|fuel|weight|integrity|crash|reload|mark|fast|failure|masked|observed","d":{...}}</c>.
     /// Liga e desliga junto com o REC do HUD.
     /// </summary>
     public sealed class SimInputRecorder : IDisposable
@@ -71,6 +71,12 @@ namespace FlightCareer.Infrastructure.Services
         }
 
         public void Mark(string text) => Write("mark", new { text });
+
+        /// <summary>
+        /// Grava um evento que não está em <see cref="ISimConnectService"/> (leitura rápida de toque,
+        /// estado de panes, comandos do piloto). Sem gravação ativa, não faz nada.
+        /// </summary>
+        public void Record<T>(string kind, T payload) => Write(kind, payload);
 
         public void Stop()
         {

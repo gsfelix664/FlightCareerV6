@@ -50,8 +50,9 @@ Ordem: TP-0 (com os voos de referência) → TP-1 (perfis tirados deles) → TP-
 - Voos de teste na **carreira principal**: o banco atual é de teste (usuário).
 
 ## 6. Roteiro dos dois voos de referência (C152)
-**Antes de cada voo:** feche o app e copie o banco (o Claude compara antes × depois: caixa, XP, nível, desgaste, inspeções):
-`Copy-Item src\FlightCareer.UI\bin\Debug\net10.0-windows\flightcareer.db "$env:LOCALAPPDATA\FlightCareer\sensor-logs\antes-voo<N>.db"`
+**Antes de cada voo:** feche o app e copie o banco **com o `-wal`** (o SQLite guarda as mudanças recentes nele; no voo 1 a cópia só do `.db` ficou parada em 05/12). O Claude compara antes × depois (caixa, XP, nível, desgaste, inspeções):
+`Copy-Item src\FlightCareer.UIin\Debug
+et10.0-windowslightcareer.db* "$env:LOCALAPPDATA\FlightCareer\sensor-logs\" ; Get-ChildItem "$env:LOCALAPPDATA\FlightCareer\sensor-logslightcareer.db*" | Rename-Item -NewName { $_.Name -replace '^flightcareer', 'antes-voo<N>' }`
 Depois, abra o app, aceite o contrato e **ligue o REC no HUD antes de ligar o avião** (frio e escuro); desligue só depois do corte e do resumo de pagamento. A cada abuso, digite o texto na caixa ao lado do REC e clique **Marcar** ("flap 30 a 120 kt", "pouso duro") para o Claude achar o trecho. Pode usar 16× no cruzeiro (o REC grava a `SIMULATION RATE`).
 
 **Voo 1 — normal (circuito ou navegação curta com TGL):** partida com checklist, luzes (beacon, nav, táxi, pouso), táxi lento, decolagem com flap 10, subida normal, curvas de 15–25°, 1 TGL, pouso completo macio (< 200 fpm) na pista, táxi, corte. No addon: abastecer e abrir o Hangar para ver o desgaste.
@@ -59,3 +60,15 @@ Depois, abra o app, aceite o contrato e **ligue o REC no HUD antes de ligar o av
 **Voo 2 — abusivo (mesmo avião, contrato parecido):** sem luzes na partida, partida com acelerador aberto, táxi rápido com curva fechada, decolagem sem flap e outra com flap 30, curvas de 45–60° com G alto, estol, mergulho até Vne/overspeed, flap acima de Vfe, RPM acima do limite, pouso duro (> 600 fpm), quique, pouso de lado/rápido, frenagem forte, toque fora da pista (grama) se der, pausa e 16× no meio. Se quiser, termine com um crash (última coisa, depois de tudo gravado).
 
 **Depois dos dois:** avise o Claude. Ele analisa (bugs vão para `docs/BACKLOG.md`) e tira dos dois voos os perfis das fases (TP-0/TP-1).
+
+## 7. Voo de referência 1 (2026-12-06, C172 PR-DJJ, SDAM local, área de instrução N)
+- Arquivos: `20261206-0914-C172SP_G1000_Passengers*` (REC em 5 partes por recarga do avião, `-input.jsonl.gz` 1,8 MB com 49 marcadores) e blackbox `flight_20261206_092203_SDAM_SDAM_PR-DJJ.csv`. Foi C172, não C152.
+- Resultado: pago R$ 1.297,61 "BOM", 229 XP, 36,7 min, nota 87 %; sem inspeção nova (o tailstrike não voltou). Toques: TGL 1 com quique (137/126/33 fpm), TGL 2 220 fpm, final 103 fpm. Pneus 64,1 → 59,7 %. Bugs: B-2, B-5, B-6 do `BACKLOG.md`.
+- **O que o addon recebe** (medido): `tel` (`SimTelemetry`), `fuel`, `weight` e `integrity` a **~1 Hz**. Faltaram no voo 1 (corrigido depois, REC-INPUT-2): `fast` (`SimFastFlightState`, a cada 2 frames: detector de toque e crash), `failure` (`SimFailureState`), `masked`/`observed` (comandos do piloto). O voo 2 já sai completo.
+
+## 8. Notas para a spec da TP-0 (reprodução)
+- O `FlightMonitor` mede o tempo pelo relógio do PC × `SimulationRate` (`SimTimeStep`). Reproduzir a k× = enviar os pacotes k× mais rápido **e** multiplicar `SimulationRate` por k; o toque usa `_fastClock` (relógio do PC) e a janela de quique na decolagem também, como no MSFS acelerado.
+- `SimulationRate > 1,01` liga `_usedTimeAcceleration`: a reprodução acelerada não pode contar como abuso (marcar a reprodução e não setar a flag, ou aceitar e documentar).
+- Hoje o modo Debug só injeta `SimTelemetry` (`SetDebugData`). Faltam injetar `CurrentFuelState`, `CurrentWeightState`/`HasWeightState`, `CurrentIntegrityState` e disparar `OnFastFlightReceived`, `OnFailureStateReceived`, `OnObservedEvent`/`OnMaskedEvent`, `OnCrashEvent`, `OnAircraftReloaded` — mexe em `SimConnectService` (arquivo quente): Gemini com spec passo a passo.
+- No modo Debug, comandos para o sim (`SendEvent`, `SetFuelTanks`, falhas) devem só ser registrados, sem SimConnect.
+- A missão aceita na reprodução precisa ter a mesma origem; a área/rota sorteada pode diferir do voo original (o pagamento pode mudar: o teste confere que o pipeline roda inteiro, sem erro, e grava voo, caixa, XP e desgaste).

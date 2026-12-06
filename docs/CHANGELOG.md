@@ -3995,3 +3995,9 @@
 - Teste `SimInputRecorderTests`: o struct volta igual da gravação (inclui `Title` e `NaN`).
 - `piloto-teste-automatico.md`: base real (dois voos de C152, normal e abusivo) + mutação; TP-0 (reprodução do voo gravado); decisão: voos de teste na carreira principal; roteiro dos dois voos (§ 6).
 - Não testado no MSFS (tamanho do arquivo e custo de gravar a 30 Hz a conferir no primeiro voo).
+
+## 2026-12-06 - Voo de referência 1 analisado e gravador completo (Claude) (REC-INPUT-2)
+- Voo 1 (C172 PR-DJJ, SDAM, área de instrução): pago "BOM", sem inspeção nova; bugs B-2 (pneus), B-5 (quique gera 2–3 eventos de toque) e B-6 (resumo mostra o TGL, não o pouso final) no `BACKLOG.md`.
+- `-input.jsonl.gz` passa a gravar também `fast` (leitura rápida de toque/crash), `failure`, `masked` e `observed` (eventos do `SimConnectService` fora da interface), via `SimInputRecorder.Record`.
+- Plano do piloto de teste: § 7 (voo 1) e § 8 (notas da spec da TP-0: tempo × `SimulationRate`, injeção dos outros estados no modo Debug); roteiro corrigido para copiar o banco com o `-wal`.
+- Não testado no MSFS. Build do UI conferido em pasta temporária (o app estava aberto).
