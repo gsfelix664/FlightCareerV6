@@ -4053,3 +4053,8 @@
 - `SlowTouchdownEstimator` (`Domain/Components`) + 7 testes unitários (`SlowTouchdownEstimatorTests`): captura `max(0, -VerticalSpeed)` apenas na transição ar→solo do 1º quadro no solo.
 - `FlightMonitor`: remove uso de `VELOCITY BODY Y` na detecção de toque/finalização em 1 Hz, exige saída do solo (`slowContact`) para registrar quique, incrementa `_flightTouchdowns` e registra `TOQUE_1HZ` na blackbox.
 - Replay do voo 1: 3 pousos (128, 256 e 160 FPM), nenhum `POUSO BOUNCE`, sem `HARD_LANDING_INSPECTION`, auditoria 20 OK. Não testado no MSFS ao vivo.
+
+## 2026-12-06 - Pneus no pouso suave: derrapagem só com freio (B-2) (Claude)
+- Diagnóstico com o piloto de teste (voo 1, 3 pousos de 128–256 fpm): a perda vem das peças `tires.main`/`tires.nose`, não do `tireDamagePer100Fpm` (que só vale acima de 400 fpm). Desgaste natural por ciclo 70/75 = 0,93 % e 70/60 = 1,17 % por pouso (calibração "real ÷ 4" de 19/11) + `ground_tire_skid` disparado pelo `GEAR IS SKIDDING` que o MSFS liga ~0,5–1 s em cada toque e na corrida, sem freio e com `GEAR SKIDDING FACTOR` sempre 0.
+- `PartEventDeriver.CheckGroundTireSkid`: derrapagem só conta com freio médio ≥ 10 % ou freio de estacionamento (sem a posição dos freios no frame, comportamento antigo). Teste novo `Derrapagem_sem_freio_no_toque_nao_emite`; o de 4 s passou a aplicar freio.
+- Replay do voo 1: `tires.main` −3,75 → −3,45 %, `tires.nose` −3,70 → −3,50 % (só desgaste por ciclo); auditoria 20 OK. Build 0 erros; 1.977 testes + 3 do piloto de teste. Não testado no MSFS ao vivo (frenagem com roda travada).
