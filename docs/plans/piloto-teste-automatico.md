@@ -24,15 +24,37 @@ Conclusão: o caminho certo é **automatizar a injeção que já existe**, porqu
 - Com o modo de teste ligado: o slew **não invalida**, registra `SLEW (teste)` no blackbox/REC e o voo fica marcado `TEST`. Durante o slew o `FlightMonitor` já trata como pausa de movimento (`motionPaused`), então desgaste e tempo de voo param. Desligado, tudo como hoje.
 - Uso típico: decolar, subir, ligar slew até perto do destino, desligar, aproximar e pousar de verdade. Combinado com 16× no MSFS, um voo longo fica em ~10 min.
 
+## 3b. Base real: dois voos de referência do C152 (decisão do usuário, 2026-12-06)
+- O usuário voa **dois voos reais de C152** (um normal, um abusivo) com o REC ligado. Eles são a **base** do piloto IA: o gerador não inventa valores, ele parte do que o C152 real produziu e **varia** a partir daí.
+- Desde 2026-12-06 o REC grava também `<prefixo>-input.jsonl.gz` (`SimInputRecorder`): **cada pacote que o addon recebe** (`SimTelemetry` a ~30 Hz, combustível, peso, integridade, crash, recarga do avião e os marcadores do HUD). É exatamente o que o piloto IA precisa injetar; o CSV de 445 sensores (~1–2 Hz) e o blackbox completam a análise.
+- **Como os dados reais viram o piloto IA:**
+  1. **Reprodução fiel (TP-0):** ler o `-input.jsonl.gz` e reinjetar no app pelo modo Debug, no ritmo original ou acelerado. O addon deve dar o mesmo pagamento, XP e desgaste do voo real: vira teste de regressão do pipeline inteiro.
+  2. **Perfil por fase:** cortar o voo real em fases (frio, partida, táxi, decolagem, subida, cruzeiro, descida, aproximação, toque, rolagem, corte) e tirar de cada uma as faixas e a dinâmica (velocidade, VS, pitch, banco, G, RPM, CHT, flaps, luzes, freios, combustível por minuto).
+  3. **Mutação:** o gerador recombina as fases e sorteia valores **dentro e fora** das faixas reais: decolagem sem flap ou com flap 30, sem luzes, banco e G fora do normal, pouso macio, duro, com quique, fora da pista, de lado ou rápido, TGL, arremetida, pane, pausa, slew. O voo abusivo real ensina como cada abuso aparece nos dados; o normal dá o "centro" das faixas.
+  4. Cada voo gerado grava a semente e o cenário: um bug achado pode ser repetido igual.
+- **Carreira:** os voos de teste vão na **carreira principal** (decisão do usuário: o banco atual é de teste).
+
 ## 4. Tarefas (cada uma com spec para o Gemini; arquivos quentes com revisão linha a linha)
 | ID | Escopo | Arquivos |
 |---|---|---|
+| TP-0 | Reprodução de um `-input.jsonl.gz` no app pelo modo Debug (ritmo 1× a 64×), botão na janela de Debug | `DebugViewModel`, Infrastructure (leitor) |
 | TP-1 | `TestFlightScenario` + `ScriptedFlightGenerator` (Domain) + testes (perfil coerente: VS no toque, tempo, distância, fases) | Domain, Tests |
 | TP-2 | Painel "Piloto de teste" na janela de Debug: cenário, aceleração, "Voar contrato aceito", parar | `DebugViewModel`, `DebugWindow.xaml` |
 | TP-3 | Lote de N voos + resumo CSV + resposta automática dos diálogos no modo de teste | `MainViewModel`/`BriefingViewModel` (quentes) |
 | TP-4 | Modo de teste + botão SLEW (evento no SDK) sem invalidar | `FlightMonitor`, `SimConnectService` (quentes), HUD |
 
-Ordem: TP-1 → TP-2 (já dá para clicar e voar um contrato) → TP-4 → TP-3.
+Ordem: TP-0 (com os voos de referência) → TP-1 (perfis tirados deles) → TP-2 (já dá para clicar e voar um contrato) → TP-4 → TP-3.
 
-## 5. Decisão aberta (usuário)
-- Voos de teste na **carreira principal** ou num **piloto separado** (recomendação: piloto "TESTE" separado ou cópia do `flightcareer.db`, para não sujar caixa, XP e histórico da carreira real).
+## 5. Decisão (2026-12-06)
+- Voos de teste na **carreira principal**: o banco atual é de teste (usuário).
+
+## 6. Roteiro dos dois voos de referência (C152)
+**Antes de cada voo:** feche o app e copie o banco (o Claude compara antes × depois: caixa, XP, nível, desgaste, inspeções):
+`Copy-Item src\FlightCareer.UI\bin\Debug\net10.0-windows\flightcareer.db "$env:LOCALAPPDATA\FlightCareer\sensor-logs\antes-voo<N>.db"`
+Depois, abra o app, aceite o contrato e **ligue o REC no HUD antes de ligar o avião** (frio e escuro); desligue só depois do corte e do resumo de pagamento. A cada abuso, digite o texto na caixa ao lado do REC e clique **Marcar** ("flap 30 a 120 kt", "pouso duro") para o Claude achar o trecho. Pode usar 16× no cruzeiro (o REC grava a `SIMULATION RATE`).
+
+**Voo 1 — normal (circuito ou navegação curta com TGL):** partida com checklist, luzes (beacon, nav, táxi, pouso), táxi lento, decolagem com flap 10, subida normal, curvas de 15–25°, 1 TGL, pouso completo macio (< 200 fpm) na pista, táxi, corte. No addon: abastecer e abrir o Hangar para ver o desgaste.
+
+**Voo 2 — abusivo (mesmo avião, contrato parecido):** sem luzes na partida, partida com acelerador aberto, táxi rápido com curva fechada, decolagem sem flap e outra com flap 30, curvas de 45–60° com G alto, estol, mergulho até Vne/overspeed, flap acima de Vfe, RPM acima do limite, pouso duro (> 600 fpm), quique, pouso de lado/rápido, frenagem forte, toque fora da pista (grama) se der, pausa e 16× no meio. Se quiser, termine com um crash (última coisa, depois de tudo gravado).
+
+**Depois dos dois:** avise o Claude. Ele analisa (bugs vão para `docs/BACKLOG.md`) e tira dos dois voos os perfis das fases (TP-0/TP-1).
