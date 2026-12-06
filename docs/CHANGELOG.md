@@ -4048,3 +4048,8 @@
 - Build 0 erros; 1.969 testes + 3 do piloto de teste. Não testado no MSFS (reprodução de voo gravado e voo sintético).
 
 - `CLAUDE.md`: nova seção "Piloto de teste" (o que faz, comando, quando usar, testes de integração, regra do `IClock` no pipeline de voo e limites atuais), para as próximas sessões saberem que podem testar voos simulados sem o MSFS.
+
+## 2026-12-06 - Toque pela telemetria de 1 s sem leitura rápida (B-7) (Gemini)
+- `SlowTouchdownEstimator` (`Domain/Components`) + 7 testes unitários (`SlowTouchdownEstimatorTests`): captura `max(0, -VerticalSpeed)` apenas na transição ar→solo do 1º quadro no solo.
+- `FlightMonitor`: remove uso de `VELOCITY BODY Y` na detecção de toque/finalização em 1 Hz, exige saída do solo (`slowContact`) para registrar quique, incrementa `_flightTouchdowns` e registra `TOQUE_1HZ` na blackbox.
+- Replay do voo 1: 3 pousos (128, 256 e 160 FPM), nenhum `POUSO BOUNCE`, sem `HARD_LANDING_INSPECTION`, auditoria 20 OK. Não testado no MSFS ao vivo.
