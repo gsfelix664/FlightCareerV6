@@ -13,6 +13,7 @@ namespace FlightCareer.Infrastructure.Services
     /// <summary>Uma linha do <c>-input.jsonl.gz</c>: segundos desde o início da gravação, tipo e conteúdo.</summary>
     public sealed record SimInputEntry(double OffsetSeconds, string Kind, JsonElement Data)
     {
+        public DateTime Utc { get; init; }
         public T As<T>() => Data.Deserialize<T>(SimInputLogReader.JsonOptions)!;
     }
 
@@ -20,6 +21,7 @@ namespace FlightCareer.Infrastructure.Services
     public sealed class SimInputLog
     {
         public IReadOnlyList<SimInputEntry> Entries { get; }
+        public DateTime StartUtc => Entries.Count == 0 ? DateTime.MinValue : Entries[0].Utc;
         public double DurationSeconds => Entries.Count == 0 ? 0 : Entries[^1].OffsetSeconds;
         public IReadOnlyList<(double OffsetSeconds, string Text)> Marks { get; }
         /// <summary>Linhas ignoradas (fim do arquivo cortado se o app fechou no meio da gravação).</summary>
@@ -94,12 +96,21 @@ namespace FlightCareer.Infrastructure.Services
                 {
                     using var doc = JsonDocument.Parse(line);
                     var root = doc.RootElement;
-                    var t = DateTime.Parse(root.GetProperty("t").GetString()!, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
-                    start ??= t;
+                    var parsed = DateTime.Parse(root.GetProperty("t").GetString()!, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
+                    var utc = parsed.Kind switch
+                    {
+                        DateTimeKind.Utc => parsed,
+                        DateTimeKind.Local => parsed.ToUniversalTime(),
+                        _ => DateTime.SpecifyKind(parsed, DateTimeKind.Utc)
+                    };
+                    start ??= utc;
                     entries.Add(new SimInputEntry(
-                        (t - start.Value).TotalSeconds,
+                        (utc - start.Value).TotalSeconds,
                         root.GetProperty("k").GetString() ?? string.Empty,
-                        root.GetProperty("d").Clone()));
+                        root.GetProperty("d").Clone())
+                    {
+                        Utc = utc
+                    });
                 }
                 catch (Exception ex) when (ex is JsonException or FormatException or KeyNotFoundException or InvalidOperationException)
                 {

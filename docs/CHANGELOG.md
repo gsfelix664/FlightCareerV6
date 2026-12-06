@@ -4029,3 +4029,10 @@
 - Criado `IClock`, `SystemClock` e `VirtualClock` em `src/FlightCareer.Domain/Utils/Clock.cs` e 5 testes em `src/FlightCareer.Tests/Utils/ClockTests.cs`.
 - Injetado `IClock` opcional (padrão `SystemClock.Instance`) em `FlightMonitor`, `PersistentFailureService`, `PartFlightSession` e `FlightTelemetryLogger`, substituindo `DateTime.Now`, `DateTime.UtcNow` e `_fastClock` (`Stopwatch`). `IRandomSource` também opcional no construtor de `FlightMonitor`.
 - Não testado no MSFS (só troca de relógio; com o relógio padrão o comportamento é o mesmo).
+
+## 2026-12-06 - Piloto de teste sem interface: motor e comando replay (H-2a) (Gemini)
+- `SimInputLogReader`: adicionado `Utc` por entrada (`SimInputEntry`) e `StartUtc` em `SimInputLog`.
+- `SensorFrameReader`: adicionado `internal InjectDebugFrame(SensorFrame)` e `InternalsVisibleTo` em `FlightCareer.UI.csproj` para `FlightCareer.TestPilot` e `FlightCareer.TestPilot.Tests`.
+- `FlightTimeline` (`Infrastructure/Replay`): linha do tempo unificada (`-input.jsonl.gz` + CSVs do REC), detecção de início automático no solo (`FindAutoStartUtc`) e posição de pouso final (`FinalGroundTel`), com 5 testes unitários + 1 teste do leitor.
+- `FlightCareer.TestPilot`: novo projeto console com `SingleThreadPump`, cópia isolada do banco via `SqliteConnection.BackupDatabase`, `FlightPipeline`, `FlightPreparation`, `InputDispatcher`, `ReplayRunner` e comando `replay`.
+- Voo 1 executado ponta a ponta em 6,11 s reais (36,7 min virtuais), sem alterar `flightcareer.db`/`-wal` do usuário. Não testado no MSFS (reprodução de voo gravado).
