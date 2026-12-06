@@ -4021,3 +4021,6 @@
 ## 2026-12-06 - Reprodução: combustível do hangar acompanha o voo gravado (Claude)
 - `FlightMonitor.StartMonitoring` (quente, lido inteiro, +27 linhas): com reprodução ativa e combustível divergente, grava no hangar o combustível a bordo da gravação (sem cobrança; banco de teste) e avisa sem bloquear ("REPRODUÇÃO: COMBUSTÍVEL AJUSTADO"). Fora da reprodução, a trava "COMBUSTÍVEL DIVERGENTE" segue igual.
 - Achado pelo usuário no teste da TP-0. Não testado no app.
+
+## 2026-12-06 - Piloto de teste sem interface: arquitetura (Claude)
+- A reprodução pela interface (TP-0) esbarrou em três travas seguidas do voo real (briefing, combustível pago, abastecimento depois de iniciar) e não alimenta o desgaste das peças (`SensorFrame` fora do `-input.jsonl.gz`). Decisão: TP-0 só para ver o voo; caminho principal = motor de voo em processo com relógio virtual, preparação direta no banco e auditoria automática (plano § 10, tarefas H-1 a H-4).

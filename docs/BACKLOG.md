@@ -34,7 +34,7 @@
 ## Funcionalidades (em ordem sugerida)
 | ID | Item | Onde |
 |---|---|---|
-| F-1 | **Piloto de teste automático + slew sem invalidar.** TP-0 (reproduzir voo gravado) feito em 06/12, falta testar no app; próximas: TP-5 mutação, TP-6 caos, TP-7 auditoria automática | `plans/piloto-teste-automatico.md` §§ 4, 9 |
+| F-1 | **Piloto de teste sem interface** (motor de voo em processo, relógio virtual, auditoria automática): H-1 a H-4. A reprodução pela interface (TP-0) fica só para ver o voo na tela | `plans/piloto-teste-automatico.md` § 10 |
 | F-2 | AIRSIM-3: missões só com `IsInSimulator`, contrato com aeroporto sumido sem multa | `plans/importador-aeroportos-simconnect.md` §§ 4.4, 4.5, 7 |
 | F-3 | Panes por disjuntor/circuito, mapa elétrico, flap elétrico × mecânico | `plans/iluminacao-panes-disjuntor.md` |
 | F-4 | Perda de desempenho na faixa amarela (depende do teste § 3) | `plans/perda-desempenho-amarelo.md` § 2 |
