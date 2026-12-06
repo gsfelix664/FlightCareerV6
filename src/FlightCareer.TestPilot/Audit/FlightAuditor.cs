@@ -1,0 +1,426 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using FlightCareer.Domain.Entities;
+using FlightCareer.TestPilot.Engine;
+
+namespace FlightCareer.TestPilot.Audit
+{
+    public enum AuditStatus
+    {
+        Ok,
+        Aviso,
+        Falha
+    }
+
+    public sealed record AuditCheck(
+        string Id,
+        AuditStatus Status,
+        string Expected,
+        string Observed,
+        string Detail);
+
+    public static class FlightAuditor
+    {
+        private const double MoneyTolerance = 0.01;
+        private const double HealthTolerance = 1e-6;
+        private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
+
+        public static IReadOnlyList<AuditCheck> Audit(ReplayResult r)
+        {
+            ArgumentNullException.ThrowIfNull(r);
+
+            var checks = new List<AuditCheck>
+            {
+                CheckInicio(r),
+                CheckFim(r)
+            };
+
+            if (!r.Started)
+            {
+                return checks;
+            }
+
+            checks.Add(CheckResultado(r));
+            checks.Add(CheckInvalidacao(r));
+            checks.Add(CheckSaldo(r));
+            checks.Add(CheckVooGravado(r));
+            checks.Add(CheckReceita(r));
+            checks.Add(CheckDuracao(r));
+            checks.Add(CheckMissaoFechada(r));
+            checks.Add(CheckXp(r));
+            checks.Add(CheckHorasAviao(r));
+            checks.Add(CheckPousos(r));
+            checks.Add(CheckPecasSaude(r));
+            checks.Add(CheckPecasHoras(r));
+            checks.Add(CheckPecasContagem(r));
+            checks.Add(CheckLocal(r));
+            checks.Add(CheckCombustivelHangar(r));
+            checks.Add(CheckBlackbox(r));
+            checks.Add(CheckErrosApp(r));
+            checks.Add(CheckAlertasErro(r));
+
+            return checks;
+        }
+
+        private static AuditCheck CheckInicio(ReplayResult r)
+        {
+            return r.Started
+                ? new AuditCheck("inicio", AuditStatus.Ok, "Monitoramento iniciado", "Iniciado", string.Empty)
+                : new AuditCheck(
+                    "inicio",
+                    AuditStatus.Falha,
+                    "Monitoramento iniciado",
+                    "Bloqueado",
+                    r.StartBlockedReason ?? "StartMonitoring retornou false.");
+        }
+
+        private static AuditCheck CheckFim(ReplayResult r)
+        {
+            bool ok = r.Finished && !r.Cancelled && r.Outcome != null;
+            string lastStatus = r.StatusLog.Count > 0 ? r.StatusLog[^1].Status : "(sem status)";
+            string observed = r.Finished && !r.Cancelled && r.Outcome != null
+                ? "Finalizado"
+                : r.Cancelled
+                    ? "Cancelado"
+                    : r.TotalLoss
+                        ? "Perda total"
+                        : "Não finalizado";
+
+            return ok
+                ? new AuditCheck("fim", AuditStatus.Ok, "Voo finalizado com Outcome", observed, lastStatus)
+                : new AuditCheck("fim", AuditStatus.Falha, "Voo finalizado com Outcome", observed, $"Último status: {lastStatus}");
+        }
+
+        private static AuditCheck CheckResultado(ReplayResult r)
+        {
+            if (r.Outcome == null)
+            {
+                return new AuditCheck("resultado", AuditStatus.Falha, "Outcome.Success = true", "Outcome nulo", "Voo não gerou FlightOutcome.");
+            }
+
+            return r.Outcome.Success
+                ? new AuditCheck("resultado", AuditStatus.Ok, "Outcome.Success = true", "Success = true", r.Outcome.Message ?? string.Empty)
+                : new AuditCheck("resultado", AuditStatus.Falha, "Outcome.Success = true", "Success = false", r.Outcome.Message ?? string.Empty);
+        }
+
+        private static AuditCheck CheckInvalidacao(ReplayResult r)
+        {
+            var invalidAlerts = r.Alerts
+                .Where(a => a.Contains("VOO INVALIDADO", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            return invalidAlerts.Count == 0
+                ? new AuditCheck("invalidacao", AuditStatus.Ok, "Sem alerta VOO INVALIDADO", "Nenhum", string.Empty)
+                : new AuditCheck("invalidacao", AuditStatus.Falha, "Sem alerta VOO INVALIDADO", $"{invalidAlerts.Count} alerta(s)", string.Join(" | ", invalidAlerts));
+        }
+
+        private static AuditCheck CheckSaldo(ReplayResult r)
+        {
+            if (r.Before == null || r.After == null)
+            {
+                return new AuditCheck("saldo", AuditStatus.Falha, "Snapshots antes/depois disponíveis", "Ausente", "Before ou After não capturado.");
+            }
+
+            double balanceDelta = r.After.Balance - r.Before.Balance;
+            double txNet = r.After.Transactions.Sum(t => t.Type == TransactionType.Expense ? -t.Amount : t.Amount);
+            double diff = Math.Abs(balanceDelta - txNet);
+
+            string expected = txNet.ToString("F2", PtBr);
+            string observed = balanceDelta.ToString("F2", PtBr);
+
+            return diff <= MoneyTolerance
+                ? new AuditCheck("saldo", AuditStatus.Ok, expected, observed, $"{r.After.Transactions.Count} lançamento(s) novo(s)")
+                : new AuditCheck("saldo", AuditStatus.Falha, expected, observed, $"Diferença: {diff.ToString("F2", PtBr)} ({r.After.Transactions.Count} lançamento(s))");
+        }
+
+        private static AuditCheck CheckVooGravado(ReplayResult r)
+        {
+            int count = r.After?.Flights.Count ?? 0;
+            return count == 1
+                ? new AuditCheck("voo_gravado", AuditStatus.Ok, "1 linha nova em Flights", "1", string.Empty)
+                : new AuditCheck("voo_gravado", AuditStatus.Falha, "1 linha nova em Flights", count.ToString(CultureInfo.InvariantCulture), $"Foram gravados {count} voos novos.");
+        }
+
+        private static AuditCheck CheckReceita(ReplayResult r)
+        {
+            if (r.Outcome == null || r.After == null || r.After.Flights.Count != 1)
+            {
+                return new AuditCheck("receita", AuditStatus.Aviso, "Flights.Revenue = Outcome.Revenue", "Indisponível", "Requer 1 voo gravado e Outcome.");
+            }
+
+            double flightRevenue = r.After.Flights[0].Revenue;
+            double outcomeRevenue = r.Outcome.Revenue;
+            double diff = Math.Abs(flightRevenue - outcomeRevenue);
+
+            string expected = outcomeRevenue.ToString("F2", PtBr);
+            string observed = flightRevenue.ToString("F2", PtBr);
+
+            return diff <= MoneyTolerance
+                ? new AuditCheck("receita", AuditStatus.Ok, expected, observed, string.Empty)
+                : new AuditCheck("receita", AuditStatus.Aviso, expected, observed, $"Diferença: {diff.ToString("F2", PtBr)}");
+        }
+
+        private static AuditCheck CheckDuracao(ReplayResult r)
+        {
+            if (r.After == null || r.After.Flights.Count != 1)
+            {
+                return new AuditCheck("duracao", AuditStatus.Falha, "Duração próxima do tempo virtual", "Sem voo gravado", "Flights novos != 1.");
+            }
+
+            double flightMin = r.After.Flights[0].DurationHours * 60.0;
+            double virtualMin = r.VirtualFlightSeconds / 60.0;
+            double diff = Math.Abs(flightMin - virtualMin);
+            double tol = Math.Max(1.0, virtualMin * 0.10);
+
+            string expected = $"{virtualMin.ToString("F1", PtBr)} min (±{tol.ToString("F1", PtBr)})";
+            string observed = $"{flightMin.ToString("F1", PtBr)} min";
+
+            return diff <= tol
+                ? new AuditCheck("duracao", AuditStatus.Ok, expected, observed, $"Diferença: {diff.ToString("F2", PtBr)} min")
+                : new AuditCheck("duracao", AuditStatus.Falha, expected, observed, $"Diferença: {diff.ToString("F2", PtBr)} min");
+        }
+
+        private static AuditCheck CheckMissaoFechada(ReplayResult r)
+        {
+            if (r.After == null)
+            {
+                return new AuditCheck("missao_fechada", AuditStatus.Falha, "Missão removida ou !IsAccepted", "Snapshot nulo", string.Empty);
+            }
+
+            bool closed = !r.After.MissionExists || !r.After.MissionIsAccepted;
+            string observed = !r.After.MissionExists
+                ? "Removida (concluída)"
+                : r.After.MissionIsAccepted
+                    ? "Ainda aceita"
+                    : "Devolvida ao quadro (!IsAccepted)";
+
+            return closed
+                ? new AuditCheck("missao_fechada", AuditStatus.Ok, "Removida ou !IsAccepted", observed, string.Empty)
+                : new AuditCheck("missao_fechada", AuditStatus.Falha, "Removida ou !IsAccepted", observed, "A missão continuou marcada como aceita após o pouso.");
+        }
+
+        private static AuditCheck CheckXp(ReplayResult r)
+        {
+            if (r.Before == null || r.After == null || r.Outcome == null)
+            {
+                return new AuditCheck("xp", AuditStatus.Falha, "Delta XP = Outcome.XP e TotalHours subiu", "Dados ausentes", string.Empty);
+            }
+
+            int deltaXp = r.After.ExperiencePoints - r.Before.ExperiencePoints;
+            double deltaHours = r.After.TotalHours - r.Before.TotalHours;
+            bool ok = deltaXp == r.Outcome.XP && deltaHours > 0.0;
+
+            string expected = $"+{r.Outcome.XP} XP e ΔHoras > 0";
+            string observed = $"+{deltaXp} XP, ΔHoras = {deltaHours.ToString("F4", PtBr)} h";
+
+            return ok
+                ? new AuditCheck("xp", AuditStatus.Ok, expected, observed, string.Empty)
+                : new AuditCheck("xp", AuditStatus.Falha, expected, observed, deltaXp != r.Outcome.XP ? "XP gravado diverge do Outcome." : "TotalHours do piloto não subiu.");
+        }
+
+        private static AuditCheck CheckHorasAviao(ReplayResult r)
+        {
+            if (r.Before == null || r.After == null)
+            {
+                return new AuditCheck("horas_aviao", AuditStatus.Falha, "AirframeHours subiu ≈ horas do voo", "Dados ausentes", string.Empty);
+            }
+
+            double deltaAirframe = r.After.AirframeHours - r.Before.AirframeHours;
+            double flightHours = r.After.Flights.Count == 1
+                ? r.After.Flights[0].DurationHours
+                : r.VirtualFlightSeconds / 3600.0;
+
+            double diff = Math.Abs(deltaAirframe - flightHours);
+            double tol = Math.Max(1e-6, flightHours * 0.20);
+            bool ok = deltaAirframe > 0.0 && diff <= tol;
+
+            string expected = $"{flightHours.ToString("F4", PtBr)} h (±20%)";
+            string observed = $"{deltaAirframe.ToString("F4", PtBr)} h";
+
+            return ok
+                ? new AuditCheck("horas_aviao", AuditStatus.Ok, expected, observed, string.Empty)
+                : new AuditCheck("horas_aviao", AuditStatus.Falha, expected, observed, deltaAirframe <= 0.0 ? "AirframeHours não subiu." : $"Diferença de {diff.ToString("F4", PtBr)} h.");
+        }
+
+        private static AuditCheck CheckPousos(ReplayResult r)
+        {
+            if (r.Before == null || r.After == null)
+            {
+                return new AuditCheck("pousos", AuditStatus.Falha, "LandingsCount subiu >= 1", "Dados ausentes", string.Empty);
+            }
+
+            int delta = r.After.LandingsCount - r.Before.LandingsCount;
+            return delta >= 1
+                ? new AuditCheck("pousos", AuditStatus.Ok, ">= +1", $"+{delta} ({r.Before.LandingsCount} → {r.After.LandingsCount})", string.Empty)
+                : new AuditCheck("pousos", AuditStatus.Falha, ">= +1", $"+{delta} ({r.Before.LandingsCount} → {r.After.LandingsCount})", "Contagem de pousos não aumentou.");
+        }
+
+        private static AuditCheck CheckPecasSaude(ReplayResult r)
+        {
+            if (r.Before == null || r.After == null)
+            {
+                return new AuditCheck("pecas_saude", AuditStatus.Falha, "Nenhuma peça com Health maior depois", "Dados ausentes", string.Empty);
+            }
+
+            var increased = new List<string>();
+            foreach (var (id, beforePart) in r.Before.Parts)
+            {
+                if (r.After.Parts.TryGetValue(id, out var afterPart) && afterPart.Health > beforePart.Health + HealthTolerance)
+                {
+                    increased.Add($"{beforePart.PartId}: {beforePart.Health.ToString("F2", PtBr)} → {afterPart.Health.ToString("F2", PtBr)}");
+                }
+            }
+
+            return increased.Count == 0
+                ? new AuditCheck("pecas_saude", AuditStatus.Ok, "Saúde não aumentou", "OK", $"{r.After.Parts.Count} peça(s) verificada(s)")
+                : new AuditCheck("pecas_saude", AuditStatus.Falha, "Saúde não aumentou", $"{increased.Count} peça(s) aumentou(aram)", string.Join("; ", increased.Take(5)));
+        }
+
+        private static AuditCheck CheckPecasHoras(ReplayResult r)
+        {
+            if (r.Before == null || r.After == null)
+            {
+                return new AuditCheck("pecas_horas", AuditStatus.Falha, "Horas/ciclos não caíram e >= 1 hora subiu", "Dados ausentes", string.Empty);
+            }
+
+            if (r.Before.Parts.Count == 0)
+            {
+                return new AuditCheck("pecas_horas", AuditStatus.Falha, "Peças provisionadas e horas incrementadas", "0 peças antes", "Nenhuma peça encontrada no banco.");
+            }
+
+            var regressed = new List<string>();
+            int hoursIncreased = 0;
+
+            foreach (var (id, beforePart) in r.Before.Parts)
+            {
+                if (!r.After.Parts.TryGetValue(id, out var afterPart)) continue;
+
+                if (afterPart.HoursSinceReplacement < beforePart.HoursSinceReplacement - HealthTolerance)
+                {
+                    regressed.Add($"{beforePart.PartId} horas {beforePart.HoursSinceReplacement:F3}→{afterPart.HoursSinceReplacement:F3}");
+                }
+                if (afterPart.CyclesSinceReplacement < beforePart.CyclesSinceReplacement)
+                {
+                    regressed.Add($"{beforePart.PartId} ciclos {beforePart.CyclesSinceReplacement}→{afterPart.CyclesSinceReplacement}");
+                }
+                if (afterPart.HoursSinceReplacement > beforePart.HoursSinceReplacement + HealthTolerance)
+                {
+                    hoursIncreased++;
+                }
+            }
+
+            bool ok = regressed.Count == 0 && hoursIncreased > 0;
+            string observed = $"{hoursIncreased} peça(s) com horas maiores, {regressed.Count} regressão(ões)";
+            string detail = regressed.Count > 0
+                ? string.Join("; ", regressed.Take(5))
+                : hoursIncreased == 0 ? "Nenhuma peça acumulou horas de voo." : string.Empty;
+
+            return ok
+                ? new AuditCheck("pecas_horas", AuditStatus.Ok, "Sem regressão e >= 1 peça com +horas", observed, detail)
+                : new AuditCheck("pecas_horas", AuditStatus.Falha, "Sem regressão e >= 1 peça com +horas", observed, detail);
+        }
+
+        private static AuditCheck CheckPecasContagem(ReplayResult r)
+        {
+            if (r.Before == null || r.After == null)
+            {
+                return new AuditCheck("pecas_contagem", AuditStatus.Aviso, "Mesmo conjunto de Ids de peças", "Dados ausentes", string.Empty);
+            }
+
+            bool same = r.Before.Parts.Count == r.After.Parts.Count &&
+                        r.Before.Parts.Keys.All(r.After.Parts.ContainsKey);
+
+            return same
+                ? new AuditCheck("pecas_contagem", AuditStatus.Ok, $"{r.Before.Parts.Count} peças (mesmos Ids)", $"{r.After.Parts.Count} peças", string.Empty)
+                : new AuditCheck("pecas_contagem", AuditStatus.Aviso, $"{r.Before.Parts.Count} peças (mesmos Ids)", $"{r.After.Parts.Count} peças", "O conjunto de Ids de peças mudou durante o voo.");
+        }
+
+        private static AuditCheck CheckLocal(ReplayResult r)
+        {
+            if (r.After == null)
+            {
+                return new AuditCheck("local", AuditStatus.Falha, "Piloto == Avião == Destino esperado", "Dados ausentes", string.Empty);
+            }
+
+            string pilotIcao = r.After.PilotAirportIcao;
+            string acIcao = r.After.AircraftLocationIcao;
+            string expectedDest = r.Prepared?.ExpectedDestinationIcao ?? string.Empty;
+
+            bool samePilotAircraft = string.Equals(pilotIcao, acIcao, StringComparison.OrdinalIgnoreCase);
+            bool matchesExpected = string.Equals(pilotIcao, expectedDest, StringComparison.OrdinalIgnoreCase);
+
+            string observed = $"Piloto={pilotIcao}, Avião={acIcao}";
+            if (!samePilotAircraft)
+            {
+                return new AuditCheck("local", AuditStatus.Falha, expectedDest, observed, "Piloto e aeronave terminaram em aeroportos diferentes.");
+            }
+
+            if (!matchesExpected)
+            {
+                return new AuditCheck("local", AuditStatus.Aviso, expectedDest, observed, $"Local final ({pilotIcao}) difere do destino esperado ({expectedDest}).");
+            }
+
+            return new AuditCheck("local", AuditStatus.Ok, expectedDest, observed, string.Empty);
+        }
+
+        private static AuditCheck CheckCombustivelHangar(ReplayResult r)
+        {
+            if (r.After == null)
+            {
+                return new AuditCheck("combustivel_hangar", AuditStatus.Falha, "FuelAmount ≈ combustível final a bordo", "Dados ausentes", string.Empty);
+            }
+
+            double tol = Math.Max(1.0, r.FinalOnboardFuelGallons * 0.02);
+            double diff = Math.Abs(r.After.FuelAmount - r.FinalOnboardFuelGallons);
+
+            string expected = $"{r.FinalOnboardFuelGallons.ToString("F1", PtBr)} gal (±{tol.ToString("F1", PtBr)})";
+            string observed = $"{r.After.FuelAmount.ToString("F1", PtBr)} gal";
+
+            return diff <= tol
+                ? new AuditCheck("combustivel_hangar", AuditStatus.Ok, expected, observed, string.Empty)
+                : new AuditCheck("combustivel_hangar", AuditStatus.Falha, expected, observed, $"Diferença: {diff.ToString("F2", PtBr)} gal");
+        }
+
+        private static AuditCheck CheckBlackbox(ReplayResult r)
+        {
+            if (string.IsNullOrWhiteSpace(r.BlackboxPath) || !File.Exists(r.BlackboxPath))
+            {
+                return new AuditCheck("blackbox", AuditStatus.Falha, "Blackbox existe com > 10 linhas", "Não encontrado", r.BlackboxPath ?? "(nulo)");
+            }
+
+            int lineCount = File.ReadLines(r.BlackboxPath).Count();
+            return lineCount > 10
+                ? new AuditCheck("blackbox", AuditStatus.Ok, "> 10 linhas", $"{lineCount} linhas", Path.GetFileName(r.BlackboxPath))
+                : new AuditCheck("blackbox", AuditStatus.Falha, "> 10 linhas", $"{lineCount} linhas", Path.GetFileName(r.BlackboxPath));
+        }
+
+        private static AuditCheck CheckErrosApp(ReplayResult r)
+        {
+            if (string.IsNullOrWhiteSpace(r.AppErrorsNewText))
+            {
+                return new AuditCheck("erros_app", AuditStatus.Ok, "Nenhuma linha nova em app-errors.log", "Vazio", string.Empty);
+            }
+
+            var lines = r.AppErrorsNewText
+                .Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
+                .Take(5)
+                .ToList();
+
+            return new AuditCheck("erros_app", AuditStatus.Falha, "Nenhuma linha nova em app-errors.log", $"{lines.Count}+ linha(s) nova(s)", string.Join(" | ", lines));
+        }
+
+        private static AuditCheck CheckAlertasErro(ReplayResult r)
+        {
+            var critical = r.Alerts
+                .Where(a => a.StartsWith("[CRÍTICO]", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            return critical.Count == 0
+                ? new AuditCheck("alertas_erro", AuditStatus.Ok, "0 alertas [CRÍTICO]", "0", string.Empty)
+                : new AuditCheck("alertas_erro", AuditStatus.Aviso, "0 alertas [CRÍTICO]", $"{critical.Count}", string.Join(" | ", critical));
+        }
+    }
+}

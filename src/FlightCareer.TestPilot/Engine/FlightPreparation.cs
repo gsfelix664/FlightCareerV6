@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using FlightCareer.Application.Services;
+using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Fuel;
 using FlightCareer.Domain.Missions;
@@ -24,6 +25,7 @@ namespace FlightCareer.TestPilot.Engine
     {
         private const double AirportSearchRadiusNm = 3.0;
         private const double AirportBoxDegrees = 0.1;
+        private const int MaxBoardGenerationAttempts = 8;
 
         public static async Task<PreparedFlightContext> PrepareAsync(
             WorkDbContextFactory factory,
@@ -33,7 +35,8 @@ namespace FlightCareer.TestPilot.Engine
             DateTime startUtc,
             SimTelemetry startTel,
             SimWeightState? startWeight,
-            SimTelemetry? finalGroundTel)
+            SimTelemetry? finalGroundTel,
+            IReadOnlyList<(DateTime Utc, SimTelemetry Tel)> track)
         {
             var ptBr = CultureInfo.GetCultureInfo("pt-BR");
             var adjustments = new List<string>();
@@ -47,6 +50,8 @@ namespace FlightCareer.TestPilot.Engine
             string aircraftPrefix;
             string missionSubId;
             string missionTitle;
+            bool missionFitsTrack;
+            string missionFitReason;
 
             await using (var ctx = await factory.CreateDbContextAsync())
             {
@@ -121,14 +126,24 @@ namespace FlightCareer.TestPilot.Engine
                     adjustments.Add($"Peça impeditiva destravada na cópia: {part.PartId} (motor {part.EngineIndex}, saúde mantida em {part.Health:F1}%)");
                 }
 
-                var mission = await ResolveMissionAsync(ctx, factory, pilot, originAirport, expectedDestIcao, options.Mission, adjustments);
+                var (chosenMission, fitsTrack, fitReason) = await ResolveMissionAsync(
+                    ctx,
+                    factory,
+                    pilot,
+                    originAirport,
+                    expectedDestIcao,
+                    options.Mission,
+                    options.Seed,
+                    track,
+                    adjustments);
 
-                if (!mission.IsAccepted)
+                var trackedMission = await ctx.Missions.FirstAsync(m => m.Id == chosenMission.Id);
+                if (!trackedMission.IsAccepted)
                 {
-                    ContractLifecycle.CaptureOriginalSnapshot(mission);
-                    mission.IsAccepted = true;
-                    mission.PilotId = pilot.Id;
-                    adjustments.Add($"Missão aceita na cópia: [{mission.SubId ?? "-"}] {mission.Title} ({mission.OriginICAO} → {mission.DestinationICAO})");
+                    ContractLifecycle.CaptureOriginalSnapshot(trackedMission);
+                    trackedMission.IsAccepted = true;
+                    trackedMission.PilotId = pilot.Id;
+                    adjustments.Add($"Missão aceita na cópia: [{trackedMission.SubId ?? "-"}] {trackedMission.Title} ({trackedMission.OriginICAO} → {trackedMission.DestinationICAO})");
                 }
 
                 await ctx.SaveChangesAsync();
@@ -136,9 +151,11 @@ namespace FlightCareer.TestPilot.Engine
                 pilotId = pilot.Id;
                 aircraftId = aircraft.Id;
                 aircraftPrefix = aircraft.Prefix;
-                missionId = mission.Id;
-                missionSubId = mission.SubId ?? string.Empty;
-                missionTitle = mission.Title;
+                missionId = trackedMission.Id;
+                missionSubId = trackedMission.SubId ?? string.Empty;
+                missionTitle = trackedMission.Title;
+                missionFitsTrack = fitsTrack;
+                missionFitReason = fitReason;
             }
 
             await using var readCtx = await factory.CreateDbContextAsync();
@@ -160,7 +177,9 @@ namespace FlightCareer.TestPilot.Engine
                 expectedDestIcao,
                 startUtc,
                 startFuelGallons,
-                adjustments);
+                adjustments,
+                missionFitsTrack,
+                missionFitReason);
 
             return new PreparedFlightContext(summary, loadedPilot, loadedAircraft, loadedMission);
         }
@@ -266,58 +285,108 @@ namespace FlightCareer.TestPilot.Engine
                 .FirstOrDefault();
         }
 
-        private static async Task<Mission> ResolveMissionAsync(
+        private sealed record EvaluatedMission(Mission Mission, bool MatchesDest, bool Fits, string Reason);
+
+        private static async Task<(Mission Mission, bool Fits, string Reason)> ResolveMissionAsync(
             AppDbContext ctx,
             WorkDbContextFactory factory,
             Pilot pilot,
             Airport originAirport,
             string expectedDestIcao,
             string? missionSubIdOption,
+            int seed,
+            IReadOnlyList<(DateTime Utc, SimTelemetry Tel)> track,
             List<string> adjustments)
         {
-            var candidates = await LoadMissionCandidatesAsync(ctx, pilot, originAirport.ICAO, missionSubIdOption);
+            var evaluated = EvaluateCandidates(
+                ctx,
+                await LoadMissionCandidatesAsync(ctx, pilot, originAirport.ICAO, missionSubIdOption),
+                expectedDestIcao,
+                track);
 
-            bool hasExactDest = candidates.Any(m =>
-                string.Equals(m.DestinationICAO, expectedDestIcao, StringComparison.OrdinalIgnoreCase));
+            bool hasFittingAtDest = evaluated.Any(c => c.MatchesDest && c.Fits);
 
-            if (!hasExactDest && string.IsNullOrWhiteSpace(missionSubIdOption))
+            if (!hasFittingAtDest && string.IsNullOrWhiteSpace(missionSubIdOption))
             {
-                // MissionGenerator.GenerateMissionsAsync limpa o ChangeTracker do contexto que recebe;
-                // por isso roda num contexto isolado antes de consultar novamente em ctx.
-                await using (var genCtx = await factory.CreateDbContextAsync())
+                for (int attempt = 1; attempt <= MaxBoardGenerationAttempts; attempt++)
                 {
-                    var genOrigin = await genCtx.Airports.AsNoTracking().FirstAsync(a => a.ICAO == originAirport.ICAO);
-                    var generator = new MissionGenerator(genCtx);
-                    await generator.GenerateMissionsAsync(genOrigin, pilot.CareerClockUtc);
-                }
+                    await using (var genCtx = await factory.CreateDbContextAsync())
+                    {
+                        var openAtOrigin = await genCtx.Missions
+                            .Where(m => m.OriginICAO == originAirport.ICAO && !m.IsAccepted)
+                            .ToListAsync();
+                        if (openAtOrigin.Count > 0)
+                        {
+                            genCtx.Missions.RemoveRange(openAtOrigin);
+                            await genCtx.SaveChangesAsync();
+                        }
 
-                adjustments.Add($"Quadro de missões gerado para {originAirport.ICAO}");
-                candidates = await LoadMissionCandidatesAsync(ctx, pilot, originAirport.ICAO, missionSubIdOption);
+                        var genOrigin = await genCtx.Airports.AsNoTracking().FirstAsync(a => a.ICAO == originAirport.ICAO);
+                        var generator = new MissionGenerator(genCtx, null, new SystemRandomSource(seed + attempt));
+                        await generator.GenerateMissionsAsync(genOrigin, pilot.CareerClockUtc);
+                    }
+
+                    evaluated = EvaluateCandidates(
+                        ctx,
+                        await LoadMissionCandidatesAsync(ctx, pilot, originAirport.ICAO, missionSubIdOption),
+                        expectedDestIcao,
+                        track);
+
+                    int fittingCount = evaluated.Count(c => c.MatchesDest && c.Fits);
+                    adjustments.Add($"Tentativa {attempt}/{MaxBoardGenerationAttempts} de gerar quadro em {originAirport.ICAO} (seed {seed + attempt}): {fittingCount} compatível(is) com a trajetória");
+
+                    if (fittingCount > 0)
+                    {
+                        hasFittingAtDest = true;
+                        break;
+                    }
+                }
             }
 
-            if (candidates.Count == 0)
+            if (evaluated.Count == 0)
             {
                 string filterMsg = string.IsNullOrWhiteSpace(missionSubIdOption) ? "" : $" com SubId '{missionSubIdOption}'";
                 throw new InvalidOperationException(
                     $"Nenhuma missão disponível em {originAirport.ICAO}{filterMsg} compatível com a fase {pilot.CareerPhase}.");
             }
 
-            var ordered = candidates
-                .OrderByDescending(m => string.Equals(m.DestinationICAO, expectedDestIcao, StringComparison.OrdinalIgnoreCase))
-                .ThenByDescending(m =>
-                    string.Equals(m.OriginICAO, m.DestinationICAO, StringComparison.OrdinalIgnoreCase) &&
-                    (m.SubId?.StartsWith("instrucao", StringComparison.OrdinalIgnoreCase) ?? false))
-                .ThenByDescending(m => m.IsAccepted && m.PilotId == pilot.Id)
-                .ThenByDescending(m => m.RewardMoney)
+            var ordered = evaluated
+                .OrderByDescending(c => c.MatchesDest)
+                .ThenByDescending(c => c.Fits)
+                .ThenByDescending(c =>
+                    string.Equals(c.Mission.OriginICAO, c.Mission.DestinationICAO, StringComparison.OrdinalIgnoreCase) &&
+                    (c.Mission.SubId?.StartsWith("instrucao", StringComparison.OrdinalIgnoreCase) ?? false))
+                .ThenByDescending(c => c.Mission.IsAccepted && c.Mission.PilotId == pilot.Id)
+                .ThenByDescending(c => c.Mission.RewardMoney)
                 .ToList();
 
             var chosen = ordered[0];
-            if (!string.Equals(chosen.DestinationICAO, expectedDestIcao, StringComparison.OrdinalIgnoreCase))
+            if (!chosen.MatchesDest)
             {
-                adjustments.Add($"AVISO: missão escolhida tem destino {chosen.DestinationICAO}, diferente do pouso esperado {expectedDestIcao}");
+                adjustments.Add($"AVISO: missão escolhida tem destino {chosen.Mission.DestinationICAO}, diferente do pouso esperado {expectedDestIcao}");
+            }
+            if (!chosen.Fits)
+            {
+                adjustments.Add($"AVISO: missão escolhida não cabe na trajetória ({chosen.Reason})");
             }
 
-            return chosen;
+            return (chosen.Mission, chosen.Fits, chosen.Reason);
+        }
+
+        private static List<EvaluatedMission> EvaluateCandidates(
+            AppDbContext ctx,
+            List<Mission> candidates,
+            string expectedDestIcao,
+            IReadOnlyList<(DateTime Utc, SimTelemetry Tel)> track)
+        {
+            var list = new List<EvaluatedMission>(candidates.Count);
+            foreach (var m in candidates)
+            {
+                bool matchesDest = string.Equals(m.DestinationICAO, expectedDestIcao, StringComparison.OrdinalIgnoreCase);
+                var (fits, reason) = MissionTrackFit.Evaluate(ctx, m, track);
+                list.Add(new EvaluatedMission(m, matchesDest, fits, reason));
+            }
+            return list;
         }
 
         private static async Task<List<Mission>> LoadMissionCandidatesAsync(
@@ -327,6 +396,7 @@ namespace FlightCareer.TestPilot.Engine
             string? missionSubIdOption)
         {
             var query = ctx.Missions
+                .AsNoTracking()
                 .Where(m => m.OriginICAO == originIcao &&
                             (!m.IsAccepted || m.PilotId == pilot.Id) &&
                             m.RequiredPhase <= pilot.CareerPhase);

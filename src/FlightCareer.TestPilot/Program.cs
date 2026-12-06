@@ -4,12 +4,16 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
+using FlightCareer.TestPilot.Audit;
 using FlightCareer.TestPilot.Engine;
 
 namespace FlightCareer.TestPilot
 {
     public static class Program
     {
+        private static readonly Regex InputSuffixRegex = new(@"-input\.jsonl(\.gz)?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
         public static int Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -37,9 +41,12 @@ namespace FlightCareer.TestPilot
             try
             {
                 ReplayResult result = SingleThreadPump.Run(() => ReplayRunner.RunAsync(options));
-                PrintResult(result);
+                string flightName = ResolveFlightName(options.InputPath);
+                var checks = FlightAuditor.Audit(result);
+                ReportWriter.Write(result.RunDirectory, flightName, result, checks);
+                PrintResult(result, checks);
 
-                return result.Started && result.Finished && result.Outcome?.Success == true ? 0 : 1;
+                return checks.Any(c => c.Status == AuditStatus.Falha) ? 1 : 0;
             }
             catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or ArgumentException)
             {
@@ -52,6 +59,16 @@ namespace FlightCareer.TestPilot
                 Console.Error.WriteLine(ex.ToString());
                 return 1;
             }
+        }
+
+        private static string ResolveFlightName(string inputPath)
+        {
+            string fileName = Path.GetFileName(inputPath);
+            if (InputSuffixRegex.IsMatch(fileName))
+            {
+                return InputSuffixRegex.Replace(fileName, string.Empty);
+            }
+            return Path.GetFileNameWithoutExtension(fileName);
         }
 
         private static bool TryParseReplayArgs(string[] args, out ReplayOptions options, out string error)
@@ -146,7 +163,7 @@ namespace FlightCareer.TestPilot
             return true;
         }
 
-        private static void PrintResult(ReplayResult result)
+        private static void PrintResult(ReplayResult result, IReadOnlyList<AuditCheck> checks)
         {
             var ptBr = CultureInfo.GetCultureInfo("pt-BR");
 
@@ -157,6 +174,7 @@ namespace FlightCareer.TestPilot
                 Console.WriteLine($"Início usado   : {p.StartUtc:yyyy-MM-dd HH:mm:ss}Z");
                 Console.WriteLine($"Avião          : {p.AircraftPrefix} ({p.OriginIcao} → esperado {p.ExpectedDestinationIcao}) | comb. inicial {p.StartFuelGallons.ToString("F1", ptBr)} gal");
                 Console.WriteLine($"Missão         : [{(string.IsNullOrWhiteSpace(p.MissionSubId) ? "-" : p.MissionSubId)}] {p.MissionTitle}");
+                Console.WriteLine($"Missão cabe    : {(p.MissionFitsTrack ? "Sim" : "Não")} ({p.MissionFitReason})");
                 Console.WriteLine($"Ajustes ({p.Adjustments.Count}):");
                 foreach (var adj in p.Adjustments)
                 {
@@ -202,6 +220,20 @@ namespace FlightCareer.TestPilot
             Console.WriteLine($"Duração virtual: {vDuration:hh\\:mm\\:ss} ({(result.VirtualFlightSeconds / 60.0).ToString("F1", ptBr)} min)");
             Console.WriteLine($"Tempo real     : {result.WallSeconds.ToString("F2", ptBr)} s ({result.EventsDelivered} eventos)");
             Console.WriteLine($"Blackbox       : {result.BlackboxPath ?? "(nenhum gerado)"}");
+
+            int okCount = checks.Count(c => c.Status == AuditStatus.Ok);
+            int warnCount = checks.Count(c => c.Status == AuditStatus.Aviso);
+            int failCount = checks.Count(c => c.Status == AuditStatus.Falha);
+            Console.WriteLine($"Auditoria      : {okCount} OK | {warnCount} AVISO | {failCount} FALHA");
+            foreach (var f in checks.Where(c => c.Status == AuditStatus.Falha))
+            {
+                Console.WriteLine($"  [FALHA] {f.Id}: esperado={f.Expected} | observado={f.Observed} ({f.Detail})");
+            }
+            foreach (var w in checks.Where(c => c.Status == AuditStatus.Aviso))
+            {
+                Console.WriteLine($"  [AVISO] {w.Id}: esperado={w.Expected} | observado={w.Observed} ({w.Detail})");
+            }
+
             Console.WriteLine($"Pasta execução : {result.RunDirectory}");
         }
 

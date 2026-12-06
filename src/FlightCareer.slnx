@@ -6,5 +6,6 @@
   <Project Path="FlightCareer.Replay/FlightCareer.Replay.csproj" />
   <Project Path="FlightCareer.SimVarProbe/FlightCareer.SimVarProbe.csproj" />
   <Project Path="FlightCareer.TestPilot/FlightCareer.TestPilot.csproj" />
+  <Project Path="FlightCareer.TestPilot.Tests/FlightCareer.TestPilot.Tests.csproj" />
   <Project Path="FlightCareer.UI/FlightCareer.UI.csproj" />
 </Solution>

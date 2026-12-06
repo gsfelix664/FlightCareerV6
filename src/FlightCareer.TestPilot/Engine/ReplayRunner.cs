@@ -13,6 +13,7 @@ using FlightCareer.Domain.Integrity;
 using FlightCareer.Domain.Sensors;
 using FlightCareer.Infrastructure.Replay;
 using FlightCareer.Infrastructure.Services;
+using FlightCareer.TestPilot.Audit;
 using FlightCareer.UI.Services;
 
 namespace FlightCareer.TestPilot.Engine
@@ -34,6 +35,9 @@ namespace FlightCareer.TestPilot.Engine
 
             string flightsLogDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs", "flights");
             var beforeBlackboxes = SnapshotBlackboxes(flightsLogDir);
+
+            string appErrorsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs", "app-errors.log");
+            result.AppErrorsBytesBefore = File.Exists(appErrorsPath) ? new FileInfo(appErrorsPath).Length : 0L;
 
             if (timeline == null)
             {
@@ -115,6 +119,7 @@ namespace FlightCareer.TestPilot.Engine
                 if (lastFrame != null) pipeline.Frames.InjectDebugFrame(lastFrame);
                 pipeline.Sim.SetDebugData(lastTel.Value);
 
+                var track = ExtractTrack(timeline, firstIdx, startUtc, lastTel.Value);
                 var finalGroundTel = timeline.FinalGroundTel();
                 var prep = await FlightPreparation.PrepareAsync(
                     pipeline.Factory,
@@ -124,9 +129,16 @@ namespace FlightCareer.TestPilot.Engine
                     startUtc,
                     lastTel.Value,
                     lastWeight,
-                    finalGroundTel);
+                    finalGroundTel,
+                    track);
 
                 result.Prepared = prep.Summary;
+                result.Before = await CareerSnapshot.TakeAsync(
+                    pipeline.Factory,
+                    prep.Pilot.Id,
+                    prep.Aircraft.Id,
+                    prep.Mission.Id);
+
                 foreach (var adj in prep.Summary.Adjustments)
                 {
                     logLines.Add($"[AJUSTE] {adj}");
@@ -239,6 +251,23 @@ namespace FlightCareer.TestPilot.Engine
                     result.VirtualFlightSeconds = Math.Max(0.0, (end - activeStartUtc.Value).TotalSeconds);
                 }
 
+                if (lastTel.HasValue)
+                {
+                    double finalEx1 = lastWeight.HasValue ? lastWeight.Value.FuelTotalGallonsEx1 : 0.0;
+                    result.FinalOnboardFuelGallons = SimLoadMath.TotalFuelGallons(
+                        finalEx1,
+                        lastTel.Value.FuelTotalGallons,
+                        lastTel.Value.UnusableFuelGallons);
+                }
+
+                result.After = await CareerSnapshot.TakeAsync(
+                    pipeline.Factory,
+                    prep.Pilot.Id,
+                    prep.Aircraft.Id,
+                    prep.Mission.Id,
+                    result.Before.TransactionIds,
+                    result.Before.FlightIds);
+
                 result.BlackboxPath = FindUpdatedBlackbox(flightsLogDir, beforeBlackboxes);
                 return result;
             }
@@ -248,6 +277,7 @@ namespace FlightCareer.TestPilot.Engine
                 result.WallSeconds = wall.Elapsed.TotalSeconds;
 
                 pipeline?.Dispose();
+                result.AppErrorsNewText = ReadAppErrorsDelta(appErrorsPath, result.AppErrorsBytesBefore, maxBytes: 4096);
                 result.BlackboxPath ??= FindUpdatedBlackbox(flightsLogDir, beforeBlackboxes);
                 DatabaseCopy.Cleanup(workDir, workDbPath, options.KeepDb, runDir, line => logLines.Add(line));
 
@@ -259,6 +289,74 @@ namespace FlightCareer.TestPilot.Engine
                 {
                     Debug.WriteLine($"[ReplayRunner] Falha ao gravar execucao.log: {ex.Message}");
                 }
+            }
+        }
+
+        private static List<(DateTime Utc, SimTelemetry Tel)> ExtractTrack(
+            FlightTimeline timeline,
+            int firstIdx,
+            DateTime startUtc,
+            SimTelemetry startTel)
+        {
+            var track = new List<(DateTime Utc, SimTelemetry Tel)>();
+            if (IsValidPosition(startTel))
+            {
+                track.Add((startUtc, startTel));
+            }
+
+            for (int i = firstIdx; i < timeline.Events.Count; i++)
+            {
+                var e = timeline.Events[i];
+                if (e.Input is not { Kind: "tel" }) continue;
+                var tel = e.Input.As<SimTelemetry>();
+                if (IsValidPosition(tel))
+                {
+                    track.Add((e.Utc, tel));
+                }
+            }
+
+            return track;
+        }
+
+        private static bool IsValidPosition(in SimTelemetry tel)
+        {
+            if (!double.IsFinite(tel.Latitude) || !double.IsFinite(tel.Longitude)) return false;
+            bool invalid = Math.Abs(tel.Latitude) < 0.001 &&
+                           (Math.Abs(tel.Longitude) < 0.001 || Math.Abs(Math.Abs(tel.Longitude) - 90.0) < 0.01);
+            return !invalid;
+        }
+
+        private static string ReadAppErrorsDelta(string appErrorsPath, long bytesBefore, int maxBytes)
+        {
+            try
+            {
+                if (!File.Exists(appErrorsPath)) return string.Empty;
+
+                using var fs = new FileStream(appErrorsPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                long length = fs.Length;
+                if (length == 0) return string.Empty;
+
+                long offset = length >= bytesBefore ? bytesBefore : 0L;
+                long delta = length - offset;
+                if (delta <= 0) return string.Empty;
+
+                int toRead = (int)Math.Min(delta, maxBytes);
+                fs.Seek(offset, SeekOrigin.Begin);
+                byte[] buffer = new byte[toRead];
+                int totalRead = 0;
+                while (totalRead < toRead)
+                {
+                    int n = fs.Read(buffer, totalRead, toRead - totalRead);
+                    if (n <= 0) break;
+                    totalRead += n;
+                }
+
+                return totalRead > 0 ? Encoding.UTF8.GetString(buffer, 0, totalRead) : string.Empty;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[ReplayRunner] Falha ao ler delta de app-errors.log: {ex.Message}");
+                return string.Empty;
             }
         }
 

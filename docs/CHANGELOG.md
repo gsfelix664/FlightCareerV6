@@ -4036,3 +4036,8 @@
 - `FlightTimeline` (`Infrastructure/Replay`): linha do tempo unificada (`-input.jsonl.gz` + CSVs do REC), detecção de início automático no solo (`FindAutoStartUtc`) e posição de pouso final (`FinalGroundTel`), com 5 testes unitários + 1 teste do leitor.
 - `FlightCareer.TestPilot`: novo projeto console com `SingleThreadPump`, cópia isolada do banco via `SqliteConnection.BackupDatabase`, `FlightPipeline`, `FlightPreparation`, `InputDispatcher`, `ReplayRunner` e comando `replay`.
 - Voo 1 executado ponta a ponta em 6,11 s reais (36,7 min virtuais), sem alterar `flightcareer.db`/`-wal` do usuário. Não testado no MSFS (reprodução de voo gravado).
+
+## 2026-12-06 - Piloto de teste: auditoria, relatório e teste de integração (H-2b) (Gemini)
+- `FlightCareer.TestPilot`: adicionados `CareerSnapshot`, `FlightAuditor` (20 invariantes da carreira), `ReportWriter` (`relatorio.csv` com BOM + `resumo.md` com falhas no topo), `MissionTrackFit` (validação contra trajetória com até 8 tentativas de regeneração determinística) e `ShortFlightScenario` (voo sintético ~10 min a 1 Hz).
+- `ReplayRunner`/`ReplayModels`/`Program`: captura de snapshots antes/depois, delta de `app-errors.log`, combustível final a bordo, gravação automática de relatório e códigos de saída 0/1/2.
+- `FlightCareer.TestPilot.Tests`: novo projeto xUnit em `src/FlightCareer.slnx` com `TestCareerDatabase` e `ShortFlightIntegrationTests` (ponta a ponta, determinismo por semente e detecção de divergência de saldo). Não testado no MSFS.

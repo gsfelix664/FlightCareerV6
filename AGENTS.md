@@ -39,6 +39,7 @@ Execute a partir da raiz do repositório:
 ```bash
 dotnet build src/FlightCareer.slnx
 dotnet test src/FlightCareer.Tests
+dotnet test src/FlightCareer.TestPilot.Tests
 dotnet run --project src/FlightCareer.UI
 
 # Saída filtrada para economia de quota (use sempre):
