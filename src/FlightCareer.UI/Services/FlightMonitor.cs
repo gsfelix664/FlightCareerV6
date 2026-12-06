@@ -99,6 +99,7 @@ namespace FlightCareer.UI.Services
 
         // Leitura rápida (a cada 2 frames): toque e crash medidos pelo addon, independem do aviso de crash do sim
         private readonly TouchdownDetector _touchdown;
+        private readonly SlowTouchdownEstimator _slowTouchdown = new();
         private readonly ImpactDetector _impact;
         private bool? _lastCrashDetectionOn;
         private DateTime _lastFastSample = DateTime.MinValue;
@@ -964,6 +965,7 @@ namespace FlightCareer.UI.Services
             _landingNight = false;
 
             _touchdown.Reset();
+            _slowTouchdown.Reset();
             _impact.Reset();
             _lastCrashDetectionOn = null;
             _impactCrashHandled = false;
@@ -1625,11 +1627,10 @@ namespace FlightCareer.UI.Services
             }
 
             // --- DETECÇÃO DE TOUCHDOWN REAL EM VOO ---
+            bool slowContact = _slowTouchdown.Update(data.IsOnGround, data.VerticalSpeed);
             if (_isAirborne && data.IsOnGround)
             {
-                double fpmBody = Math.Abs(data.VelocityBodyY * 60.0);
-                double fpmVs = Math.Abs(data.VerticalSpeed);
-                double touchdownRate = fpmBody > 10 ? fpmBody : fpmVs;
+                double touchdownRate = _slowTouchdown.RateOr(data.VerticalSpeed);
 
                 // Com a leitura rápida ativa, o toque e o bounce são registrados em OnFastFlight (medidos no contato)
                 // Sem leitura rápida não há tempo de contato: logo depois de sair do chão é quique na decolagem, não pouso
@@ -1643,6 +1644,8 @@ namespace FlightCareer.UI.Services
                     _landingCycle.RegisterLanding(touchdownRate);
                     _qualityService.RecordTouchdownFpm(touchdownRate);
                     _lastTouchdownEvent = null;
+                    _flightTouchdowns++;
+                    _telemetryLogger.LogEvent("TOQUE_1HZ", string.Format(CultureInfo.InvariantCulture, "{0:F0} fpm (leitura rápida parada: razão vertical no 1º segundo no solo)", touchdownRate));
                     RegisterLanding(touchdownRate, data, isBounce: false);
 
                     _currentStatus = $"POUSO ({touchdownRate:F0} FPM)";
@@ -1651,10 +1654,12 @@ namespace FlightCareer.UI.Services
                 else
                 {
                     // Bounce detection: se o impacto subsequente for mais forte (durante a desaceleração de pouso > 35 kts)
-                    if (!FastStreamAlive && data.GroundSpeed > 35 && _landingCycle.TryRegisterBounce(touchdownRate))
+                    if (!FastStreamAlive && slowContact && data.GroundSpeed > 35 && _landingCycle.TryRegisterBounce(touchdownRate))
                     {
                         _qualityService.RecordTouchdownFpm(touchdownRate);
                         _lastTouchdownEvent = null;
+                        _flightTouchdowns++;
+                        _telemetryLogger.LogEvent("TOQUE_1HZ", string.Format(CultureInfo.InvariantCulture, "{0:F0} fpm (leitura rápida parada: razão vertical no 1º segundo no solo) quique", touchdownRate));
                         RegisterLanding(touchdownRate, data, isBounce: true);
                         _currentStatus = $"POUSO BOUNCE ({touchdownRate:F0} FPM)";
                         OnStatusChanged?.Invoke(_currentStatus);
@@ -1695,8 +1700,7 @@ namespace FlightCareer.UI.Services
                 {
                     if (!_landingCycle.HasTouchedDown)
                     {
-                        double fpm = Math.Abs(data.VelocityBodyY * 60.0);
-                        double rate = fpm > 10 ? fpm : Math.Abs(data.VerticalSpeed);
+                        double rate = _slowTouchdown.RateOr(data.VerticalSpeed);
                         _landingCycle.RegisterLanding(rate);
                         _qualityService.RecordTouchdownFpm(rate);
                         RegisterLanding(rate, data, isBounce: false);
@@ -2040,6 +2044,7 @@ namespace FlightCareer.UI.Services
             _failures.Reset(clearSimState: true);
             _qualityService.Reset();
             _touchdown.Reset();
+            _slowTouchdown.Reset();
             _impact.Reset();
             _lastCrashDetectionOn = null;
             _impactCrashHandled = false;
