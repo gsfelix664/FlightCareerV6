@@ -711,6 +711,13 @@ namespace FlightCareer.UI.Services
             double fuelTolerance = Math.Max(0.5, fuelCapacity * 0.01);
             double simOnBoard = Math.Round(TotalFuelGallons(startData), 1);
             double startTolerance = Math.Max(1.0, aircraft.FuelAmount * 0.02); // mesma tolerância do briefing
+            if (FlightReplayPlayer.IsReplayActive && Math.Abs(simOnBoard - aircraft.FuelAmount) > startTolerance)
+            {
+                // Reprodução de voo gravado (Debug, banco de teste): o combustível vem da gravação, então o hangar
+                // passa a valer o que está a bordo, para o consumo e o fim do voo ficarem coerentes com o voo gravado
+                SyncReplayFuel(aircraft, simOnBoard);
+                OnAlert?.Invoke("REPRODUÇÃO: COMBUSTÍVEL AJUSTADO", $"Hangar ajustado para {simOnBoard:F1} gal, o combustível a bordo no voo gravado.", false);
+            }
             if (Math.Abs(simOnBoard - aircraft.FuelAmount) > startTolerance)
             {
                 OnAlert?.Invoke("COMBUSTÍVEL DIVERGENTE",
@@ -970,6 +977,28 @@ namespace FlightCareer.UI.Services
             _currentStatus = "PREPARAÇÃO";
             OnStatusChanged?.Invoke(_currentStatus);
             return true;
+        }
+
+        /// <summary>Reprodução de voo gravado: grava no hangar o combustível a bordo da gravação (sem cobrança).</summary>
+        private void SyncReplayFuel(PilotAircraft aircraft, double onBoardGallons)
+        {
+            try
+            {
+                using var context = _contextFactory.CreateDbContext();
+                var dbAircraft = context.PilotAircrafts.FirstOrDefault(a => a.Id == aircraft.Id);
+                if (dbAircraft != null)
+                {
+                    dbAircraft.FuelAmount = onBoardGallons;
+                    context.SaveChanges();
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[FlightMonitor] Reprodução: falha ao ajustar o combustível do hangar: {ex.Message}");
+                AppErrorLog.Write("FlightMonitor.SyncReplayFuel", ex);
+            }
+            aircraft.FuelAmount = onBoardGallons;
+            if (_watchedAircraft != null && _watchedAircraft.Id == aircraft.Id) _watchedAircraft.FuelAmount = onBoardGallons;
         }
 
         public void StopMonitoring()

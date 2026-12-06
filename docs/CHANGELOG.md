@@ -4017,3 +4017,7 @@
 - `FlightReplayPlayer`: sem pacote `tel` antes do ponto escolhido (ex.: "00:00 — início"), começa no primeiro que existir; o status mostra o avião e a posição seguros.
 - `BriefingViewModel` (quente, +4 linhas): com reprodução ativa (`FlightReplayPlayer.IsReplayActive`), combustível e carga não bloqueiam o despacho (vêm da gravação, não do hangar/missão atuais); avião e aeródromo continuam conferidos.
 - Achado pelo usuário: o briefing mostrava "DESCONHECIDO" e fora do aeródromo depois de Preparar. Não testado no app.
+
+## 2026-12-06 - Reprodução: combustível do hangar acompanha o voo gravado (Claude)
+- `FlightMonitor.StartMonitoring` (quente, lido inteiro, +27 linhas): com reprodução ativa e combustível divergente, grava no hangar o combustível a bordo da gravação (sem cobrança; banco de teste) e avisa sem bloquear ("REPRODUÇÃO: COMBUSTÍVEL AJUSTADO"). Fora da reprodução, a trava "COMBUSTÍVEL DIVERGENTE" segue igual.
+- Achado pelo usuário no teste da TP-0. Não testado no app.
