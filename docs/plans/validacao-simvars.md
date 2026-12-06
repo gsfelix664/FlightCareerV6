@@ -51,7 +51,7 @@ Para cada peça de `parts_catalog.json`: sensor → regra em `wear_rules.json` �
 - Turbina: `TURB ENG N1 LOSS`, `FUEL EFFICIENCY LOSS`, `ITT COOLING EFFICIENCY LOSS` e `THRUST EFFICIENCY LOSS` → gravadas no sim a partir da saúde de Motor e Seção quente via `TurbineDegradationActuator` (decisão de 2026-11-16: o addon é a fonte da verdade da saúde e grava perdas no sim para o piloto sentir a degradação).
 
 ## Passo 5 — Bugs do fuzz (precisa de autorização do usuário) — [CONCLUÍDO em 2026-11-16, tarefa REGRAS-C152]
-Resolvidos bugs 1–4 de `docs/reviews/FUZZ-revisao.md` (rodada 2):
+Resolvidos bugs 1–4 de revisão FUZZ (histórico no git) (rodada 2):
 - `PartWearEngine.cs:176`: suporte a limites negativos na direção Below (`airframe_over_g_negative` operacional e testada).
 - `egtMax`: padrão de classe adicionado em `_class_defaults.json` › `Piston` (893.52 °C).
 - Gerador e deriver: escala do trem de pouso ajustada para percentual (0–100), `isUp <= 10.0` e `isDown >= 90.0`, duração de abusos contínuos garantida e sincronismo de voo controle em cancelamentos.
