@@ -2,6 +2,7 @@ using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Sensors;
 using FlightCareer.Domain.Services;
+using FlightCareer.Domain.Utils;
 using FlightCareer.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -44,6 +45,7 @@ namespace FlightCareer.UI.Services
         // Pane do wear and tear nativo (F4.2c): WEAR AND TEAR IS FAILED:<id> vem do leitor genérico de sensores
         private readonly SensorFrameReader? _sensorFrames;
         private readonly NativeWearFailureDetector _nativeWear = new();
+        private readonly IClock _clock;
 
         private readonly List<AircraftDefect> _openDefects = new();
         private readonly HashSet<string> _togglesApplied = new();
@@ -77,8 +79,9 @@ namespace FlightCareer.UI.Services
         public bool IsActive => _active;
 
         public PersistentFailureService(SimConnectService simConnect, IDbContextFactory<AppDbContext> contextFactory,
-            SensorFrameReader? sensorFrames = null)
+            SensorFrameReader? sensorFrames = null, IClock? clock = null)
         {
+            _clock = clock ?? SystemClock.Instance;
             _simConnect = simConnect;
             _contextFactory = contextFactory;
             _sensorFrames = sensorFrames;
@@ -118,7 +121,7 @@ namespace FlightCareer.UI.Services
             _detectNative = detectNative;
             _openDefects.Clear();
             _openDefects.AddRange(WithUnsaved(LoadOpenDefects(aircraft.Id), previousOpen));
-            _lastDbSync = DateTime.Now;
+            _lastDbSync = _clock.Now;
             ReleaseResolved(previousOpen);
             _lastCorrection.Clear();
             _nativeFlapFailedById.Clear();
@@ -158,7 +161,7 @@ namespace FlightCareer.UI.Services
         /// </summary>
         public void ExpectEngineFailureFromAddon()
         {
-            _expectEngineFailureUntil = DateTime.Now.AddSeconds(5);
+            _expectEngineFailureUntil = _clock.Now.AddSeconds(5);
         }
 
         private List<AircraftDefect> WithUnsaved(List<AircraftDefect> fromDb, IEnumerable<AircraftDefect> inMemory)
@@ -195,7 +198,7 @@ namespace FlightCareer.UI.Services
                 IsGrounding = isGrounding ?? spec.IsGrounding,
                 RepairCost = DefectCatalog.CalculateRepairCost(code, _aircraft.AircraftType?.PurchasePrice ?? 0),
                 Parameter = param,
-                DetectedAtUtc = DateTime.UtcNow
+                DetectedAtUtc = _clock.UtcNow
             };
 
             _openDefects.Add(defect);
@@ -280,7 +283,7 @@ namespace FlightCareer.UI.Services
             _suctionLowSince = null;
             _nativeFlapFailedById.Clear();
             _nativeFlapFailed = false;
-            if (_active) _reapplyAfter = DateTime.Now + ReapplyDelayAfterLoad;
+            if (_active) _reapplyAfter = _clock.Now + ReapplyDelayAfterLoad;
         }
 
         private void OnMaskedEvent(string simEvent, uint data)
@@ -294,13 +297,13 @@ namespace FlightCareer.UI.Services
         {
             if (!_active) return;
 
-            if (_reapplyAfter.HasValue && DateTime.Now >= _reapplyAfter.Value)
+            if (_reapplyAfter.HasValue && _clock.Now >= _reapplyAfter.Value)
             {
                 _reapplyAfter = null;
                 ApplyAll();
             }
 
-            if (!_detectNative && DateTime.Now - _lastDbSync >= WatchModeDbSyncInterval)
+            if (!_detectNative && _clock.Now - _lastDbSync >= WatchModeDbSyncInterval)
             {
                 SyncWithDatabase();
             }
@@ -314,7 +317,7 @@ namespace FlightCareer.UI.Services
         private void SyncWithDatabase()
         {
             if (_aircraft == null) return;
-            _lastDbSync = DateTime.Now;
+            _lastDbSync = _clock.Now;
             List<AircraftDefect> fresh;
             try { fresh = WithUnsaved(LoadOpenDefects(_aircraft.Id), _openDefects); }
             catch (Exception ex) { Debug.WriteLine($"[Defects] Falha ao sincronizar: {ex.Message}"); return; }
@@ -402,7 +405,7 @@ namespace FlightCareer.UI.Services
 
         private bool ShouldCorrect(string key, TimeSpan? throttle = null)
         {
-            var now = DateTime.Now;
+            var now = _clock.Now;
             if (_lastCorrection.TryGetValue(key, out var last) && now - last < (throttle ?? CorrectionThrottle)) return false;
             _lastCorrection[key] = now;
             return true;
@@ -416,7 +419,7 @@ namespace FlightCareer.UI.Services
 
             if (Rising(p.EngineFailed, s.EngineFailed))
             {
-                if (DateTime.Now <= _expectEngineFailureUntil)
+                if (_clock.Now <= _expectEngineFailureUntil)
                 {
                     _togglesApplied.Add(DefectCatalog.EngineFailure);
                 }
@@ -434,7 +437,7 @@ namespace FlightCareer.UI.Services
 
             // Motor falhado no sim lê 100% de dano (testado no MSFS 2024): isso é a mesma pane, não um dano parcial.
             bool engineFailedNow = s.EngineFailed >= 0.5 || _openDefects.Any(d => d.Code == DefectCatalog.EngineFailure)
-                                   || DateTime.Now <= _expectEngineFailureUntil;
+                                   || _clock.Now <= _expectEngineFailureUntil;
             if (!engineFailedNow && p.EngineDamagePercent < EngineDamageThresholdPercent && s.EngineDamagePercent >= EngineDamageThresholdPercent)
                 Record(DefectCatalog.EngineDamage, DefectOrigin.Native,
                     "GENERAL ENG DAMAGE PERCENT passou do limite de dano", parameter: Math.Round(s.EngineDamagePercent, 1),
@@ -514,8 +517,8 @@ namespace FlightCareer.UI.Services
 
             if (_suctionSeenHealthy && running && s.SuctionPressure < SuctionFailedInHg)
             {
-                _suctionLowSince ??= DateTime.Now;
-                if (DateTime.Now - _suctionLowSince.Value >= SuctionLowConfirmation)
+                _suctionLowSince ??= _clock.Now;
+                if (_clock.Now - _suctionLowSince.Value >= SuctionLowConfirmation)
                 {
                     Record(DefectCatalog.Vacuum, DefectOrigin.Native,
                         $"SUCTION PRESSURE {s.SuctionPressure:F1} inHg com motor funcionando",

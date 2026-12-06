@@ -3,6 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.Utils;
 
 namespace FlightCareer.UI.Services
 {
@@ -15,6 +16,12 @@ namespace FlightCareer.UI.Services
         private double _maxGForce = 1.0;
         private double _minGForce = 1.0;
         private readonly object _lock = new();
+        private readonly IClock _clock;
+
+        public FlightTelemetryLogger(IClock? clock = null)
+        {
+            _clock = clock ?? SystemClock.Instance;
+        }
 
         public bool IsLogging => _writer != null;
 
@@ -38,7 +45,7 @@ namespace FlightCareer.UI.Services
                     string logDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs", "flights");
                     Directory.CreateDirectory(logDir);
 
-                    string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+                    string timestamp = _clock.Now.ToString("yyyyMMdd_HHmmss");
                     string safeOrigin = string.IsNullOrWhiteSpace(originIcao) ? "ORIG" : originIcao.Trim().ToUpper();
                     string safeDest = string.IsNullOrWhiteSpace(destinationIcao) ? "DEST" : destinationIcao.Trim().ToUpper();
                     string safeAircraft = aircraft != null
@@ -49,7 +56,7 @@ namespace FlightCareer.UI.Services
                     string fileName = $"flight_{timestamp}_{safeOrigin}_{safeDest}_{safeAircraft}.csv";
                     _currentFilePath = Path.Combine(logDir, fileName);
 
-                    _flightStartTime = DateTime.Now;
+                    _flightStartTime = _clock.Now;
                     _lastLogTime = DateTime.MinValue;
                     _maxGForce = 1.0;
                     _minGForce = 1.0;
@@ -74,7 +81,7 @@ namespace FlightCareer.UI.Services
             if (_writer == null) return;
 
             // Log a cada 2 segundos para não sobrecarregar I/O
-            if ((DateTime.Now - _lastLogTime).TotalSeconds < 2.0) return;
+            if ((_clock.Now - _lastLogTime).TotalSeconds < 2.0) return;
 
             lock (_lock)
             {
@@ -82,8 +89,8 @@ namespace FlightCareer.UI.Services
                 {
                     if (_writer == null) return;
 
-                    _lastLogTime = DateTime.Now;
-                    double elapsed = Math.Round((DateTime.Now - _flightStartTime).TotalSeconds, 1);
+                    _lastLogTime = _clock.Now;
+                    double elapsed = Math.Round((_clock.Now - _flightStartTime).TotalSeconds, 1);
 
                     if (data.GForce > _maxGForce) _maxGForce = data.GForce;
                     if (data.GForce < _minGForce) _minGForce = data.GForce;
@@ -91,7 +98,7 @@ namespace FlightCareer.UI.Services
                     var inv = CultureInfo.InvariantCulture;
 
                     string line = string.Join(";",
-                        DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+                        _clock.Now.ToString("yyyy-MM-dd HH:mm:ss"),
                         elapsed.ToString("F1", inv),
                         originIcao,
                         destinationIcao,
@@ -145,7 +152,7 @@ namespace FlightCareer.UI.Services
                 if (_writer == null) return;
                 try
                 {
-                    double elapsed = Math.Round((DateTime.Now - _flightStartTime).TotalSeconds, 1);
+                    double elapsed = Math.Round((_clock.Now - _flightStartTime).TotalSeconds, 1);
                     var inv = CultureInfo.InvariantCulture;
                     _writer.WriteLine($"# [EVENTO {elapsed.ToString("F1", inv)}s] {eventType}: {description}");
                     _writer.Flush();
@@ -162,7 +169,7 @@ namespace FlightCareer.UI.Services
 
                 try
                 {
-                    double totalMinutes = Math.Round((DateTime.Now - _flightStartTime).TotalMinutes, 1);
+                    double totalMinutes = Math.Round((_clock.Now - _flightStartTime).TotalMinutes, 1);
                     var inv = CultureInfo.InvariantCulture;
 
                     _writer.WriteLine($"# --- RESUMO DE ENCERRAMENTO DA BLACKBOX ---");
@@ -171,7 +178,7 @@ namespace FlightCareer.UI.Services
                     _writer.WriteLine($"# Touchdown FPM: {touchdownFpm.ToString("F0", inv)} fpm");
                     _writer.WriteLine($"# G-Force Range: {_minGForce.ToString("F2", inv)}G a {_maxGForce.ToString("F2", inv)}G");
                     _writer.WriteLine($"# Score de Qualidade: {qualityScore.ToString("F0", inv)}%");
-                    _writer.WriteLine($"# Encerrado em: {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+                    _writer.WriteLine($"# Encerrado em: {_clock.Now:yyyy-MM-dd HH:mm:ss}");
                     _writer.Flush();
                     _writer.Dispose();
                 }

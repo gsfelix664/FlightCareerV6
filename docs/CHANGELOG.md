@@ -4024,3 +4024,8 @@
 
 ## 2026-12-06 - Piloto de teste sem interface: arquitetura (Claude)
 - A reprodução pela interface (TP-0) esbarrou em três travas seguidas do voo real (briefing, combustível pago, abastecimento depois de iniciar) e não alimenta o desgaste das peças (`SensorFrame` fora do `-input.jsonl.gz`). Decisão: TP-0 só para ver o voo; caminho principal = motor de voo em processo com relógio virtual, preparação direta no banco e auditoria automática (plano § 10, tarefas H-1 a H-4).
+
+## 2026-12-06 - Relógio injetável no pipeline de voo (H-1) (Gemini)
+- Criado `IClock`, `SystemClock` e `VirtualClock` em `src/FlightCareer.Domain/Utils/Clock.cs` e 5 testes em `src/FlightCareer.Tests/Utils/ClockTests.cs`.
+- Injetado `IClock` opcional (padrão `SystemClock.Instance`) em `FlightMonitor`, `PersistentFailureService`, `PartFlightSession` e `FlightTelemetryLogger`, substituindo `DateTime.Now`, `DateTime.UtcNow` e `_fastClock` (`Stopwatch`). `IRandomSource` também opcional no construtor de `FlightMonitor`.
+- Não testado no MSFS (só troca de relógio; com o relógio padrão o comportamento é o mesmo).
