@@ -4041,3 +4041,9 @@
 - `FlightCareer.TestPilot`: adicionados `CareerSnapshot`, `FlightAuditor` (20 invariantes da carreira), `ReportWriter` (`relatorio.csv` com BOM + `resumo.md` com falhas no topo), `MissionTrackFit` (validação contra trajetória com até 8 tentativas de regeneração determinística) e `ShortFlightScenario` (voo sintético ~10 min a 1 Hz).
 - `ReplayRunner`/`ReplayModels`/`Program`: captura de snapshots antes/depois, delta de `app-errors.log`, combustível final a bordo, gravação automática de relatório e códigos de saída 0/1/2.
 - `FlightCareer.TestPilot.Tests`: novo projeto xUnit em `src/FlightCareer.slnx` com `TestCareerDatabase` e `ShortFlightIntegrationTests` (ponta a ponta, determinismo por semente e detecção de divergência de saldo). Não testado no MSFS.
+
+## 2026-12-06 - Piloto de teste sem interface: H-1 e H-2 revisados e integrados (Claude)
+- Specs (Opus) e revisão do H-1, H-2a e H-2b (`docs/reviews/H-1-revisao.md`, `H-2a-revisao.md`, `H-2b-revisao.md`); arquivos quentes do H-1 (`FlightMonitor`, `PersistentFailureService`) revisados linha a linha. Merge `--no-ff` na base.
+- Achado no voo 1 reproduzido: toque sem a leitura rápida usa `VELOCITY BODY Y` e marca quique a cada segundo no solo → B-7 (P2) no `BACKLOG.md`. F-1 atualizado; estado e decisões no `plans/piloto-teste-automatico.md` § 10.
+- Build 0 erros; 1.969 testes + 3 do piloto de teste. Não testado no MSFS (reprodução de voo gravado e voo sintético).
+

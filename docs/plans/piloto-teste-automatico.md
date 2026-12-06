@@ -102,3 +102,11 @@ Depois, abra o app, aceite o contrato e **ligue o REC no HUD antes de ligar o av
 | H-2 | `FlightCareer.TestPilot replay <input.jsonl.gz> --rec <csv> --db <cópia>` + preparação + auditoria | o voo 1 de 06/12 roda sem cliques, termina com voo gravado, pago e auditado; teste de integração com o voo curto de `Fixtures/Flights` |
 | H-3 | Mutações e caos (`--mutate`, `--chaos`), semente gravada | cada cenário repetível pela semente; relatório lista invariantes quebradas |
 | H-4 | Gerador sintético a partir dos perfis por fase (voo 1 e voo 2) e lote `fuzz --runs N` | N voos variados por comando, um relatório consolidado |
+
+**H-1 e H-2 entregues (2026-12-06):** `IClock` no pipeline (`Domain/Utils/Clock.cs`); console `src/FlightCareer.TestPilot` (`replay <input.jsonl.gz> [--rec] [--db] [--pilot] [--aircraft] [--mission] [--start] [--seed] [--out] [--keep-db]`, comandos em `docs/agents/COMANDOS.md`) e testes em `src/FlightCareer.TestPilot.Tests`. Voo 1: 36,7 min virtuais em ~6 s, `[circuito_tgl]` pago R$ 664,66, 169 XP, auditoria 20 OK. Decisões de implementação:
+- Início automático = 2 s depois do último abastecimento no solo antes da primeira decolagem (sem abastecimento: primeiro `tel` válido no solo); antes dele só o último estado de cada tipo é injetado.
+- Contexto de sincronização de uma thread (`SingleThreadPump`): as continuações `async` do `FlightMonitor` rodam entre dois pacotes, como na thread da janela.
+- Missão: a que a trajetória gravada cumpre (sobrevoo pelo `OverflyTracker`, toques pelo `TouchAndGoCounter`); sem nenhuma, o quadro da origem é regerado na cópia com semente (até 8 tentativas). Travas da UI (interdição, pane, peça quebrada, combustível) são destravadas na cópia e listadas em "Ajustes" do `resumo.md`.
+- Saída em `<pasta do exe>/logs/test-pilot/<data-hora>/` (`relatorio.csv`, `resumo.md`, `execucao.log`); código 0 sem FALHA, 1 com FALHA, 2 erro de uso.
+- Limites: a auditoria não compara os toques com o voo real; o voo 1 não tem a leitura rápida e cai no cálculo de 1 Hz (B-7 no `BACKLOG.md`).
+

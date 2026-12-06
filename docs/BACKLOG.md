@@ -16,6 +16,7 @@
 | B-2 | P2 | voos 25/11, 2–5/12 e 06/12 | Pneus −3 a −4 % por voo com toques suaves (`tireDamagePer100Fpm` = 2,0). 06/12: 64,1 → 59,7 % com 5 toques ≤ 220 fpm (ver B-5) | `plans/achados-voo-sdco.md` |
 | B-5 | P2 | 06/12 (C172, SDAM) | Um quique de 0,1–0,3 s no TGL 1 gerou dois eventos TOQUE (1793,4 s e 1794,4 s, traces sobrepostos) e um terceiro 9 s depois (1803,1 s, 33 fpm a 84 kt). Conferir se cada evento aplica dano de pneu/trem (pode explicar parte do B-2) | blackbox `flight_20261206_092203_SDAM_SDAM_PR-DJJ.csv` |
 | B-6 | P3 | 06/12 | Resumo do blackbox mostra "Touchdown FPM: 220" (TGL 2), não o pouso final (103 fpm). Conferir se a nota do pouso usa o pior toque de propósito | mesmo blackbox |
+| B-7 | P2 | piloto de teste, voo 1 de 06/12 | Toque sem a leitura rápida (`fast` parada): o `FlightMonitor` usa `|VELOCITY BODY Y × 60|` como razão de descida, que no solo mistura a velocidade para a frente com a arfagem (77 kt e 3° ≈ 500 ft/min com `VERTICAL SPEED` −128); e registra "POUSO BOUNCE" a cada segundo no solo sem o avião sair do chão. Voo 1 reproduzido: 474–801 ft/min, nota 32 %, inspeção de pouso duro (real: 137/220/103). Usar a razão vertical e exigir saída do solo para quique | `FlightMonitor.cs` (detecção de toque pela telemetria e bloco de finalização); `reviews/H-2a-revisao.md` |
 | B-3 | P3 | 05/12 | METAR emprestado só procura nas estações já em cache (pode vir de longe) | `sistemas/missoes-quadro.md` |
 | B-4 | P3 | — | Dados sem fonte: SBST sem torre, `SDNY` = Ushuaia no MSFS, `SBJF` sem `mro` | — |
 
@@ -34,7 +35,7 @@
 ## Funcionalidades (em ordem sugerida)
 | ID | Item | Onde |
 |---|---|---|
-| F-1 | **Piloto de teste sem interface** (motor de voo em processo, relógio virtual, auditoria automática): H-1 a H-4. A reprodução pela interface (TP-0) fica só para ver o voo na tela | `plans/piloto-teste-automatico.md` § 10 |
+| F-1 | **Piloto de teste sem interface**: H-1 e H-2 prontos (2026-12-06: `FlightCareer.TestPilot replay`, voo 1 pago e auditado). Faltam H-3 (mutações e caos com semente) e H-4 (gerador sintético e lote `fuzz`). A TP-0 fica só para ver o voo na tela | `plans/piloto-teste-automatico.md` § 10 |
 | F-2 | AIRSIM-3: missões só com `IsInSimulator`, contrato com aeroporto sumido sem multa | `plans/importador-aeroportos-simconnect.md` §§ 4.4, 4.5, 7 |
 | F-3 | Panes por disjuntor/circuito, mapa elétrico, flap elétrico × mecânico | `plans/iluminacao-panes-disjuntor.md` |
 | F-4 | Perda de desempenho na faixa amarela (depende do teste § 3) | `plans/perda-desempenho-amarelo.md` § 2 |
