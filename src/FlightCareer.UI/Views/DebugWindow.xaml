@@ -62,7 +62,7 @@
                         <Grid>
                             <StackPanel>
                                 <TextBlock Text="Combustível (GAL)"/>
-                                <TextBox Text="{Binding FuelGallons, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBox Text="{Binding FuelGallons}"/>
                             </StackPanel>
                             <StackPanel HorizontalAlignment="Right">
                                 <TextBlock Text="Capacidade"/>
@@ -73,13 +73,25 @@
                         <Grid Margin="0,5,0,0">
                             <StackPanel>
                                 <TextBlock Text="Peso Vazio (LBS)"/>
-                                <TextBox Text="{Binding EmptyWeight, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBox Text="{Binding EmptyWeight}"/>
                             </StackPanel>
                             <StackPanel HorizontalAlignment="Right">
-                                <TextBlock Text="Peso Total (LBS)"/>
-                                <TextBox Text="{Binding TotalWeight, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Text="Peso Total (LBS, calculado)"/>
+                                <TextBox Text="{Binding TotalWeight}" IsReadOnly="True" Opacity="0.5"/>
                             </StackPanel>
                         </Grid>
+
+                        <Grid Margin="0,5,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Piloto + passageiros (LBS)" ToolTip="Peso das pessoas a bordo, piloto incluído (vai para a estação 1 do avião)"/>
+                                <TextBox Text="{Binding PeopleWeight}"/>
+                            </StackPanel>
+                            <StackPanel HorizontalAlignment="Right">
+                                <TextBlock Text="Carga / bagagem (LBS)" ToolTip="Vai para a estação 2 do avião"/>
+                                <TextBox Text="{Binding CargoWeight}"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="Os campos de número aceitam vírgula e valem ao sair do campo (Tab ou clique fora)." TextWrapping="Wrap" FontSize="{StaticResource FontCaption}" Margin="0,4,0,0"/>
                     </StackPanel>
                 </GroupBox>
 
@@ -133,7 +145,7 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBox Text="{Binding CheatAmount, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Margin="0,0,5,0" ToolTip="Valor em dólares somado ao caixa do piloto"/>
+                        <TextBox Text="{Binding CheatAmount}" VerticalAlignment="Center" Margin="0,0,5,0" ToolTip="Valor em dólares somado ao caixa do piloto"/>
                         <Button Grid.Column="1" Content="💰 ADICIONAR AO CAIXA" Command="{Binding AddMoneyCommand}" Padding="10,2"/>
                     </Grid>
                 </GroupBox>
@@ -143,11 +155,11 @@
                         <Grid>
                             <StackPanel>
                                 <TextBlock Text="Latitude"/>
-                                <TextBox Text="{Binding Latitude, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBox Text="{Binding Latitude}"/>
                             </StackPanel>
                             <StackPanel HorizontalAlignment="Right">
                                 <TextBlock Text="Longitude"/>
-                                <TextBox Text="{Binding Longitude, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBox Text="{Binding Longitude}"/>
                             </StackPanel>
                         </Grid>
 

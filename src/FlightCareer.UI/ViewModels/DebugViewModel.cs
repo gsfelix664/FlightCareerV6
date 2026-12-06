@@ -31,6 +31,9 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private double _emptyWeight = 1101;
         [ObservableProperty] private double _totalWeight = 1349;
         [ObservableProperty] private double _maxGrossWeight = 1670;
+        // Pessoas (piloto incluído) e carga: injetadas como estações de carga, como o MSFS informa
+        [ObservableProperty] private double _peopleWeight = 170;
+        [ObservableProperty] private double _cargoWeight = 0;
 
         // Novos campos para Debug de Desgaste
         [ObservableProperty] private double _verticalSpeed = 0;
@@ -285,6 +288,7 @@ namespace FlightCareer.UI.ViewModels
         private void ToggleDebug()
         {
             _simConnect.DebugMode = DebugEnabled;
+            if (!DebugEnabled) _simConnect.ResetDebugInjection();
             UpdateConnectionStatus();
             if (DebugEnabled) 
             {
@@ -299,6 +303,16 @@ namespace FlightCareer.UI.ViewModels
 
         private void UpdateData()
         {
+            // Peso total coerente com vazio + pessoas + carga + combustível (antes era digitado à mão)
+            TotalWeight = Math.Round(EmptyWeight + PeopleWeight + CargoWeight + FuelGallons * 6.0, 1);
+            _simConnect.InjectDebugWeight(new Domain.Fuel.SimWeightState
+            {
+                PayloadStation1 = PeopleWeight,
+                PayloadStation2 = CargoWeight,
+                FuelTotalGallonsEx1 = FuelGallons,
+                FuelTotalWeightEx1 = FuelGallons * 6.0
+            });
+
             var data = new SimTelemetry
             {
                 Title = Title,
