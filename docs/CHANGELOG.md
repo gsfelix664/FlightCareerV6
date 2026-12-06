@@ -4001,3 +4001,9 @@
 - `-input.jsonl.gz` passa a gravar também `fast` (leitura rápida de toque/crash), `failure`, `masked` e `observed` (eventos do `SimConnectService` fora da interface), via `SimInputRecorder.Record`.
 - Plano do piloto de teste: § 7 (voo 1) e § 8 (notas da spec da TP-0: tempo × `SimulationRate`, injeção dos outros estados no modo Debug); roteiro corrigido para copiar o banco com o `-wal`.
 - Não testado no MSFS. Build do UI conferido em pasta temporária (o app estava aberto).
+
+## 2026-12-06 - Reprodução de voo gravado no app (TP-0) (Claude)
+- Janela Debug › "Reproduzir voo gravado (REC)": carrega `-input.jsonl.gz`, ponto de partida (início ou marcador), 1–64×, Preparar/Reproduzir/Parar. `FlightReplayPlayer` (UI) injeta cada pacote no tempo original ÷ k e multiplica `SimulationRate` por k; segura o estado antes (para aceitar a missão e iniciar o voo) e depois (fim de voo do app).
+- `SimConnectService` (quente, +34 linhas, lido inteiro): `InjectDebugFuel/Weight/Integrity/Failure/Fast/Crash/Reload/PilotEvent`, `ResetDebugInjection`, `IsSimLinked`; só agem no modo Debug. `HasWeightState` no modo Debug passa a valer quando o peso é injetado (antes era sempre falso; a injeção manual continua igual).
+- `SimInputLogReader` (Infrastructure) + 2 testes (ordem, marcadores, linha quebrada).
+- Feito pelo Claude a pedido do usuário ("fazer aqui"), sem delegar ao Gemini. Não testado no app nem no MSFS. Plano § 9 com os pedidos do usuário: mutação (TP-5), caos (TP-6) e auditoria automática (TP-7).
