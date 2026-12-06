@@ -17,6 +17,19 @@ O guia acima (`AGENTS.md`) é a fonte de verdade sobre arquitetura, comandos, re
 - Para estes arquivos quentes, leia o arquivo inteiro antes de editar: `ComponentFlightSession.cs`, `SimFailureActuator.cs`, `FlightMonitor.cs`, `SimConnectService.cs`, `SimTelemetry.cs`.
 - Scripts auxiliares e arquivos temporários ficam no scratchpad, nunca no repositório (exceção: as ferramentas versionadas de `tools/agents/`).
 
+## Piloto de teste (voos simulados sem o MSFS)
+
+Existe um piloto de teste automático, sem interface: o console `src/FlightCareer.TestPilot` (desde 2026-12-06, tarefas H-1/H-2 de `docs/plans/piloto-teste-automatico.md`).
+- **O que faz:** reproduz um voo gravado (`<voo>-input.jsonl.gz` + CSV do REC, em `%LOCALAPPDATA%\FlightCareer\sensor-logs\`) pelo pipeline real (`SimConnectService` em modo debug → `FlightMonitor` → `FlightService`, peças e panes). Usa relógio virtual (um voo de 37 min roda em ~6 s) e uma cópia do banco. Depois audita a carreira com 20 verificações (saldo, receita, XP, horas, peças, combustível, blackbox...) e grava `relatorio.csv` e `resumo.md`.
+- **Comando:** `dotnet run --project src/FlightCareer.TestPilot -- replay "<voo>-input.jsonl.gz"`. Os REC irmãos são achados sozinhos e o banco padrão é o do UI, só lido. O relatório fica em `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/<data-hora>/`. Opções (`--pilot`, `--aircraft`, `--mission`, `--start`, `--seed`, `--keep-db`...) e códigos de saída: `docs/agents/COMANDOS.md`.
+- **Quando usar:** antes e depois de corrigir defeitos de voo, pouso, desgaste, economia ou missões; e em qualquer máquina sem o simulador, se houver voo gravado. O relatório ao usuário continua dizendo "não testado no MSFS" para o que depende do simulador ao vivo.
+- **Testes de integração** (voo sintético curto, mesma semente dá o mesmo resultado): `dotnet test src/FlightCareer.TestPilot.Tests`. Rode-os também quando a tarefa mexer no pipeline de voo.
+- **Regra de código:** o pipeline de voo lê o tempo por `IClock` (`Domain/Utils/Clock.cs`) e o acaso por `IRandomSource`. Nunca `DateTime.Now`/`UtcNow` nem `Stopwatch` direto em código novo do voo: isso quebra o relógio virtual e o determinismo.
+- **Limites atuais:**
+  - o voo 1 de 06/12 não tem o fluxo rápido do toque, então os pousos dele caem no cálculo errado do B-7 (BACKLOG);
+  - mutações/caos (H-3) e o gerador de voos sintéticos em lote (H-4) ainda não existem;
+  - decisões e pendências: plano § 10.
+
 ## Orquestrando o Gemini (você revisa, ele implementa)
 
 Antes de delegar ou revisar, leia `docs/agents/ORQUESTRACAO.md` (fluxo, travas, checklist) e `docs/agents/MODELO-SPEC.md`.

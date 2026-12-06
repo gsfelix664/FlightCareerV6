@@ -4047,3 +4047,4 @@
 - Achado no voo 1 reproduzido: toque sem a leitura rápida usa `VELOCITY BODY Y` e marca quique a cada segundo no solo → B-7 (P2) no `BACKLOG.md`. F-1 atualizado; estado e decisões no `plans/piloto-teste-automatico.md` § 10.
 - Build 0 erros; 1.969 testes + 3 do piloto de teste. Não testado no MSFS (reprodução de voo gravado e voo sintético).
 
+- `CLAUDE.md`: nova seção "Piloto de teste" (o que faz, comando, quando usar, testes de integração, regra do `IClock` no pipeline de voo e limites atuais), para as próximas sessões saberem que podem testar voos simulados sem o MSFS.
