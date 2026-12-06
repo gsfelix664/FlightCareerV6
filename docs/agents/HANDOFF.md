@@ -18,7 +18,7 @@
 ## Corrigir (bugs e limitações conhecidos)
 - Limites das escalas: `docs/reviews/CES-2-revisao.md`. `SimPauseDetector` no solo.
 - METAR emprestado: só procura entre as estações já em cache (pode vir de longe); agora o briefing mostra "Via XXXX (N NM)".
-- `achados-voo-sdco.md` › A investigar: `FuelUsageAccumulator` reinicia após pausa; pausa do MSFS não detectada (efeito em horas/desgaste).
+- `achados-voo-sdco.md` › Ainda em aberto: dano de pneu nos toques suaves (`tireDamagePer100Fpm`) e decisão da faixa de altitude da área genérica (2.500–4.500 → 1.500–3.000 ft AGL?).
 - Dados do cenário (não corrigíveis sem inventar): SBST sem torre (vem do MSFS), `SDNY` = Ushuaia no MSFS, `SBJF` sem `mro` (falta fonte de oficina lá).
 
 ## Implementar (sem spec; planos citados)

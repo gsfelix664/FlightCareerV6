@@ -1,20 +1,20 @@
 # Achados do voo de instrução em SDCO (2026-11-25, C152)
 
-Corrigidos em 2026-11-26: ver CHANGELOG (VOO-SDCO-1 a 5). Abaixo, o que ficou.
+Corrigidos em 2026-11-26: ver CHANGELOG (VOO-SDCO-1 a 5). Abaixo, a situação dos demais.
 
-## Pedidos do usuário (2026-11-26)
-- **Cartão de objetivo** (aprovado pelo usuário em 2026-11-26; spec OBJ-CARD-1, branch `feat/cartao-objetivo`): janela como a de alertas, abre no início do voo, arrastável e fechável; reabre pelo botão 🎯 do HUD e pelo atalho global **Ctrl+Alt+O** (escolha do Claude: combinação pouco usada no MSFS; trocar se colidir); amarelo = pendente, verde ✓ = cumprido, vermelho ✖ = falhou; termina com "Pouso final em X". As linhas vêm de `ContractProgressFormatter.BuildLines` (texto + estado), a mesma fonte da linha CONTRATO do HUD.
-- **Mapa do quadro com a área de instrução** (feito em 2026-11-26, `feat/mapa-contratos-unificado`): o `FlightMapControl` recebe `ContractMissions` e monta os visuais; quadro, briefing e HUD usam o mesmo caminho.
-- **Posições salvas** e **cores por item na linha CONTRATO** (feito em 2026-11-26, OBJ-CARD-2): `%LocalAppData%\FlightCareer\window-positions.json`, sempre trazido para a tela.
+## Situação (conferida em 2026-12-06)
+Feito e na base (detalhes no CHANGELOG):
+- Cartão de objetivo (OBJ-CARD-1, 2026-11-26; "Pouso final" verde ao pousar em 2026-11-28), mapa de contratos unificado e posições/cores (OBJ-CARD-2).
+- Variedade de destino: NAV-IDA, VFR-IDA-30 e rodízio semanal (decisão em `navegacao-instrucao.md`).
+- `piston_rpm_overspeed`: limite 2.550 RPM confirmado no POH; `hysteresis: 0.02` e `requiresAirborne` (EXCEDENCIAS D9, 2026-11-28).
+- `FuelUsageAccumulator` após pausa e detecção de pausa (`Pause_EX1` + `SimPauseDetector`): EXCEDENCIAS.
+- Pneus no rolamento lento: `ground_tire_skid` só acima de 12 kt (EXCEDENCIAS).
+- Altitude do altímetro no contrato: ALT-REF/ALT-REF2 (faixa em ft MSL pelo aeródromo mais próximo).
 
-## Decisões abertas
-- Altitude da área genérica: hoje 2.500–4.500 ft AGL (SDCO: até 6.550 ft no altímetro). Sugestão: 1.500–3.000 ft AGL, como as áreas reais; mostrar também a altitude do altímetro.
-- Variedade de destino: na fase 1, ~90% dos tipos voltam à origem. Sugestão: tipo "navegação de instrução" só de ida e mais peso no ferry. **Decidido em 2026-11-27:** `navegacao-instrucao.md`.
-
-## A investigar
-- `piston_rpm_overspeed`: 48% das amostras em voo acima de 2550 RPM, dezenas de eventos com dano exibido 0,00%. Conferir o limite no POH e pensar em histerese.
-- `FuelUsageAccumulator`: reinício do contador aos 747 s, logo após uma pausa de ~200 s.
-- Pausa do MSFS não é detectada por `isPaused` (pacotes congelados com RPM > 0): conferir efeito em horas, desgaste e duração das excedências.
+## Ainda em aberto
+- **Decisão (usuário):** faixa da área genérica continua 2.500–4.500 ft AGL (`MissionGenerator` › instrução local e cheque sintéticos). Sugestão: 1.500–3.000 ft AGL, como as áreas reais (que já partem de 1.500).
+- **Investigar:** dano de pneu nos toques suaves (−1,3 % a 112 fpm); `tireDamagePer100Fpm` segue 2,0 em `component_catalog.json`. Conferir num voo novo se ainda acontece depois do EXCEDENCIAS.
+- **Conferir no MSFS:** se o `SimPauseDetector` toma marcha lenta parada no solo por pausa (revisão de 2026-11-29).
 
 ## Voo de conferência (2026-11-26, SDCO, C152 PT-IJG, 21 min reais)
 - Contrato cumprido: passou na área de Tatuí, 1 toque e arremetida + pouso final = **2 pousos no Hangar**; status "VOANDO" volta 7 s após a decolagem do toque (regra dos 8 s). Pago R$ 1.438, 306 XP.
