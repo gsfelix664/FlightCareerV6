@@ -151,7 +151,7 @@ namespace FlightCareer.UI.Services
         private SimFuelState _currentFuelState;
         public SimWeightState CurrentWeightState => _currentWeightState;
         private SimWeightState _currentWeightState;
-        public bool HasWeightState => !_debugMode && _hasWeightState;
+        public bool HasWeightState => _debugMode ? _debugHasWeightState : _hasWeightState;
         private bool _hasWeightState;
         public SimIntegrityState CurrentIntegrityState => _currentIntegrityState;
         private SimIntegrityState _currentIntegrityState;
@@ -185,6 +185,39 @@ namespace FlightCareer.UI.Services
             if (!DebugMode) return;
             CurrentData = data;
             OnDataReceived?.Invoke(this, data);
+        }
+
+        // --- Reprodução de voo gravado (modo Debug, TP-0: docs/plans/piloto-teste-automatico.md) ---
+        // Os demais estados que o addon recebe do simulador, injetados como se viessem do SimConnect.
+        // Só agem no modo Debug; as escritas no simulador já não fazem nada sem conexão.
+        private bool _debugHasWeightState;
+
+        /// <summary>Há ligação real com o MSFS (a reprodução exige o simulador fechado).</summary>
+        internal bool IsSimLinked => _simConnect != null;
+
+        internal void InjectDebugFuel(SimFuelState s) { if (!_debugMode) return; _currentFuelState = s; OnFuelStateReceived?.Invoke(s); }
+        internal void InjectDebugWeight(SimWeightState s) { if (!_debugMode) return; _currentWeightState = s; _debugHasWeightState = true; OnWeightStateReceived?.Invoke(s); }
+        internal void InjectDebugIntegrity(SimIntegrityState s) { if (!_debugMode) return; _currentIntegrityState = s; OnIntegrityStateReceived?.Invoke(s); }
+        internal void InjectDebugFailure(SimFailureState s) { if (!_debugMode) return; CurrentFailureState = s; OnFailureStateReceived?.Invoke(s); }
+        internal void InjectDebugFast(SimFastFlightState s) { if (!_debugMode) return; OnFastFlightReceived?.Invoke(s); }
+        internal void InjectDebugCrash() { if (!_debugMode) return; IsCrashed = true; OnCrashEvent?.Invoke(this, EventArgs.Empty); }
+        internal void InjectDebugReload() { if (!_debugMode) return; OnAircraftReloaded?.Invoke(); }
+
+        internal void InjectDebugPilotEvent(string name, uint data, bool masked)
+        {
+            if (!_debugMode) return;
+            if (masked) OnMaskedEvent?.Invoke(name, data);
+            else OnObservedEvent?.Invoke(name, data);
+        }
+
+        /// <summary>Zera os estados injetados (fim da reprodução).</summary>
+        internal void ResetDebugInjection()
+        {
+            _debugHasWeightState = false;
+            _currentFuelState = default;
+            _currentWeightState = default;
+            _currentIntegrityState = default;
+            CurrentFailureState = null;
         }
 
         private IntPtr _handle;

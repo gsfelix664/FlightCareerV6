@@ -76,6 +76,51 @@ namespace FlightCareer.Tests.Services
             }
         }
 
+        [Fact]
+        public void LeitorDevolveEntradasEmOrdemComMarcadores()
+        {
+            var sim = new EventSim();
+            var recorder = new SimInputRecorder(sim);
+            string path = Path.Combine(Path.GetTempPath(), $"fc-input-{Guid.NewGuid():N}.jsonl.gz");
+            try
+            {
+                recorder.Start(path);
+                sim.RaiseTelemetry(new SimTelemetry { Title = "C172", Altitude = 1999 });
+                recorder.Mark("decolando");
+                recorder.Record("fast", new { OnGround = 1.0, VerticalSpeed = -137.0 });
+                recorder.Stop();
+
+                var log = SimInputLogReader.Read(path);
+                Assert.Equal(0, log.SkippedLines);
+                Assert.Equal(new[] { "meta", "tel", "mark", "fast" }, log.Entries.Select(e => e.Kind).ToArray());
+                Assert.Equal(0.0, log.Entries[0].OffsetSeconds);
+                Assert.True(log.Entries.Zip(log.Entries.Skip(1)).All(p => p.Second.OffsetSeconds >= p.First.OffsetSeconds));
+                Assert.Equal(1999, log.Entries[1].As<SimTelemetry>().Altitude);
+                Assert.Equal("decolando", Assert.Single(log.Marks).Text);
+                Assert.Equal(0, log.IndexAt(0));
+                Assert.Equal(log.Entries.Count, log.IndexAt(9999));
+            }
+            finally
+            {
+                recorder.Dispose();
+                if (File.Exists(path)) File.Delete(path);
+            }
+        }
+
+        [Fact]
+        public void LeitorIgnoraLinhaQuebradaSemPerderAsOutras()
+        {
+            string text =
+                "{\"t\":\"2026-12-06T12:00:00.0000000Z\",\"k\":\"meta\",\"d\":{}}\n" +
+                "{\"t\":\"2026-12-06T12:00:01.5000000Z\",\"k\":\"tel\",\"d\":{\"Altitude\":2000}}\n" +
+                "{\"t\":\"2026-12-06T12:00:02";
+            var log = SimInputLogReader.Read(new StringReader(text));
+            Assert.Equal(2, log.Entries.Count);
+            Assert.Equal(1, log.SkippedLines);
+            Assert.Equal(1.5, log.Entries[1].OffsetSeconds, 3);
+            Assert.Equal(1.5, log.DurationSeconds, 3);
+        }
+
         private static List<JsonElement> ReadLines(string path)
         {
             using var gz = new GZipStream(File.OpenRead(path), CompressionMode.Decompress);

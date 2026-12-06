@@ -94,6 +94,32 @@
                     </Grid>
                 </GroupBox>
 
+                <GroupBox Header="Reproduzir voo gravado (REC)" Foreground="#F59E0B" Margin="0,5">
+                    <StackPanel Margin="5">
+                        <TextBlock Text="1) Feche o MSFS e carregue um -input.jsonl.gz. 2) Escolha o ponto de partida e a velocidade, clique em Preparar. 3) No app, aceite a missão e clique em Iniciar voo. 4) Reproduzir. No fim, espere o resumo do voo e clique em Parar."
+                                   TextWrapping="Wrap" FontSize="{StaticResource FontCaption}" Margin="0,0,0,6"/>
+                        <Button Content="📂 CARREGAR VOO GRAVADO" Command="{Binding LoadReplayCommand}" Height="26" Margin="0,0,0,4"/>
+                        <TextBlock Text="{Binding ReplayFile}" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="Começar em"/>
+                        <ComboBox ItemsSource="{Binding ReplayStartPoints}" SelectedItem="{Binding ReplayStart}" Margin="0,0,0,4"/>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Velocidade (×)" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding ReplaySpeeds}" SelectedItem="{Binding ReplaySpeed}"/>
+                        </Grid>
+                        <UniformGrid Columns="3" Margin="0,0,0,4">
+                            <Button Content="PREPARAR" Command="{Binding PrepareReplayCommand}" Margin="2"/>
+                            <Button Content="▶ REPRODUZIR" Command="{Binding PlayReplayCommand}" Margin="2" Background="#27AE60" Foreground="White"/>
+                            <Button Content="■ PARAR" Command="{Binding StopReplayCommand}" Margin="2" Background="#C0392B" Foreground="White"/>
+                        </UniformGrid>
+                        <TextBlock Text="{Binding ReplayPosition}" Foreground="White"/>
+                        <TextBlock Text="{Binding ReplayStatus}" TextWrapping="Wrap" Foreground="#F59E0B"/>
+                    </StackPanel>
+                </GroupBox>
+
                 <GroupBox Header="Mercado &amp; Missões (DEBUG)" Foreground="#00E5FF" Margin="0,5">
                     <StackPanel Margin="5">
                         <TextBlock Text="Exclui ofertas não aceitas do aeroporto atual e gera novos contratos com os hubs e regras atualizadas:" TextWrapping="Wrap" Foreground="#9CA3AF" FontSize="10" Margin="0,0,0,6"/>

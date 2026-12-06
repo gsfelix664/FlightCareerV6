@@ -71,3 +71,14 @@ Depois, abra o app, aceite o contrato e **ligue o REC no HUD antes de ligar o av
 - Hoje o modo Debug só injeta `SimTelemetry` (`SetDebugData`). Faltam injetar `CurrentFuelState`, `CurrentWeightState`/`HasWeightState`, `CurrentIntegrityState` e disparar `OnFastFlightReceived`, `OnFailureStateReceived`, `OnObservedEvent`/`OnMaskedEvent`, `OnCrashEvent`, `OnAircraftReloaded` — mexe em `SimConnectService` (arquivo quente): Gemini com spec passo a passo.
 - No modo Debug, comandos para o sim (`SendEvent`, `SetFuelTanks`, falhas) devem só ser registrados, sem SimConnect.
 - A missão aceita na reprodução precisa ter a mesma origem; a área/rota sorteada pode diferir do voo original (o pagamento pode mudar: o teste confere que o pipeline roda inteiro, sem erro, e grava voo, caixa, XP e desgaste).
+
+## 9. TP-0 entregue (2026-12-06) e próximas etapas pedidas pelo usuário
+**TP-0 pronto:** janela Debug › "Reproduzir voo gravado (REC)". Carrega um `-input.jsonl.gz`, escolhe o ponto de partida (início ou um marcador) e a velocidade (1–64×), Preparar (o avião fica parado nesse ponto, repetindo o estado a cada 1 s), aceitar a missão e Iniciar voo no app, Reproduzir; no fim, segura o último estado até Parar. Peças: `SimInputLogReader` (Infrastructure), `FlightReplayPlayer` (UI), `SimConnectService.InjectDebug*` (só no modo Debug), `DebugViewModel.Replay.cs`. Exige o MSFS fechado. **Não testado no app ainda.**
+
+**Pedidos do usuário (2026-12-06), em ordem sugerida:**
+| ID | Item |
+|---|---|
+| TP-5 | **Mutação da reprodução:** reproduzir um voo real com alterações (escala da VS no toque, sem flap, sem luzes, G ×k, velocidade no toque, corte do motor, banco). Arquivos de voos com bug ficam em `src/FlightCareer.Tests/Fixtures/Flights/` para repetir quantas vezes quiser. |
+| TP-6 | **Caos (fuzzing):** combustível zera no cruzeiro; teletransporte (lat/lon salta 50 NM em 1 s) para testar a integridade; slew no ar; pausa longa; multipernas (pousa, 30 s com GS 0, muda o payload, decola para B); **corte abrupto da stream** no meio do voo (simula CTD do MSFS) e reabertura do app: o banco recupera a sessão sem corromper o saldo nem travar o avião. |
+| TP-7 | **Auditoria automática (relatório de asserção):** ao fim de cada voo sintético, conferir invariantes e gravar o resultado: saldo final = saldo inicial + receitas − despesas lançadas; desgaste aumentou de forma proporcional às horas e aos toques; nenhuma missão presa em "em andamento" depois do pouso final; XP/nível coerentes; voo gravado em `Flights`. Saída em `logs/test-pilot/<data>.csv` e no blackbox. |
+| TP-1–TP-3 | Gerador sintético a partir dos perfis por fase (§ 3b) e lote de N voos usam TP-5 a TP-7. |
