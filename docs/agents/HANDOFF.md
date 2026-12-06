@@ -8,7 +8,7 @@ Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e func
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
-1. **H-1 e H-2** do `docs/plans/piloto-teste-automatico.md` § 10: spec (Opus) e delegação ao Gemini (`FlightMonitor` e `PersistentFailureService` são quentes). Pronto quando o voo 1 de 06/12 (`%LocalAppData%\FlightCareer\sensor-logs61206-0914-C172SP_G1000_Passengers*`) roda sem cliques e sai auditado.
+1. **H-1 e H-2** do `docs/plans/piloto-teste-automatico.md` § 10: spec (Opus) e delegação ao Gemini (`FlightMonitor` e `PersistentFailureService` são quentes). Pronto quando o voo 1 de 06/12 (`%LocalAppData%\FlightCareer\sensor-logs\20261206-0914-C172SP_G1000_Passengers*`) roda sem cliques e sai auditado.
 2. Voo 2 (abusivo), se o usuário fizer: analisar e guardar como segundo voo de referência (§ 6).
 
 ## Notas
