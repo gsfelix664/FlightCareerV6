@@ -3958,3 +3958,10 @@
 
 ## 2026-12-05 - Revisão da MP-6B (Claude)
 - APROVADO. Decisão do usuário: sem nota por pouso nos multi-perna; cada perna mostra só o XP. Build 0 erros, 1.938 testes.
+
+## 2026-12-05 - Pendências da MP-1 e MP-3, METAR emprestado e combustível do quadro (Claude)
+- MP-1: rota e marcadores do overlay antes do voo usam só os contratos do aeródromo da aeronave (`DebugOverlayViewModel.PreFlightMissions` → `BriefingViewModel.FlightMissions`); com todos os aceitos em outro aeródromo, o briefing mostra só o aviso amarelo (`ShowNoContractsHint`).
+- MP-3: contrato simples com destino igual ao destino final de um multi-escala entra na unidade do multi (`RouteOrderPlanner`, `FinalIcao`) e desce na última perna dele (`BriefingLegPlanner`), sem perna repetida; vale também com escalas `touch_and_go`. Teste `Plan_SimplesParaDestinoFinalDoMultiEscala_EntregueNaUltimaPerna` (2 casos).
+- Briefing: METAR de aeródromo sem estação própria mostra a estação usada e a distância ("Via SBGL (45 NM): ...", `MetarInfo.FormattedSummary`).
+- Quadro: combustível estimado em libras pela densidade do tipo (`FuelGallons.ToWeightLbs`: Jet A 6,7 lb/gal, Avgas 6,0), antes fixo em 6,0.
+- Build 0 erros, 1.953 testes. Não conferido na tela nem testado no MSFS.

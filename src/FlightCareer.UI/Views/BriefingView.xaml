@@ -54,7 +54,7 @@
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
                                 <Border Background="#0B121B" BorderBrush="#1E2C3C" BorderThickness="1" CornerRadius="8" Padding="12,14"
-                                        Visibility="{Binding HasAcceptedMissions, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+                                        Visibility="{Binding ShowNoContractsHint, Converter={StaticResource BooleanToVisibilityConverter}}">
                                     <TextBlock Text="Nenhum contrato aceito. Selecione contratos no Quadro de Missões para montar o despacho."
                                                FontSize="{StaticResource FontBody}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap"/>
                                 </Border>

@@ -431,7 +431,8 @@ namespace FlightCareer.UI.ViewModels
                 EteFormatted = h > 0 ? $"{h}h {m:D2}m" : $"{m} min";
 
                 EstimatedFuelGallons = Math.Round(hours * gph, 1);
-                EstimatedFuelLbs = Math.Round(EstimatedFuelGallons * 6.0, 0); // 1 gal Avgas ~ 6 lbs
+                // Densidade pelo combustível do tipo (Avgas 6,0 lb/gal; Jet A 6,7 lb/gal)
+                EstimatedFuelLbs = Math.Round(new FlightCareer.Domain.ValueObjects.FuelGallons(EstimatedFuelGallons).ToWeightLbs(type?.FuelType ?? "Avgas"), 0);
 
                 double fuelPrice = FlightCareer.Application.Services.FuelPriceService.GetCurrentPrice(type?.FuelType ?? "AVGAS", originAirport?.Tier ?? 3);
                 double fees = destAirport == null

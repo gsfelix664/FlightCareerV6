@@ -26,6 +26,8 @@ namespace FlightCareer.Domain.Missions
             public List<Mission> SimpleMissions { get; } = new();
             public required IReadOnlyList<Hop> Hops { get; init; }
             public HashSet<string>? FullStopIcaos { get; init; }
+            /// <summary>Destino final do multi-escala (sempre pouso completo, qualquer que seja o modo das escalas).</summary>
+            public string? FinalIcao { get; init; }
 
             public bool HasAllCoords => Hops.Count > 0 && Hops.All(h => h.Coord != null);
             public GeoPoint? FirstHopCoord => Hops.Count > 0 ? Hops[0].Coord : null;
@@ -94,7 +96,7 @@ namespace FlightCareer.Domain.Missions
 
             // 2. Construção das unidades de rota:
             //    (a) cada contrato multi-escala é uma unidade com hops fixos;
-            //    (b) contratos simples cujo destino é escala full_stop restante entram nessa unidade;
+            //    (b) contratos simples cujo destino é escala full_stop restante ou o destino final entram nessa unidade;
             //    (c) demais contratos simples com mesmo destino formam uma unidade.
             var multiUnits = new List<RouteUnit>();
             var simpleEntries = new List<(int Index, Mission Mission)>();
@@ -125,7 +127,8 @@ namespace FlightCareer.Domain.Missions
                 {
                     foreach (var mu in multiUnits)
                     {
-                        if (mu.FullStopIcaos != null && mu.FullStopIcaos.Contains(destIcao))
+                        if ((mu.FullStopIcaos != null && mu.FullStopIcaos.Contains(destIcao))
+                            || string.Equals(mu.FinalIcao, destIcao, StringComparison.OrdinalIgnoreCase))
                         {
                             absorber = mu;
                             break;
@@ -296,7 +299,8 @@ namespace FlightCareer.Domain.Missions
                 InputIndex = inputIndex,
                 MultiStopMission = m,
                 Hops = hops,
-                FullStopIcaos = fullStopIcaos
+                FullStopIcaos = fullStopIcaos,
+                FinalIcao = string.IsNullOrEmpty(destIcao) ? null : destIcao
             };
         }
 

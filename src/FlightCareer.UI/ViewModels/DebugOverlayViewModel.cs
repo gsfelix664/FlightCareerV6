@@ -222,6 +222,15 @@ namespace FlightCareer.UI.ViewModels
         /// <summary>Contratos aceitos no briefing: o mini-mapa os mostra antes de o monitoramento começar.</summary>
         public IReadOnlyCollection<Mission>? AcceptedMissions { get; set; }
 
+        /// <summary>
+        /// Contratos que embarcam no próximo voo (MP-1): com o briefing conectado, só os do aeródromo da aeronave
+        /// (<see cref="BriefingViewModel.FlightMissions"/>); sem ele, todos os aceitos.
+        /// </summary>
+        private List<Mission> PreFlightMissions() =>
+            Briefing != null
+                ? Briefing.FlightMissions.ToList()
+                : (AcceptedMissions ?? (IReadOnlyCollection<Mission>)Array.Empty<Mission>()).ToList();
+
         private AirportPosition? LookupAirportCached(string icao)
         {
             if (string.IsNullOrWhiteSpace(icao)) return null;
@@ -240,7 +249,7 @@ namespace FlightCareer.UI.ViewModels
             var resolved = HudRouteResolver.Resolve(
                 _flightMonitor.IsMonitoring,
                 _flightMonitor.ActiveMissions,
-                AcceptedMissions?.ToList(),
+                PreFlightMissions(),
                 Latitude,
                 Longitude,
                 OriginIcao,
@@ -264,7 +273,7 @@ namespace FlightCareer.UI.ViewModels
         {
             IReadOnlyList<Mission> missions = _flightMonitor.IsMonitoring
                 ? _flightMonitor.ActiveMissions
-                : AcceptedMissions?.ToList() ?? new List<Mission>();
+                : PreFlightMissions();
             var results = _flightMonitor.IsMonitoring ? _flightMonitor.CurrentTrackerResults : null;
 
             var next = NextWaypointResolver.Resolve(missions, results, icao =>
@@ -281,7 +290,7 @@ namespace FlightCareer.UI.ViewModels
         {
             IReadOnlyList<Mission> missions = _flightMonitor.IsMonitoring
                 ? _flightMonitor.ActiveMissions
-                : AcceptedMissions?.ToList() ?? new List<Mission>();
+                : PreFlightMissions();
             string key = string.Join("|", missions.Select(m => m.Id));
             if (key == _contractMarkersKey) return;
             _contractMarkersKey = key;

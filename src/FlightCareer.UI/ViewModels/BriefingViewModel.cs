@@ -411,6 +411,7 @@ namespace FlightCareer.UI.ViewModels
         partial void OnElsewhereContractsWarningChanged(string value)
         {
             OnPropertyChanged(nameof(HasElsewhereContractsWarning));
+            OnPropertyChanged(nameof(ShowNoContractsHint));
         }
 
         partial void OnCapacityWarningChanged(string value)
@@ -448,6 +449,8 @@ namespace FlightCareer.UI.ViewModels
         public double TotalSeatsWeight => (TotalPaxCount + 1) * 170.0;
         public int TotalOccupantsCount => TotalPaxCount + 1;
         public bool HasAcceptedMissions => _flightMissions.Any();
+        /// <summary>"Nenhum contrato aceito" só quando não há aceitos em lugar nenhum (com aceitos em outro aeródromo, vale o aviso amarelo).</summary>
+        public bool ShowNoContractsHint => !HasAcceptedMissions && !HasElsewhereContractsWarning;
 
         public BriefingViewModel(SimConnectService simConnect, 
             ObservableCollection<Mission> activeMissions,
@@ -469,6 +472,7 @@ namespace FlightCareer.UI.ViewModels
                 OnPropertyChanged(nameof(TotalSeatsWeight));
                 OnPropertyChanged(nameof(TotalOccupantsCount));
                 OnPropertyChanged(nameof(HasAcceptedMissions));
+                OnPropertyChanged(nameof(ShowNoContractsHint));
                 _ = RebuildItineraryAndValidateAsync();
             };
 
@@ -617,6 +621,7 @@ namespace FlightCareer.UI.ViewModels
                 OnPropertyChanged(nameof(TotalSeatsWeight));
                 OnPropertyChanged(nameof(TotalOccupantsCount));
                 OnPropertyChanged(nameof(HasAcceptedMissions));
+                OnPropertyChanged(nameof(ShowNoContractsHint));
 
                 ContractMissions = _flightMissions.Any()
                     ? _flightMissions.ToList()
@@ -1924,7 +1929,7 @@ Localização: {HangarAircraftLocation}
 
             return new LegWeatherView(
                 Icao: icao,
-                RawMetar: metar.RawMetar,
+                RawMetar: metar.FormattedSummary, // sem estação própria: "Via SBGL (45 NM): ..."
                 Category: metar.FlightCategory,
                 CategoryColor: metar.CategoryColor,
                 WindText: windText,
