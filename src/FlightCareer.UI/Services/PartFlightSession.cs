@@ -6,6 +6,7 @@ using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Limits;
 using FlightCareer.Domain.Parts;
 using FlightCareer.Domain.Sensors;
+using FlightCareer.Domain.Utils;
 using FlightCareer.Infrastructure.Persistence;
 using FlightCareer.Infrastructure.Services;
 
@@ -22,6 +23,7 @@ namespace FlightCareer.UI.Services
         private readonly PartCatalog _partCatalog;
         private readonly ComponentCatalog _componentCatalog;
         private readonly IRandomSource _random;
+        private readonly IClock _clock;
         private PartFailureEngine? _failureEngine;
         private readonly object _frameLock = new();
         private SensorFrame? _lastFrame;
@@ -37,11 +39,13 @@ namespace FlightCareer.UI.Services
             WearRuleCatalog rules,
             AircraftLimitResolver resolver,
             ComponentCatalog? componentCatalog = null,
-            IRandomSource? random = null)
+            IRandomSource? random = null,
+            IClock? clock = null)
         {
             _partCatalog = parts;
             _componentCatalog = componentCatalog ?? ComponentCatalog.LoadDefault();
             _random = random ?? new SystemRandomSource();
+            _clock = clock ?? SystemClock.Instance;
             _tracker = new PartFlightTracker(parts, rules, resolver, _random, _componentCatalog.PartBands);
         }
 
@@ -94,7 +98,7 @@ namespace FlightCareer.UI.Services
                 frame = _lastFrame;
             }
 
-            var result = _tracker.ProcessTick(frame, dtSimHours, DateTime.UtcNow);
+            var result = _tracker.ProcessTick(frame, dtSimHours, _clock.UtcNow);
 
             OnExceedanceTick?.Invoke(result.Exceedances ?? Array.Empty<PartWearExceedance>());
 
@@ -123,7 +127,7 @@ namespace FlightCareer.UI.Services
                 frame = _lastFrame;
             }
 
-            var result = _tracker.ObservePreflight(frame, dtSimHours, DateTime.UtcNow);
+            var result = _tracker.ObservePreflight(frame, dtSimHours, _clock.UtcNow);
 
             if (result.Inspections != null)
             {
@@ -211,7 +215,7 @@ namespace FlightCareer.UI.Services
             {
                 part.Health = 0.0;
                 part.IsBroken = true;
-                part.BrokenAtUtc = DateTime.UtcNow;
+                part.BrokenAtUtc = _clock.UtcNow;
             }
         }
 
@@ -225,7 +229,7 @@ namespace FlightCareer.UI.Services
             double speedLost = Math.Max(0.0, ev.SpeedBeforeKnots - ev.SpeedAfterKnots);
             lock (_frameLock)
             {
-                return ImpactDamageModel.Apply(_tracker.Parts, speedLost, engineLayout, _componentCatalog.Impact, DateTime.UtcNow);
+                return ImpactDamageModel.Apply(_tracker.Parts, speedLost, engineLayout, _componentCatalog.Impact, _clock.UtcNow);
             }
         }
     }

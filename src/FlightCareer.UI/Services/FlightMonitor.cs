@@ -30,9 +30,10 @@ namespace FlightCareer.UI.Services
         private readonly IDbContextFactory<Infrastructure.Persistence.AppDbContext> _contextFactory;
         private readonly ComponentFlightSession _failures;
         private readonly ComponentCatalog _catalog;
-        private readonly IRandomSource _random = new SystemRandomSource();
+        private readonly IRandomSource _random;
+        private readonly IClock _clock;
         private readonly FlightQualityService _qualityService = new();
-        private readonly FlightTelemetryLogger _telemetryLogger = new();
+        private readonly FlightTelemetryLogger _telemetryLogger;
         private readonly PartCatalog _partCatalog;
         private readonly WearRuleCatalog _wearRules;
         private readonly AircraftLimitResolver _limitResolver;
@@ -100,14 +101,13 @@ namespace FlightCareer.UI.Services
         private readonly TouchdownDetector _touchdown;
         private readonly ImpactDetector _impact;
         private bool? _lastCrashDetectionOn;
-        private readonly Stopwatch _fastClock = Stopwatch.StartNew();
         private DateTime _lastFastSample = DateTime.MinValue;
         private bool _impactCrashHandled;
         // Perda total em andamento: crash do sim, crash do addon e componentes a 0% podem chegar juntos
         private bool _totalLossInProgress;
         private static readonly TimeSpan FastStreamTimeout = TimeSpan.FromSeconds(3);
         /// <summary>Leitura rápida chegando: o toque é medido nela; senão, cai no cálculo antigo pela telemetria de 1 s.</summary>
-        private bool FastStreamAlive => DateTime.Now - _lastFastSample < FastStreamTimeout;
+        private bool FastStreamAlive => _clock.Now - _lastFastSample < FastStreamTimeout;
 
         public event Action<string, string, bool>? OnAlert;
         public event Action<string>? OnStatusChanged;
@@ -151,8 +151,13 @@ namespace FlightCareer.UI.Services
             SensorFrameReader sensorFrames,
             PartCatalog partCatalog,
             WearRuleCatalog wearRules,
-            AircraftLimitResolver limitResolver)
+            AircraftLimitResolver limitResolver,
+            IClock? clock = null,
+            IRandomSource? random = null)
         {
+            _clock = clock ?? SystemClock.Instance;
+            _random = random ?? new SystemRandomSource();
+            _telemetryLogger = new FlightTelemetryLogger(_clock);
             _simConnect = simConnect;
             _flightService = flightService;
             _contextFactory = contextFactory;
@@ -166,10 +171,10 @@ namespace FlightCareer.UI.Services
             _partCatalog = partCatalog;
             _wearRules = wearRules;
             _limitResolver = limitResolver;
-            _parts = new PartFlightSession(partCatalog, wearRules, limitResolver, catalog, _random);
+            _parts = new PartFlightSession(partCatalog, wearRules, limitResolver, catalog, _random, _clock);
             sensorFrames.OnFrame += _parts.OnFrame;
 
-            _persistentFailures = new PersistentFailureService(simConnect, contextFactory, sensorFrames);
+            _persistentFailures = new PersistentFailureService(simConnect, contextFactory, sensorFrames, _clock);
             _persistentFailures.OnDefectRecorded += OnDefectRecorded;
             _persistentFailures.OnNativeCrash += HandleSimulatorCrash;
             _persistentFailures.OnEnforcementAction += msg => _telemetryLogger.LogEvent("PANE_PERSISTENTE", msg);
@@ -519,7 +524,7 @@ namespace FlightCareer.UI.Services
                 if (!IsMonitoring && WatchedAircraftId.HasValue && _simConnect.CurrentData.IsOnGround)
                 {
                     double simFuel = _simConnect.CurrentData.FuelTotalGallons;
-                    _fuelTruck.Arm(simFuel, DateTime.UtcNow);
+                    _fuelTruck.Arm(simFuel, _clock.UtcNow);
                     _telemetryLogger.LogEvent("CAMINHAO_SOLICITADO", $"Caminhão solicitado no solo com {simFuel:F1} gal");
                 }
             }
@@ -530,7 +535,7 @@ namespace FlightCareer.UI.Services
             if (IsMonitoring) return;
             if (_fuelTruck.Status != FuelTruckDeliveryStatus.Armed) return;
 
-            _fuelTruck.Update(data.FuelTotalGallons, data.IsOnGround, DateTime.UtcNow);
+            _fuelTruck.Update(data.FuelTotalGallons, data.IsOnGround, _clock.UtcNow);
             if (_fuelTruck.Status == FuelTruckDeliveryStatus.Completed)
             {
                 var aircraftId = WatchedAircraftId;
@@ -594,7 +599,7 @@ namespace FlightCareer.UI.Services
                 {
                     Id = Guid.NewGuid(),
                     PilotId = pilot.Id,
-                    Date = DateTime.Now,
+                    Date = _clock.Now,
                     Category = "Combustível",
                     Description = $"Combustível (caminhão do sim) {deliveredGallons:F1} gal",
                     Amount = cost,
@@ -1363,12 +1368,12 @@ namespace FlightCareer.UI.Services
                 {
                     if (_startConditionTime == null) 
                     {
-                        _startConditionTime = DateTime.Now;
+                        _startConditionTime = _clock.Now;
                         _currentStatus = "INICIANDO (10s)";
                         OnStatusChanged?.Invoke(_currentStatus);
                     }
                     
-                    if ((DateTime.Now - _startConditionTime.Value).TotalSeconds >= 10)
+                    if ((_clock.Now - _startConditionTime.Value).TotalSeconds >= 10)
                     {
                         ActivateFlight(data);
                     }
@@ -1395,7 +1400,7 @@ namespace FlightCareer.UI.Services
 
                 if (!IsFlightActive && _parts.IsActive && _aircraft != null)
                 {
-                    DateTime nowPreflight = DateTime.Now;
+                    DateTime nowPreflight = _clock.Now;
                     double wallSec = _lastPreflightTick == DateTime.MinValue ? 0.0 : (nowPreflight - _lastPreflightTick).TotalSeconds;
                     _lastPreflightTick = nowPreflight;
                     double dtHours = SimTimeStep.ToSimHours(wallSec, data.SimulationRate);
@@ -1417,7 +1422,7 @@ namespace FlightCareer.UI.Services
             }
 
             // --- CONTAGEM DE TEMPO DE VOO SIMULADO COM PAUSA E SIM RATE ---
-            DateTime now = DateTime.Now;
+            DateTime now = _clock.Now;
             double dt = _lastTick == DateTime.MinValue ? 0 : (now - _lastTick).TotalSeconds;
             _lastTick = now;
 
@@ -1558,16 +1563,16 @@ namespace FlightCareer.UI.Services
                 qualitySimSeconds);
 
             // Durante o Voo: Atualizar combustível, localização e estado no Hangar a cada 60 segundos (1 min)
-            if ((DateTime.Now - _lastDatabaseUpdate).TotalSeconds >= 60)
+            if ((_clock.Now - _lastDatabaseUpdate).TotalSeconds >= 60)
             {
                 _ = UpdateHangarStateAsync(data); // Chama de forma assíncrona mas segura
-                _lastDatabaseUpdate = DateTime.Now;
+                _lastDatabaseUpdate = _clock.Now;
             }
 
             // Processar Desgaste e Falhas a cada pacote de telemetria
             if (_aircraft != null && !motionPaused)
             {
-                double wallSeconds = (DateTime.Now - (_lastWearUpdate == DateTime.MinValue ? DateTime.Now : _lastWearUpdate)).TotalSeconds;
+                double wallSeconds = (_clock.Now - (_lastWearUpdate == DateTime.MinValue ? _clock.Now : _lastWearUpdate)).TotalSeconds;
                 // Desgaste no mesmo relógio do TBO/inspeções: tempo simulado (sim rate), com o salto limitado no tempo real
                 double deltaHours = SimTimeStep.ToSimHours(wallSeconds, data.SimulationRate);
                 _failures.ProcessTick(data, deltaHours);
@@ -1594,7 +1599,7 @@ namespace FlightCareer.UI.Services
                     return;
                 }
             }
-            _lastWearUpdate = DateTime.Now;
+            _lastWearUpdate = _clock.Now;
 
             double delta = LocationUtils.CalculateDistance(_lastLat, _lastLon, data.Latitude, data.Longitude);
             if (delta > 0.0005 && delta < 50) _distanceTraveled += delta;
@@ -1605,7 +1610,7 @@ namespace FlightCareer.UI.Services
             if (!_isAirborne && !data.IsOnGround && data.GroundSpeed > 30)
             {
                 _isAirborne = true;
-                _liftoffTime = DateTime.Now;
+                _liftoffTime = _clock.Now;
                 _infractionTracker.OnTakeoff(data.IsLandingLightOn, data.IsTaxiLightOn);
                 _currentStatus = data.IsEngineRunning ? "VOANDO" : "VOANDO (PLANANDO / MOTOR CORTADO)";
                 OnStatusChanged?.Invoke(_currentStatus);
@@ -1628,7 +1633,7 @@ namespace FlightCareer.UI.Services
 
                 // Com a leitura rápida ativa, o toque e o bounce são registrados em OnFastFlight (medidos no contato)
                 // Sem leitura rápida não há tempo de contato: logo depois de sair do chão é quique na decolagem, não pouso
-                bool inTakeoffBounceWindow = (DateTime.Now - _liftoffTime).TotalSeconds < _catalog.Landing.TakeoffBounceMaxAirborneSec;
+                bool inTakeoffBounceWindow = (_clock.Now - _liftoffTime).TotalSeconds < _catalog.Landing.TakeoffBounceMaxAirborneSec;
                 if (!_landingCycle.HasTouchedDown && !FastStreamAlive && inTakeoffBounceWindow)
                 {
                     // espera: se continuar no solo depois da janela, conta como pouso
@@ -1681,12 +1686,12 @@ namespace FlightCareer.UI.Services
             {
                 if (_startConditionTime == null)
                 {
-                    _startConditionTime = DateTime.Now;
+                    _startConditionTime = _clock.Now;
                     _currentStatus = "FINALIZANDO (5s)";
                     OnStatusChanged?.Invoke(_currentStatus);
                 }
                 
-                if ((DateTime.Now - _startConditionTime.Value).TotalSeconds >= 5)
+                if ((_clock.Now - _startConditionTime.Value).TotalSeconds >= 5)
                 {
                     if (!_landingCycle.HasTouchedDown)
                     {
@@ -1705,12 +1710,12 @@ namespace FlightCareer.UI.Services
                 // Piloto iniciou o voo no app, mas cortou motores no pátio sem decolar (Cancelamento em solo)
                 if (_groundAbortTime == null)
                 {
-                    _groundAbortTime = DateTime.Now;
+                    _groundAbortTime = _clock.Now;
                     _currentStatus = "CANCELANDO (5s)";
                     OnStatusChanged?.Invoke(_currentStatus);
                 }
 
-                if ((DateTime.Now - _groundAbortTime.Value).TotalSeconds >= 5)
+                if ((_clock.Now - _groundAbortTime.Value).TotalSeconds >= 5)
                 {
                     _currentStatus = "VOO CANCELADO EM SOLO";
                     OnStatusChanged?.Invoke(_currentStatus);
@@ -1734,11 +1739,11 @@ namespace FlightCareer.UI.Services
         private void OnFastFlight(SimFastFlightState s)
         {
             if (!IsMonitoring) return;
-            _lastFastSample = DateTime.Now;
+            _lastFastSample = _clock.Now;
             if (!IsFlightActive || _impactCrashHandled) return;
 
             var sample = new FastFlightSample(
-                _fastClock.Elapsed.TotalSeconds, s.OnGround >= 0.5, s.VerticalSpeed, s.BodyVertical, s.GForce,
+                _clock.Elapsed.TotalSeconds, s.OnGround >= 0.5, s.VerticalSpeed, s.BodyVertical, s.GForce,
                 -s.Pitch, s.Bank, s.Airspeed, s.GroundSpeed, s.TouchdownNormalVelocity);
 
             var ev = _touchdown.Update(sample);
@@ -2039,15 +2044,15 @@ namespace FlightCareer.UI.Services
             _lastCrashDetectionOn = null;
             _impactCrashHandled = false;
             _totalLossInProgress = false;
-            _startTime = DateTime.Now;
-            _lastTick = DateTime.Now;
+            _startTime = _clock.Now;
+            _lastTick = _clock.Now;
             _simulatedFlightTimeSeconds = 0;
             _initialFuel = TotalFuelGallons(data);
             _distanceTraveled = 0;
             _lastLat = data.Latitude;
             _lastLon = data.Longitude;
-            _lastDatabaseUpdate = DateTime.Now;
-            _lastWearUpdate = DateTime.Now;
+            _lastDatabaseUpdate = _clock.Now;
+            _lastWearUpdate = _clock.Now;
             _currentStatus = "VOO ATIVO";
             OnStatusChanged?.Invoke(_currentStatus);
 
