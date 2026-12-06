@@ -31,6 +31,12 @@ namespace FlightCareer.UI.Services
         private SimWeightState? _lastWeight;
         private SimIntegrityState? _lastIntegrity;
 
+        /// <summary>
+        /// Há uma reprodução em andamento: o briefing não bloqueia por combustível e carga, que vêm do
+        /// voo gravado e não do hangar/missão atuais (avião e aeródromo continuam conferidos).
+        /// </summary>
+        public static bool IsReplayActive { get; private set; }
+
         public SimInputLog? Log { get; private set; }
         public string? FilePath { get; private set; }
         public bool IsRunning => _cts != null;
@@ -73,6 +79,7 @@ namespace FlightCareer.UI.Services
             speed = Math.Clamp(speed, 1.0, 256.0);
             var cts = new CancellationTokenSource();
             _cts = cts;
+            IsReplayActive = true;
             _sim.DebugMode = true;
             _lastTel = null; _lastFuel = null; _lastWeight = null; _lastIntegrity = null;
 
@@ -81,9 +88,22 @@ namespace FlightCareer.UI.Services
                 int start = Log.IndexAt(startOffset);
                 // Estado acumulado até o ponto de partida (sem disparar eventos pontuais)
                 for (int i = 0; i < start; i++) Remember(Log.Entries[i]);
+                // Sem pacote do avião antes do ponto escolhido (ex.: início da gravação): começa no primeiro
+                // que existir, para o app já ver o avião enquanto segura.
+                while (_lastTel == null && start < Log.Entries.Count)
+                {
+                    Remember(Log.Entries[start]);
+                    start++;
+                }
+                if (_lastTel != null)
+                {
+                    PositionSeconds = start > 0 ? Log.Entries[start - 1].OffsetSeconds : 0;
+                }
 
                 _continue = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-                Status = "Preparado: aceite a missão e clique em Iniciar voo; depois, Reproduzir.";
+                Status = _lastTel is { } h
+                    ? $"Preparado: {h.Title} em {h.Latitude:F4}, {h.Longitude:F4} ({(h.IsOnGround ? "no solo" : "no ar")}). Aceite a missão, clique em Iniciar voo e depois em Reproduzir."
+                    : "A gravação não tem pacotes do avião (tel).";
                 await HoldAsync(_continue.Task, 1.0, cts.Token);
 
                 Status = $"Reproduzindo a {speed:0.#}×";
@@ -123,6 +143,7 @@ namespace FlightCareer.UI.Services
             finally
             {
                 IsHolding = false;
+                IsReplayActive = false;
                 _continue = null;
                 _cts = null;
                 cts.Dispose();

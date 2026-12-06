@@ -4012,3 +4012,8 @@
 - Janela Debug: campos de número aceitam vírgula (janela na cultura do Windows) e só valem ao sair do campo; antes a atualização a cada tecla apagava o separador decimal.
 - Campos novos "Piloto + passageiros" e "Carga / bagagem" (lb), injetados como estações de carga 1 e 2 (`SimWeightState`), com combustível EX1; "Peso Total" passa a ser calculado (vazio + pessoas + carga + combustível × 6). Desligar a injeção zera os estados injetados.
 - Não testado no app. Observação: a reprodução de voo gravado não precisa da injeção manual (traz peso e combustível do voo).
+
+## 2026-12-06 - Reprodução: Preparar mostra o avião e o briefing libera (Claude)
+- `FlightReplayPlayer`: sem pacote `tel` antes do ponto escolhido (ex.: "00:00 — início"), começa no primeiro que existir; o status mostra o avião e a posição seguros.
+- `BriefingViewModel` (quente, +4 linhas): com reprodução ativa (`FlightReplayPlayer.IsReplayActive`), combustível e carga não bloqueiam o despacho (vêm da gravação, não do hangar/missão atuais); avião e aeródromo continuam conferidos.
+- Achado pelo usuário: o briefing mostrava "DESCONHECIDO" e fora do aeródromo depois de Preparar. Não testado no app.

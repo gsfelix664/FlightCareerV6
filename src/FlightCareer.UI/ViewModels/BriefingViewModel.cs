@@ -1248,6 +1248,9 @@ namespace FlightCareer.UI.ViewModels
 
             double fuelDiff = FuelQuantity - HangarAircraftFuel;
             bool fuelOk = connectionOk && HangarAircraftFuel > 0 && (Math.Abs(fuelDiff) <= Math.Max(1.0, HangarAircraftFuel * 0.02));
+            // Reprodução de voo gravado (Debug): combustível e carga vêm da gravação, não do hangar/missão atuais
+            bool replayActive = Services.FlightReplayPlayer.IsReplayActive;
+            fuelOk |= connectionOk && replayActive;
 
             var departureLoad = DepartureLegLoad();
             double plannedPayload = departureLoad.PayloadLbs;
@@ -1266,6 +1269,7 @@ namespace FlightCareer.UI.ViewModels
                 fuelWeight);
             double payloadDiff = reportedSimPayload - plannedPayload;
             bool payloadOk = connectionOk && (Math.Abs(payloadDiff) <= Math.Max(15.0, plannedPayload * 0.02));
+            payloadOk |= connectionOk && replayActive;
 
             // 1. Aeronave
             string acftSoftware = string.IsNullOrWhiteSpace(HangarAircraftModel) || HangarAircraftModel == "---"
