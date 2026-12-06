@@ -121,6 +121,27 @@ namespace FlightCareer.Tests.Services
             Assert.Equal(1.5, log.DurationSeconds, 3);
         }
 
+        [Fact]
+        public void Read_SetsUtcOfEachEntryAndStartUtc()
+        {
+            string text =
+                "{\"t\":\"2026-12-06T12:18:17.2500000Z\",\"k\":\"meta\",\"d\":{}}\n" +
+                "{\"t\":\"2026-12-06T12:18:19.7500000Z\",\"k\":\"tel\",\"d\":{\"Altitude\":2050}}\n";
+
+            var log = SimInputLogReader.Read(new StringReader(text));
+
+            var expected0 = new DateTime(2026, 12, 6, 12, 18, 17, 250, DateTimeKind.Utc);
+            var expected1 = new DateTime(2026, 12, 6, 12, 18, 19, 750, DateTimeKind.Utc);
+
+            Assert.Equal(2, log.Entries.Count);
+            Assert.Equal(expected0, log.Entries[0].Utc);
+            Assert.Equal(DateTimeKind.Utc, log.Entries[0].Utc.Kind);
+            Assert.Equal(expected1, log.Entries[1].Utc);
+            Assert.Equal(DateTimeKind.Utc, log.Entries[1].Utc.Kind);
+            Assert.Equal(expected0, log.StartUtc);
+            Assert.Equal(DateTimeKind.Utc, log.StartUtc.Kind);
+        }
+
         private static List<JsonElement> ReadLines(string path)
         {
             using var gz = new GZipStream(File.OpenRead(path), CompressionMode.Decompress);

@@ -39,6 +39,13 @@ namespace FlightCareer.UI.Services
         /// </summary>
         public event Action<SensorFrame>? OnFrame;
 
+        /// <summary>Piloto de teste (modo Debug): entrega um SensorFrame gravado como se viesse do SimConnect.</summary>
+        internal void InjectDebugFrame(SensorFrame frame)
+        {
+            if (!_simConnectService.DebugMode) return;
+            OnFrame?.Invoke(frame);
+        }
+
         public bool IsEnabled { get; }
         public SensorLayout? CurrentLayout => _layout;
         public int CurrentEngineCount => _currentEngineCount;
