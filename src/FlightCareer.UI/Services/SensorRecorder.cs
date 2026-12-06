@@ -6,6 +6,8 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using FlightCareer.Application.Interfaces;
+using FlightCareer.Infrastructure.Services;
 using FlightCareer.Domain.Sensors;
 
 namespace FlightCareer.UI.Services
@@ -24,6 +26,7 @@ namespace FlightCareer.UI.Services
 
         private readonly SensorFrameReader _frameReader;
         private readonly ContextSnapshotReader _contextReader;
+        private readonly SimInputRecorder? _inputRecorder;
         private readonly object _fileLock = new();
 
         private StreamWriter? _writer;
@@ -70,11 +73,16 @@ namespace FlightCareer.UI.Services
 
         public SensorFrameReader FrameReader => _frameReader;
 
-        public SensorRecorder(SensorFrameReader frameReader, ContextSnapshotReader contextReader)
+        public SensorRecorder(SensorFrameReader frameReader, ContextSnapshotReader contextReader, ISimConnectService? simConnect = null)
         {
             _frameReader = frameReader ?? throw new ArgumentNullException(nameof(frameReader));
             _contextReader = contextReader ?? throw new ArgumentNullException(nameof(contextReader));
+            // Grava também o que o addon recebe (pacote a pacote) para reprodução e piloto de teste.
+            if (simConnect != null) _inputRecorder = new SimInputRecorder(simConnect);
         }
+
+        /// <summary>Arquivo <c>-input.jsonl.gz</c> da gravação atual (entrada do addon), se houver.</summary>
+        public string? InputFilePath => _inputRecorder?.CurrentFilePath;
 
         /// <summary>
         /// Inicia a gravação de telemetria em CSV na pasta %LocalAppData%/FlightCareer/sensor-logs/.
@@ -133,6 +141,7 @@ namespace FlightCareer.UI.Services
                 }
 
                 _frameReader.OnFrame += HandleOnFrame;
+                _inputRecorder?.Start(Path.Combine(folder, $"{_baseFilePrefix}-input.jsonl.gz"));
                 Debug.WriteLine($"[SensorRecorder] Gravação iniciada: {CurrentFilePath}");
             }
             catch (Exception ex)
@@ -152,6 +161,7 @@ namespace FlightCareer.UI.Services
         {
             if (string.IsNullOrWhiteSpace(text)) return;
             Interlocked.Exchange(ref _pendingMarker, text);
+            _inputRecorder?.Mark(text);
             Debug.WriteLine($"[SensorRecorder] Marcador registrado para o próximo frame: '{text}'");
         }
 
@@ -161,6 +171,7 @@ namespace FlightCareer.UI.Services
         public void Stop()
         {
             _frameReader.OnFrame -= HandleOnFrame;
+            _inputRecorder?.Stop();
 
             lock (_fileLock)
             {

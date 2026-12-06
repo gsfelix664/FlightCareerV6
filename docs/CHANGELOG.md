@@ -3989,3 +3989,9 @@
 - `docs/plans/piloto-teste-automatico.md` (F-1): piloto de teste que injeta voos pela janela de Debug passando pelo `FlightMonitor` real, cenários de abuso, lote de N voos e slew sem invalidar no modo de teste.
 - Logs antigos do REC apagados a pedido do usuário (novo voo completo será analisado).
 - Não testado no MSFS.
+
+## 2026-12-06 - REC grava a entrada do addon para o piloto de teste (Claude) (REC-INPUT)
+- `SimInputRecorder` (Infrastructure): com o REC do HUD ligado, grava `<prefixo>-input.jsonl.gz` com cada pacote que o addon recebe (`SimTelemetry` ~30 Hz, combustível, peso, integridade, crash, recarga, marcadores). Ligado ao `SensorRecorder` por parâmetro opcional do construtor. Feito direto pelo Claude (~150 linhas, arquivo novo, fora dos quentes) porque bloqueava os dois voos de referência que o usuário ia fazer em seguida.
+- Teste `SimInputRecorderTests`: o struct volta igual da gravação (inclui `Title` e `NaN`).
+- `piloto-teste-automatico.md`: base real (dois voos de C152, normal e abusivo) + mutação; TP-0 (reprodução do voo gravado); decisão: voos de teste na carreira principal; roteiro dos dois voos (§ 6).
+- Não testado no MSFS (tamanho do arquivo e custo de gravar a 30 Hz a conferir no primeiro voo).

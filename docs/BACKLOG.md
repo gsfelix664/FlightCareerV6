@@ -48,4 +48,4 @@
 - Inspeções: com a anual escalada, 1 de 5 bots agressivos quebra no dia 691 (`career-stab`); aceitar ou suavizar?
 - Multipernas: prazo de entrega do contrato aceito (recomendação: não criar por ora).
 - Tarefas a autorizar: referências visuais (`navegacao-instrucao.md`), espaço aéreo fora do Brasil, relevo por célula.
-- Piloto de teste: voos de teste num piloto/carreira separado ou na carreira principal? (`piloto-teste-automatico.md` § 5)
+
