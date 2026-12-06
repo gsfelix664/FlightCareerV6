@@ -4007,3 +4007,8 @@
 - `SimConnectService` (quente, +34 linhas, lido inteiro): `InjectDebugFuel/Weight/Integrity/Failure/Fast/Crash/Reload/PilotEvent`, `ResetDebugInjection`, `IsSimLinked`; só agem no modo Debug. `HasWeightState` no modo Debug passa a valer quando o peso é injetado (antes era sempre falso; a injeção manual continua igual).
 - `SimInputLogReader` (Infrastructure) + 2 testes (ordem, marcadores, linha quebrada).
 - Feito pelo Claude a pedido do usuário ("fazer aqui"), sem delegar ao Gemini. Não testado no app nem no MSFS. Plano § 9 com os pedidos do usuário: mutação (TP-5), caos (TP-6) e auditoria automática (TP-7).
+
+## 2026-12-06 - Injeção manual do Debug: vírgula, pessoas e carga (Claude)
+- Janela Debug: campos de número aceitam vírgula (janela na cultura do Windows) e só valem ao sair do campo; antes a atualização a cada tecla apagava o separador decimal.
+- Campos novos "Piloto + passageiros" e "Carga / bagagem" (lb), injetados como estações de carga 1 e 2 (`SimWeightState`), com combustível EX1; "Peso Total" passa a ser calculado (vazio + pessoas + carga + combustível × 6). Desligar a injeção zera os estados injetados.
+- Não testado no app. Observação: a reprodução de voo gravado não precisa da injeção manual (traz peso e combustível do voo).
