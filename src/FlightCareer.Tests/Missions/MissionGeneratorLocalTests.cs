@@ -75,8 +75,8 @@ namespace FlightCareer.Tests.Missions
                 Assert.Single(waypoints);
                 var wp = waypoints[0];
 
-                Assert.True(wp.MinAglFt >= 2500 && wp.MinAglFt <= 3500);
-                Assert.True(wp.MaxAglFt >= 3500 && wp.MaxAglFt <= 4500);
+                Assert.True(wp.MinAglFt >= 1500 && wp.MinAglFt <= 2500);
+                Assert.True(wp.MaxAglFt >= 2500 && wp.MaxAglFt <= 3500);
                 Assert.True(wp.MinAglFt < wp.MaxAglFt);
                 Assert.Equal(2500.0, wp.RefElevationFt);
 

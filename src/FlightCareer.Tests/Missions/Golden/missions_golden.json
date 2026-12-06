@@ -696,7 +696,7 @@
     "DistanceNm": 68,
     "Title": "Voo de Cheque / Revalidação (KJFK)",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área Fire Island@40.64750,-73.14667,3.0,4500,3500,100",
+    "OverflyWaypoints": "P:Área Fire Island@40.64750,-73.14667,3.0,3500,2500,100",
     "ContractData": null
   },
   {
@@ -1200,7 +1200,7 @@
     "DistanceNm": 43,
     "Title": "Instrução de Manobras: Área SE (Lagoa Preta) (16 NM)",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área Lagoa Preta@-21.25260,-47.51059,3.0,4500,3500,1800",
+    "OverflyWaypoints": "P:Área Lagoa Preta@-21.25260,-47.51059,3.0,3500,2500,1800",
     "ContractData": null
   },
   {
@@ -1284,7 +1284,7 @@
     "DistanceNm": 43,
     "Title": "Treinamento em Voo: Setor SE (Lagoa Preta) e Toques em SBRP",
     "RequiredTouchAndGoes": 1,
-    "OverflyWaypoints": "P:Área Lagoa Preta@-21.25260,-47.51059,3.0,4000,2500,1800",
+    "OverflyWaypoints": "P:Área Lagoa Preta@-21.25260,-47.51059,3.0,3000,1500,1800",
     "ContractData": null
   },
   {
@@ -1410,7 +1410,7 @@
     "DistanceNm": 35,
     "Title": "Treinamento em Voo: Setor E (Ilha da Laje) e Toques em SBJR",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área Ilha da Laje@-22.93457,-43.14723,3.0,4500,3500,100",
+    "OverflyWaypoints": "P:Área Ilha da Laje@-22.93457,-43.14723,3.0,3500,2500,100",
     "ContractData": null
   },
   {
@@ -1606,7 +1606,7 @@
     "DistanceNm": 41,
     "Title": "Treinamento em Voo: Setor NE (Ilha da Conceição) e Toques em SBJR",
     "RequiredTouchAndGoes": 1,
-    "OverflyWaypoints": "P:Área Ilha da Conceição@-22.87175,-43.11550,3.0,4000,2500,100",
+    "OverflyWaypoints": "P:Área Ilha da Conceição@-22.87175,-43.11550,3.0,3000,1500,100",
     "ContractData": null
   },
   {
@@ -1620,7 +1620,7 @@
     "DistanceNm": 35,
     "Title": "Instrução Local: Manobras no Setor NE (Ilha das Enxadas) (2 TGL)",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área Ilha das Enxadas@-22.88350,-43.17503,3.0,4500,3500,100",
+    "OverflyWaypoints": "P:Área Ilha das Enxadas@-22.88350,-43.17503,3.0,3500,2500,100",
     "ContractData": null
   },
   {
@@ -1634,7 +1634,7 @@
     "DistanceNm": 33,
     "Title": "Treinamento em Voo: Setor E (Praia do Flamengo) e Toques em SBJR",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área Praia do Flamengo@-22.92778,-43.17083,3.0,4500,3500,100",
+    "OverflyWaypoints": "P:Área Praia do Flamengo@-22.92778,-43.17083,3.0,3500,2500,100",
     "ContractData": null
   },
   {
@@ -2418,7 +2418,7 @@
     "DistanceNm": 40,
     "Title": "Treinamento em Voo: Setor S e Toques em SBDN",
     "RequiredTouchAndGoes": 1,
-    "OverflyWaypoints": "P:Área de instrução S@-22.44295,-49.96060,3.0,4500,3000,1500",
+    "OverflyWaypoints": "P:Área de instrução S@-22.44295,-49.96060,3.0,3500,2000,1500",
     "ContractData": null
   },
   {
@@ -2642,7 +2642,7 @@
     "DistanceNm": 46,
     "Title": "Treinamento em Voo: Setor SE (Represa de Paraibuna) e Toques em SBSJ",
     "RequiredTouchAndGoes": 1,
-    "OverflyWaypoints": "P:Área Represa de Paraibuna@-23.41261,-45.60261,3.0,4500,3500,2200",
+    "OverflyWaypoints": "P:Área Represa de Paraibuna@-23.41261,-45.60261,3.0,3500,2500,2200",
     "ContractData": null
   },
   {
@@ -2684,7 +2684,7 @@
     "DistanceNm": 49,
     "Title": "Instrução de Manobras: Área W (Represa de Jaguari) (20 NM)",
     "RequiredTouchAndGoes": 1,
-    "OverflyWaypoints": "P:Área Represa de Jaguari@-23.27944,-46.21250,3.0,4500,3000,2500",
+    "OverflyWaypoints": "P:Área Represa de Jaguari@-23.27944,-46.21250,3.0,3500,2000,2500",
     "ContractData": null
   },
   {
@@ -3146,7 +3146,7 @@
     "DistanceNm": 27,
     "Title": "Treinamento em Voo: Setor SW (Ilha do Mar Virado) e Toques em SDUB",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área Ilha do Mar Virado@-23.56630,-45.15630,3.0,4500,3500,100",
+    "OverflyWaypoints": "P:Área Ilha do Mar Virado@-23.56630,-45.15630,3.0,3500,2500,100",
     "ContractData": null
   },
   {
@@ -3258,7 +3258,7 @@
     "DistanceNm": 27,
     "Title": "Treinamento em Voo: Setor NE (Ilha do Prumirim) e Toques em SDUB",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área Ilha do Prumirim@-23.38333,-44.93333,3.0,4000,2500,100",
+    "OverflyWaypoints": "P:Área Ilha do Prumirim@-23.38333,-44.93333,3.0,3000,1500,100",
     "ContractData": null
   },
   {
@@ -3804,7 +3804,7 @@
     "DistanceNm": 43,
     "Title": "Instrução de Manobras: Área W (17 NM)",
     "RequiredTouchAndGoes": 2,
-    "OverflyWaypoints": "P:Área de instrução W@-15.42121,-55.77757,3.0,4000,2500,1300",
+    "OverflyWaypoints": "P:Área de instrução W@-15.42121,-55.77757,3.0,3000,1500,1300",
     "ContractData": null
   },
   {

@@ -742,8 +742,9 @@ namespace FlightCareer.Application.Services
                 areaIdent = $"Área de instrução {dir}";
             }
 
-            int altBase = 2500 + (random.Next(0, 3) * 500);
-            int altTop = Math.Min(4500, altBase + 1000 + (random.Next(0, 2) * 500));
+            // Área sintética: 1.500–3.500 ft AGL, como as áreas reais de instrução (decisão do usuário, 2026-12-06)
+            int altBase = 1500 + (random.Next(0, 3) * 500);
+            int altTop = Math.Min(3500, altBase + 1000 + (random.Next(0, 2) * 500));
             int synthRefElevFt = ResolveReferenceElevationFt(areaLat, areaLon, origin, referenceAirports);
             string altBand = FormatAltitudeBand(synthRefElevFt, altBase, altTop);
 
@@ -911,8 +912,9 @@ namespace FlightCareer.Application.Services
                 areaIdent = $"Área de instrução {dir}";
             }
 
-            int altBase = 2500 + (random.Next(0, 3) * 500);
-            int altTop = Math.Min(4500, altBase + 1000 + (random.Next(0, 2) * 500));
+            // Área sintética: 1.500–3.500 ft AGL, como as áreas reais de instrução (decisão do usuário, 2026-12-06)
+            int altBase = 1500 + (random.Next(0, 3) * 500);
+            int altTop = Math.Min(3500, altBase + 1000 + (random.Next(0, 2) * 500));
             int synthRefElevFt = ResolveReferenceElevationFt(areaLat, areaLon, origin, referenceAirports);
             string altBand = FormatAltitudeBand(synthRefElevFt, altBase, altTop);
 
