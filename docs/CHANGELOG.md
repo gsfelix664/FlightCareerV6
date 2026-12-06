@@ -3965,3 +3965,8 @@
 - Briefing: METAR de aeródromo sem estação própria mostra a estação usada e a distância ("Via SBGL (45 NM): ...", `MetarInfo.FormattedSummary`).
 - Quadro: combustível estimado em libras pela densidade do tipo (`FuelGallons.ToWeightLbs`: Jet A 6,7 lb/gal, Avgas 6,0), antes fixo em 6,0.
 - Build 0 erros, 1.953 testes. Não conferido na tela nem testado no MSFS.
+
+## 2026-12-06 - Faixa da área sintética de instrução e análise dos voos de 2 a 5/12 (ALT-AREA) (Claude)
+- `MissionGenerator` (instrução local e cheque, área sintética): faixa de 2.500–4.500 para **1.500–3.500 ft AGL** (decisão do usuário), como as áreas reais; mesmas chamadas a `Random`. `missions_golden.json`: 13 registros, só `OverflyWaypoints`; `LocalInstruction_Tgl_EntreUmEDois` ajustado.
+- Análise dos 5 últimos REC (2 a 5/12) registrada em `docs/plans/achados-voo-sdco.md` › "Voos de 2 a 5/12".
+- Build 0 erros, 1.953 testes. Não testado no MSFS.

@@ -12,8 +12,8 @@ Feito e na base (detalhes no CHANGELOG):
 - Altitude do altímetro no contrato: ALT-REF/ALT-REF2 (faixa em ft MSL pelo aeródromo mais próximo).
 
 ## Ainda em aberto
-- **Decisão (usuário):** faixa da área genérica continua 2.500–4.500 ft AGL (`MissionGenerator` › instrução local e cheque sintéticos). Sugestão: 1.500–3.000 ft AGL, como as áreas reais (que já partem de 1.500).
-- **Investigar:** dano de pneu nos toques suaves (−1,3 % a 112 fpm); `tireDamagePer100Fpm` segue 2,0 em `component_catalog.json`. Conferir num voo novo se ainda acontece depois do EXCEDENCIAS.
+- ~~Faixa da área genérica~~: **1.500–3.500 ft AGL** (decisão do usuário, feito em 2026-12-06, ALT-AREA).
+- **Investigar:** dano de pneu nos toques suaves (−1,3 % a 112 fpm); `tireDamagePer100Fpm` segue 2,0 em `component_catalog.json`. **Continua depois do EXCEDENCIAS** (voos de 5/12 abaixo).
 - **Conferir no MSFS:** se o `SimPauseDetector` toma marcha lenta parada no solo por pausa (revisão de 2026-11-29).
 
 ## Voo de conferência (2026-11-26, SDCO, C152 PT-IJG, 21 min reais)
@@ -21,3 +21,14 @@ Feito e na base (detalhes no CHANGELOG):
 - 1,13 h no Hangar para 21 min reais: correto, houve aceleração 16× em ~470 amostras do REC (tempo simulado).
 - **Pneus −4,6 % num voo** (toques de 112 e 204 fpm: −1,3 % e −1,4 %; −0,9 % no rolamento lento entre 790 e 792 s): repetiu o caso de 25/11. Investigar `tireDamagePer100Fpm` (2,0) e o dano no táxi/frenagem do toque.
 - RPM acima de 2.550 em 210 de 380 amostras em voo (máx. 2.724 a 140 kt em descida): mesmo ponto de `piston_rpm_overspeed` abaixo.
+
+## Voos de 2 a 5/12 (REC + blackbox + banco, analisados em 2026-12-06)
+| Data | Avião | Contrato → onde pousou | Resultado |
+|---|---|---|---|
+| 02/12 07:11 | C152 | (sem blackbox nem registro no banco; a carreira parece recriada em 03/12) | 28,6 min reais, ~2,45 h simuladas (16×), 1 pouso a 121 fpm; IAS de 377 kt num pico com slew ativo (4 amostras) |
+| 03/12 06:14 | C152 PR-NMS | SBMT→SBMT; pousou em **SDZH** | Não pago (R$ 0, 277 XP). 40 min, até 10.274 ft, G −0,77 a 2,82 no ar, RPM > 2.550 em 45 % do voo, inspeção de sobrevelocidade; saiu com 11,5 gal e pousou com 5,4 |
+| 04/12 06:07 | PA28-236 PT-ZFD | SDZH→SDZH; pousou em **SDFT** | Não pago (R$ 0, 352 XP). 20 min, até 8.992 ft, 16× na maior parte; pouso 144 fpm; depois translado SDFT→SBMT |
+| 05/12 06:25 | C172 PR-DJJ | Circuito de tráfego (1 TGL) em SBMT | **Pago "EXCELENTE" (R$ 635), mas o REC não mostra TGL:** quique na corrida (78 e 188 fpm, < 1 s no ar), voo de 4 min sem toque até o pouso final. Investigar como o TGL foi contado. Inspeções cobradas: direção do trem (curva rápida no táxi) e **cauda num pouso de 18 fpm com 10,3° de nariz** (`touchdown_tailstrike` começa em 9,5°, valor de avião de linha; falso positivo provável no C172), R$ 921,60 cada. Pneus 71,0 → 67,1 % |
+| 05/12 07:41 | C172 PR-DJJ | Navegação VFR SBMT→SDAM | Pago "EXCELENTE" (R$ 1.880, 392 XP). Pouso 201 fpm a 84 kt GS (frenagem forte → inspeção de freios). RPM 2.706–2.712 (faixa de atenção, dano 0,00 %). Pneus 67,1 → 64,1 % |
+
+Pendências daí: (1) TGL pago sem toque em 05/12; (2) limite de tailstrike para monomotor leve; (3) pneus (item acima); (4) confirmar com o usuário se os pousos em SDZH e SDFT foram desvio (não pago é o esperado) ou escala.
