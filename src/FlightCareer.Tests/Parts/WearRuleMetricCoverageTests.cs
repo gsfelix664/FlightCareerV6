@@ -542,10 +542,10 @@ namespace FlightCareer.Tests.Parts
             Assert.Equal(12, summaries.Count(s => s.Class == "Turboprop"));
             Assert.Equal(15, summaries.Count(s => s.Class == "Jet"));
 
-            // Cada aeronave deve avaliar as 47 regras
+            // Cada aeronave deve avaliar as 48 regras (touchdown_tailstrike_light, 2026-12-06)
             foreach (var s in summaries)
             {
-                Assert.Equal(47, s.Results.Count);
+                Assert.Equal(48, s.Results.Count);
                 Assert.True(s.ActiveCount > 0, $"Aeronave '{s.AircraftId}' não possui nenhuma regra ativa.");
             }
 
