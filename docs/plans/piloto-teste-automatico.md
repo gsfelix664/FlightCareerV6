@@ -51,8 +51,7 @@ Ordem: TP-0 (com os voos de referência) → TP-1 (perfis tirados deles) → TP-
 
 ## 6. Roteiro dos dois voos de referência (C152)
 **Antes de cada voo:** feche o app e copie o banco **com o `-wal`** (o SQLite guarda as mudanças recentes nele; no voo 1 a cópia só do `.db` ficou parada em 05/12). O Claude compara antes × depois (caixa, XP, nível, desgaste, inspeções):
-`Copy-Item src\FlightCareer.UIin\Debug
-et10.0-windowslightcareer.db* "$env:LOCALAPPDATA\FlightCareer\sensor-logs\" ; Get-ChildItem "$env:LOCALAPPDATA\FlightCareer\sensor-logslightcareer.db*" | Rename-Item -NewName { $_.Name -replace '^flightcareer', 'antes-voo<N>' }`
+`$d = "$env:LOCALAPPDATA\FlightCareer\sensor-logs\antes-voo<N>"; New-Item -ItemType Directory -Force $d; Copy-Item src\FlightCareer.UI\bin\Debug\net10.0-windows\flightcareer.db* $d`
 Depois, abra o app, aceite o contrato e **ligue o REC no HUD antes de ligar o avião** (frio e escuro); desligue só depois do corte e do resumo de pagamento. A cada abuso, digite o texto na caixa ao lado do REC e clique **Marcar** ("flap 30 a 120 kt", "pouso duro") para o Claude achar o trecho. Pode usar 16× no cruzeiro (o REC grava a `SIMULATION RATE`).
 
 **Voo 1 — normal (circuito ou navegação curta com TGL):** partida com checklist, luzes (beacon, nav, táxi, pouso), táxi lento, decolagem com flap 10, subida normal, curvas de 15–25°, 1 TGL, pouso completo macio (< 200 fpm) na pista, táxi, corte. No addon: abastecer e abrir o Hangar para ver o desgaste.
