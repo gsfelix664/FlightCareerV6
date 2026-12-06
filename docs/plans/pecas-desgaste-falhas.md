@@ -300,27 +300,27 @@ Objetivo: o addon **já nasce** com os limites operacionais de cada aeronave do 
 
 ## Diário de execução
 (O executor acrescenta aqui uma linha por tarefa: ID, data, status, link do relatório de revisão.)
-- F1.1 · 2026-11-14 · PRONTO · [Relatório](docs/reviews/F1.1-relatorio.md) · branch feat/parts-f1
-- F1.2 · 2026-11-14 · PRONTO · [Relatório](docs/reviews/F1.2-relatorio.md) · branch feat/parts-f1
-- F1.2b · 2026-11-14 · PRONTO · [Relatório](docs/reviews/F1.2b-relatorio.md) · branch feat/parts-f1
-- F1.3 · 2026-11-14 · PRONTO · [Relatório](docs/reviews/F1.3-relatorio.md) · branch feat/parts-f1
-- F1.4 (preparação) · 2026-11-14 · PRONTO PARA VOO · [Relatório](docs/reviews/F1.4-relatorio.md) · branch feat/parts-f1
-- F1.4b (preparação) · 2026-11-14 · PRONTO PARA VOO · [Relatório](docs/reviews/F1.4b-relatorio.md) · branch feat/parts-f1
+- F1.1 · 2026-11-14 · PRONTO · [Relatório](relatório F1.1 (histórico no git)) · branch feat/parts-f1
+- F1.2 · 2026-11-14 · PRONTO · [Relatório](relatório F1.2 (histórico no git)) · branch feat/parts-f1
+- F1.2b · 2026-11-14 · PRONTO · [Relatório](relatório F1.2b (histórico no git)) · branch feat/parts-f1
+- F1.3 · 2026-11-14 · PRONTO · [Relatório](relatório F1.3 (histórico no git)) · branch feat/parts-f1
+- F1.4 (preparação) · 2026-11-14 · PRONTO PARA VOO · [Relatório](relatório F1.4 (histórico no git)) · branch feat/parts-f1
+- F1.4b (preparação) · 2026-11-14 · PRONTO PARA VOO · [Relatório](relatório F1.4b (histórico no git)) · branch feat/parts-f1
 - F1.4b (tabelas do portão) · 2026-11-14 · PROPOSTA, AGUARDA APROVAÇÃO · [Tabelas](docs/plans/sensor-validation/native-wear-mapping.md) · branch docs/f1.4b-tabelas-nativo
-- F1.4c (preparação) · 2026-11-14 · PRONTO PARA VOO · [Relatório](docs/reviews/F1.4c-relatorio.md) · branch feat/calibracao-f14c
+- F1.4c (preparação) · 2026-11-14 · PRONTO PARA VOO · [Relatório](relatório F1.4c (histórico no git)) · branch feat/calibracao-f14c
 - F1.4b (portão) · 2026-11-14 · APROVADO PELO USUÁRIO · [Tabelas](docs/plans/sensor-validation/native-wear-mapping.md)
 - F1.4c (C152 asfalto) · 2026-11-15 · PROPOSTA, AGUARDA APROVAÇÃO · [Calibração](docs/plans/sensor-validation/calibration-C152.md) · branch docs/f1.4c-calibracao-c152
 - F1.4c (C152 asfalto, portão) · 2026-11-15 · APROVADO PELO USUÁRIO · [Calibração](docs/plans/sensor-validation/calibration-C152.md)
-- F2.0a · 2026-11-15 · PRONTO · [Relatório](docs/reviews/F2.0a-relatorio.md) · branch feat/limites-f2.0a
+- F2.0a · 2026-11-15 · PRONTO · [Relatório](relatório F2.0a (histórico no git)) · branch feat/limites-f2.0a
 - F2.0 (limites capturados, 25 aeronaves) · 2026-11-15 · APROVADO PELO USUÁRIO · [Tabela](docs/plans/sensor-validation/F2.0-limites-capturados.md)
 - F4.2c (pane do wear and tear nativo) · 2026-11-15 · PRONTO, NÃO TESTADO NO MSFS · branch fix/pane-nativa-is-failed (Claude)
-- F2.0b · 2026-11-15 · PRONTO · [Relatório](docs/reviews/F2.0b-relatorio.md) · branch chore/limites-poh-f2.0b
-- F2.1 · 2026-11-15 · PRONTO PARA REVISÃO (RODADA 2) · [Relatório](docs/reviews/F2.1-relatorio.md) · branch feat/parts-f2.1
-- F2.1 (lista de peças, portão) · 2026-11-15 · APROVADO PELO USUÁRIO com 2 correções (pneu dianteiro só triciclo; magnetos NO-GO) · [Relatório](docs/reviews/F2.1-relatorio.md)
-- F2.2 · 2026-11-15 · PROPOSTA PARA APROVAÇÃO (RODADA 2) · [Relatório](docs/reviews/F2.2-relatorio.md) · branch feat/parts-f2.2
-- F2.2 (regras de desgaste, portão) · 2026-11-15 · APROVADO PELO USUÁRIO · [Relatório](docs/reviews/F2.2-relatorio.md). Pedido do usuário na aprovação: expandir o catálogo (aviônicos, elétrico, superfícies de comando, estrutura, trem e asa detalhados) → tarefa F2.1b.
+- F2.0b · 2026-11-15 · PRONTO · [Relatório](relatório F2.0b (histórico no git)) · branch chore/limites-poh-f2.0b
+- F2.1 · 2026-11-15 · PRONTO PARA REVISÃO (RODADA 2) · [Relatório](relatório F2.1 (histórico no git)) · branch feat/parts-f2.1
+- F2.1 (lista de peças, portão) · 2026-11-15 · APROVADO PELO USUÁRIO com 2 correções (pneu dianteiro só triciclo; magnetos NO-GO) · [Relatório](relatório F2.1 (histórico no git))
+- F2.2 · 2026-11-15 · PROPOSTA PARA APROVAÇÃO (RODADA 2) · [Relatório](relatório F2.2 (histórico no git)) · branch feat/parts-f2.2
+- F2.2 (regras de desgaste, portão) · 2026-11-15 · APROVADO PELO USUÁRIO · [Relatório](relatório F2.2 (histórico no git)). Pedido do usuário na aprovação: expandir o catálogo (aviônicos, elétrico, superfícies de comando, estrutura, trem e asa detalhados) → tarefa F2.1b.
 - Decisão de UI · 2026-11-15 · Hangar por setor; amarelo só o que a inspeção/walkaround descobriu, vermelho só o quebrado (Fase 5).
-- F2.1b · 2026-11-15 · PROPOSTA PARA APROVAÇÃO (RODADA 3) · [Relatório](docs/reviews/F2.1b-relatorio.md) · branch feat/parts-f2.1b
-- F4.2d · 2026-11-15 · PRONTO PARA REVISÃO · [Relatório](docs/reviews/F4.2d-relatorio.md) · branch fix/crash-solo-flaps
-- F2.1c · 2026-11-15 · PRONTO · [Relatório](docs/reviews/F2.1c-relatorio.md) · branch chore/pecas-f2.1c-limpeza
-- F2.3 · 2026-11-15 · PRONTO PARA REVISÃO · [Relatório](docs/reviews/F2.3-relatorio.md) · branch feat/parts-f2.3
+- F2.1b · 2026-11-15 · PROPOSTA PARA APROVAÇÃO (RODADA 3) · [Relatório](relatório F2.1b (histórico no git)) · branch feat/parts-f2.1b
+- F4.2d · 2026-11-15 · PRONTO PARA REVISÃO · [Relatório](relatório F4.2d (histórico no git)) · branch fix/crash-solo-flaps
+- F2.1c · 2026-11-15 · PRONTO · [Relatório](relatório F2.1c (histórico no git)) · branch chore/pecas-f2.1c-limpeza
+- F2.3 · 2026-11-15 · PRONTO PARA REVISÃO · [Relatório](relatório F2.3 (histórico no git)) · branch feat/parts-f2.3

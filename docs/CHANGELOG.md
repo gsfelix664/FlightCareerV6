@@ -3970,3 +3970,10 @@
 - `MissionGenerator` (instrução local e cheque, área sintética): faixa de 2.500–4.500 para **1.500–3.500 ft AGL** (decisão do usuário), como as áreas reais; mesmas chamadas a `Random`. `missions_golden.json`: 13 registros, só `OverflyWaypoints`; `LocalInstruction_Tgl_EntreUmEDois` ajustado.
 - Análise dos 5 últimos REC (2 a 5/12) registrada em `docs/plans/achados-voo-sdco.md` › "Voos de 2 a 5/12".
 - Build 0 erros, 1.953 testes. Não testado no MSFS.
+
+## 2026-12-06 - Limpeza de docs: o que foi concluído (DOCS-LIMPEZA) (Claude)
+- Conferência de `docs/plans/` contra o CHANGELOG (leitura do Gemini, decisão do Claude). Concluídos e apagados (seguem no git): `briefing-efb`, `contratos-escala-cancelamento`, `correcoes-voo-forcado-sdco` (só restava conferir B5 no MSFS, foi para o HANDOFF), `hud-modo-tablet`, `manutencao-parada-real`, `mercado-efb`, `quadro-mapa`, `tiers-por-movimento`.
+- Concluídos e mantidos por serem citados no código/planos: `economia-estabilidade` (+ `econ-stab/`), `fases-carreira`, `spike-falhas-sem-comando`. Referências mantidas: `sensor-research/`, `sensor-validation/`, `sensor-inventory`, `cobertura-regras-por-aviao`, `roteiro-msfs-multipernas`, `INSTRUCOES-GEMINI`.
+- Apagadas as 47 specs de `docs/agents/specs/` (todas integradas; QUADRO-MAPA-4 abandonada, CALIBRA-F4 substituída pela F4b) e todos os relatórios/revisões de `docs/reviews/` (exceto o README), com as capturas do MERCADO-EFB. Links nos planos trocados por "(histórico no git)".
+- Limites conhecidos da CES-2 passaram para `docs/sistemas/missoes-quadro.md`. `achados-voo-sdco.md`: SDZH (03/12) e SDFT (04/12) foram desvios (não pagar é o esperado).
+- Pendências dos planos parciais (AIRSIM-3, disjuntores, faixa amarela, peças F4.2b/F4.3, taxas F2–F4, XP, missões, AircraftMatcher, SimVars, blueprint) consolidadas no `docs/agents/HANDOFF.md`.
