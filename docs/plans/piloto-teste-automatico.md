@@ -32,6 +32,7 @@ Conclusão: o caminho certo é **automatizar a injeção que já existe**, porqu
   2. **Perfil por fase:** cortar o voo real em fases (frio, partida, táxi, decolagem, subida, cruzeiro, descida, aproximação, toque, rolagem, corte) e tirar de cada uma as faixas e a dinâmica (velocidade, VS, pitch, banco, G, RPM, CHT, flaps, luzes, freios, combustível por minuto).
   3. **Mutação:** o gerador recombina as fases e sorteia valores **dentro e fora** das faixas reais: decolagem sem flap ou com flap 30, sem luzes, banco e G fora do normal, pouso macio, duro, com quique, fora da pista, de lado ou rápido, TGL, arremetida, pane, pausa, slew. O voo abusivo real ensina como cada abuso aparece nos dados; o normal dá o "centro" das faixas.
   4. Cada voo gerado grava a semente e o cenário: um bug achado pode ser repetido igual.
+- **Dados antigos que sobraram** (os REC de 14/11 a 05/12 foram apagados em 06/12, sem cópia): 3 voos REC no repositório (`src/FlightCareer.Tests/Fixtures/Flights/`: C152 calibração, C152 SBMT→SNEJ com toques, C172 teste elétrico; 15/11) e 5 blackbox de 03 a 05/12 (C152/C172, `logs/flights/`, 1 linha a cada 2 s). Servem para os perfis por fase ao lado dos dois voos novos; não têm o `-input.jsonl.gz`, então não servem para a TP-0.
 - **Carreira:** os voos de teste vão na **carreira principal** (decisão do usuário: o banco atual é de teste).
 
 ## 4. Tarefas (cada uma com spec para o Gemini; arquivos quentes com revisão linha a linha)
