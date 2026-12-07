@@ -4058,3 +4058,8 @@
 - Diagnóstico com o piloto de teste (voo 1, 3 pousos de 128–256 fpm): a perda vem das peças `tires.main`/`tires.nose`, não do `tireDamagePer100Fpm` (que só vale acima de 400 fpm). Desgaste natural por ciclo 70/75 = 0,93 % e 70/60 = 1,17 % por pouso (calibração "real ÷ 4" de 19/11) + `ground_tire_skid` disparado pelo `GEAR IS SKIDDING` que o MSFS liga ~0,5–1 s em cada toque e na corrida, sem freio e com `GEAR SKIDDING FACTOR` sempre 0.
 - `PartEventDeriver.CheckGroundTireSkid`: derrapagem só conta com freio médio ≥ 10 % ou freio de estacionamento (sem a posição dos freios no frame, comportamento antigo). Teste novo `Derrapagem_sem_freio_no_toque_nao_emite`; o de 4 s passou a aplicar freio.
 - Replay do voo 1: `tires.main` −3,75 → −3,45 %, `tires.nose` −3,70 → −3,50 % (só desgaste por ciclo); auditoria 20 OK. Build 0 erros; 1.977 testes + 3 do piloto de teste. Não testado no MSFS ao vivo (frenagem com roda travada).
+
+## 2026-12-07 - Aeronave destruída não pode mais iniciar voo (Claude)
+- Defeito: após crash em voo, o `FlightMonitor` zera motor/célula (o Hangar mostra "PERDA TOTAL"), mas não liga `IsInterdicted`; o "Iniciar voo" (`MainViewModel.StartFlight`) só olhava essa flag, então a aeronave destruída decolava. Peça quebrada que bloqueia voo (Hangar: "INTERDITADA (PEÇA)") também não era checada.
+- `FlightDispatchCheck` (Domain) reúne as regras do status do Hangar: perda total (`AircraftStatusEvaluator.IsDestroyed`, agora regra única), interdição e `PartAirworthiness.GroundingParts`. Usada no "Iniciar voo" (cobre missões e translado real) e no translado imediato (`FerryFlightViewModel`).
+- 5 testes novos (`FlightDispatchCheckTests`). Build 0 erros; 1.982 testes. Não testado no app/MSFS ao vivo.

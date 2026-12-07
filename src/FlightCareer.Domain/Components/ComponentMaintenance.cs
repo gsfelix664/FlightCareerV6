@@ -90,11 +90,18 @@ namespace FlightCareer.Domain.Components
     /// </summary>
     public static class AircraftStatusEvaluator
     {
+        /// <summary>Perda total: motor e célula zerados (crash). Regra única do Hangar e do despacho do voo.</summary>
+        public static bool IsDestroyed(IEnumerable<AircraftComponent> components)
+        {
+            var list = components as IReadOnlyCollection<AircraftComponent> ?? components.ToList();
+            var engine = list.FirstOrDefault(c => c.Kind == ComponentKind.Engine);
+            var airframe = list.FirstOrDefault(c => c.Kind == ComponentKind.Airframe);
+            return engine != null && airframe != null && engine.Health <= 0 && airframe.Health <= 0;
+        }
+
         public static AircraftStatus Evaluate(PilotAircraft aircraft, IReadOnlyList<AircraftComponent> components, ComponentCatalog catalog, EngineClass engineClass)
         {
-            var engine = components.FirstOrDefault(c => c.Kind == ComponentKind.Engine);
-            var airframe = components.FirstOrDefault(c => c.Kind == ComponentKind.Airframe);
-            if (engine != null && airframe != null && engine.Health <= 0 && airframe.Health <= 0)
+            if (IsDestroyed(components))
                 return new AircraftStatus(AircraftStatusLevel.Destroyed, "PERDA TOTAL", "A aeronave foi destruída. Acione o seguro ou descarte-a.");
 
             if (aircraft.IsInterdicted)
