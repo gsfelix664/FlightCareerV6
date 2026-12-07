@@ -50,6 +50,16 @@ namespace FlightCareer.Domain.Parts
         private List<string> _features = new();
         private bool _pausedReported;
 
+        /// <summary>
+        /// B-5: toques a menos disto (tempo simulado) do contato anterior são o mesmo pouso (quique).
+        /// Além disso, mesmo marcado como bounce (ex.: quique na decolagem de um toque e arremetida), abre sequência nova.
+        /// </summary>
+        public const double BounceSequenceWindowSeconds = 10.0;
+
+        // B-5: pior valor de cada métrica de toque já aplicado no pouso atual; o quique só aplica o que piorar.
+        private readonly Dictionary<string, double> _landingWorstByMetric = new(StringComparer.OrdinalIgnoreCase);
+        private double? _lastContactSimSeconds;
+
         public PartFlightTracker(
             PartCatalog partsCatalog,
             WearRuleCatalog wearRuleCatalog,
@@ -92,6 +102,8 @@ namespace FlightCareer.Domain.Parts
             _pausedReported = false;
             _reportedDiagnostics.Clear();
             _accumulatedSimSeconds = 0.0;
+            _landingWorstByMetric.Clear();
+            _lastContactSimSeconds = null;
             _chtHistoryByEngine.Clear();
             LatestChtCoolingRate = 0.0;
             HasPreflightChanges = false;
@@ -151,6 +163,8 @@ namespace FlightCareer.Domain.Parts
             _pausedReported = false;
             _reportedDiagnostics.Clear();
             _accumulatedSimSeconds = 0.0;
+            _landingWorstByMetric.Clear();
+            _lastContactSimSeconds = null;
             _chtHistoryByEngine.Clear();
             LatestChtCoolingRate = 0.0;
             HasPreflightChanges = false;
@@ -347,22 +361,42 @@ namespace FlightCareer.Domain.Parts
                 totalDamage += res.TotalDamageApplied;
             }
 
-            // Cada impacto conta para touchdownFpm (inclusive bounce)
-            Aggregate(_wearEngine.ApplyEvent(_parts, WearRuleMetrics.TouchdownFpm, Math.Abs(fpm), _features));
+            // B-5: um quique (toque marcado como bounce perto do contato anterior) é o mesmo pouso.
+            // Cada métrica só é aplicada de novo se o valor for pior que o pior já aplicado neste pouso.
+            bool sameLanding = isBounce
+                && _lastContactSimSeconds.HasValue
+                && _accumulatedSimSeconds - _lastContactSimSeconds.Value <= BounceSequenceWindowSeconds;
+            if (!sameLanding)
+            {
+                _landingWorstByMetric.Clear();
+            }
+            _lastContactSimSeconds = _accumulatedSimSeconds;
+
+            void ApplyTouchdownMetric(string metric, double value)
+            {
+                if (_landingWorstByMetric.TryGetValue(metric, out double worst) && value <= worst)
+                {
+                    return;
+                }
+                _landingWorstByMetric[metric] = value;
+                Aggregate(_wearEngine.ApplyEvent(_parts, metric, value, _features));
+            }
+
+            ApplyTouchdownMetric(WearRuleMetrics.TouchdownFpm, Math.Abs(fpm));
 
             if (pitchDeg.HasValue)
             {
-                Aggregate(_wearEngine.ApplyEvent(_parts, WearRuleMetrics.TouchdownPitchDegrees, Math.Abs(pitchDeg.Value), _features));
+                ApplyTouchdownMetric(WearRuleMetrics.TouchdownPitchDegrees, Math.Abs(pitchDeg.Value));
             }
 
             if (bankDeg.HasValue)
             {
-                Aggregate(_wearEngine.ApplyEvent(_parts, WearRuleMetrics.TouchdownBankDegrees, Math.Abs(bankDeg.Value), _features));
+                ApplyTouchdownMetric(WearRuleMetrics.TouchdownBankDegrees, Math.Abs(bankDeg.Value));
             }
 
             if (lateralFps.HasValue)
             {
-                Aggregate(_wearEngine.ApplyEvent(_parts, WearRuleMetrics.TouchdownLateralFps, Math.Abs(lateralFps.Value), _features));
+                ApplyTouchdownMetric(WearRuleMetrics.TouchdownLateralFps, Math.Abs(lateralFps.Value));
             }
 
             // landingCycles conta somente se não for bounce
