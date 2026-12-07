@@ -4063,3 +4063,8 @@
 - Defeito: após crash em voo, o `FlightMonitor` zera motor/célula (o Hangar mostra "PERDA TOTAL"), mas não liga `IsInterdicted`; o "Iniciar voo" (`MainViewModel.StartFlight`) só olhava essa flag, então a aeronave destruída decolava. Peça quebrada que bloqueia voo (Hangar: "INTERDITADA (PEÇA)") também não era checada.
 - `FlightDispatchCheck` (Domain) reúne as regras do status do Hangar: perda total (`AircraftStatusEvaluator.IsDestroyed`, agora regra única), interdição e `PartAirworthiness.GroundingParts`. Usada no "Iniciar voo" (cobre missões e translado real) e no translado imediato (`FerryFlightViewModel`).
 - 5 testes novos (`FlightDispatchCheckTests`). Build 0 erros; 1.982 testes. Não testado no app/MSFS ao vivo.
+
+## 2026-12-07 - Quique não reaplica dano de toque (B-5) (Claude)
+- Regra decidida pelo usuário ("só se piorar"): `PartFlightTracker.ProcessTouchdown` guarda o pior valor de cada métrica de toque (`touchdownFpm`, `touchdownPitchDegrees`, `touchdownBankDegrees`, `touchdownLateralFps`) no pouso atual; no quique (toque marcado como bounce até 10 s simulados depois do contato anterior) só aplica as métricas que pioraram. Pouso não bounce, ou bounce fora da janela (ex.: quique na decolagem depois de toque e arremetida), abre sequência nova. Ciclos sem mudança.
+- Vale no app (`PartFlightSession`) e no replay (`FlightReplayer`); `FlightMonitor` não mudou.
+- 6 testes novos (`PartTouchdownBounceTests`). Replay do voo 2 (C152): o 2º contato do quique foi o pior (390 fpm, 8,2°), então a ponta de asa ainda é aplicada uma vez (falso positivo do B-8); auditoria 20 OK. Build 0 erros; 1.988 testes + 3 do piloto de teste. Não testado no MSFS ao vivo.
