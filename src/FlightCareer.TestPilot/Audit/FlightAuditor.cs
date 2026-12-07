@@ -231,7 +231,10 @@ namespace FlightCareer.TestPilot.Audit
 
         private static AuditCheck CheckMissaoFechada(ReplayResult r)
         {
-            AuditClass cls = (!r.HasScenario || r.Finished) ? AuditClass.Invariante : AuditClass.Esperado;
+            // Em cenário, só é invariante com entrega bem-sucedida: pouso fora de pista mantém os
+            // contratos aceitos de propósito (docs/sistemas/voo-integridade.md › pouso forçado).
+            bool delivered = r.Finished && r.Outcome is { Success: true };
+            AuditClass cls = (!r.HasScenario || delivered) ? AuditClass.Invariante : AuditClass.Esperado;
 
             if (r.After == null)
             {
