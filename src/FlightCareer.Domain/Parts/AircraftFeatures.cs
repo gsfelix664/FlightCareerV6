@@ -78,6 +78,8 @@ namespace FlightCareer.Domain.Parts
         public const string Wipers = "wipers";
         public const string IceDetector = "iceDetector";
         public const string ConvertibleCabin = "convertibleCabin";
+        /// <summary>Asa alta (ponta longe do solo): limite de ponta de asa no toque bem maior (B-8).</summary>
+        public const string HighWing = "highWing";
 
         /// <summary>
         /// Todas as características válidas no vocabulário fechado.
@@ -130,7 +132,8 @@ namespace FlightCareer.Domain.Parts
             Skis,
             Wipers,
             IceDetector,
-            ConvertibleCabin
+            ConvertibleCabin,
+            HighWing
         };
 
         /// <summary>
