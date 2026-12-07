@@ -496,5 +496,35 @@ namespace FlightCareer.Tests.Components
             var pesado = engine.ApplyEvent(Parts(), WearRuleMetrics.TouchdownPitchDegrees, 10.3, jato);
             Assert.Contains(pesado.Inspections, i => i.DefectCode == "TAILSTRIKE_INSPECTION");
         }
+        [Theory]
+        // Voo de 07/12 (C152, asa alta): 2º toque com 8,2° gerou inspeção de ponta de asa (B-8).
+        [InlineData(8.2, true, false, false)]
+        [InlineData(17.0, true, false, false)]
+        [InlineData(19.0, true, false, true)]
+        // Pistão de asa baixa (PA-28): ponta a ~0,9 m, toca por volta de 13°.
+        [InlineData(8.2, false, false, false)]
+        [InlineData(12.0, false, false, true)]
+        // Turbina mantém o limite genérico (7°).
+        [InlineData(8.2, false, true, true)]
+        public void PontaDeAsa_LimitePorGeometria(double bankDeg, bool highWing, bool jet, bool expectInspection)
+        {
+            var engine = new PartWearEngine(PartCatalog.LoadDefault(), WearRuleCatalog.LoadDefault());
+            var parts = new List<AircraftPart>
+            {
+                new AircraftPart { Id = Guid.NewGuid(), PartId = "wing.tips_winglets", Health = 100.0 },
+                new AircraftPart { Id = Guid.NewGuid(), PartId = "wing.ailerons", Health = 100.0 }
+            };
+            var features = new List<string>
+            {
+                jet ? AircraftFeatures.Jet : AircraftFeatures.Piston,
+                AircraftFeatures.SingleEngine, AircraftFeatures.FixedGear, AircraftFeatures.NoseWheelSteering
+            };
+            if (highWing) features.Add(AircraftFeatures.HighWing);
+
+            var result = engine.ApplyEvent(parts, WearRuleMetrics.TouchdownBankDegrees, bankDeg, features);
+
+            Assert.Equal(expectInspection, result.Inspections.Any(i => i.DefectCode == "WINGTIP_STRIKE_INSPECTION"));
+            Assert.Equal(expectInspection, result.TotalDamageApplied > 0.0);
+        }
     }
 }
