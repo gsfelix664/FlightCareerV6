@@ -58,6 +58,32 @@ namespace FlightCareer.TestPilot.Tests
         }
 
         [Fact]
+        public void TouchdownWindows_LoadingScreenPacket_IsNotTouchdown()
+        {
+            // Gravações reais começam com 'tel' da tela de carregamento: posição 0/90 e OnGround = 0.
+            var (inputs, frames) = ShortFlightScenario.Build(CreateDefaultSpec());
+            var first = inputs.First(i => i.Kind == "tel");
+            var loading = first.As<SimTelemetry>();
+            loading.Latitude = 0.0;
+            loading.Longitude = 90.0;
+            loading.OnGround = 0.0;
+            var opts = new JsonSerializerOptions { IncludeFields = true };
+            var fake = first with
+            {
+                OffsetSeconds = first.OffsetSeconds - 15.0,
+                Data = JsonSerializer.SerializeToElement(loading, opts),
+                Utc = first.Utc.AddSeconds(-15)
+            };
+            var timeline = FlightTimeline.Build(new[] { fake }.Concat(inputs).ToList(), frames);
+
+            var td = Assert.Single(TouchdownWindows.Find(timeline));
+            Assert.Equal(1, td.Index);
+            var air = TouchdownWindows.FindFirstAirborneInterval(timeline);
+            Assert.NotNull(air);
+            Assert.True(air!.Value.TakeoffUtc > first.Utc, "O pacote de carregamento não pode abrir o intervalo no ar.");
+        }
+
+        [Fact]
         public void Mutate_Vs_ScalesOnlyInsideWindow()
         {
             var (inputs, frames) = ShortFlightScenario.Build(CreateDefaultSpec());
