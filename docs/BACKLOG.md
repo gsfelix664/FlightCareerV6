@@ -14,6 +14,8 @@
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
 | B-9 | P3 | 07/12 | Ponta de asa de turboélice/jato usa o limite genérico de 7°: asa alta (C208, ATR, DHC-6, A400M, ES30, com `highWing`) e asa baixa de turboélice leve (TBM, PC-12, King Air) devem tocar bem depois. Calibrar por geometria como o B-8 | `Data/wear_rules.json` › `touchdown_wingtip_strike` |
+| B-10 | P2 | 07/12 (H-3) | Salto de posição sem slew não invalida o voo: `--chaos teleport` (50 NM em 1 s) termina como pouso fora de pista pago, com resgate e XP parcial. `SlewMonitor` só olha `IS SLEW ACTIVE` e os congelamentos; falta detectar salto entre pacotes (distância/Δt ≫ velocidade possível) | `Domain/Integrity/SlewMonitor`, `FlightMonitor` |
+| B-11 | P3 | 07/12 (H-3) | Toque pelo caminho de 1 s (sem leitura rápida) passa `bank = null`: inclinação no toque não gera ponta de asa nem pesa no rating. Só afeta voo sem pacotes `fast` | `FlightMonitor` (`SlowTouchdownEstimator`), `PartFlightSession.ProcessTouchdown` |
 | B-6 | P3 | 06/12 | Resumo do blackbox mostra "Touchdown FPM: 220" (TGL 2), não o pouso final (103 fpm). Conferir se a nota do pouso usa o pior toque de propósito | mesmo blackbox |
 | B-3 | P3 | 05/12 | METAR emprestado só procura nas estações já em cache (pode vir de longe) | `sistemas/missoes-quadro.md` |
 | B-4 | P3 | — | Dados sem fonte: SBST sem torre, `SDNY` = Ushuaia no MSFS, `SBJF` sem `mro` | — |

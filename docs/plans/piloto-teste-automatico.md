@@ -115,4 +115,6 @@ Depois, abra o app, aceite o contrato e **ligue o REC no HUD antes de ligar o av
 - No caos `ctd`, `FlightPipeline.DisposeAbruptly()` encerra sem chamar `StopMonitoring`, `CheckBlackbox` lê com `FileShare.ReadWrite`, e a recuperação reinjeta o estado inicial no solo antes de chamar `StartMonitoring` sobre o banco copiado.
 - `FlightAuditor` classifica cada checagem em `Invariante` ou `Esperado` (nova coluna `classe` no `relatorio.csv`); em cenários com `--mutate`/`--chaos`, `Esperado` com falha vira `AVISO` (`"alterado pelo cenário"`) e `Invariante` segue `FALHA`.
 - Achado do caos: `teleport` de 50 NM em 1 s não dispara `VOO INVALIDADO` (`SlewMonitor` só vigia flag de slew e congelamentos), levando a pouso fora de pista com `missao_fechada` ainda aceita; `Replay_ChaosTeleport_Invalidates` marcado com `Skip` documentado.
+- Revisão (Claude, 2026-12-07): `missao_fechada` só é invariante em voo entregue (pouso fora de pista mantém contratos); janelas de toque ignoram a tela de carregamento (posição 0/90); reinício após `ctd` com só combustível divergente vira AVISO (o hangar já tem o consumo até o corte). Achados no BACKLOG: B-10 e B-11.
+- Próximo: H-4 (gerador sintético e `fuzz --runs N`) usa estas mutações e caos.
 

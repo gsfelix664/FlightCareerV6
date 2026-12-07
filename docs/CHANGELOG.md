@@ -4081,3 +4081,11 @@
 - Auditoria e relatório (`FlightAuditor`, `ReportWriter`, `Program`): classe `Invariante`/`Esperado` (nova coluna `classe` no `relatorio.csv`), rebaixamento de `Esperado` falho para `AVISO` em cenários, checagens `cenario_*` e topo do `resumo.md` com semente, mutações/caos efetivos e invariantes quebradas.
 - Achados do caos (sem alterar o app): `teleport` de 50 NM sem flag de slew não dispara `VOO INVALIDADO` (tratado como pouso fora de pista com missão mantida aceita); em telemetria de 1 Hz sem `fast`/`gear-plane-touchdown-bank-degrees`, `bank=20;noflaps` não alterou o rating.
 - Testes em `MutationTests` e `ChaosTests`; docs atualizados (`COMANDOS.md`, `piloto-teste-automatico.md`). Não testado no MSFS ao vivo.
+
+## 2026-12-07 - Revisão e ajustes do piloto de teste com caos (H-3) (Claude)
+- Revisão do H-3 aprovada (`docs/reviews/H-3-revisao.md`) com três ajustes:
+  - `missao_fechada` só é invariante em voo entregue, porque o pouso fora de pista mantém os contratos de propósito;
+  - `TouchdownWindows` ignora pacotes da tela de carregamento (posição 0/90), que criavam um toque falso e faziam o `teleport` das gravações reais cair antes do início;
+  - `cenario_ctd_reinicio` dá AVISO quando o único bloqueio é a divergência de combustível causada pelo consumo já gravado no hangar.
+- Achados do caos no BACKLOG: B-10 (P2, salto de posição sem slew não invalida) e B-11 (P3, inclinação no toque ignorada no caminho de 1 s).
+- Build 0 erros; 1.994 testes + 28 do piloto de teste (1 ignorado: B-10). Voo gravado 06/12 com `ctd`, `teleport` e `bank=15@2` conferido. Não testado no MSFS ao vivo.
