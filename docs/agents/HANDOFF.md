@@ -1,17 +1,16 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-07 (78ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** Corrigido o defeito em que a aeronave destruída num crash (Hangar: "PERDA TOTAL") ainda podia iniciar voo: `FlightDispatchCheck` (Domain) bloqueia perda total, interdição e peça quebrada que impede voo no "Iniciar voo" e no translado imediato. B-2 segue como na sessão anterior (pneus 75/60 ciclos, mantido pelo usuário). Build 0 erros, **1.982 testes**. Não testado no app/MSFS ao vivo (conferir com a aeronave que caiu).
+**Última atualização:** 2026-12-07 (79ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** B-5 feito (regra do usuário: "só se piorar"). No quique, cada métrica de toque (fpm, arfagem, inclinação, deriva) só é reaplicada se piorar; toque > 10 s simulados depois do anterior é sequência nova (`PartFlightTracker`). No voo 2 o 2º contato foi o pior, então a ponta de asa ainda dispara uma vez (é o B-8). Build 0 erros, **1.988 testes** + 3 do piloto de teste; replay do voo 2 com auditoria 20 OK. Não testado no MSFS ao vivo.
 
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
-1. **B-5** (quique reaplica dano de toque): o voo 2 (C152, 07/12, leitura rápida) já está gravado e analisado; ciclos OK, falta o dano de toque do 2º contato (detalhe e números no BACKLOG). Piloto de teste:
-   `dotnet run --project src/FlightCareer.TestPilot -- replay "%LOCALAPPDATA%\FlightCareer\sensor-logs\20261207-0633-Cessna_C152-input.jsonl.gz" --keep-db` (com o app aberto: compilar com `-p:OutDir=<temp>` e passar `--db`).
-2. **B-8** (ponta de asa com limite genérico de 7°): limite por classe/geometria, como o B-1.
-3. F-1 restante: H-3 (mutações e caos com semente) e H-4 (gerador sintético e lote `fuzz`).
+1. **B-8** (ponta de asa com limite genérico de 7°): limite por classe/geometria, como o B-1 (`touchdown_tailstrike_light`). Conferir o ângulo da ponta do C152 no POH/geometria. Replay de prova:
+   `dotnet run --project src/FlightCareer.TestPilot -- replay "%LOCALAPPDATA%\FlightCareer\sensor-logs\20261207-0633-Cessna_C152-input.jsonl.gz" --keep-db` (2º toque do pouso 2: 8,2° não deve gerar `WINGTIP_STRIKE_INSPECTION`).
+2. F-1 restante: H-3 (mutações e caos com semente) e H-4 (gerador sintético e lote `fuzz`).
 
 ## Notas
 - Comandos e opções do piloto de teste: `docs/agents/COMANDOS.md`; decisões no plano § 10. Testes de integração: `dotnet test src/FlightCareer.TestPilot.Tests`.
