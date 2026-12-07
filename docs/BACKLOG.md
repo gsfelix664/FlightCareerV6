@@ -13,7 +13,8 @@
 ## Aberto (bugs)
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
-| B-5 | P2 | 06/12 (C172, SDAM) | Um quique de 0,1–0,3 s no TGL 1 gerou dois eventos TOQUE (1793,4 s e 1794,4 s, traces sobrepostos) e um terceiro 9 s depois (1803,1 s, 33 fpm a 84 kt). Conferir se cada evento aplica dano de pneu/trem (pode explicar parte do B-2) | blackbox `flight_20261206_092203_SDAM_SDAM_PR-DJJ.csv` |
+| B-5 | P2 | 06/12 (C172) e 07/12 (C152, SDAM) | Quique reaplica o dano de toque. Voo 2 (C152, leitura rápida): o quique de ~0,8 s no ar no pouso 2 (95 fpm em 565,6 s → 390 fpm/8° em 569,0 s) **não** gerou ciclo extra (4 pousos = +4 ciclos, status "POUSO BOUNCE"), mas o 2º toque disparou de novo `touchdown_crosswind_crab` (moderada: pneu principal −0,4 %, `gear.trunnions_side_stays` −0,25 %) e `touchdown_wingtip_strike` (ponta −1,5 %, ailerons −0,8 % + inspeção). Regra a decidir: toques até ~N s depois do primeiro contam como o mesmo pouso (pior valor, uma vez só). Voo 1: quique de 0,1–0,3 s com dois TOQUE (1793,4/1794,4 s) | blackbox `flight_20261207_063343_SDAM_SDAM_PR-NMS.csv`; REC `20261207-0633-Cessna_C152-input.jsonl.gz`; voo 1 `flight_20261206_092203_SDAM_SDAM_PR-DJJ.csv` |
+| B-8 | P2 | 07/12 (C152, SDAM) | `touchdown_wingtip_strike` usa 7/10/13,5° para qualquer avião (falso positivo: 8° no C152 de asa alta, onde a ponta só tocaria por volta de 20° — estimativa geométrica, conferir no POH). Precisa de limite por classe/geometria, como o tailstrike do B-1 | `Data/wear_rules.json` › `touchdown_wingtip_strike`; mesmo blackbox do B-5 |
 | B-6 | P3 | 06/12 | Resumo do blackbox mostra "Touchdown FPM: 220" (TGL 2), não o pouso final (103 fpm). Conferir se a nota do pouso usa o pior toque de propósito | mesmo blackbox |
 | B-3 | P3 | 05/12 | METAR emprestado só procura nas estações já em cache (pode vir de longe) | `sistemas/missoes-quadro.md` |
 | B-4 | P3 | — | Dados sem fonte: SBST sem torre, `SDNY` = Ushuaia no MSFS, `SBJF` sem `mro` | — |

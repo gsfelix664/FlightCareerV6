@@ -8,9 +8,10 @@ Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e func
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
-1. **B-5** (um quique contado como vários TOQUE). No replay do voo 1 já pós-B-7 os pneus contaram 3 ciclos em 3 pousos (sem ciclo extra); confirmar com o voo 2 com leitura rápida (pedir ao usuário). Piloto de teste:
-   `dotnet run --project src/FlightCareer.TestPilot -- replay "%LOCALAPPDATA%\FlightCareer\sensor-logs\<voo>-input.jsonl.gz" --keep-db` (o banco guardado permite comparar `AircraftParts` antes/depois).
-2. F-1 restante: H-3 (mutações e caos com semente) e H-4 (gerador sintético e lote `fuzz`).
+1. **B-5** (quique reaplica dano de toque): o voo 2 (C152, 07/12, leitura rápida) já está gravado e analisado; ciclos OK, falta o dano de toque do 2º contato (detalhe e números no BACKLOG). Piloto de teste:
+   `dotnet run --project src/FlightCareer.TestPilot -- replay "%LOCALAPPDATA%\FlightCareer\sensor-logs\20261207-0633-Cessna_C152-input.jsonl.gz" --keep-db` (com o app aberto: compilar com `-p:OutDir=<temp>` e passar `--db`).
+2. **B-8** (ponta de asa com limite genérico de 7°): limite por classe/geometria, como o B-1.
+3. F-1 restante: H-3 (mutações e caos com semente) e H-4 (gerador sintético e lote `fuzz`).
 
 ## Notas
 - Comandos e opções do piloto de teste: `docs/agents/COMANDOS.md`; decisões no plano § 10. Testes de integração: `dotnet test src/FlightCareer.TestPilot.Tests`.
