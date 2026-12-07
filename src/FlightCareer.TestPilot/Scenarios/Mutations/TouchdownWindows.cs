@@ -31,6 +31,12 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
             {
                 if (e.Input is not { Kind: "tel" }) continue;
                 var tel = e.Input.As<SimTelemetry>();
+                if (!HasValidPosition(tel))
+                {
+                    // Tela de carregamento (posição 0/0 ou 0/±90): não é voo nem toque.
+                    airborneSinceUtc = null;
+                    continue;
+                }
 
                 if (!tel.IsOnGround)
                 {
@@ -54,6 +60,15 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
             return result;
         }
 
+        /// <summary>Mesmo critério do <c>ReplayRunner.IsValidPosition</c>.</summary>
+        private static bool HasValidPosition(in SimTelemetry tel)
+        {
+            if (!double.IsFinite(tel.Latitude) || !double.IsFinite(tel.Longitude)) return false;
+            bool invalid = Math.Abs(tel.Latitude) < 0.001 &&
+                           (Math.Abs(tel.Longitude) < 0.001 || Math.Abs(Math.Abs(tel.Longitude) - 90.0) < 0.01);
+            return !invalid;
+        }
+
         public static (DateTime TakeoffUtc, DateTime EndAirborneUtc)? FindFirstAirborneInterval(FlightTimeline timeline)
         {
             ArgumentNullException.ThrowIfNull(timeline);
@@ -66,6 +81,12 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
             {
                 if (e.Input is not { Kind: "tel" }) continue;
                 var tel = e.Input.As<SimTelemetry>();
+                if (!HasValidPosition(tel))
+                {
+                    // Tela de carregamento (posição 0/0 ou 0/±90): não é voo nem toque.
+                    airborneSinceUtc = null;
+                    continue;
+                }
 
                 if (!tel.IsOnGround)
                 {
