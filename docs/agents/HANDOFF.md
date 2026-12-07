@@ -1,7 +1,7 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-06 (77ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** B-2 resolvido em parte: `ground_tire_skid` só conta com freio aplicado (o MSFS liga `GEAR IS SKIDDING` em cada toque sem freio). O restante da perda (~0,93 %/pouso no principal, 1,17 % no nariz) é a vida calibrada de 75/60 ciclos (real ÷ 4, 19/11), **mantida pelo usuário em 2026-12-06**. Replay do voo 1: pneus −3,45/−3,50 % em 3 pousos (antes −3,75/−3,70). Build 0 erros, **1.977 testes** + 3 do `TestPilot.Tests`. Não testado no MSFS ao vivo.
+**Última atualização:** 2026-12-07 (78ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** Corrigido o defeito em que a aeronave destruída num crash (Hangar: "PERDA TOTAL") ainda podia iniciar voo: `FlightDispatchCheck` (Domain) bloqueia perda total, interdição e peça quebrada que impede voo no "Iniciar voo" e no translado imediato. B-2 segue como na sessão anterior (pneus 75/60 ciclos, mantido pelo usuário). Build 0 erros, **1.982 testes**. Não testado no app/MSFS ao vivo (conferir com a aeronave que caiu).
 
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
