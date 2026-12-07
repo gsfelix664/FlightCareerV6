@@ -7,6 +7,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using FlightCareer.TestPilot.Audit;
 using FlightCareer.TestPilot.Engine;
+using FlightCareer.TestPilot.Scenarios.Chaos;
+using FlightCareer.TestPilot.Scenarios.Mutations;
 
 namespace FlightCareer.TestPilot
 {
@@ -121,6 +123,14 @@ namespace FlightCareer.TestPilot
                     case "--keep-db":
                         options.KeepDb = true;
                         break;
+                    case "--mutate":
+                        if (!TryReadValue(args, ref i, "--mutate", out var mut, out error)) return false;
+                        options.Mutations = string.IsNullOrWhiteSpace(options.Mutations) ? mut : $"{options.Mutations};{mut}";
+                        break;
+                    case "--chaos":
+                        if (!TryReadValue(args, ref i, "--chaos", out var chaos, out error)) return false;
+                        options.Chaos = string.IsNullOrWhiteSpace(options.Chaos) ? chaos : $"{options.Chaos};{chaos}";
+                        break;
                     case "-h":
                     case "--help":
                         error = "Ajuda solicitada.";
@@ -147,6 +157,17 @@ namespace FlightCareer.TestPilot
                 return false;
             }
 
+            try
+            {
+                MutationSpec.Parse(options.Mutations);
+                ChaosSpec.Parse(options.Chaos);
+            }
+            catch (ArgumentException ex)
+            {
+                error = ex.Message;
+                return false;
+            }
+
             return true;
         }
 
@@ -168,6 +189,14 @@ namespace FlightCareer.TestPilot
             var ptBr = CultureInfo.GetCultureInfo("pt-BR");
 
             Console.WriteLine("=== Piloto de Teste (replay) ===");
+            Console.WriteLine($"Semente        : {result.Seed}");
+            if (result.HasScenario)
+            {
+                string mutText = result.ActiveMutations.Count > 0 ? string.Join("; ", result.ActiveMutations) : "nenhuma";
+                string chaosText = result.ActiveChaos.Count > 0 ? string.Join("; ", result.ActiveChaos.Select(c => c.LogEntry)) : "nenhum";
+                Console.WriteLine($"Mutações       : {mutText}");
+                Console.WriteLine($"Caos           : {chaosText}");
+            }
             if (result.Prepared != null)
             {
                 var p = result.Prepared;
@@ -224,10 +253,11 @@ namespace FlightCareer.TestPilot
             int okCount = checks.Count(c => c.Status == AuditStatus.Ok);
             int warnCount = checks.Count(c => c.Status == AuditStatus.Aviso);
             int failCount = checks.Count(c => c.Status == AuditStatus.Falha);
-            Console.WriteLine($"Auditoria      : {okCount} OK | {warnCount} AVISO | {failCount} FALHA");
+            var brokenInvariants = checks.Where(c => c.Class == AuditClass.Invariante && c.Status == AuditStatus.Falha).ToList();
+            Console.WriteLine($"Auditoria      : {okCount} OK | {warnCount} AVISO | {failCount} FALHA (invariantes quebradas: {brokenInvariants.Count})");
             foreach (var f in checks.Where(c => c.Status == AuditStatus.Falha))
             {
-                Console.WriteLine($"  [FALHA] {f.Id}: esperado={f.Expected} | observado={f.Observed} ({f.Detail})");
+                Console.WriteLine($"  [FALHA/{(f.Class == AuditClass.Invariante ? "INV" : "ESP")}] {f.Id}: esperado={f.Expected} | observado={f.Observed} ({f.Detail})");
             }
             foreach (var w in checks.Where(c => c.Status == AuditStatus.Aviso))
             {
@@ -243,7 +273,8 @@ namespace FlightCareer.TestPilot
                 "Uso:\n" +
                 "  FlightCareer.TestPilot replay <input.jsonl.gz> [--rec <csv>]... [--db <banco>]\n" +
                 "      [--pilot <nome|id>] [--aircraft <prefixo>] [--mission <subId>]\n" +
-                "      [--start auto|<segundos>] [--seed <n>] [--out <pasta>] [--keep-db]");
+                "      [--start auto|<segundos>] [--seed <n>] [--out <pasta>] [--keep-db]\n" +
+                "      [--mutate <lista>] [--chaos <lista>]");
         }
     }
 }

@@ -30,7 +30,7 @@ namespace FlightCareer.TestPilot.Audit
         private static void WriteCsv(string path, string flightName, IReadOnlyList<AuditCheck> checks)
         {
             var sb = new StringBuilder();
-            sb.AppendLine("voo;verificacao;status;esperado;observado;detalhe");
+            sb.AppendLine("voo;verificacao;status;esperado;observado;detalhe;classe");
 
             foreach (var c in checks)
             {
@@ -39,7 +39,8 @@ namespace FlightCareer.TestPilot.Audit
                   .Append(EscapeCsv(StatusLabel(c.Status))).Append(';')
                   .Append(EscapeCsv(c.Expected)).Append(';')
                   .Append(EscapeCsv(c.Observed)).Append(';')
-                  .AppendLine(EscapeCsv(c.Detail));
+                  .Append(EscapeCsv(c.Detail)).Append(';')
+                  .AppendLine(EscapeCsv(ClassLabel(c.Class)));
             }
 
             File.WriteAllText(path, sb.ToString(), new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
@@ -51,14 +52,47 @@ namespace FlightCareer.TestPilot.Audit
             int warnCount = checks.Count(c => c.Status == AuditStatus.Aviso);
             int failCount = checks.Count(c => c.Status == AuditStatus.Falha);
 
+            var brokenInvariants = checks
+                .Where(c => c.Class == AuditClass.Invariante && c.Status == AuditStatus.Falha)
+                .ToList();
             var failures = checks.Where(c => c.Status == AuditStatus.Falha).ToList();
             var warnings = checks.Where(c => c.Status == AuditStatus.Aviso).ToList();
 
             var sb = new StringBuilder();
             sb.AppendLine($"# Resumo da auditoria — {flightName} ({DateTime.Now:yyyy-MM-dd HH:mm:ss})");
             sb.AppendLine();
+            sb.AppendLine($"**Semente:** {r.Seed}");
+            string mutText = r.ActiveMutations.Count > 0 ? string.Join("; ", r.ActiveMutations) : "nenhuma";
+            string chaosText = r.ActiveChaos.Count > 0 ? string.Join("; ", r.ActiveChaos.Select(c => c.LogEntry)) : "nenhum";
+            sb.AppendLine($"**Mutações:** {mutText}");
+            sb.AppendLine($"**Caos:** {chaosText}");
             sb.AppendLine($"**Contagem:** {okCount} OK · {warnCount} AVISO · {failCount} FALHA");
             sb.AppendLine();
+
+            sb.AppendLine("## Invariantes quebradas");
+            if (brokenInvariants.Count == 0)
+            {
+                sb.AppendLine("Nenhuma.");
+            }
+            else
+            {
+                foreach (var inv in brokenInvariants)
+                {
+                    string detail = string.IsNullOrWhiteSpace(inv.Detail) ? string.Empty : $" — {inv.Detail}";
+                    sb.AppendLine($"- **{inv.Id}**: esperado `{inv.Expected}`, observado `{inv.Observed}`{detail}");
+                }
+            }
+            sb.AppendLine();
+
+            if (r.ScenarioLog.Count > 0)
+            {
+                sb.AppendLine("## Log do cenário");
+                foreach (var line in r.ScenarioLog)
+                {
+                    sb.AppendLine($"- {line}");
+                }
+                sb.AppendLine();
+            }
 
             sb.AppendLine("## Falhas");
             if (failures.Count == 0)
@@ -117,6 +151,15 @@ namespace FlightCareer.TestPilot.Audit
 
             var vDuration = TimeSpan.FromSeconds(r.VirtualFlightSeconds);
             sb.AppendLine($"- **Duração virtual:** {vDuration:hh\\:mm\\:ss} ({(r.VirtualFlightSeconds / 60.0).ToString("F1", PtBr)} min)");
+            if (r.PausedSeconds > 0.0)
+            {
+                sb.AppendLine($"- **Tempo em pausa:** {(r.PausedSeconds / 60.0).ToString("F1", PtBr)} min ({r.PausedSeconds:F0} s)");
+            }
+            if (r.CtdRecovery != null)
+            {
+                var ctd = r.CtdRecovery;
+                sb.AppendLine($"- **CTD em {ctd.TriggerOffsetSeconds:G} s:** Restart={ctd.RestartSucceeded}, VoosNovos={ctd.NewFlightsCount}, MissãoExiste={ctd.MissionStillExists}, MissãoAceita={ctd.MissionStillAccepted}");
+            }
             sb.AppendLine($"- **Tempo real:** {r.WallSeconds.ToString("F2", PtBr)} s ({r.EventsDelivered} eventos)");
             sb.AppendLine($"- **Combustível final a bordo:** {r.FinalOnboardFuelGallons.ToString("F1", PtBr)} gal");
             sb.AppendLine($"- **Blackbox:** {r.BlackboxPath ?? "(nenhum gerado)"}");
@@ -154,12 +197,13 @@ namespace FlightCareer.TestPilot.Audit
             sb.AppendLine();
 
             sb.AppendLine("## Verificações");
-            sb.AppendLine("| Verificação | Status | Esperado | Observado | Detalhe |");
-            sb.AppendLine("|---|---|---|---|---|");
+            sb.AppendLine("| Verificação | Status | Classe | Esperado | Observado | Detalhe |");
+            sb.AppendLine("|---|---|---|---|---|---|");
             foreach (var c in checks)
             {
                 sb.Append("| ").Append(EscapeMd(c.Id))
                   .Append(" | ").Append(StatusLabel(c.Status))
+                  .Append(" | ").Append(ClassLabel(c.Class))
                   .Append(" | ").Append(EscapeMd(c.Expected))
                   .Append(" | ").Append(EscapeMd(c.Observed))
                   .Append(" | ").Append(EscapeMd(c.Detail))
@@ -217,6 +261,13 @@ namespace FlightCareer.TestPilot.Audit
             AuditStatus.Aviso => "AVISO",
             AuditStatus.Falha => "FALHA",
             _ => status.ToString().ToUpperInvariant()
+        };
+
+        private static string ClassLabel(AuditClass cls) => cls switch
+        {
+            AuditClass.Invariante => "Invariante",
+            AuditClass.Esperado => "Esperado",
+            _ => cls.ToString()
         };
 
         private static string EscapeCsv(string? value)

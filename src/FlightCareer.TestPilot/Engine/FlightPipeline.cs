@@ -73,5 +73,17 @@ namespace FlightCareer.TestPilot.Engine
             Sim.Shutdown();
             _flightServiceContext.Dispose();
         }
+
+        /// <summary>Descarta o pipeline sem chamar StopMonitoring (simula CTD).</summary>
+        public void DisposeAbruptly()
+        {
+            if (_disposed) return;
+            _disposed = true;
+
+            Frames.Dispose();
+            Sim.ResetDebugInjection();
+            Sim.Shutdown();
+            _flightServiceContext.Dispose();
+        }
     }
 }
