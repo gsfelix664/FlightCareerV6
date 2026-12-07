@@ -269,6 +269,17 @@ namespace FlightCareer.UI.ViewModels
                 return;
             }
 
+            // Aeronave destruída, interditada ou com peça que bloqueia voo não pode ser trasladada (mesma regra do "Iniciar voo")
+            var dispatchComponents = await _context.AircraftComponents.AsNoTracking().Where(c => c.PilotAircraftId == _aircraft.Id).ToListAsync();
+            var dispatchParts = await _context.AircraftParts.AsNoTracking().Where(p => p.PilotAircraftId == _aircraft.Id).ToListAsync();
+            var dispatchBlock = FlightCareer.Domain.Components.FlightDispatchCheck.Evaluate(
+                _aircraft, dispatchComponents, dispatchParts, FlightCareer.Domain.Parts.PartCatalog.LoadDefault());
+            if (dispatchBlock != null)
+            {
+                Views.AppMessageBox.Show(dispatchBlock.Message, dispatchBlock.Title, MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
+            }
+
             if (!CanAffordJump)
             {
                 Views.AppMessageBox.Show($"Saldo insuficiente! Você precisa de {TotalJumpCost:C2}, mas seu saldo atual é {PilotBalance:C2}.", "Saldo Insuficiente", MessageBoxButton.OK, MessageBoxImage.Warning);

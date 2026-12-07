@@ -1124,6 +1124,8 @@ namespace FlightCareer.UI.ViewModels
             await AcceptSelectedMissionsAsync();
         }
 
+        private FlightCareer.Domain.Parts.PartCatalog? _dispatchPartCatalog;
+
         private async void StartFlight()
         {
             var pilots = await _pilotRepository.GetAllAsync();
@@ -1137,10 +1139,18 @@ namespace FlightCareer.UI.ViewModels
             var aircraft = pilot.Hangar.FirstOrDefault(a => a.Id == pilot.ActiveAircraftId);
             if (aircraft == null) return;
 
-            if (aircraft.IsInterdicted)
+            // Mesma regra do status do Hangar: perda total (crash), interdição ou peça quebrada que bloqueia voo
+            await using (var dispatchDb = await _contextFactory.CreateDbContextAsync())
             {
-                Views.AppMessageBox.Show($"Voo não autorizado! A aeronave {aircraft.Prefix} está INTERDITADA.\n\nMotivo: {aircraft.InterdictionReason}\n\nRealize a manutenção regulatória obrigatória no Hangar antes da decolagem.", "Aeronave Interditada", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
-                return;
+                var components = await dispatchDb.AircraftComponents.AsNoTracking().Where(c => c.PilotAircraftId == aircraft.Id).ToListAsync();
+                var parts = await dispatchDb.AircraftParts.AsNoTracking().Where(p => p.PilotAircraftId == aircraft.Id).ToListAsync();
+                _dispatchPartCatalog ??= FlightCareer.Domain.Parts.PartCatalog.LoadDefault();
+                var block = FlightDispatchCheck.Evaluate(aircraft, components, parts, _dispatchPartCatalog);
+                if (block != null)
+                {
+                    Views.AppMessageBox.Show(block.Message, block.Title, System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                    return;
+                }
             }
 
             var flightMissions = ManifestScope.Split(ActiveMissions, aircraft.CurrentLocationICAO).OnBoard.ToList();
