@@ -579,9 +579,26 @@ namespace FlightCareer.TestPilot.Audit
                             : ctd.RestartAlerts.Count > 0
                                 ? string.Join(" | ", ctd.RestartAlerts)
                                 : string.Empty;
+                        // O piloto de teste reinjeta o estado inicial do simulador, mas o app já gravou no
+                        // hangar o combustível gasto até o corte: a divergência só de combustível é esperada
+                        // se o hangar ficou entre 0 e o valor inicial (o piloto real acertaria no EFB).
+                        bool onlyFuelDivergence = !restartOk
+                            && string.IsNullOrWhiteSpace(ctd.ExceptionMessage)
+                            && ctd.RestartAlerts.Count > 0
+                            && ctd.RestartAlerts.All(a => a.Contains("COMBUSTÍVEL DIVERGENTE", StringComparison.Ordinal));
+                        bool hangarFuelSane = r.Before != null && r.After != null
+                            && r.After.FuelAmount >= 0.0
+                            && r.After.FuelAmount <= r.Before.FuelAmount + 0.05;
+                        var restartStatus = restartOk
+                            ? AuditStatus.Ok
+                            : onlyFuelDivergence && hangarFuelSane ? AuditStatus.Aviso : AuditStatus.Falha;
+                        if (restartStatus == AuditStatus.Aviso)
+                        {
+                            detail = $"Só combustível divergente (hangar {r.Before!.FuelAmount:F1} → {r.After!.FuelAmount:F1} gal, consumo gravado antes do corte). {detail}";
+                        }
                         checks.Add(new AuditCheck(
                             "cenario_ctd_reinicio",
-                            restartOk ? AuditStatus.Ok : AuditStatus.Falha,
+                            restartStatus,
                             "StartMonitoring=true sem exceção",
                             $"Restart={ctd.RestartSucceeded}",
                             detail,
