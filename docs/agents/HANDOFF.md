@@ -1,16 +1,16 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-07 (79ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** B-5 feito (regra do usuário: "só se piorar"). No quique, cada métrica de toque (fpm, arfagem, inclinação, deriva) só é reaplicada se piorar; toque > 10 s simulados depois do anterior é sequência nova (`PartFlightTracker`). No voo 2 o 2º contato foi o pior, então a ponta de asa ainda dispara uma vez (é o B-8). Build 0 erros, **1.988 testes** + 3 do piloto de teste; replay do voo 2 com auditoria 20 OK. Não testado no MSFS ao vivo.
+**Última atualização:** 2026-12-07 (80ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** B-8 feito. Ponta de asa por geometria: feature nova `highWing` (14 aviões); pistão asa alta 18/21/24°, pistão asa baixa 11/13/16°, turbina mantém 7/10/13,5° (`wear_rules.json` › `touchdown_wingtip_strike*`). Valores são estimativa geométrica (POH não dá a altura da ponta). Replay do voo 2: 8,2° sem inspeção de ponta, auditoria 20 OK. Build 0 erros, **1.994 testes** + 3 do piloto de teste. Não testado no MSFS ao vivo.
 
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
-1. **B-8** (ponta de asa com limite genérico de 7°): limite por classe/geometria, como o B-1 (`touchdown_tailstrike_light`). Conferir o ângulo da ponta do C152 no POH/geometria. Replay de prova:
-   `dotnet run --project src/FlightCareer.TestPilot -- replay "%LOCALAPPDATA%\FlightCareer\sensor-logs\20261207-0633-Cessna_C152-input.jsonl.gz" --keep-db` (2º toque do pouso 2: 8,2° não deve gerar `WINGTIP_STRIKE_INSPECTION`).
-2. F-1 restante: H-3 (mutações e caos com semente) e H-4 (gerador sintético e lote `fuzz`).
+Sem P1 nem P2 abertos no BACKLOG.
+1. **F-1 restante:** H-3 (mutações e caos com semente) e H-4 (gerador sintético e lote `fuzz`) — `docs/plans/piloto-teste-automatico.md`.
+2. P3 do BACKLOG (B-9 ponta de asa de turboélice, B-6, B-3, B-4) quando o usuário preferir.
 
 ## Notas
 - Comandos e opções do piloto de teste: `docs/agents/COMANDOS.md`; decisões no plano § 10. Testes de integração: `dotnet test src/FlightCareer.TestPilot.Tests`.
