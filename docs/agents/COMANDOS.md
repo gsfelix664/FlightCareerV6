@@ -16,7 +16,7 @@ dotnet run --project src/FlightCareer.Replay -- board-report --radius-coverage [
 Executa voos gravados pelo pipeline real (`FlightMonitor` → `FlightService`, peças e panes) em processo único com relógio virtual, sobre uma cópia isolada do banco (sem alterar o original):
 
 ```bash
-dotnet run --project src/FlightCareer.TestPilot -- replay <input.jsonl.gz> [--rec <csv>]... [--db <banco>] [--pilot <nome|id>] [--aircraft <prefixo>] [--mission <subId>] [--start auto|<segundos>] [--seed <n>] [--out <pasta>] [--keep-db]
+dotnet run --project src/FlightCareer.TestPilot -- replay <input.jsonl.gz> [--rec <csv>]... [--db <banco>] [--pilot <nome|id>] [--aircraft <prefixo>] [--mission <subId>] [--start auto|<segundos>] [--seed <n>] [--out <pasta>] [--keep-db] [--mutate <lista>] [--chaos <lista>]
 ```
 
 - `--rec`: arquivos CSV do REC (se omitido, descobre `<prefixo>.csv` e `<prefixo>-<N>.csv` irmãos do `-input.jsonl.gz`).
@@ -25,8 +25,10 @@ dotnet run --project src/FlightCareer.TestPilot -- replay <input.jsonl.gz> [--re
 - `--aircraft`: prefixo da aeronave (opcional; por padrão casa `AircraftType.Model` com `Title` do início).
 - `--mission`: `SubId` da missão desejada.
 - `--start`: `auto` (2 s após o último reabastecimento no solo antes da decolagem, ou primeiro `tel` válido no solo) ou segundos a partir do início da gravação.
-- `--seed`: semente determinística para `IRandomSource` (padrão `1`).
+- `--seed`: semente determinística para `IRandomSource` e sorteio de cenários (padrão `1`).
 - `--out`: pasta base das execuções (padrão `<pasta do exe>/logs/test-pilot/<yyyyMMdd-HHmmss>/`).
 - `--keep-db`: copia o banco de trabalho para a pasta da execução antes de limpar a pasta temporária.
-- Saída na pasta da execução: `execucao.log`, `relatorio.csv` (UTF-8 com BOM, `;`) e `resumo.md` (falhas no topo).
+- `--mutate`: mutações separadas por `;` (`vs`, `g`, `bank`, `tdspeed`, com valor opcional e `@n` do toque; `noflaps`, `nolights`; `engcut[=t]`). Valor omitido é sorteado pela semente.
+- `--chaos`: eventos de caos separados por `;` (`fuelzero[=t]`, `teleport[=t[,nm]]`, `slewair[=t[,dur]]`, `pause[=t[,dur]]`, `ctd[=t]`). Tempo omitido é sorteado no cruzeiro pela semente.
+- Saída na pasta da execução: `execucao.log`, `relatorio.csv` (UTF-8 com BOM, `;`, inclui coluna `classe`) e `resumo.md` (semente, mutações/caos efetivos e invariantes quebradas no topo).
 - Códigos de saída: `0` = nenhuma verificação `FALHA`; `1` = alguma verificação `FALHA` ou erro de execução; `2` = erro de uso/argumentos/arquivo não encontrado.

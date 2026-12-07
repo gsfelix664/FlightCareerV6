@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using FlightCareer.Application.DTOs;
 using FlightCareer.TestPilot.Audit;
+using FlightCareer.TestPilot.Scenarios.Chaos;
 
 namespace FlightCareer.TestPilot.Engine
 {
@@ -17,7 +18,18 @@ namespace FlightCareer.TestPilot.Engine
         public int Seed { get; set; } = 1;
         public string? OutDir { get; set; }
         public bool KeepDb { get; set; }
+        public string? Mutations { get; set; }
+        public string? Chaos { get; set; }
     }
+
+    public sealed record CtdRecoveryInfo(
+        double TriggerOffsetSeconds,
+        bool RestartSucceeded,
+        IReadOnlyList<string> RestartAlerts,
+        string? ExceptionMessage,
+        bool MissionStillExists,
+        bool MissionStillAccepted,
+        int NewFlightsCount);
 
     public sealed record PreparedFlight(
         Guid PilotId,
@@ -36,6 +48,7 @@ namespace FlightCareer.TestPilot.Engine
 
     public sealed class ReplayResult
     {
+        public int Seed { get; set; } = 1;
         public bool Started { get; set; }
         public string? StartBlockedReason { get; set; }
         public bool Finished { get; set; }
@@ -51,6 +64,12 @@ namespace FlightCareer.TestPilot.Engine
         public List<string> Alerts { get; } = new();
         public List<(DateTime Utc, string Status)> StatusLog { get; } = new();
         public List<string> Marks { get; } = new();
+        public List<string> ScenarioLog { get; } = new();
+        public List<string> ActiveMutations { get; } = new();
+        public List<ResolvedChaosEvent> ActiveChaos { get; } = new();
+        public double PausedSeconds { get; set; }
+        public CtdRecoveryInfo? CtdRecovery { get; set; }
+        public bool HasScenario => ScenarioLog.Count > 0 || ActiveMutations.Count > 0 || ActiveChaos.Count > 0 || CtdRecovery != null;
         public int EventsDelivered { get; set; }
         public double VirtualFlightSeconds { get; set; }
         public double WallSeconds { get; set; }

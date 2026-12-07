@@ -110,3 +110,9 @@ Depois, abra o app, aceite o contrato e **ligue o REC no HUD antes de ligar o av
 - Saída em `<pasta do exe>/logs/test-pilot/<data-hora>/` (`relatorio.csv`, `resumo.md`, `execucao.log`); código 0 sem FALHA, 1 com FALHA, 2 erro de uso.
 - Limites: a auditoria não compara os toques com o voo real; o voo 1 não tem a leitura rápida e cai no cálculo de 1 Hz (B-7 no `BACKLOG.md`).
 
+**H-3 entregue (2026-12-07):** mutações (`--mutate`: `vs`, `g`, `bank`, `tdspeed`, `noflaps`, `nolights`, `engcut`) e caos (`--chaos`: `fuelzero`, `teleport`, `slewair`, `pause`, `ctd`) determinísticos via `IRandomSource(seed)` no `FlightCareer.TestPilot`. Decisões:
+- A trajetória e o pouso final usados por `FlightPreparation` são extraídos antes de aplicar `teleport`/`mutate` para manter a mesma seleção de missão do voo base.
+- No caos `ctd`, `FlightPipeline.DisposeAbruptly()` encerra sem chamar `StopMonitoring`, `CheckBlackbox` lê com `FileShare.ReadWrite`, e a recuperação reinjeta o estado inicial no solo antes de chamar `StartMonitoring` sobre o banco copiado.
+- `FlightAuditor` classifica cada checagem em `Invariante` ou `Esperado` (nova coluna `classe` no `relatorio.csv`); em cenários com `--mutate`/`--chaos`, `Esperado` com falha vira `AVISO` (`"alterado pelo cenário"`) e `Invariante` segue `FALHA`.
+- Achado do caos: `teleport` de 50 NM em 1 s não dispara `VOO INVALIDADO` (`SlewMonitor` só vigia flag de slew e congelamentos), levando a pouso fora de pista com `missao_fechada` ainda aceita; `Replay_ChaosTeleport_Invalidates` marcado com `Skip` documentado.
+

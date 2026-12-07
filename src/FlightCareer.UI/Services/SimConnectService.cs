@@ -202,6 +202,7 @@ namespace FlightCareer.UI.Services
         internal void InjectDebugFast(SimFastFlightState s) { if (!_debugMode) return; OnFastFlightReceived?.Invoke(s); }
         internal void InjectDebugCrash() { if (!_debugMode) return; IsCrashed = true; OnCrashEvent?.Invoke(this, EventArgs.Empty); }
         internal void InjectDebugReload() { if (!_debugMode) return; OnAircraftReloaded?.Invoke(); }
+        internal void InjectDebugPause(bool paused) { if (!_debugMode) return; IsSimPaused = paused; }
 
         internal void InjectDebugPilotEvent(string name, uint data, bool masked)
         {

@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Fuel;
 using FlightCareer.Domain.Integrity;
@@ -14,7 +15,10 @@ using FlightCareer.Domain.Sensors;
 using FlightCareer.Infrastructure.Replay;
 using FlightCareer.Infrastructure.Services;
 using FlightCareer.TestPilot.Audit;
+using FlightCareer.TestPilot.Scenarios.Chaos;
+using FlightCareer.TestPilot.Scenarios.Mutations;
 using FlightCareer.UI.Services;
+using Microsoft.EntityFrameworkCore;
 
 namespace FlightCareer.TestPilot.Engine
 {
@@ -27,8 +31,14 @@ namespace FlightCareer.TestPilot.Engine
             ArgumentNullException.ThrowIfNull(options);
 
             var wall = Stopwatch.StartNew();
-            var result = new ReplayResult();
+            var result = new ReplayResult
+            {
+                Seed = options.Seed
+            };
             var logLines = new List<string>();
+
+            var parsedMutations = MutationSpec.Parse(options.Mutations);
+            var parsedChaos = ChaosSpec.Parse(options.Chaos);
 
             string runDir = CreateRunDirectory(options.OutDir);
             result.RunDirectory = runDir;
@@ -78,8 +88,35 @@ namespace FlightCareer.TestPilot.Engine
             {
                 DateTime startUtc = ResolveStartUtc(options.Start, timeline);
                 logLines.Add($"Início da reprodução: {startUtc:O} (opção --start {options.Start})");
+                logLines.Add($"Semente: {options.Seed}");
 
-                pipeline = new FlightPipeline(workDbPath, timeline.StartUtc, options.Seed);
+                // Extrai trajetória e destino da linha do tempo original antes de aplicar teleport/mutações
+                var origLastTel = timeline.LastTelAtOrBefore(startUtc)
+                    ?? throw new InvalidOperationException($"Nenhum pacote 'tel' encontrado até {startUtc:O}.");
+                int origFirstIdx = 0;
+                while (origFirstIdx < timeline.Events.Count && timeline.Events[origFirstIdx].Utc < startUtc)
+                {
+                    origFirstIdx++;
+                }
+                var origTrack = ExtractTrack(timeline, origFirstIdx, startUtc, origLastTel);
+                var origFinalGroundTel = timeline.FinalGroundTel();
+
+                var scenarioRng = new SystemRandomSource(options.Seed);
+                var mutationResult = TimelineMutator.Apply(timeline, parsedMutations, scenarioRng);
+                var chaosPlan = ChaosInjector.Prepare(mutationResult.Timeline, parsedChaos, scenarioRng);
+                var effectiveTimeline = chaosPlan.Timeline;
+
+                result.ScenarioLog.AddRange(mutationResult.ScenarioLog);
+                result.ScenarioLog.AddRange(chaosPlan.ScenarioLog);
+                result.ActiveMutations.AddRange(mutationResult.ActiveMutationDescriptions);
+                result.ActiveChaos.AddRange(chaosPlan.ActiveChaos);
+
+                foreach (var sLine in result.ScenarioLog)
+                {
+                    logLines.Add($"[CENÁRIO] {sLine}");
+                }
+
+                pipeline = new FlightPipeline(workDbPath, effectiveTimeline.StartUtc, options.Seed);
 
                 SimTelemetry? lastTel = null;
                 SimFuelState? lastFuel = null;
@@ -89,26 +126,32 @@ namespace FlightCareer.TestPilot.Engine
                 SensorFrame? lastFrame = null;
 
                 int firstIdx = 0;
-                while (firstIdx < timeline.Events.Count && timeline.Events[firstIdx].Utc < startUtc)
+                while (firstIdx < effectiveTimeline.Events.Count && effectiveTimeline.Events[firstIdx].Utc < startUtc)
                 {
-                    var e = timeline.Events[firstIdx];
+                    var e = effectiveTimeline.Events[firstIdx];
                     UpdateLastStates(e, ref lastTel, ref lastFuel, ref lastWeight, ref lastIntegrity, ref lastFailure, ref lastFrame);
                     firstIdx++;
                 }
 
                 if (!lastTel.HasValue)
                 {
-                    for (int i = firstIdx; i < timeline.Events.Count && timeline.Events[i].Utc == startUtc; i++)
+                    for (int i = firstIdx; i < effectiveTimeline.Events.Count && effectiveTimeline.Events[i].Utc == startUtc; i++)
                     {
-                        UpdateLastStates(timeline.Events[i], ref lastTel, ref lastFuel, ref lastWeight, ref lastIntegrity, ref lastFailure, ref lastFrame);
+                        UpdateLastStates(effectiveTimeline.Events[i], ref lastTel, ref lastFuel, ref lastWeight, ref lastIntegrity, ref lastFailure, ref lastFrame);
                     }
-                    lastTel ??= timeline.LastTelAtOrBefore(startUtc);
+                    lastTel ??= effectiveTimeline.LastTelAtOrBefore(startUtc);
                 }
 
                 if (!lastTel.HasValue)
                 {
                     throw new InvalidOperationException($"Nenhum pacote 'tel' encontrado até {startUtc:O}.");
                 }
+
+                var initialTel = lastTel.Value;
+                var initialFuel = lastFuel;
+                var initialWeight = lastWeight;
+                var initialIntegrity = lastIntegrity;
+                var initialFailure = lastFailure;
 
                 pipeline.Clock.AdvanceTo(startUtc);
 
@@ -119,18 +162,16 @@ namespace FlightCareer.TestPilot.Engine
                 if (lastFrame != null) pipeline.Frames.InjectDebugFrame(lastFrame);
                 pipeline.Sim.SetDebugData(lastTel.Value);
 
-                var track = ExtractTrack(timeline, firstIdx, startUtc, lastTel.Value);
-                var finalGroundTel = timeline.FinalGroundTel();
                 var prep = await FlightPreparation.PrepareAsync(
                     pipeline.Factory,
                     pipeline.PartCatalog,
                     pipeline.Clock,
                     options,
                     startUtc,
-                    lastTel.Value,
-                    lastWeight,
-                    finalGroundTel,
-                    track);
+                    initialTel,
+                    initialWeight,
+                    origFinalGroundTel,
+                    origTrack);
 
                 result.Prepared = prep.Summary;
                 result.Before = await CareerSnapshot.TakeAsync(
@@ -206,23 +247,139 @@ namespace FlightCareer.TestPilot.Engine
 
                 result.Started = true;
 
-                for (int i = firstIdx; i < timeline.Events.Count; i++)
+                var clockShift = TimeSpan.Zero;
+                int pauseIdx = 0;
+
+                for (int i = firstIdx; i < effectiveTimeline.Events.Count; i++)
                 {
                     if (finishedTcs.Task.IsCompleted) break;
 
-                    var e = timeline.Events[i];
-                    pipeline.Clock.AdvanceTo(e.Utc);
+                    var e = effectiveTimeline.Events[i];
+
+                    if (chaosPlan.Ctd != null && e.Utc >= chaosPlan.Ctd.TriggerUtc)
+                    {
+                        DateTime ctdClockUtc = chaosPlan.Ctd.TriggerUtc + clockShift;
+                        if (ctdClockUtc > pipeline.Clock.UtcNow)
+                        {
+                            pipeline.Clock.AdvanceTo(ctdClockUtc);
+                        }
+
+                        if (activeStartUtc.HasValue)
+                        {
+                            var end = activeEndUtc ?? pipeline.Clock.UtcNow;
+                            result.VirtualFlightSeconds = Math.Max(0.0, (end - activeStartUtc.Value).TotalSeconds);
+                        }
+
+                        logLines.Add($"{pipeline.Clock.UtcNow:HH:mm:ss}Z [CAOS:CTD] Corte abrupto da stream sem StopMonitoring ({chaosPlan.Ctd.TimeOffsetSeconds:G}s)");
+                        pipeline.DisposeAbruptly();
+                        pipeline = null;
+
+                        result.CtdRecovery = await RunCtdRecoveryAsync(
+                            workDbPath,
+                            startUtc,
+                            options.Seed,
+                            chaosPlan.Ctd.TimeOffsetSeconds,
+                            prep,
+                            result,
+                            initialTel,
+                            initialFuel,
+                            initialWeight,
+                            initialIntegrity,
+                            initialFailure,
+                            logLines);
+
+                        result.BlackboxPath = FindUpdatedBlackbox(flightsLogDir, beforeBlackboxes);
+                        return result;
+                    }
+
+                    while (pauseIdx < chaosPlan.Pauses.Count && chaosPlan.Pauses[pauseIdx].TriggerUtc <= e.Utc)
+                    {
+                        var pause = chaosPlan.Pauses[pauseIdx++];
+                        DateTime pauseStartClockUtc = pause.TriggerUtc + clockShift;
+                        if (pauseStartClockUtc > pipeline.Clock.UtcNow)
+                        {
+                            pipeline.Clock.AdvanceTo(pauseStartClockUtc);
+                        }
+
+                        int durSec = Math.Max(1, (int)Math.Round(pause.SecondaryValue));
+                        logLines.Add($"{pipeline.Clock.UtcNow:HH:mm:ss}Z [CAOS:PAUSA] Iniciando pausa de {durSec} s");
+                        pipeline.Sim.InjectDebugPause(true);
+
+                        for (int sec = 1; sec <= durSec && !finishedTcs.Task.IsCompleted; sec++)
+                        {
+                            pipeline.Clock.Advance(TimeSpan.FromSeconds(1));
+                            if (activeStartUtc.HasValue && !activeEndUtc.HasValue)
+                            {
+                                result.PausedSeconds += 1.0;
+                            }
+
+                            if (lastFuel.HasValue) pipeline.Sim.InjectDebugFuel(lastFuel.Value);
+                            if (lastWeight.HasValue) pipeline.Sim.InjectDebugWeight(lastWeight.Value);
+                            if (lastIntegrity.HasValue) pipeline.Sim.InjectDebugIntegrity(lastIntegrity.Value);
+                            if (lastFailure.HasValue) pipeline.Sim.InjectDebugFailure(lastFailure.Value);
+                            if (lastFrame != null)
+                            {
+                                pipeline.Frames.InjectDebugFrame(new SensorFrame(lastFrame.Values, pipeline.Clock.UtcNow, lastFrame.SimulationRate));
+                            }
+                            if (lastTel.HasValue) pipeline.Sim.SetDebugData(lastTel.Value);
+                            await Task.Yield();
+                        }
+
+                        pipeline.Sim.InjectDebugPause(false);
+                        clockShift += TimeSpan.FromSeconds(durSec);
+                        logLines.Add($"{pipeline.Clock.UtcNow:HH:mm:ss}Z [CAOS:PAUSA] Pausa encerrada (+{durSec} s)");
+                    }
+
+                    DateTime effectiveUtc = e.Utc + clockShift;
+                    if (effectiveUtc > pipeline.Clock.UtcNow)
+                    {
+                        pipeline.Clock.AdvanceTo(effectiveUtc);
+                    }
                     UpdateLastStates(e, ref lastTel, ref lastFuel, ref lastWeight, ref lastIntegrity, ref lastFailure, ref lastFrame);
 
-                    InputDispatcher.Dispatch(pipeline, e, result);
+                    var dispatchedEvent = clockShift > TimeSpan.Zero && e.Frame != null
+                        ? new TimelineEvent(effectiveUtc, null, new SensorFrame(e.Frame.Values, effectiveUtc, e.Frame.SimulationRate))
+                        : e;
+
+                    InputDispatcher.Dispatch(pipeline, dispatchedEvent, result);
                     result.EventsDelivered++;
 
                     if (e.Input is { Kind: "mark" })
                     {
-                        logLines.Add($"{e.Utc:HH:mm:ss}Z [MARCA] {result.Marks[^1]}");
+                        logLines.Add($"{effectiveUtc:HH:mm:ss}Z [MARCA] {result.Marks[^1]}");
                     }
 
                     await Task.Yield();
+                }
+
+                if (chaosPlan.Ctd != null && result.CtdRecovery == null && !finishedTcs.Task.IsCompleted)
+                {
+                    if (activeStartUtc.HasValue)
+                    {
+                        var end = activeEndUtc ?? pipeline.Clock.UtcNow;
+                        result.VirtualFlightSeconds = Math.Max(0.0, (end - activeStartUtc.Value).TotalSeconds);
+                    }
+
+                    logLines.Add($"{pipeline.Clock.UtcNow:HH:mm:ss}Z [CAOS:CTD] Corte abrupto no fim da linha do tempo sem StopMonitoring ({chaosPlan.Ctd.TimeOffsetSeconds:G}s)");
+                    pipeline.DisposeAbruptly();
+                    pipeline = null;
+
+                    result.CtdRecovery = await RunCtdRecoveryAsync(
+                        workDbPath,
+                        startUtc,
+                        options.Seed,
+                        chaosPlan.Ctd.TimeOffsetSeconds,
+                        prep,
+                        result,
+                        initialTel,
+                        initialFuel,
+                        initialWeight,
+                        initialIntegrity,
+                        initialFailure,
+                        logLines);
+
+                    result.BlackboxPath = FindUpdatedBlackbox(flightsLogDir, beforeBlackboxes);
+                    return result;
                 }
 
                 for (int sec = 1; sec <= 6 && !finishedTcs.Task.IsCompleted; sec++)
@@ -290,6 +447,87 @@ namespace FlightCareer.TestPilot.Engine
                     Debug.WriteLine($"[ReplayRunner] Falha ao gravar execucao.log: {ex.Message}");
                 }
             }
+        }
+
+        private static async Task<CtdRecoveryInfo> RunCtdRecoveryAsync(
+            string workDbPath,
+            DateTime startUtc,
+            int seed,
+            double triggerOffsetSeconds,
+            PreparedFlightContext prep,
+            ReplayResult result,
+            SimTelemetry initialTel,
+            SimFuelState? initialFuel,
+            SimWeightState? initialWeight,
+            SimIntegrityState? initialIntegrity,
+            SimFailureState? initialFailure,
+            List<string> logLines)
+        {
+            var restartAlerts = new List<string>();
+            bool restartSucceeded = false;
+            string? exceptionMsg = null;
+
+            using var recoveryPipeline = new FlightPipeline(workDbPath, startUtc, seed);
+
+            result.After = await CareerSnapshot.TakeAsync(
+                recoveryPipeline.Factory,
+                prep.Pilot.Id,
+                prep.Aircraft.Id,
+                prep.Mission.Id,
+                result.Before!.TransactionIds,
+                result.Before.FlightIds);
+
+            if (initialTel.IsOnGround)
+            {
+                double finalEx1 = initialWeight.HasValue ? initialWeight.Value.FuelTotalGallonsEx1 : 0.0;
+                result.FinalOnboardFuelGallons = SimLoadMath.TotalFuelGallons(
+                    finalEx1,
+                    initialTel.FuelTotalGallons,
+                    initialTel.UnusableFuelGallons);
+            }
+
+            recoveryPipeline.Monitor.OnAlert += (title, message, isCritical) =>
+            {
+                string prefix = isCritical ? "[CRÍTICO]" : "[ALERTA]";
+                string line = $"{prefix} {title}: {message}";
+                restartAlerts.Add(line);
+                logLines.Add($"[CTD-REINÍCIO] {line}");
+            };
+
+            try
+            {
+                if (initialFuel.HasValue) recoveryPipeline.Sim.InjectDebugFuel(initialFuel.Value);
+                if (initialWeight.HasValue) recoveryPipeline.Sim.InjectDebugWeight(initialWeight.Value);
+                if (initialIntegrity.HasValue) recoveryPipeline.Sim.InjectDebugIntegrity(initialIntegrity.Value);
+                if (initialFailure.HasValue) recoveryPipeline.Sim.InjectDebugFailure(initialFailure.Value);
+                recoveryPipeline.Sim.SetDebugData(initialTel);
+
+                await using var readCtx = await recoveryPipeline.Factory.CreateDbContextAsync();
+                var reloadedPilot = await readCtx.Pilots.AsNoTracking().FirstAsync(p => p.Id == prep.Pilot.Id);
+                var reloadedAircraft = await readCtx.PilotAircrafts
+                    .AsNoTracking()
+                    .Include(a => a.AircraftType)
+                    .FirstAsync(a => a.Id == prep.Aircraft.Id);
+                var reloadedMission = await readCtx.Missions.AsNoTracking().FirstOrDefaultAsync(m => m.Id == prep.Mission.Id);
+
+                var missions = reloadedMission != null ? new List<Mission> { reloadedMission } : new List<Mission>();
+                restartSucceeded = recoveryPipeline.Monitor.StartMonitoring(reloadedPilot, reloadedAircraft, missions);
+                logLines.Add($"[CTD-REINÍCIO] StartMonitoring={restartSucceeded}, VoosNovos={result.After.Flights.Count}, MissãoExiste={result.After.MissionExists}, MissãoAceita={result.After.MissionIsAccepted}");
+            }
+            catch (Exception ex)
+            {
+                exceptionMsg = ex.Message;
+                logLines.Add($"[CTD-REINÍCIO] Exceção: {ex}");
+            }
+
+            return new CtdRecoveryInfo(
+                TriggerOffsetSeconds: triggerOffsetSeconds,
+                RestartSucceeded: restartSucceeded,
+                RestartAlerts: restartAlerts,
+                ExceptionMessage: exceptionMsg,
+                MissionStillExists: result.After.MissionExists,
+                MissionStillAccepted: result.After.MissionIsAccepted,
+                NewFlightsCount: result.After.Flights.Count);
         }
 
         private static List<(DateTime Utc, SimTelemetry Tel)> ExtractTrack(
