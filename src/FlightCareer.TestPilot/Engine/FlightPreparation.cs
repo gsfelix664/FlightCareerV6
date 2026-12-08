@@ -154,7 +154,7 @@ namespace FlightCareer.TestPilot.Engine
                 if (parsedState.Count > 0)
                 {
                     var stateRng = new SystemRandomSource(options.Seed ^ 0x53544154);
-                    stateLog = await StateMutator.ApplyAsync(ctx, pilot, aircraft, parsedState, stateRng);
+                    stateLog = await StateMutator.ApplyAsync(ctx, pilot, aircraft, parsedState, stateRng, partCatalog);
                     adjustments.AddRange(stateLog);
                 }
 
@@ -191,7 +191,8 @@ namespace FlightCareer.TestPilot.Engine
                 startFuelGallons,
                 adjustments,
                 missionFitsTrack,
-                missionFitReason);
+                missionFitReason,
+                loadedMission.DestinationICAO ?? string.Empty);
 
             return new PreparedFlightContext(summary, loadedPilot, loadedAircraft, loadedMission, stateLog);
         }

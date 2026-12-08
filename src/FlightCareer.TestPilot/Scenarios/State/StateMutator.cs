@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.Parts;
 using FlightCareer.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -22,7 +23,8 @@ namespace FlightCareer.TestPilot.Scenarios.State
             Pilot pilot,
             PilotAircraft aircraft,
             IReadOnlyList<StateMutationItem> items,
-            IRandomSource rng)
+            IRandomSource rng,
+            PartCatalog? partCatalog = null)
         {
             ArgumentNullException.ThrowIfNull(ctx);
             ArgumentNullException.ThrowIfNull(pilot);
@@ -69,6 +71,7 @@ namespace FlightCareer.TestPilot.Scenarios.State
                         string summary = string.Join(", ", picked.Select(p =>
                             string.Create(CultureInfo.InvariantCulture, $"{p.PartId}#{p.EngineIndex}={p.Health:F2}%")));
                         logs.Add($"estado: wornparts={count} ({summary})");
+                        await SyncBarsAsync(ctx, aircraft, partCatalog);
                         break;
                     }
                     case StateMutationKind.FullParts:
@@ -87,6 +90,7 @@ namespace FlightCareer.TestPilot.Scenarios.State
                         }
 
                         logs.Add($"estado: fullparts ({parts.Count} peças restauradas a 100%)");
+                        await SyncBarsAsync(ctx, aircraft, partCatalog);
                         break;
                     }
                     case StateMutationKind.Balance:
@@ -113,6 +117,20 @@ namespace FlightCareer.TestPilot.Scenarios.State
             }
 
             return logs;
+        }
+
+        /// <summary>
+        /// Leva o estado das peças às barras de componente e às colunas antigas, como o app faz depois de mexer
+        /// em peças. Sem isso, a reconciliação do início do voo (<c>FlightMonitor</c>) desfaz o estado sorteado.
+        /// </summary>
+        private static async Task SyncBarsAsync(AppDbContext ctx, PilotAircraft aircraft, PartCatalog? partCatalog)
+        {
+            if (partCatalog == null) return;
+            var parts = await ctx.AircraftParts.Where(p => p.PilotAircraftId == aircraft.Id).ToListAsync();
+            var components = await ctx.AircraftComponents.Where(c => c.PilotAircraftId == aircraft.Id).ToListAsync();
+            if (parts.Count == 0 || components.Count == 0) return;
+            PartComponentBridge.SyncComponentsFromParts(aircraft, components, parts, partCatalog);
+            LegacyConditionBridge.WriteToLegacy(aircraft, components);
         }
     }
 }

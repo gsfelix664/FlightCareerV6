@@ -49,7 +49,8 @@ namespace FlightCareer.TestPilot.Engine
         double StartFuelGallons,
         IReadOnlyList<string> Adjustments,
         bool MissionFitsTrack = true,
-        string MissionFitReason = "");
+        string MissionFitReason = "",
+        string MissionDestinationIcao = "");
 
     public sealed class ReplayResult
     {

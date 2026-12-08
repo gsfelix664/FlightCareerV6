@@ -245,12 +245,30 @@ namespace FlightCareer.TestPilot.Audit
         {
             // Em cenário, só é invariante com entrega bem-sucedida: pouso fora de pista mantém os
             // contratos aceitos de propósito (docs/sistemas/voo-integridade.md › pouso forçado).
-            bool delivered = r.Finished && r.Outcome is { Success: true };
+            // Entrega = pouso no destino do contrato; pouso em outro aeródromo mantém o contrato aceito
+            // ("acompanha o avião", FlightService), como na missão sorteada do fuzz (--mission-pick aleatoria).
+            string missionDest = r.Prepared?.MissionDestinationIcao ?? string.Empty;
+            bool atMissionDest = missionDest.Length == 0
+                || string.Equals(r.Outcome?.Destination, missionDest, StringComparison.OrdinalIgnoreCase);
+            bool delivered = r.Finished && r.Outcome is { Success: true } && atMissionDest;
             AuditClass cls = (!r.HasScenario || delivered) ? AuditClass.Invariante : AuditClass.Esperado;
 
             if (r.After == null)
             {
                 return new AuditCheck("missao_fechada", AuditStatus.Falha, "Missão removida ou !IsAccepted", "Snapshot nulo", string.Empty, cls);
+            }
+
+            if (r.Finished && r.Outcome is { IsOffFieldLanding: false } && !atMissionDest)
+            {
+                bool follows = r.After.MissionExists && r.After.MissionIsAccepted;
+                string obs = follows ? "Ainda aceita" : (r.After.MissionExists ? "Devolvida ao quadro (!IsAccepted)" : "Removida");
+                return new AuditCheck(
+                    "missao_fechada",
+                    follows ? AuditStatus.Ok : AuditStatus.Falha,
+                    $"Pouso em {r.Outcome.Destination}, fora do destino {missionDest}: contrato continua aceito",
+                    obs,
+                    follows ? string.Empty : "Contrato fechado sem pouso no destino.",
+                    cls);
             }
 
             bool closed = !r.After.MissionExists || !r.After.MissionIsAccepted;
@@ -842,12 +860,19 @@ namespace FlightCareer.TestPilot.Audit
                         double expectedMin = Math.Max(0.0, (r.VirtualFlightSeconds - r.PausedSeconds) / 60.0);
                         double diff = Math.Abs(flightMin - expectedMin);
                         bool durOk = hasFlight && diff <= 1.0;
-                        bool ok = success && durOk;
+                        // A pausa sozinha não muda o resultado; com outro caos, mutação ou perda total o
+                        // sucesso depende deles, e só a duração descontada é conferida.
+                        bool successRequired = !r.TotalLoss
+                            && r.ActiveMutations.Count == 0
+                            && r.ActiveChaos.All(c => c.Kind is ChaosKind.Pause or ChaosKind.Refinish);
+                        bool ok = (success || !successRequired) && durOk;
 
                         checks.Add(new AuditCheck(
                             "cenario_pause",
                             ok ? AuditStatus.Ok : AuditStatus.Falha,
-                            $"Success=true e duração ≈ {expectedMin.ToString("F1", PtBr)} min (±1,0)",
+                            successRequired
+                                ? $"Success=true e duração ≈ {expectedMin.ToString("F1", PtBr)} min (±1,0)"
+                                : $"Duração ≈ {expectedMin.ToString("F1", PtBr)} min (±1,0)",
                             $"Success={r.Outcome?.Success}, Flights={r.After?.Flights.Count ?? 0}, Dur={flightMin.ToString("F1", PtBr)} min",
                             ok ? $"Pausa={r.PausedSeconds:F0}s descontada (diff={diff:F2} min)" : "Pausa alterou sucesso ou duração além de ±1 min.",
                             AuditClass.Invariante));
@@ -894,15 +919,22 @@ namespace FlightCareer.TestPilot.Audit
                             && string.IsNullOrWhiteSpace(ctd.ExceptionMessage)
                             && ctd.RestartAlerts.Count > 0
                             && ctd.RestartAlerts.All(a => a.Contains("COMBUSTÍVEL DIVERGENTE", StringComparison.Ordinal));
+                        // Pane que deixa item inoperante, registrada antes do corte, bloqueia o reinício de propósito.
+                        bool onlyGroundingDefect = !restartOk
+                            && string.IsNullOrWhiteSpace(ctd.ExceptionMessage)
+                            && ctd.RestartAlerts.Count > 0
+                            && ctd.RestartAlerts.All(a => a.Contains("PANE EM ABERTO", StringComparison.Ordinal));
                         bool hangarFuelSane = r.Before != null && r.After != null
                             && r.After.FuelAmount >= 0.0
                             && r.After.FuelAmount <= r.Before.FuelAmount + 0.05;
                         var restartStatus = restartOk
                             ? AuditStatus.Ok
-                            : onlyFuelDivergence && hangarFuelSane ? AuditStatus.Aviso : AuditStatus.Falha;
+                            : (onlyFuelDivergence && hangarFuelSane) || onlyGroundingDefect ? AuditStatus.Aviso : AuditStatus.Falha;
                         if (restartStatus == AuditStatus.Aviso)
                         {
-                            detail = $"Só combustível divergente (hangar {r.Before!.FuelAmount:F1} → {r.After!.FuelAmount:F1} gal, consumo gravado antes do corte). {detail}";
+                            detail = onlyGroundingDefect
+                                ? $"Reinício bloqueado por pane registrada antes do corte. {detail}"
+                                : $"Só combustível divergente (hangar {r.Before!.FuelAmount:F1} → {r.After!.FuelAmount:F1} gal, consumo gravado antes do corte). {detail}";
                         }
                         checks.Add(new AuditCheck(
                             "cenario_ctd_reinicio",
