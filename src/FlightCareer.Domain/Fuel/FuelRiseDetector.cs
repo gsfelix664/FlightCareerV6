@@ -3,11 +3,11 @@ using System;
 namespace FlightCareer.Domain.Fuel
 {
     /// <summary>
-    /// Detecta abastecimento no solo durante o voo ativo (ex.: escala com motor ligado, menu do sim ou caminhão).
-    /// A base corresponde ao menor nível observado no solo seguindo apenas o consumo gradual do motor;
-    /// ao estabilizar por 10 s (ou na decolagem / encerramento), cobra o valor atual menos a base.
+    /// Detecta combustível colocado no simulador dentro de um segmento contínuo (no solo ou no ar).
+    /// A base corresponde ao menor nível do segmento seguindo apenas o consumo gradual;
+    /// devolve o valor atual menos a base depois de 10 s estável, ao sair do segmento ou em <see cref="Complete"/>.
     /// </summary>
-    public sealed class GroundRefuelDetector
+    public sealed class FuelRiseDetector
     {
         public const double StabilityWindowSeconds = 10.0;
 
@@ -15,7 +15,7 @@ namespace FlightCareer.Domain.Fuel
         private double _max;
         private DateTime _lastRise;
 
-        public GroundRefuelDetector(double toleranceGallons)
+        public FuelRiseDetector(double toleranceGallons)
         {
             Tolerance = Math.Max(0.1, toleranceGallons);
         }
@@ -27,14 +27,14 @@ namespace FlightCareer.Domain.Fuel
 
         /// <summary>
         /// Atualiza o detector com o combustível atual no simulador.
-        /// Retorna os galões entregues (&gt; <see cref="Tolerance"/>) quando uma entrega estabiliza ou na decolagem; caso contrário, null.
+        /// Retorna os galões colocados (&gt; <see cref="Tolerance"/>) quando a subida estabiliza ou ao sair do segmento; caso contrário, null.
         /// </summary>
-        public double? Update(double simGallons, bool onGround, DateTime now)
+        public double? Update(double simGallons, bool inSegment, DateTime now)
         {
             if (!double.IsFinite(simGallons) || simGallons < 0)
                 return null;
 
-            if (!onGround)
+            if (!inSegment)
             {
                 double? delivered = null;
                 if (InProgress)
@@ -66,7 +66,7 @@ namespace FlightCareer.Domain.Fuel
                 }
                 else if (simGallons < _last && (_last - simGallons) <= Tolerance && simGallons < BaseGallons)
                 {
-                    // Consumo gradual no solo reduz a base; quedas bruscas são ignoradas
+                    // Consumo gradual no segmento reduz a base; quedas bruscas são ignoradas
                     BaseGallons = simGallons;
                 }
 
@@ -84,7 +84,7 @@ namespace FlightCareer.Domain.Fuel
 
             if ((now - _lastRise).TotalSeconds >= StabilityWindowSeconds)
             {
-                // Cobra pelo valor atual menos a base para evitar cobrança de picos isolados
+                // Calcula pelo valor atual menos a base para evitar detecção de picos isolados
                 double delivered = simGallons - BaseGallons;
                 InProgress = false;
                 BaseGallons = delivered > Tolerance

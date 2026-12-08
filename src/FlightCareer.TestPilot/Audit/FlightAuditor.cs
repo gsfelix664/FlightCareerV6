@@ -776,10 +776,13 @@ namespace FlightCareer.TestPilot.Audit
                 return new AuditCheck("combustivel_hangar", AuditStatus.Falha, "FuelAmount ≈ combustível final a bordo", "Dados ausentes", string.Empty, AuditClass.Esperado);
             }
 
-            double tol = Math.Max(1.0, r.FinalOnboardFuelGallons * 0.02);
-            double diff = Math.Abs(r.After.FuelAmount - r.FinalOnboardFuelGallons);
+            double esperado = Math.Max(0.0, r.FinalOnboardFuelGallons - r.UnpaidFuelGallons);
+            double tol = Math.Max(1.0, esperado * 0.02);
+            double diff = Math.Abs(r.After.FuelAmount - esperado);
 
-            string expected = $"{r.FinalOnboardFuelGallons.ToString("F1", PtBr)} gal (±{tol.ToString("F1", PtBr)})";
+            string expected = r.UnpaidFuelGallons > 0
+                ? $"{esperado.ToString("F1", PtBr)} gal (a bordo {r.FinalOnboardFuelGallons.ToString("F1", PtBr)} − não pago {r.UnpaidFuelGallons.ToString("F1", PtBr)}) (±{tol.ToString("F1", PtBr)})"
+                : $"{esperado.ToString("F1", PtBr)} gal (±{tol.ToString("F1", PtBr)})";
             string observed = $"{r.After.FuelAmount.ToString("F1", PtBr)} gal";
 
             return diff <= tol

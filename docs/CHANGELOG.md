@@ -4099,3 +4099,9 @@
 ## 2026-12-08 - Revisão do B-18 (Claude)
 - Spec, revisão linha a linha e merge (`docs/reviews/B-18-revisao.md`, APROVADO na 1ª rodada). Decisão do usuário registrada em `docs/sistemas/combustivel.md` (cobrar, não invalidar); B-18 movido para "Feito — conferir no voo" no `BACKLOG.md`.
 - Validação em voo real gravado (C152 de 07/12, `stopgo=5;groundfuel=8`): 8,0 gal cobrados em SDAM (R$ 53,50), saldo e `combustivel_pago` OK. Não testado no MSFS.
+
+## 2026-12-08 - Regra única de combustível: só pelo Hangar (B-19) (Gemini)
+- Renomeado e generalizado `GroundRefuelDetector` para `FuelRiseDetector` (`Update(simGallons, inSegment, now)`), servindo a segmentos contínuos no solo e no ar; adicionados os 2 testes de segmento no ar e saída durante entrega em `FuelRiseDetectorTests` (14 testes ao todo).
+- `FlightMonitor`: removidos `ChargeStopoverFuel` e `FindNearestAirport`; combustível que sobe com o monitoramento ligado não é mais cobrado nem entra no Hangar (`HangarFuelGallons = max(0, a bordo - UnpaidFuelGallons)`), cancelando o monitoramento antes da ativação ou no solo com voo ativo e invalidando/descontando do Hangar em voo, no fechamento e no cancelamento.
+- Piloto de teste (`ReplayModels`, `ReplayRunner`, `FlightAuditor.CheckCombustivelHangar`, `ReportWriter`) e `RouteMutationTests` (`Replay_GroundFuel_AfterLanding_InvalidatesAndStaysOutOfHangar`, `Replay_StopGoGroundFuel_CancelsMonitoringAtStop`) atualizados para validar o desconto de `UnpaidFuelGallons`.
+- Atualizado `docs/sistemas/combustivel.md`. Não testado no MSFS.

@@ -443,36 +443,7 @@ namespace FlightCareer.TestPilot.Tests
         }
 
         [Fact]
-        public async Task Replay_GroundFuel_IsCharged()
-        {
-            using var db = await TestCareerDatabase.CreateAsync();
-            string outDir = Path.Combine(Path.GetTempPath(), "FlightCareer-TestPilot-Out", Guid.NewGuid().ToString("N"));
-            try
-            {
-                var (inputs, frames) = ShortFlightScenario.Build(CreateDefaultSpec());
-                var timeline = FlightTimeline.Build(inputs, frames);
-
-                var result = SingleThreadPump.Run(() => ReplayRunner.RunAsync(new ReplayOptions
-                {
-                    DbPath = db.DbPath,
-                    OutDir = outDir,
-                    UseOutDirDirectly = true,
-                    Seed = 1,
-                    Mutations = "groundfuel=10"
-                }, timeline));
-
-                var checks = FlightAuditor.Audit(result);
-                var fuelPaid = Assert.Single(checks, c => c.Id == "combustivel_pago");
-                Assert.Equal(AuditStatus.Ok, fuelPaid.Status);
-            }
-            finally
-            {
-                if (Directory.Exists(outDir)) { try { Directory.Delete(outDir, recursive: true); } catch { } }
-            }
-        }
-
-        [Fact]
-        public async Task Replay_GroundFuel_ChargedAsStopoverExpense()
+        public async Task Replay_GroundFuel_AfterLanding_InvalidatesAndStaysOutOfHangar()
         {
             using var db = await TestCareerDatabase.CreateAsync();
             string outDir = Path.Combine(Path.GetTempPath(), "FlightCareer-TestPilot-Out", Guid.NewGuid().ToString("N"));
@@ -491,13 +462,53 @@ namespace FlightCareer.TestPilot.Tests
                 }, timeline));
 
                 Assert.True(result.Finished);
-                Assert.True(result.After!.FuelAmount > result.Before!.FuelAmount + 1.0);
-
-                var fuelExpense = Assert.Single(result.After.Transactions, t =>
+                Assert.False(result.Cancelled);
+                Assert.InRange(result.UnpaidFuelGallons, 9.0, 10.05);
+                Assert.True(result.After!.FuelAmount <= result.Before!.FuelAmount + 1.0);
+                Assert.DoesNotContain(result.After.Transactions, t =>
                     t.Type == TransactionType.Expense &&
                     string.Equals(t.Category, "Combustível", StringComparison.OrdinalIgnoreCase));
-                Assert.Contains("escala", fuelExpense.Description, StringComparison.OrdinalIgnoreCase);
-                Assert.True(fuelExpense.Amount > 0);
+                Assert.Contains(result.Alerts, a => a.Contains("VOO INVALIDADO", StringComparison.OrdinalIgnoreCase));
+                Assert.Contains(result.Alerts, a => a.Contains("COMBUSTÍVEL NÃO PAGO", StringComparison.OrdinalIgnoreCase));
+
+                var checks = FlightAuditor.Audit(result);
+                Assert.Equal(AuditStatus.Ok, Assert.Single(checks, c => c.Id == "saldo").Status);
+                Assert.Equal(AuditStatus.Ok, Assert.Single(checks, c => c.Id == "combustivel_pago").Status);
+                Assert.Equal(AuditStatus.Ok, Assert.Single(checks, c => c.Id == "combustivel_hangar").Status);
+                Assert.DoesNotContain(checks, c => c.Class == AuditClass.Invariante && c.Status == AuditStatus.Falha);
+            }
+            finally
+            {
+                if (Directory.Exists(outDir)) { try { Directory.Delete(outDir, recursive: true); } catch { } }
+            }
+        }
+
+        [Fact]
+        public async Task Replay_StopGoGroundFuel_CancelsMonitoringAtStop()
+        {
+            using var db = await TestCareerDatabase.CreateAsync();
+            string outDir = Path.Combine(Path.GetTempPath(), "FlightCareer-TestPilot-Out", Guid.NewGuid().ToString("N"));
+            try
+            {
+                var timeline = BuildTglAndFinalTimeline(out _, out _);
+
+                var result = SingleThreadPump.Run(() => ReplayRunner.RunAsync(new ReplayOptions
+                {
+                    DbPath = db.DbPath,
+                    OutDir = outDir,
+                    UseOutDirDirectly = true,
+                    Seed = 2,
+                    Mutations = "stopgo=4@1;groundfuel=8"
+                }, timeline));
+
+                Assert.True(result.Cancelled);
+                Assert.False(result.Finished);
+                Assert.InRange(result.UnpaidFuelGallons, 7.0, 8.05);
+                Assert.True(result.After!.FuelAmount <= result.Before!.FuelAmount + 1.0);
+                Assert.DoesNotContain(result.After.Transactions, t =>
+                    t.Type == TransactionType.Expense &&
+                    string.Equals(t.Category, "Combustível", StringComparison.OrdinalIgnoreCase));
+                Assert.Contains(result.Alerts, a => a.Contains("VOO INVALIDADO", StringComparison.OrdinalIgnoreCase));
 
                 var checks = FlightAuditor.Audit(result);
                 Assert.Equal(AuditStatus.Ok, Assert.Single(checks, c => c.Id == "saldo").Status);

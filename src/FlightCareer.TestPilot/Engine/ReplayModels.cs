@@ -71,6 +71,7 @@ namespace FlightCareer.TestPilot.Engine
         public long AppErrorsBytesBefore { get; set; }
         public string AppErrorsNewText { get; set; } = string.Empty;
         public double FinalOnboardFuelGallons { get; set; }
+        public double UnpaidFuelGallons { get; set; }
         public List<string> Alerts { get; } = new();
         public List<(DateTime Utc, string Status)> StatusLog { get; } = new();
         public List<string> Marks { get; } = new();

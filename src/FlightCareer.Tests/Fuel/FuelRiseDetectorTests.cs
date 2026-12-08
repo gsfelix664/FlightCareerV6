@@ -4,14 +4,14 @@ using Xunit;
 
 namespace FlightCareer.Tests.Fuel
 {
-    public class GroundRefuelDetectorTests
+    public class FuelRiseDetectorTests
     {
         private static readonly DateTime T0 = new(2026, 12, 8, 12, 0, 0, DateTimeKind.Utc);
 
         [Fact]
         public void Update_SubidaInstantaneaNoSolo_CobraDepoisDe10s()
         {
-            var detector = new GroundRefuelDetector(0.5);
+            var detector = new FuelRiseDetector(0.5);
 
             Assert.Null(detector.Update(7.0, true, T0));
             Assert.Null(detector.Update(15.8, true, T0.AddSeconds(1)));
@@ -27,7 +27,7 @@ namespace FlightCareer.Tests.Fuel
         [Fact]
         public void Update_ConsumoGradualNoSolo_BaixaABase()
         {
-            var detector = new GroundRefuelDetector(0.5);
+            var detector = new FuelRiseDetector(0.5);
 
             Assert.Null(detector.Update(7.0, true, T0));
             Assert.Null(detector.Update(6.8, true, T0.AddSeconds(1)));
@@ -43,7 +43,7 @@ namespace FlightCareer.Tests.Fuel
         [Fact]
         public void Update_QuedaBruscaIsolada_NaoBaixaABase()
         {
-            var detector = new GroundRefuelDetector(0.5);
+            var detector = new FuelRiseDetector(0.5);
 
             Assert.Null(detector.Update(20.0, true, T0));
             Assert.Null(detector.Update(0.0, true, T0.AddSeconds(1)));
@@ -58,7 +58,7 @@ namespace FlightCareer.Tests.Fuel
         [Fact]
         public void Update_PicoIsolado_NaoCobra()
         {
-            var detector = new GroundRefuelDetector(0.5);
+            var detector = new FuelRiseDetector(0.5);
 
             Assert.Null(detector.Update(20.0, true, T0));
             Assert.Null(detector.Update(40.0, true, T0.AddSeconds(1)));
@@ -76,7 +76,7 @@ namespace FlightCareer.Tests.Fuel
         [Fact]
         public void Update_SubidaAbaixoDaTolerancia_Ignora()
         {
-            var detector = new GroundRefuelDetector(0.5);
+            var detector = new FuelRiseDetector(0.5);
 
             Assert.Null(detector.Update(10.0, true, T0));
             for (int s = 1; s <= 20; s++)
@@ -90,7 +90,7 @@ namespace FlightCareer.Tests.Fuel
         [Fact]
         public void Update_CaminhaoGradual_CompletaDezSegundosDepoisDaUltimaSubida()
         {
-            var detector = new GroundRefuelDetector(0.5);
+            var detector = new FuelRiseDetector(0.5);
 
             for (int s = 0; s <= 8; s++)
             {
@@ -107,7 +107,7 @@ namespace FlightCareer.Tests.Fuel
         [Fact]
         public void Update_DecolagemDuranteEntrega_CobraNaDecolagem()
         {
-            var detector = new GroundRefuelDetector(0.5);
+            var detector = new FuelRiseDetector(0.5);
 
             Assert.Null(detector.Update(10.0, true, T0));
             Assert.Null(detector.Update(20.0, true, T0.AddSeconds(1)));
@@ -123,7 +123,7 @@ namespace FlightCareer.Tests.Fuel
         [Fact]
         public void Update_SubidaEmVoo_NaoCobra()
         {
-            var detector = new GroundRefuelDetector(0.5);
+            var detector = new FuelRiseDetector(0.5);
 
             Assert.Null(detector.Update(10.0, false, T0));
             Assert.Null(detector.Update(30.0, false, T0.AddSeconds(1)));
@@ -135,7 +135,7 @@ namespace FlightCareer.Tests.Fuel
         [Fact]
         public void Update_DuasEntregasNaMesmaEscala_CobraCadaUmaUmaVez()
         {
-            var detector = new GroundRefuelDetector(0.5);
+            var detector = new FuelRiseDetector(0.5);
 
             Assert.Null(detector.Update(10.0, true, T0));
             Assert.Null(detector.Update(15.0, true, T0.AddSeconds(1)));
@@ -154,7 +154,7 @@ namespace FlightCareer.Tests.Fuel
         [Fact]
         public void Complete_EntregaEmAndamento_RetornaGaloes()
         {
-            var detector = new GroundRefuelDetector(0.5);
+            var detector = new FuelRiseDetector(0.5);
 
             Assert.Null(detector.Update(10.0, true, T0));
             Assert.Null(detector.Update(14.0, true, T0.AddSeconds(1)));
@@ -169,7 +169,7 @@ namespace FlightCareer.Tests.Fuel
         [Fact]
         public void Complete_SemEntrega_RetornaNull()
         {
-            var detector = new GroundRefuelDetector(0.5);
+            var detector = new FuelRiseDetector(0.5);
 
             Assert.Null(detector.Complete(10.0));
 
@@ -180,7 +180,7 @@ namespace FlightCareer.Tests.Fuel
         [Fact]
         public void Update_ValorNaoFinitoOuNegativo_Ignora()
         {
-            var detector = new GroundRefuelDetector(0.5);
+            var detector = new FuelRiseDetector(0.5);
 
             Assert.Null(detector.Update(10.0, true, T0));
             Assert.Null(detector.Update(double.NaN, true, T0.AddSeconds(1)));
@@ -189,6 +189,42 @@ namespace FlightCareer.Tests.Fuel
             Assert.Null(detector.Update(-1.0, true, T0.AddSeconds(4)));
 
             Assert.Equal(10.0, detector.BaseGallons, 2);
+            Assert.False(detector.InProgress);
+        }
+
+        [Fact]
+        public void Update_SegmentoNoAr_ConsumoDeCruzeiroEAbastecimento()
+        {
+            var detector = new FuelRiseDetector(0.5);
+
+            Assert.Null(detector.Update(30.0, inSegment: true, T0));
+            Assert.Null(detector.Update(29.8, inSegment: true, T0.AddSeconds(1)));
+            Assert.Null(detector.Update(29.6, inSegment: true, T0.AddSeconds(2)));
+            Assert.Null(detector.Update(29.4, inSegment: true, T0.AddSeconds(3)));
+
+            Assert.Null(detector.Update(39.4, inSegment: true, T0.AddSeconds(4)));
+            Assert.True(detector.InProgress);
+            Assert.Null(detector.Update(39.4, inSegment: true, T0.AddSeconds(13)));
+
+            var delivered = detector.Update(39.4, inSegment: true, T0.AddSeconds(14));
+            Assert.NotNull(delivered);
+            Assert.Equal(10.0, delivered!.Value, 2);
+            Assert.False(detector.InProgress);
+        }
+
+        [Fact]
+        public void Update_SaiDoSegmentoDuranteEntrega_ConcluiNaSaida()
+        {
+            var detector = new FuelRiseDetector(0.5);
+
+            Assert.Null(detector.Update(20.0, inSegment: true, T0));
+            Assert.Null(detector.Update(25.0, inSegment: true, T0.AddSeconds(1)));
+            Assert.True(detector.InProgress);
+
+            var delivered = detector.Update(24.9, inSegment: false, T0.AddSeconds(5));
+            Assert.NotNull(delivered);
+            Assert.Equal(4.9, delivered!.Value, 2);
+            Assert.False(detector.HasBaseline);
             Assert.False(detector.InProgress);
         }
     }

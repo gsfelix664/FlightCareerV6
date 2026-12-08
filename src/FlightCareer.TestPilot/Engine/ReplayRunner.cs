@@ -473,6 +473,7 @@ namespace FlightCareer.TestPilot.Engine
                         lastTel.Value.FuelTotalGallons,
                         lastTel.Value.UnusableFuelGallons);
                 }
+                result.UnpaidFuelGallons = pipeline.Monitor.UnpaidFuelGallons;
 
                 result.After = await CareerSnapshot.TakeAsync(
                     pipeline.Factory,
