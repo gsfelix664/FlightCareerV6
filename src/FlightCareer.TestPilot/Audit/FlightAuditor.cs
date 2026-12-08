@@ -33,7 +33,8 @@ namespace FlightCareer.TestPilot.Audit
 
     public static class FlightAuditor
     {
-        private const double MoneyTolerance = 0.01;
+        private const double MoneyTolerance = 0.005;
+        private const double HoursTolerance = 1e-7;
         private const double HealthTolerance = 1e-6;
         private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
 
@@ -59,12 +60,16 @@ namespace FlightCareer.TestPilot.Audit
             checks.Add(CheckReceita(r));
             checks.Add(CheckDuracao(r));
             checks.Add(CheckMissaoFechada(r));
+            checks.Add(CheckContratoPagoUmaVez(r));
+            checks.Add(CheckContratoFalho(r));
             checks.Add(CheckXp(r));
-            checks.Add(CheckHorasAviao(r));
+            checks.Add(CheckHorimetroLogbook(r));
             checks.Add(CheckPousos(r));
             checks.Add(CheckPecasSaude(r));
             checks.Add(CheckPecasHoras(r));
             checks.Add(CheckPecasContagem(r));
+            checks.Add(CheckPecasLimites(r));
+            checks.Add(CheckCustoManutencao(r));
             checks.Add(CheckLocal(r));
             checks.Add(CheckCombustivelHangar(r));
             checks.Add(CheckBlackbox(r));
@@ -161,6 +166,13 @@ namespace FlightCareer.TestPilot.Audit
                 return new AuditCheck("saldo", AuditStatus.Falha, "Snapshots antes/depois disponíveis", "Ausente", "Before ou After não capturado.", AuditClass.Invariante);
             }
 
+            if (!double.IsFinite(r.Before.Balance) ||
+                !double.IsFinite(r.After.Balance) ||
+                r.After.Transactions.Any(t => !double.IsFinite(t.Amount)))
+            {
+                return new AuditCheck("saldo", AuditStatus.Falha, "Valores finitos", "Não finito", "Saldo ou lançamento não finito (NaN/Infinity).", AuditClass.Invariante);
+            }
+
             double balanceDelta = r.After.Balance - r.Before.Balance;
             double txNet = r.After.Transactions.Sum(t => t.Type == TransactionType.Expense ? -t.Amount : t.Amount);
             double diff = Math.Abs(balanceDelta - txNet);
@@ -168,7 +180,7 @@ namespace FlightCareer.TestPilot.Audit
             string expected = txNet.ToString("F2", PtBr);
             string observed = balanceDelta.ToString("F2", PtBr);
 
-            return diff <= MoneyTolerance
+            return diff < MoneyTolerance
                 ? new AuditCheck("saldo", AuditStatus.Ok, expected, observed, $"{r.After.Transactions.Count} lançamento(s) novo(s)", AuditClass.Invariante)
                 : new AuditCheck("saldo", AuditStatus.Falha, expected, observed, $"Diferença: {diff.ToString("F2", PtBr)} ({r.After.Transactions.Count} lançamento(s))", AuditClass.Invariante);
         }
@@ -253,6 +265,84 @@ namespace FlightCareer.TestPilot.Audit
                 : new AuditCheck("missao_fechada", AuditStatus.Falha, "Removida ou !IsAccepted", observed, "A missão continuou marcada como aceita após o pouso.", cls);
         }
 
+        private static AuditCheck CheckContratoPagoUmaVez(ReplayResult r)
+        {
+            if (r.After == null)
+            {
+                return new AuditCheck("contrato_pago_uma_vez", AuditStatus.Aviso, "Sem pagamento duplicado nem missão ainda aceita após pagamento", "Sem snapshot final", "sem foto final", AuditClass.Invariante);
+            }
+
+            bool anyDuplicate = r.After.PaymentCountsForNewMissionTx.Any(kv => kv.Value > 1);
+            string? preparedId = r.Prepared?.MissionId.ToString();
+            bool newPaymentForPrepared = preparedId != null
+                ? r.After.Transactions.Any(t =>
+                    t.Type == TransactionType.Income &&
+                    string.Equals(t.Category, "Missão", StringComparison.Ordinal) &&
+                    string.Equals(t.RelatedMissionId, preparedId, StringComparison.OrdinalIgnoreCase)) ||
+                  (r.After.PaymentCountsForNewMissionTx.TryGetValue(preparedId, out int preparedCount) && preparedCount > 0)
+                : r.After.PaymentCountsForNewMissionTx.Values.Any(v => v > 0);
+
+            bool paidAndStillAccepted = newPaymentForPrepared && r.After.MissionExists && r.After.MissionIsAccepted;
+            int maxCount = Math.Max(
+                r.After.MissionPaymentsInDb,
+                r.After.PaymentCountsForNewMissionTx.Values.DefaultIfEmpty(0).Max());
+
+            string observed = $"pagamentos da missão no banco: {maxCount}";
+            if (anyDuplicate)
+            {
+                return new AuditCheck("contrato_pago_uma_vez", AuditStatus.Falha, "No máximo 1 pagamento por missão", observed, "Contrato com mais de 1 pagamento no banco.", AuditClass.Invariante);
+            }
+
+            if (paidAndStillAccepted)
+            {
+                return new AuditCheck("contrato_pago_uma_vez", AuditStatus.Falha, "Missão fechada ao pagar", observed, "Contrato recebeu pagamento mas continua aceito.", AuditClass.Invariante);
+            }
+
+            return new AuditCheck("contrato_pago_uma_vez", AuditStatus.Ok, "No máximo 1 pagamento e missão fechada ao pagar", observed, string.Empty, AuditClass.Invariante);
+        }
+
+        private static AuditCheck CheckContratoFalho(ReplayResult r)
+        {
+            bool isFailed = r.TotalLoss ||
+                            r.Cancelled ||
+                            r.Alerts.Any(a => a.Contains("VOO INVALIDADO", StringComparison.OrdinalIgnoreCase));
+
+            if (!isFailed)
+            {
+                return new AuditCheck("contrato_falho", AuditStatus.Ok, "Contrato falho não paga nem avança escala", "não se aplica", string.Empty, AuditClass.Invariante);
+            }
+
+            if (r.After == null)
+            {
+                return new AuditCheck("contrato_falho", AuditStatus.Aviso, "Contrato falho não paga nem avança escala", "Sem snapshot final", "sem foto final", AuditClass.Invariante);
+            }
+
+            string? preparedId = r.Prepared?.MissionId.ToString();
+            int newPayments = r.After.Transactions.Count(t =>
+                t.Type == TransactionType.Income &&
+                string.Equals(t.Category, "Missão", StringComparison.Ordinal) &&
+                (preparedId == null
+                    ? !string.IsNullOrWhiteSpace(t.RelatedMissionId)
+                    : string.Equals(t.RelatedMissionId, preparedId, StringComparison.OrdinalIgnoreCase)));
+
+            int stopsBefore = r.Before?.MissionCompletedStops ?? 0;
+            int stopsAfter = r.After.MissionCompletedStops;
+            string observed = $"pagamentos novos={newPayments}, missão existe={(r.After.MissionExists ? "Sim" : "Não")}, escalas {stopsBefore}→{stopsAfter}";
+
+            bool fail = newPayments > 0 || !r.After.MissionExists || stopsAfter > stopsBefore;
+            if (!fail)
+            {
+                return new AuditCheck("contrato_falho", AuditStatus.Ok, "0 pagamentos, missão preservada, sem avanço de escala", observed, string.Empty, AuditClass.Invariante);
+            }
+
+            var reasons = new List<string>();
+            if (newPayments > 0) reasons.Add($"{newPayments} pagamento(s) novo(s)");
+            if (!r.After.MissionExists) reasons.Add("missão removida");
+            if (stopsAfter > stopsBefore) reasons.Add($"escala avançou ({stopsBefore}→{stopsAfter})");
+
+            return new AuditCheck("contrato_falho", AuditStatus.Falha, "0 pagamentos, missão preservada, sem avanço de escala", observed, string.Join("; ", reasons), AuditClass.Invariante);
+        }
+
         private static AuditCheck CheckXp(ReplayResult r)
         {
             AuditClass cls = (!r.HasScenario || r.Finished) ? AuditClass.Invariante : AuditClass.Esperado;
@@ -274,28 +364,60 @@ namespace FlightCareer.TestPilot.Audit
                 : new AuditCheck("xp", AuditStatus.Falha, expected, observed, deltaXp != r.Outcome.XP ? "XP gravado diverge do Outcome." : "TotalHours do piloto não subiu.", cls);
         }
 
-        private static AuditCheck CheckHorasAviao(ReplayResult r)
+        private static AuditCheck CheckHorimetroLogbook(ReplayResult r)
         {
-            if (r.Before == null || r.After == null)
+            if (r.After == null)
             {
-                return new AuditCheck("horas_aviao", AuditStatus.Falha, "AirframeHours subiu ≈ horas do voo", "Dados ausentes", string.Empty, AuditClass.Esperado);
+                return new AuditCheck("horimetro_logbook", AuditStatus.Aviso, "Δhorímetro = Δpiloto = Σ logbook", "Sem snapshot final", "sem foto final", AuditClass.Invariante);
+            }
+
+            if (r.Before == null)
+            {
+                return new AuditCheck("horimetro_logbook", AuditStatus.Falha, "Snapshots antes/depois disponíveis", "Before ausente", "Before não capturado.", AuditClass.Invariante);
+            }
+
+            if (!double.IsFinite(r.Before.AirframeHours) ||
+                !double.IsFinite(r.After.AirframeHours) ||
+                !double.IsFinite(r.Before.TotalHours) ||
+                !double.IsFinite(r.After.TotalHours) ||
+                r.After.Flights.Any(f => !double.IsFinite(f.DurationHours)))
+            {
+                return new AuditCheck("horimetro_logbook", AuditStatus.Falha, "Valores finitos", "Não finito", "AirframeHours, TotalHours ou DurationHours não finito.", AuditClass.Invariante);
             }
 
             double deltaAirframe = r.After.AirframeHours - r.Before.AirframeHours;
-            double flightHours = r.After.Flights.Count == 1
-                ? r.After.Flights[0].DurationHours
-                : Math.Max(0.0, r.VirtualFlightSeconds - r.PausedSeconds) / 3600.0;
+            double deltaTotalHours = r.After.TotalHours - r.Before.TotalHours;
+            double sumH = r.After.Flights.Sum(f => f.DurationHours);
 
-            double diff = Math.Abs(deltaAirframe - flightHours);
-            double tol = Math.Max(1e-6, flightHours * 0.20);
-            bool ok = deltaAirframe > 0.0 && diff <= tol;
+            if (!double.IsFinite(deltaAirframe) || !double.IsFinite(deltaTotalHours) || !double.IsFinite(sumH))
+            {
+                return new AuditCheck("horimetro_logbook", AuditStatus.Falha, "Valores finitos", "Não finito", "Diferença ou soma de horas não finita.", AuditClass.Invariante);
+            }
 
-            string expected = $"{flightHours.ToString("F4", PtBr)} h (±20%)";
-            string observed = $"{deltaAirframe.ToString("F4", PtBr)} h";
+            string observed = $"Δhorímetro={deltaAirframe.ToString("F6", PtBr)} h, Δpiloto={deltaTotalHours.ToString("F6", PtBr)} h, logbook={sumH.ToString("F6", PtBr)} h";
 
-            return ok
-                ? new AuditCheck("horas_aviao", AuditStatus.Ok, expected, observed, string.Empty, AuditClass.Esperado)
-                : new AuditCheck("horas_aviao", AuditStatus.Falha, expected, observed, deltaAirframe <= 0.0 ? "AirframeHours não subiu." : $"Diferença de {diff.ToString("F4", PtBr)} h.", AuditClass.Esperado);
+            if (r.After.Flights.Count == 0)
+            {
+                bool ok = Math.Abs(deltaAirframe) <= HoursTolerance && Math.Abs(deltaTotalHours) <= HoursTolerance;
+                return ok
+                    ? new AuditCheck("horimetro_logbook", AuditStatus.Ok, "0 h (0 voos novos)", observed, string.Empty, AuditClass.Invariante)
+                    : new AuditCheck("horimetro_logbook", AuditStatus.Falha, "0 h (0 voos novos)", observed, "Horímetro ou horas do piloto mudaram sem voo novo no logbook.", AuditClass.Invariante);
+            }
+
+            if (r.TotalLoss)
+            {
+                bool ok = Math.Abs(deltaTotalHours - sumH) <= HoursTolerance;
+                string expectedLoss = $"Δpiloto = {sumH.ToString("F6", PtBr)} h";
+                return ok
+                    ? new AuditCheck("horimetro_logbook", AuditStatus.Ok, expectedLoss, observed, "perda total: horímetro não exigido", AuditClass.Invariante)
+                    : new AuditCheck("horimetro_logbook", AuditStatus.Falha, expectedLoss, observed, "TotalHours do piloto diverge da soma do logbook em perda total.", AuditClass.Invariante);
+            }
+
+            bool match = Math.Abs(deltaAirframe - sumH) <= HoursTolerance && Math.Abs(deltaTotalHours - sumH) <= HoursTolerance;
+            string expected = $"Δhorímetro = Δpiloto = {sumH.ToString("F6", PtBr)} h";
+            return match
+                ? new AuditCheck("horimetro_logbook", AuditStatus.Ok, expected, observed, string.Empty, AuditClass.Invariante)
+                : new AuditCheck("horimetro_logbook", AuditStatus.Falha, expected, observed, "Horímetro ou TotalHours diverge do tempo do logbook.", AuditClass.Invariante);
         }
 
         private static AuditCheck CheckPousos(ReplayResult r)
@@ -389,6 +511,192 @@ namespace FlightCareer.TestPilot.Audit
             return same
                 ? new AuditCheck("pecas_contagem", AuditStatus.Ok, $"{r.Before.Parts.Count} peças (mesmos Ids)", $"{r.After.Parts.Count} peças", string.Empty, AuditClass.Invariante)
                 : new AuditCheck("pecas_contagem", AuditStatus.Aviso, $"{r.Before.Parts.Count} peças (mesmos Ids)", $"{r.After.Parts.Count} peças", "O conjunto de Ids de peças mudou durante o voo.", AuditClass.Invariante);
+        }
+
+        private static AuditCheck CheckPecasLimites(ReplayResult r)
+        {
+            if (r.After == null)
+            {
+                return new AuditCheck("pecas_limites", AuditStatus.Aviso, "Saúde/condições em [0, 100] e contadores >= 0", "Sem snapshot final", "sem foto final", AuditClass.Invariante);
+            }
+
+            var afterViolations = CollectLimitViolations(r.After);
+            if (afterViolations.Count == 0)
+            {
+                return new AuditCheck(
+                    "pecas_limites",
+                    AuditStatus.Ok,
+                    "Saúde/condições em [0, 100] e contadores >= 0",
+                    "OK",
+                    $"{r.After.Parts.Count} peça(s), {r.After.Components.Count} componente(s)",
+                    AuditClass.Invariante);
+            }
+
+            var beforeKeys = r.Before != null
+                ? CollectLimitViolations(r.Before).Select(ExtractViolationKey).ToHashSet(StringComparer.Ordinal)
+                : new HashSet<string>(StringComparer.Ordinal);
+
+            var newViolations = afterViolations
+                .Where(v => !beforeKeys.Contains(ExtractViolationKey(v)))
+                .ToList();
+
+            if (newViolations.Count == 0)
+            {
+                return new AuditCheck(
+                    "pecas_limites",
+                    AuditStatus.Aviso,
+                    "Saúde/condições em [0, 100] e contadores >= 0",
+                    $"{afterViolations.Count} pré-existente(s)",
+                    $"já estava no banco antes do voo: {string.Join("; ", afterViolations.Take(5))}",
+                    AuditClass.Invariante);
+            }
+
+            return new AuditCheck(
+                "pecas_limites",
+                AuditStatus.Falha,
+                "Saúde/condições em [0, 100] e contadores >= 0",
+                $"{newViolations.Count} violação(ões)",
+                string.Join("; ", newViolations.Take(5)),
+                AuditClass.Invariante);
+        }
+
+        private static AuditCheck CheckCustoManutencao(ReplayResult r)
+        {
+            if (r.After?.MaintenanceCost == null)
+            {
+                return new AuditCheck("custo_manutencao", AuditStatus.Aviso, "Custos finitos >= 0", "não calculado", "não calculado", AuditClass.Invariante);
+            }
+
+            var mc = r.After.MaintenanceCost;
+            string observed = $"peças R$ {mc.PartsTotal.ToString("F2", PtBr)} ({mc.PartItems} itens), componentes R$ {mc.ComponentsTotal.ToString("F2", PtBr)}";
+            var afterViolations = CollectMaintenanceViolations(mc);
+
+            if (afterViolations.Count == 0)
+            {
+                return new AuditCheck("custo_manutencao", AuditStatus.Ok, "Custos finitos >= 0", observed, string.Empty, AuditClass.Invariante);
+            }
+
+            var beforeKeys = r.Before?.MaintenanceCost != null
+                ? CollectMaintenanceViolations(r.Before.MaintenanceCost).Select(ExtractViolationKey).ToHashSet(StringComparer.Ordinal)
+                : new HashSet<string>(StringComparer.Ordinal);
+
+            var newViolations = afterViolations
+                .Where(v => !beforeKeys.Contains(ExtractViolationKey(v)))
+                .ToList();
+
+            if (newViolations.Count == 0)
+            {
+                return new AuditCheck(
+                    "custo_manutencao",
+                    AuditStatus.Aviso,
+                    "Custos finitos >= 0",
+                    observed,
+                    $"já estava no banco antes do voo: {string.Join("; ", afterViolations.Take(5))}",
+                    AuditClass.Invariante);
+            }
+
+            return new AuditCheck(
+                "custo_manutencao",
+                AuditStatus.Falha,
+                "Custos finitos >= 0",
+                observed,
+                string.Join("; ", newViolations.Take(5)),
+                AuditClass.Invariante);
+        }
+
+        private static List<string> CollectLimitViolations(CareerSnapshot s)
+        {
+            var violations = new List<string>();
+
+            foreach (var p in s.Parts.Values.OrderBy(x => x.PartId, StringComparer.Ordinal).ThenBy(x => x.EngineIndex))
+            {
+                if (!IsInHealthRange(p.Health))
+                {
+                    violations.Add($"peça {p.PartId}#{p.EngineIndex} Health={FormatViolationValue(p.Health)}");
+                }
+                if (p.KnownHealth.HasValue && !IsInHealthRange(p.KnownHealth.Value))
+                {
+                    violations.Add($"peça {p.PartId}#{p.EngineIndex} KnownHealth={FormatViolationValue(p.KnownHealth.Value)}");
+                }
+                if (!double.IsFinite(p.HoursSinceReplacement) || p.HoursSinceReplacement < 0.0)
+                {
+                    violations.Add($"peça {p.PartId}#{p.EngineIndex} HoursSinceReplacement={FormatViolationValue(p.HoursSinceReplacement)}");
+                }
+                if (p.CyclesSinceReplacement < 0)
+                {
+                    violations.Add($"peça {p.PartId}#{p.EngineIndex} CyclesSinceReplacement={p.CyclesSinceReplacement}");
+                }
+            }
+
+            foreach (var c in s.Components.OrderBy(x => x.Kind))
+            {
+                if (!IsInHealthRange(c.Health))
+                {
+                    violations.Add($"componente {c.Kind} Health={FormatViolationValue(c.Health)}");
+                }
+                if (!double.IsFinite(c.HoursSinceOverhaul) || c.HoursSinceOverhaul < 0.0)
+                {
+                    violations.Add($"componente {c.Kind} HoursSinceOverhaul={FormatViolationValue(c.HoursSinceOverhaul)}");
+                }
+                if (c.CyclesSinceOverhaul < 0)
+                {
+                    violations.Add($"componente {c.Kind} CyclesSinceOverhaul={c.CyclesSinceOverhaul}");
+                }
+            }
+
+            CheckConditionRange("Engine", s.Conditions.Engine, violations);
+            CheckConditionRange("Tires", s.Conditions.Tires, violations);
+            CheckConditionRange("Airframe", s.Conditions.Airframe, violations);
+            CheckConditionRange("Avionics", s.Conditions.Avionics, violations);
+            CheckConditionRange("Magnetos", s.Conditions.Magnetos, violations);
+            CheckConditionRange("Oil", s.Conditions.Oil, violations);
+
+            if (!double.IsFinite(s.AirframeHours) || s.AirframeHours < 0.0)
+            {
+                violations.Add($"aeronave AirframeHours={FormatViolationValue(s.AirframeHours)}");
+            }
+            if (!double.IsFinite(s.FuelAmount) || s.FuelAmount < 0.0)
+            {
+                violations.Add($"aeronave FuelAmount={FormatViolationValue(s.FuelAmount)}");
+            }
+
+            return violations;
+        }
+
+        private static List<string> CollectMaintenanceViolations(MaintenanceCostSnapshot mc)
+        {
+            var violations = new List<string>(mc.Invalid);
+            if (!double.IsFinite(mc.PartsTotal) || mc.PartsTotal < 0.0)
+            {
+                violations.Add($"plano peças: total={FormatViolationValue(mc.PartsTotal)}");
+            }
+            if (!double.IsFinite(mc.ComponentsTotal) || mc.ComponentsTotal < 0.0)
+            {
+                violations.Add($"componentes: total={FormatViolationValue(mc.ComponentsTotal)}");
+            }
+            return violations;
+        }
+
+        private static void CheckConditionRange(string name, double value, List<string> violations)
+        {
+            if (!IsInHealthRange(value))
+            {
+                violations.Add($"condição {name}={FormatViolationValue(value)}");
+            }
+        }
+
+        private static bool IsInHealthRange(double value) => double.IsFinite(value) && value >= 0.0 && value <= 100.0;
+
+        private static string FormatViolationValue(double value) => value.ToString("G", CultureInfo.InvariantCulture);
+
+        private static string ExtractViolationKey(string violation)
+        {
+            int eqIdx = violation.IndexOf('=');
+            int colonIdx = violation.IndexOf(':');
+            int cut = eqIdx >= 0 && colonIdx >= 0
+                ? Math.Min(eqIdx, colonIdx)
+                : Math.Max(eqIdx, colonIdx);
+            return cut >= 0 ? violation[..cut] : violation;
         }
 
         private static AuditCheck CheckLocal(ReplayResult r)
@@ -601,6 +909,64 @@ namespace FlightCareer.TestPilot.Audit
                             restartStatus,
                             "StartMonitoring=true sem exceção",
                             $"Restart={ctd.RestartSucceeded}",
+                            detail,
+                            AuditClass.Invariante));
+                        break;
+                    }
+                    case ChaosKind.Refinish:
+                    {
+                        if (!r.RefinishAttempted)
+                        {
+                            checks.Add(new AuditCheck(
+                                "cenario_refinish",
+                                AuditStatus.Aviso,
+                                "2ª finalização idempotente (0 pagamentos/voos/horas extras)",
+                                "não se aplica: voo sem finalização",
+                                "não se aplica: voo sem finalização",
+                                AuditClass.Invariante));
+                            break;
+                        }
+
+                        if (r.After == null || r.AfterRefinish == null)
+                        {
+                            checks.Add(new AuditCheck(
+                                "cenario_refinish",
+                                AuditStatus.Falha,
+                                "2ª finalização idempotente",
+                                "Snapshot ausente",
+                                "After ou AfterRefinish não capturado.",
+                                AuditClass.Invariante));
+                            break;
+                        }
+
+                        string? preparedId = r.Prepared?.MissionId.ToString();
+                        int newPayments = r.AfterRefinish.Transactions.Count(t =>
+                            t.Type == TransactionType.Income &&
+                            string.Equals(t.Category, "Missão", StringComparison.Ordinal) &&
+                            (preparedId == null || string.Equals(t.RelatedMissionId, preparedId, StringComparison.OrdinalIgnoreCase)));
+                        int newFlights = r.AfterRefinish.Flights.Count;
+                        double deltaBalance = r.AfterRefinish.Balance - r.After.Balance;
+                        double deltaAirframe = r.AfterRefinish.AirframeHours - r.After.AirframeHours;
+                        double deltaTotalHours = r.AfterRefinish.TotalHours - r.After.TotalHours;
+
+                        bool ok = newPayments == 0 &&
+                                  newFlights == 0 &&
+                                  double.IsFinite(deltaBalance) && Math.Abs(deltaBalance) < MoneyTolerance &&
+                                  double.IsFinite(deltaAirframe) && Math.Abs(deltaAirframe) <= 1e-9 &&
+                                  double.IsFinite(deltaTotalHours) && Math.Abs(deltaTotalHours) <= 1e-9;
+
+                        string observed = $"+{newPayments} pagamento(s), +{newFlights} voo(s), Δsaldo={deltaBalance.ToString("F2", PtBr)}, Δhorímetro={deltaAirframe.ToString("F6", PtBr)} h";
+                        string detail = ok
+                            ? (string.IsNullOrWhiteSpace(r.RefinishError) ? string.Empty : $"Exceção na 2ª chamada sem mudança no banco: {r.RefinishError}")
+                            : (string.IsNullOrWhiteSpace(r.RefinishError)
+                                ? $"2ª finalização alterou o banco (Δpiloto={deltaTotalHours.ToString("F6", PtBr)} h)."
+                                : $"2ª finalização alterou o banco e lançou {r.RefinishError}.");
+
+                        checks.Add(new AuditCheck(
+                            "cenario_refinish",
+                            ok ? AuditStatus.Ok : AuditStatus.Falha,
+                            "+0 pagamento(s), +0 voo(s), Δsaldo=0,00, Δhorímetro=0,000000 h",
+                            observed,
                             detail,
                             AuditClass.Invariante));
                         break;

@@ -10,7 +10,8 @@ namespace FlightCareer.TestPilot.Scenarios.Chaos
         Teleport,
         SlewAir,
         Pause,
-        Ctd
+        Ctd,
+        Refinish
     }
 
     public sealed record ChaosItem(ChaosKind Kind, double? TimeOffsetSeconds, double? SecondaryValue);
@@ -67,8 +68,19 @@ namespace FlightCareer.TestPilot.Scenarios.Chaos
                 "teleport" => ParseTimeAndPositiveSecondary(ChaosKind.Teleport, token, valPart),
                 "slewair" => ParseTimeAndPositiveSecondary(ChaosKind.SlewAir, token, valPart),
                 "pause" => ParseTimeAndPositiveSecondary(ChaosKind.Pause, token, valPart),
-                _ => throw new ArgumentException($"Caos desconhecido: '{name}'. Permitidos: fuelzero, teleport, slewair, pause, ctd.")
+                "refinish" => ParseNoValue(ChaosKind.Refinish, valPart),
+                _ => throw new ArgumentException($"Caos desconhecido: '{name}'. Permitidos: fuelzero, teleport, slewair, pause, ctd, refinish.")
             };
+        }
+
+        private static ChaosItem ParseNoValue(ChaosKind kind, string? valPart)
+        {
+            if (valPart != null)
+            {
+                throw new ArgumentException("o caos 'refinish' não aceita valor");
+            }
+
+            return new ChaosItem(kind, null, null);
         }
 
         private static ChaosItem ParseSingleTime(ChaosKind kind, string token, string? valPart)

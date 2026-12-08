@@ -25,7 +25,10 @@ namespace FlightCareer.TestPilot.Engine
         public SensorFrameReader Frames { get; }
         public FlightMonitor Monitor { get; }
         public WorkDbContextFactory Factory { get; }
+        public RecordingFlightService FlightService { get; }
+        public ComponentCatalog ComponentCatalog { get; }
         public PartCatalog PartCatalog { get; }
+        public AircraftLimitResolver LimitResolver { get; }
 
         public FlightPipeline(string workDbPath, DateTime startUtc, int seed)
         {
@@ -35,25 +38,25 @@ namespace FlightCareer.TestPilot.Engine
             Factory = new WorkDbContextFactory(workDbPath);
 
             _flightServiceContext = Factory.CreateDbContext();
-            var flightService = new FlightService(
+            FlightService = new RecordingFlightService(
                 _flightServiceContext,
                 new PilotRepository(_flightServiceContext),
                 new MissionGenerator(_flightServiceContext));
 
-            var componentCatalog = ComponentCatalog.LoadDefault();
+            ComponentCatalog = ComponentCatalog.LoadDefault();
             PartCatalog = PartCatalog.LoadDefault();
             var wearRules = WearRuleCatalog.LoadDefault();
-            var limitResolver = new AircraftLimitCatalogLoader().CreateResolver();
+            LimitResolver = new AircraftLimitCatalogLoader().CreateResolver();
 
             Monitor = new FlightMonitor(
                 Sim,
-                flightService,
+                FlightService,
                 Factory,
-                componentCatalog,
+                ComponentCatalog,
                 Frames,
                 PartCatalog,
                 wearRules,
-                limitResolver,
+                LimitResolver,
                 Clock,
                 new SystemRandomSource(seed));
         }
