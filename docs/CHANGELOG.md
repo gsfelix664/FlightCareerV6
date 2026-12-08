@@ -4100,3 +4100,8 @@
 - O replay termina em PERDA TOTAL porque o voo real caiu: o blackbox do app ao vivo (`flight_20261206_231812_SDAM_SDAM_PR-DJJ.csv`) tem o mesmo `CRASH_ADDON` aos 496,7 s. Depois do TGL (45 fpm), curva baixa com 47° de inclinação e 59 kt, estol e parafuso: contato com nariz −62°, inclinação girando até 179°, −3.740 fpm na vertical (6.935 fpm pela `TOUCHDOWN NORMAL VELOCITY`).
 - O pipeline está certo (replay idêntico ao ao vivo); as 4 FALHA vêm da auditoria, que espera voo entregue. Aberto B-12 (P3) no BACKLOG.
 - Sem mudança de código.
+
+## 2026-12-08 - Mutações de solo no piloto de teste (H-4c) (Gemini)
+- Novo `Scenarios/Mutations/GroundSegments.cs` (`GroundSegment`, `GroundSegmentSet`, `GroundSegments.Find`): detecta trechos `Taxi` (`IsOnGround` e `GS <= 30 kt`, excluindo os 45 s antes de cada decolagem e posições inválidas de tela de carregamento) e `Rollouts` (pouso completo >= 30 s no solo, do toque até `GS < 5 kt`).
+- `MutationSpec.cs` e `TimelineMutator.cs`: suporte às 4 mutações de solo (`taxispeed[=k]`, `steer[=k]`, `brakes[=f]`, `skid[=s]`) determinísticas via `IRandomSource`, mantendo `taxispeed` antes de `steer` e `brakes` antes de `skid` no mesmo pacote, com avisos em `ScenarioLog` quando falta trecho de solo ou `gear-steer-angle-pct`.
+- Novos testes em `src/FlightCareer.TestPilot.Tests/GroundMutationTests.cs` (15 casos); medição com 3 replays no voo real do C152 (`20261207-0633`, `--seed 1`); atualização de `docs/agents/COMANDOS.md` e `docs/plans/piloto-teste-automatico.md` § 10. Não testado no MSFS ao vivo.
