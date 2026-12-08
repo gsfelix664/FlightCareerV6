@@ -17,6 +17,7 @@ using FlightCareer.Infrastructure.Services;
 using FlightCareer.TestPilot.Audit;
 using FlightCareer.TestPilot.Scenarios.Chaos;
 using FlightCareer.TestPilot.Scenarios.Mutations;
+using FlightCareer.TestPilot.Scenarios.State;
 using FlightCareer.UI.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -39,8 +40,10 @@ namespace FlightCareer.TestPilot.Engine
 
             var parsedMutations = MutationSpec.Parse(options.Mutations);
             var parsedChaos = ChaosSpec.Parse(options.Chaos);
+            StateSpec.Parse(options.State);
+            FlightPreparation.NormalizeMissionPick(options.MissionPick);
 
-            string runDir = CreateRunDirectory(options.OutDir);
+            string runDir = CreateRunDirectory(options.OutDir, options.UseOutDirDirectly);
             result.RunDirectory = runDir;
 
             string flightsLogDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs", "flights");
@@ -74,14 +77,28 @@ namespace FlightCareer.TestPilot.Engine
                 throw new InvalidOperationException("A linha do tempo está vazia.");
             }
 
-            string dbPath = ResolveDatabasePath(options.DbPath);
-            string workDir = Path.Combine(
-                Path.GetTempPath(),
-                "FlightCareer-TestPilot",
-                $"{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}"[..24]);
+            bool ownsWorkDb = string.IsNullOrWhiteSpace(options.WorkDbConnectionString);
+            string workDir = string.Empty;
+            string workDbPath = string.Empty;
+            WorkDbContextFactory dbFactory;
 
-            string workDbPath = await DatabaseCopy.CreateAsync(dbPath, workDir);
-            logLines.Add($"Banco origem: {dbPath}");
+            if (ownsWorkDb)
+            {
+                string dbPath = ResolveDatabasePath(options.DbPath);
+                workDir = Path.Combine(
+                    Path.GetTempPath(),
+                    "FlightCareer-TestPilot",
+                    $"{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}"[..24]);
+
+                workDbPath = await DatabaseCopy.CreateAsync(dbPath, workDir);
+                dbFactory = new WorkDbContextFactory(workDbPath);
+                logLines.Add($"Banco origem: {dbPath}");
+            }
+            else
+            {
+                dbFactory = WorkDbContextFactory.FromConnectionString(options.WorkDbConnectionString!);
+                logLines.Add("Banco de trabalho: em memória (fornecido pelo chamador)");
+            }
 
             FlightPipeline? pipeline = null;
             try
@@ -105,6 +122,7 @@ namespace FlightCareer.TestPilot.Engine
                 var mutationResult = TimelineMutator.Apply(timeline, parsedMutations, scenarioRng);
                 var chaosPlan = ChaosInjector.Prepare(mutationResult.Timeline, parsedChaos, scenarioRng);
                 var effectiveTimeline = chaosPlan.Timeline;
+                result.EffectiveTimeline = effectiveTimeline;
 
                 result.ScenarioLog.AddRange(mutationResult.ScenarioLog);
                 result.ScenarioLog.AddRange(chaosPlan.ScenarioLog);
@@ -116,7 +134,7 @@ namespace FlightCareer.TestPilot.Engine
                     logLines.Add($"[CENÁRIO] {sLine}");
                 }
 
-                pipeline = new FlightPipeline(workDbPath, effectiveTimeline.StartUtc, options.Seed);
+                pipeline = new FlightPipeline(dbFactory, effectiveTimeline.StartUtc, options.Seed);
 
                 SimTelemetry? lastTel = null;
                 SimFuelState? lastFuel = null;
@@ -174,6 +192,15 @@ namespace FlightCareer.TestPilot.Engine
                     origTrack);
 
                 result.Prepared = prep.Summary;
+                if (prep.StateLog != null)
+                {
+                    foreach (var stLine in prep.StateLog)
+                    {
+                        result.ScenarioLog.Add(stLine);
+                        logLines.Add($"[CENÁRIO] {stLine}");
+                    }
+                }
+
                 result.Before = await CareerSnapshot.TakeAsync(
                     pipeline.Factory,
                     prep.Pilot.Id,
@@ -278,7 +305,7 @@ namespace FlightCareer.TestPilot.Engine
                         pipeline = null;
 
                         result.CtdRecovery = await RunCtdRecoveryAsync(
-                            workDbPath,
+                            dbFactory,
                             startUtc,
                             options.Seed,
                             chaosPlan.Ctd.TimeOffsetSeconds,
@@ -368,7 +395,7 @@ namespace FlightCareer.TestPilot.Engine
                     pipeline = null;
 
                     result.CtdRecovery = await RunCtdRecoveryAsync(
-                        workDbPath,
+                        dbFactory,
                         startUtc,
                         options.Seed,
                         chaosPlan.Ctd.TimeOffsetSeconds,
@@ -477,7 +504,10 @@ namespace FlightCareer.TestPilot.Engine
                 pipeline?.Dispose();
                 result.AppErrorsNewText = ReadAppErrorsDelta(appErrorsPath, result.AppErrorsBytesBefore, maxBytes: 4096);
                 result.BlackboxPath ??= FindUpdatedBlackbox(flightsLogDir, beforeBlackboxes);
-                DatabaseCopy.Cleanup(workDir, workDbPath, options.KeepDb, runDir, line => logLines.Add(line));
+                if (ownsWorkDb)
+                {
+                    DatabaseCopy.Cleanup(workDir, workDbPath, options.KeepDb, runDir, line => logLines.Add(line));
+                }
 
                 try
                 {
@@ -491,7 +521,7 @@ namespace FlightCareer.TestPilot.Engine
         }
 
         private static async Task<CtdRecoveryInfo> RunCtdRecoveryAsync(
-            string workDbPath,
+            WorkDbContextFactory dbFactory,
             DateTime startUtc,
             int seed,
             double triggerOffsetSeconds,
@@ -508,7 +538,7 @@ namespace FlightCareer.TestPilot.Engine
             bool restartSucceeded = false;
             string? exceptionMsg = null;
 
-            using var recoveryPipeline = new FlightPipeline(workDbPath, startUtc, seed);
+            using var recoveryPipeline = new FlightPipeline(dbFactory, startUtc, seed);
 
             result.After = await CareerSnapshot.TakeAsync(
                 recoveryPipeline.Factory,
@@ -688,7 +718,7 @@ namespace FlightCareer.TestPilot.Engine
             return timeline.StartUtc.AddSeconds(seconds);
         }
 
-        private static List<string> ResolveRecPaths(string inputPath, IReadOnlyList<string> explicitRecPaths)
+        public static List<string> ResolveRecPaths(string inputPath, IReadOnlyList<string> explicitRecPaths)
         {
             if (explicitRecPaths.Count > 0)
             {
@@ -736,7 +766,7 @@ namespace FlightCareer.TestPilot.Engine
             return found;
         }
 
-        private static string ResolveDatabasePath(string? dbOption)
+        public static string ResolveDatabasePath(string? dbOption)
         {
             if (!string.IsNullOrWhiteSpace(dbOption))
             {
@@ -766,8 +796,15 @@ namespace FlightCareer.TestPilot.Engine
             throw new FileNotFoundException("Solução src/FlightCareer.slnx não encontrada para localizar o banco padrão. Informe --db <caminho>.");
         }
 
-        private static string CreateRunDirectory(string? outOption)
+        private static string CreateRunDirectory(string? outOption, bool useOutDirDirectly)
         {
+            if (useOutDirDirectly && !string.IsNullOrWhiteSpace(outOption))
+            {
+                string directDir = Path.GetFullPath(outOption);
+                Directory.CreateDirectory(directDir);
+                return directDir;
+            }
+
             string baseOut = string.IsNullOrWhiteSpace(outOption)
                 ? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs", "test-pilot")
                 : Path.GetFullPath(outOption);

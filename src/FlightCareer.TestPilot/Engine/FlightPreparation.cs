@@ -11,6 +11,7 @@ using FlightCareer.Domain.Missions;
 using FlightCareer.Domain.Parts;
 using FlightCareer.Domain.Utils;
 using FlightCareer.Infrastructure.Persistence;
+using FlightCareer.TestPilot.Scenarios.State;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlightCareer.TestPilot.Engine
@@ -19,7 +20,8 @@ namespace FlightCareer.TestPilot.Engine
         PreparedFlight Summary,
         Pilot Pilot,
         PilotAircraft Aircraft,
-        Mission Mission);
+        Mission Mission,
+        IReadOnlyList<string>? StateLog = null);
 
     public static class FlightPreparation
     {
@@ -52,6 +54,7 @@ namespace FlightCareer.TestPilot.Engine
             string missionTitle;
             bool missionFitsTrack;
             string missionFitReason;
+            IReadOnlyList<string> stateLog = Array.Empty<string>();
 
             await using (var ctx = await factory.CreateDbContextAsync())
             {
@@ -133,6 +136,7 @@ namespace FlightCareer.TestPilot.Engine
                     originAirport,
                     expectedDestIcao,
                     options.Mission,
+                    options.MissionPick,
                     options.Seed,
                     track,
                     adjustments);
@@ -144,6 +148,14 @@ namespace FlightCareer.TestPilot.Engine
                     trackedMission.IsAccepted = true;
                     trackedMission.PilotId = pilot.Id;
                     adjustments.Add($"Missão aceita na cópia: [{trackedMission.SubId ?? "-"}] {trackedMission.Title} ({trackedMission.OriginICAO} → {trackedMission.DestinationICAO})");
+                }
+
+                var parsedState = StateSpec.Parse(options.State);
+                if (parsedState.Count > 0)
+                {
+                    var stateRng = new SystemRandomSource(options.Seed ^ 0x53544154);
+                    stateLog = await StateMutator.ApplyAsync(ctx, pilot, aircraft, parsedState, stateRng);
+                    adjustments.AddRange(stateLog);
                 }
 
                 await ctx.SaveChangesAsync();
@@ -181,10 +193,10 @@ namespace FlightCareer.TestPilot.Engine
                 missionFitsTrack,
                 missionFitReason);
 
-            return new PreparedFlightContext(summary, loadedPilot, loadedAircraft, loadedMission);
+            return new PreparedFlightContext(summary, loadedPilot, loadedAircraft, loadedMission, stateLog);
         }
 
-        private static async Task<Pilot> ResolvePilotAsync(AppDbContext ctx, string? pilotOption)
+        public static async Task<Pilot> ResolvePilotAsync(AppDbContext ctx, string? pilotOption)
         {
             var pilots = await ctx.Pilots.ToListAsync();
             if (pilots.Count == 0)
@@ -294,10 +306,26 @@ namespace FlightCareer.TestPilot.Engine
             Airport originAirport,
             string expectedDestIcao,
             string? missionSubIdOption,
+            string? missionPickOption,
             int seed,
             IReadOnlyList<(DateTime Utc, SimTelemetry Tel)> track,
             List<string> adjustments)
         {
+            string pick = NormalizeMissionPick(missionPickOption);
+            if (pick == "aleatoria")
+            {
+                return await ResolveRandomMissionAsync(
+                    ctx,
+                    factory,
+                    pilot,
+                    originAirport,
+                    expectedDestIcao,
+                    missionSubIdOption,
+                    seed,
+                    track,
+                    adjustments);
+            }
+
             var evaluated = EvaluateCandidates(
                 ctx,
                 await LoadMissionCandidatesAsync(ctx, pilot, originAirport.ICAO, missionSubIdOption),
@@ -310,21 +338,7 @@ namespace FlightCareer.TestPilot.Engine
             {
                 for (int attempt = 1; attempt <= MaxBoardGenerationAttempts; attempt++)
                 {
-                    await using (var genCtx = await factory.CreateDbContextAsync())
-                    {
-                        var openAtOrigin = await genCtx.Missions
-                            .Where(m => m.OriginICAO == originAirport.ICAO && !m.IsAccepted)
-                            .ToListAsync();
-                        if (openAtOrigin.Count > 0)
-                        {
-                            genCtx.Missions.RemoveRange(openAtOrigin);
-                            await genCtx.SaveChangesAsync();
-                        }
-
-                        var genOrigin = await genCtx.Airports.AsNoTracking().FirstAsync(a => a.ICAO == originAirport.ICAO);
-                        var generator = new MissionGenerator(genCtx, null, new SystemRandomSource(seed + attempt));
-                        await generator.GenerateMissionsAsync(genOrigin, pilot.CareerClockUtc);
-                    }
+                    await RegenerateOriginBoardAsync(factory, pilot, originAirport.ICAO, seed + attempt);
 
                     evaluated = EvaluateCandidates(
                         ctx,
@@ -371,6 +385,107 @@ namespace FlightCareer.TestPilot.Engine
             }
 
             return (chosen.Mission, chosen.Fits, chosen.Reason);
+        }
+
+        public static string NormalizeMissionPick(string? missionPickOption)
+        {
+            if (string.IsNullOrWhiteSpace(missionPickOption))
+            {
+                return "melhor";
+            }
+
+            string normalized = missionPickOption.Trim().ToLowerInvariant();
+            if (normalized is "melhor" or "aleatoria")
+            {
+                return normalized;
+            }
+
+            throw new ArgumentException($"Valor inválido para --mission-pick: '{missionPickOption}'. Use 'melhor' ou 'aleatoria'.");
+        }
+
+        private static async Task<(Mission Mission, bool Fits, string Reason)> ResolveRandomMissionAsync(
+            AppDbContext ctx,
+            WorkDbContextFactory factory,
+            Pilot pilot,
+            Airport originAirport,
+            string expectedDestIcao,
+            string? missionSubIdOption,
+            int seed,
+            IReadOnlyList<(DateTime Utc, SimTelemetry Tel)> track,
+            List<string> adjustments)
+        {
+            var candidates = await LoadMissionCandidatesAsync(ctx, pilot, originAirport.ICAO, missionSubIdOption);
+
+            if (candidates.Count == 0 && string.IsNullOrWhiteSpace(missionSubIdOption))
+            {
+                for (int attempt = 1; attempt <= MaxBoardGenerationAttempts; attempt++)
+                {
+                    await RegenerateOriginBoardAsync(factory, pilot, originAirport.ICAO, seed + attempt);
+                    candidates = await LoadMissionCandidatesAsync(ctx, pilot, originAirport.ICAO, missionSubIdOption);
+                    adjustments.Add($"Tentativa {attempt}/{MaxBoardGenerationAttempts} de gerar quadro em {originAirport.ICAO} (seed {seed + attempt}): {candidates.Count} candidata(s)");
+                    if (candidates.Count > 0)
+                    {
+                        break;
+                    }
+                }
+            }
+
+            if (candidates.Count == 0)
+            {
+                string filterMsg = string.IsNullOrWhiteSpace(missionSubIdOption) ? "" : $" com SubId '{missionSubIdOption}'";
+                throw new InvalidOperationException(
+                    $"Nenhuma missão disponível em {originAirport.ICAO}{filterMsg} compatível com a fase {pilot.CareerPhase}.");
+            }
+
+            var ordered = candidates
+                .OrderBy(m => m.SubId ?? string.Empty, StringComparer.Ordinal)
+                .ThenBy(m => m.DestinationICAO ?? string.Empty, StringComparer.Ordinal)
+                .ThenBy(m => m.Title ?? string.Empty, StringComparer.Ordinal)
+                .ThenBy(m => m.RewardMoney)
+                .ThenBy(m => m.PayloadLbs)
+                .ThenBy(m => m.DistanceNM)
+                .ThenBy(m => m.Id)
+                .ToList();
+
+            var rng = new SystemRandomSource(seed ^ 0x4D495353);
+            int idx = Math.Min(ordered.Count - 1, (int)(rng.NextDouble() * ordered.Count));
+            var chosen = ordered[idx];
+
+            bool matchesDest = string.Equals(chosen.DestinationICAO, expectedDestIcao, StringComparison.OrdinalIgnoreCase);
+            var (fits, reason) = MissionTrackFit.Evaluate(ctx, chosen, track);
+
+            adjustments.Add($"missão sorteada: [{(string.IsNullOrWhiteSpace(chosen.SubId) ? "-" : chosen.SubId)}] {chosen.Title} ({chosen.OriginICAO} → {chosen.DestinationICAO})");
+            if (!matchesDest)
+            {
+                adjustments.Add($"AVISO: missão escolhida tem destino {chosen.DestinationICAO}, diferente do pouso esperado {expectedDestIcao}");
+            }
+            if (!fits)
+            {
+                adjustments.Add($"AVISO: missão escolhida não cabe na trajetória ({reason})");
+            }
+
+            return (chosen, fits, reason);
+        }
+
+        private static async Task RegenerateOriginBoardAsync(
+            WorkDbContextFactory factory,
+            Pilot pilot,
+            string originIcao,
+            int generationSeed)
+        {
+            await using var genCtx = await factory.CreateDbContextAsync();
+            var openAtOrigin = await genCtx.Missions
+                .Where(m => m.OriginICAO == originIcao && !m.IsAccepted)
+                .ToListAsync();
+            if (openAtOrigin.Count > 0)
+            {
+                genCtx.Missions.RemoveRange(openAtOrigin);
+                await genCtx.SaveChangesAsync();
+            }
+
+            var genOrigin = await genCtx.Airports.AsNoTracking().FirstAsync(a => a.ICAO == originIcao);
+            var generator = new MissionGenerator(genCtx, null, new SystemRandomSource(generationSeed));
+            await generator.GenerateMissionsAsync(genOrigin, pilot.CareerClockUtc);
         }
 
         private static List<EvaluatedMission> EvaluateCandidates(

@@ -11,16 +11,29 @@ namespace FlightCareer.TestPilot.Engine
         private readonly DbContextOptions<AppDbContext> _options;
 
         public WorkDbContextFactory(string dbPath)
+            : this(BuildOptions(new SqliteConnectionStringBuilder { DataSource = dbPath }.ConnectionString))
         {
-            var cs = new SqliteConnectionStringBuilder
-            {
-                DataSource = dbPath
-            }.ConnectionString;
-
-            _options = new DbContextOptionsBuilder<AppDbContext>()
-                .UseSqlite(cs)
-                .Options;
         }
+
+        private WorkDbContextFactory(DbContextOptions<AppDbContext> options)
+        {
+            _options = options;
+        }
+
+        public static WorkDbContextFactory FromConnectionString(string connectionString)
+        {
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new ArgumentException("Connection string não informada.", nameof(connectionString));
+            }
+
+            return new WorkDbContextFactory(BuildOptions(connectionString));
+        }
+
+        private static DbContextOptions<AppDbContext> BuildOptions(string connectionString) =>
+            new DbContextOptionsBuilder<AppDbContext>()
+                .UseSqlite(connectionString)
+                .Options;
 
         public AppDbContext CreateDbContext() => new(_options);
 

@@ -5,13 +5,31 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using FlightCareer.TestPilot.Audit;
 using FlightCareer.TestPilot.Engine;
+using FlightCareer.TestPilot.Fuzz;
 using FlightCareer.TestPilot.Scenarios.Chaos;
 using FlightCareer.TestPilot.Scenarios.Mutations;
+using FlightCareer.TestPilot.Scenarios.State;
 
 namespace FlightCareer.TestPilot
 {
+    public sealed class FuzzCliOptions
+    {
+        public int Runs { get; set; } = 100;
+        public int Seed { get; set; } = 1;
+        public List<string> FlightPaths { get; } = new();
+        public string? DbPath { get; set; }
+        public string? Pilot { get; set; }
+        public string? OutDir { get; set; }
+        public FuzzDbMode DbMode { get; set; } = FuzzDbMode.Memory;
+        public int MaxFailures { get; set; }
+        public bool KeepFailedDb { get; set; }
+        public string? ReproPath { get; set; }
+        public bool KeepDb { get; set; }
+    }
+
     public static class Program
     {
         private static readonly Regex InputSuffixRegex = new(@"-input\.jsonl(\.gz)?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -26,14 +44,24 @@ namespace FlightCareer.TestPilot
                 return args.Length == 0 ? 2 : 0;
             }
 
-            if (!string.Equals(args[0], "replay", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(args[0], "replay", StringComparison.OrdinalIgnoreCase))
             {
-                Console.Error.WriteLine($"Comando desconhecido: '{args[0]}'.");
-                PrintUsage();
-                return 2;
+                return RunReplayCommand(args.Skip(1).ToArray());
             }
 
-            if (!TryParseReplayArgs(args.Skip(1).ToArray(), out var options, out var parseError))
+            if (string.Equals(args[0], "fuzz", StringComparison.OrdinalIgnoreCase))
+            {
+                return RunFuzzCommand(args.Skip(1).ToArray());
+            }
+
+            Console.Error.WriteLine($"Comando desconhecido: '{args[0]}'.");
+            PrintUsage();
+            return 2;
+        }
+
+        private static int RunReplayCommand(string[] args)
+        {
+            if (!TryParseReplayArgs(args, out var options, out var parseError))
             {
                 Console.Error.WriteLine($"Erro nos argumentos: {parseError}");
                 PrintUsage();
@@ -63,6 +91,91 @@ namespace FlightCareer.TestPilot
             }
         }
 
+        private static int RunFuzzCommand(string[] args)
+        {
+            if (!TryParseFuzzArgs(args, out var cli, out var parseError))
+            {
+                Console.Error.WriteLine($"Erro nos argumentos: {parseError}");
+                PrintUsage();
+                return 2;
+            }
+
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(cli.ReproPath))
+                {
+                    var (_, result, checks) = FuzzRunner.ReproduceAsync(
+                        cli.ReproPath,
+                        overrideDbPath: cli.DbPath,
+                        overridePilot: cli.Pilot,
+                        overrideOutDir: cli.OutDir,
+                        keepDb: cli.KeepDb)
+                        .GetAwaiter()
+                        .GetResult();
+
+                    PrintResult(result, checks);
+                    return checks.Any(c => c.Status == AuditStatus.Falha) ? 1 : 0;
+                }
+
+                var paths = cli.FlightPaths.Count > 0
+                    ? cli.FlightPaths
+                    : new List<string> { SeedFlightLibrary.DefaultSensorLogsDirectory };
+
+                var library = SeedFlightLibrary.LoadAsync(paths).GetAwaiter().GetResult();
+
+                using var cts = new CancellationTokenSource();
+                ConsoleCancelEventHandler cancelHandler = (_, e) =>
+                {
+                    e.Cancel = true;
+                    cts.Cancel();
+                    Console.WriteLine("Interrupção solicitada (Ctrl+C): finalizando iteração atual e gravando resumo...");
+                };
+                Console.CancelKeyPress += cancelHandler;
+
+                FuzzRunSummary summary;
+                try
+                {
+                    summary = FuzzRunner.RunAsync(new FuzzOptions
+                    {
+                        Runs = cli.Runs,
+                        MasterSeed = cli.Seed,
+                        Seeds = library,
+                        DbPath = cli.DbPath,
+                        Pilot = cli.Pilot,
+                        OutDir = cli.OutDir,
+                        DbMode = cli.DbMode,
+                        MaxFailures = cli.MaxFailures,
+                        KeepFailedDb = cli.KeepFailedDb,
+                        CancellationToken = cts.Token
+                    }).GetAwaiter().GetResult();
+                }
+                finally
+                {
+                    Console.CancelKeyPress -= cancelHandler;
+                }
+
+                double wsMb = summary.WorkingSetBytes / (1024.0 * 1024.0);
+                Console.WriteLine("=== Piloto de Teste (fuzz) ===");
+                Console.WriteLine($"Iterações      : {summary.CompletedRuns}/{summary.RequestedRuns} (falhas: {summary.FailedCases})");
+                Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Tempo total    : {summary.TotalWallSeconds:F2} s"));
+                Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"WorkingSet64   : {wsMb:F1} MB ({summary.WorkingSetBytes} bytes)"));
+                Console.WriteLine($"Pasta saída    : {summary.OutputDirectory}");
+
+                return summary.ExitCode;
+            }
+            catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException or ArgumentException)
+            {
+                Console.Error.WriteLine($"Erro: {ex.Message}");
+                return 2;
+            }
+            catch (Exception ex)
+            {
+                Console.Error.WriteLine($"Falha no lote fuzz: {ex.Message}");
+                Console.Error.WriteLine(ex.ToString());
+                return 1;
+            }
+        }
+
         private static string ResolveFlightName(string inputPath)
         {
             string fileName = Path.GetFileName(inputPath);
@@ -73,7 +186,7 @@ namespace FlightCareer.TestPilot
             return Path.GetFileNameWithoutExtension(fileName);
         }
 
-        private static bool TryParseReplayArgs(string[] args, out ReplayOptions options, out string error)
+        public static bool TryParseReplayArgs(string[] args, out ReplayOptions options, out string error)
         {
             options = new ReplayOptions();
             error = string.Empty;
@@ -103,6 +216,10 @@ namespace FlightCareer.TestPilot
                         if (!TryReadValue(args, ref i, "--mission", out var mission, out error)) return false;
                         options.Mission = mission;
                         break;
+                    case "--mission-pick":
+                        if (!TryReadValue(args, ref i, "--mission-pick", out var pick, out error)) return false;
+                        options.MissionPick = pick;
+                        break;
                     case "--start":
                         if (!TryReadValue(args, ref i, "--start", out var start, out error)) return false;
                         options.Start = start;
@@ -130,6 +247,10 @@ namespace FlightCareer.TestPilot
                     case "--chaos":
                         if (!TryReadValue(args, ref i, "--chaos", out var chaos, out error)) return false;
                         options.Chaos = string.IsNullOrWhiteSpace(options.Chaos) ? chaos : $"{options.Chaos};{chaos}";
+                        break;
+                    case "--state":
+                        if (!TryReadValue(args, ref i, "--state", out var state, out error)) return false;
+                        options.State = string.IsNullOrWhiteSpace(options.State) ? state : $"{options.State};{state}";
                         break;
                     case "-h":
                     case "--help":
@@ -161,11 +282,100 @@ namespace FlightCareer.TestPilot
             {
                 MutationSpec.Parse(options.Mutations);
                 ChaosSpec.Parse(options.Chaos);
+                StateSpec.Parse(options.State);
+                options.MissionPick = FlightPreparation.NormalizeMissionPick(options.MissionPick);
             }
             catch (ArgumentException ex)
             {
                 error = ex.Message;
                 return false;
+            }
+
+            return true;
+        }
+
+        public static bool TryParseFuzzArgs(string[] args, out FuzzCliOptions options, out string error)
+        {
+            options = new FuzzCliOptions();
+            error = string.Empty;
+
+            for (int i = 0; i < args.Length; i++)
+            {
+                string arg = args[i];
+                switch (arg)
+                {
+                    case "--runs":
+                        if (!TryReadValue(args, ref i, "--runs", out var runsRaw, out error)) return false;
+                        if (!int.TryParse(runsRaw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int runs) || runs < 1)
+                        {
+                            error = $"Valor inválido para --runs: '{runsRaw}'. Use inteiro >= 1.";
+                            return false;
+                        }
+                        options.Runs = runs;
+                        break;
+                    case "--seed":
+                        if (!TryReadValue(args, ref i, "--seed", out var seedRaw, out error)) return false;
+                        if (!int.TryParse(seedRaw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed))
+                        {
+                            error = $"Semente inválida: '{seedRaw}'.";
+                            return false;
+                        }
+                        options.Seed = seed;
+                        break;
+                    case "--flights":
+                        if (!TryReadValue(args, ref i, "--flights", out var flightPath, out error)) return false;
+                        options.FlightPaths.Add(flightPath);
+                        break;
+                    case "--db":
+                        if (!TryReadValue(args, ref i, "--db", out var db, out error)) return false;
+                        options.DbPath = db;
+                        break;
+                    case "--pilot":
+                        if (!TryReadValue(args, ref i, "--pilot", out var pilot, out error)) return false;
+                        options.Pilot = pilot;
+                        break;
+                    case "--out":
+                        if (!TryReadValue(args, ref i, "--out", out var outDir, out error)) return false;
+                        options.OutDir = outDir;
+                        break;
+                    case "--db-mode":
+                        if (!TryReadValue(args, ref i, "--db-mode", out var modeRaw, out error)) return false;
+                        switch (modeRaw.Trim().ToLowerInvariant())
+                        {
+                            case "memory": options.DbMode = FuzzDbMode.Memory; break;
+                            case "file": options.DbMode = FuzzDbMode.File; break;
+                            default:
+                                error = $"Modo de banco inválido: '{modeRaw}'. Use 'memory' ou 'file'.";
+                                return false;
+                        }
+                        break;
+                    case "--max-failures":
+                        if (!TryReadValue(args, ref i, "--max-failures", out var maxFailRaw, out error)) return false;
+                        if (!int.TryParse(maxFailRaw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int maxFail) || maxFail < 0)
+                        {
+                            error = $"Valor inválido para --max-failures: '{maxFailRaw}'. Use inteiro >= 0.";
+                            return false;
+                        }
+                        options.MaxFailures = maxFail;
+                        break;
+                    case "--keep-failed-db":
+                        options.KeepFailedDb = true;
+                        break;
+                    case "--repro":
+                        if (!TryReadValue(args, ref i, "--repro", out var repro, out error)) return false;
+                        options.ReproPath = repro;
+                        break;
+                    case "--keep-db":
+                        options.KeepDb = true;
+                        break;
+                    case "-h":
+                    case "--help":
+                        error = "Ajuda solicitada.";
+                        return false;
+                    default:
+                        error = $"Opção desconhecida em fuzz: '{arg}'.";
+                        return false;
+                }
             }
 
             return true;
@@ -184,7 +394,7 @@ namespace FlightCareer.TestPilot
             return true;
         }
 
-        private static void PrintResult(ReplayResult result, IReadOnlyList<AuditCheck> checks)
+        public static void PrintResult(ReplayResult result, IReadOnlyList<AuditCheck> checks)
         {
             var ptBr = CultureInfo.GetCultureInfo("pt-BR");
 
@@ -194,8 +404,13 @@ namespace FlightCareer.TestPilot
             {
                 string mutText = result.ActiveMutations.Count > 0 ? string.Join("; ", result.ActiveMutations) : "nenhuma";
                 string chaosText = result.ActiveChaos.Count > 0 ? string.Join("; ", result.ActiveChaos.Select(c => c.LogEntry)) : "nenhum";
+                var stateEntries = result.ScenarioLog.Where(s => s.StartsWith("estado:", StringComparison.OrdinalIgnoreCase)).ToList();
                 Console.WriteLine($"Mutações       : {mutText}");
                 Console.WriteLine($"Caos           : {chaosText}");
+                if (stateEntries.Count > 0)
+                {
+                    Console.WriteLine($"Estado         : {string.Join("; ", stateEntries)}");
+                }
             }
             if (result.Prepared != null)
             {
@@ -273,8 +488,11 @@ namespace FlightCareer.TestPilot
                 "Uso:\n" +
                 "  FlightCareer.TestPilot replay <input.jsonl.gz> [--rec <csv>]... [--db <banco>]\n" +
                 "      [--pilot <nome|id>] [--aircraft <prefixo>] [--mission <subId>]\n" +
-                "      [--start auto|<segundos>] [--seed <n>] [--out <pasta>] [--keep-db]\n" +
-                "      [--mutate <lista>] [--chaos <lista>]");
+                "      [--mission-pick melhor|aleatoria] [--start auto|<segundos>] [--seed <n>]\n" +
+                "      [--out <pasta>] [--keep-db] [--mutate <lista>] [--chaos <lista>] [--state <lista>]\n" +
+                "  FlightCareer.TestPilot fuzz [--runs <n>] [--seed <n>] [--flights <caminho>]...\n" +
+                "      [--db <banco>] [--pilot <nome|id>] [--out <pasta>] [--db-mode memory|file]\n" +
+                "      [--max-failures <n>] [--keep-failed-db] [--repro <caso.json>] [--keep-db]");
         }
     }
 }
