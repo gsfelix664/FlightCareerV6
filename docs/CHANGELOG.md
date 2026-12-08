@@ -4095,3 +4095,8 @@
 - Integração em `FlightMonitor.cs` (`_positionJump` inicializado, zerado no reinício e em `ActivateFlight`, e verificado em `OnSimDataReceived` chamando `InvalidateFlight` quando `jump.Detected`).
 - 9 testes unitários em `PositionJumpDetectorTests` e reativação de `Replay_ChaosTeleport_Invalidates` em `ChaosTests.cs` (sem `Skip`).
 - Build 0 erros; 2.003 testes em `FlightCareer.Tests` + 29 testes em `FlightCareer.TestPilot.Tests` aprovados. Não testado no MSFS ao vivo (teleporte pelo mapa, aceleração de tempo, retomada após CTD).
+
+## 2026-12-08 - Investigação do replay de 06/12 23h16 (Claude)
+- O replay termina em PERDA TOTAL porque o voo real caiu: o blackbox do app ao vivo (`flight_20261206_231812_SDAM_SDAM_PR-DJJ.csv`) tem o mesmo `CRASH_ADDON` aos 496,7 s. Depois do TGL (45 fpm), curva baixa com 47° de inclinação e 59 kt, estol e parafuso: contato com nariz −62°, inclinação girando até 179°, −3.740 fpm na vertical (6.935 fpm pela `TOUCHDOWN NORMAL VELOCITY`).
+- O pipeline está certo (replay idêntico ao ao vivo); as 4 FALHA vêm da auditoria, que espera voo entregue. Aberto B-12 (P3) no BACKLOG.
+- Sem mudança de código.
