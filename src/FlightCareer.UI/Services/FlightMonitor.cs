@@ -56,6 +56,7 @@ namespace FlightCareer.UI.Services
         private bool _autoStartUsed;
         private FuelIntegrityMonitor? _fuelIntegrity;
         private SlewMonitor _slewMonitor = new();
+        private PositionJumpDetector _positionJump = new();
         private readonly SimPauseDetector _pauseDetector = new();
         private bool _flightInvalidated;
         private string? _flightInvalidationReason;
@@ -929,6 +930,7 @@ namespace FlightCareer.UI.Services
             }
             _fuelIntegrity = new FuelIntegrityMonitor(fuelCapacity, fuelTolerance);
             _slewMonitor = new SlewMonitor();
+            _positionJump.Reset();
             _pauseDetector.Reset();
             _flightInvalidated = false;
             _flightInvalidationReason = null;
@@ -1446,6 +1448,14 @@ namespace FlightCareer.UI.Services
                 simDt = SimTimeStep.ToSimSeconds(dt, data.SimulationRate);
                 // Salto (pausa/travamento) limitado no tempo real, antes do sim rate (antes cortava em 1 s por pacote)
                 _simulatedFlightTimeSeconds += simDt;
+            }
+
+            // B-10: salto de posição impossível pela velocidade, sem slew (teleporte)
+            var jump = _positionJump.Update(data.Latitude, data.Longitude, data.GroundSpeed, dt, data.SimulationRate, slewActive);
+            if (jump.Detected)
+            {
+                InvalidateFlight(string.Create(CultureInfo.InvariantCulture,
+                    $"salto de posição de {jump.DistanceMeters / 1852.0:F1} NM em {jump.WallSeconds:F0} s sem slew"));
             }
 
             if (_surveyTracker.HasActiveContract)
@@ -2046,6 +2056,7 @@ namespace FlightCareer.UI.Services
             _touchdown.Reset();
             _slowTouchdown.Reset();
             _impact.Reset();
+            _positionJump.Reset();
             _lastCrashDetectionOn = null;
             _impactCrashHandled = false;
             _totalLossInProgress = false;

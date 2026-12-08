@@ -37,7 +37,7 @@ namespace FlightCareer.TestPilot.Tests
             Assert.Throws<ArgumentException>(() => ChaosSpec.Parse(raw));
         }
 
-        [Fact(Skip = "achado do caos: teletransporte de 50 NM sem slew não dispara alerta VOO INVALIDADO")]
+        [Fact]
         public async Task Replay_ChaosTeleport_Invalidates()
         {
             using var db = await TestCareerDatabase.CreateAsync();
