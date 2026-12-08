@@ -121,3 +121,12 @@ Depois, abra o app, aceite o contrato e **ligue o REC no HUD antes de ligar o av
 
 **H-4c entregue (2026-12-08):** mutações de solo no `--mutate` (`taxispeed[=k]` 0 < k ≤ 5 / sorteado [0,5; 3,0] com teto 38 kt nos trechos `Taxi`; `steer[=k]` 0 < k ≤ 3 / sorteado [0,5; 2,0] com teto ±100 % em `gear-steer-angle-pct`; `brakes[=f]` 0 ≤ f ≤ 1 / sorteado [0; 1] nos `Rollouts` + 0–3 pulsos de 2–5 s em táxi > 5 kt; `skid[=s]` 0 < s ≤ 30 / sorteado [1; 8] s no último `Rollout` com GS > 12 kt e freio ≥ 0,5 × 32767) via `GroundSegments`, `MutationSpec` e `TimelineMutator`. Medição no C152 real (`20261207-0633`, `--seed 1`): todos os 3 replays fecharam com `20 OK | 0 AVISO | 0 FALHA`; `taxispeed=2.5;steer=1.8` acionou `taxi_high_speed_turn` (2× `NOSEWHEEL_STEERING_INSPECTION`, `gear.nosewheel_steering` 99,53→96,98 %, `tires.nose` 81,33→77,03 %) e `HIGH_ENERGY_BRAKING_INSPECTION`; `brakes=1;skid=6` acionou `HIGH_ENERGY_BRAKING_INSPECTION` (`brakes.pads_discs` 89,88→88,83 %) e `ground_tire_skid` na faixa de 3 s (`tires.main` 75,12→73,57 %, `tires.nose` 81,33→80,83 %).
 
+
+**Decisões do usuário para o H-4 (2026-12-08):**
+- Lote `fuzz`: começar com **100** voos (não 1.000); padrão `--runs 100`.
+- Variar o solo: velocidade de táxi, força de freio e curvas mais ou menos fechadas, para testar pneus (H-4c).
+- Variar luzes (táxi, pouso, beacon, strobe, nav), flap na decolagem (0 a 3), carb heat (aleatório ou por necessidade) e clima (nuvem, vento forte, chuva, pista molhada, neve, gelo, nevoeiro) (H-4d). Primer: nenhuma regra o lê, então fica sem mutação.
+- Nos voos gravados de 06/12 e 07/12 **havia nuvens** (confirmado pelo usuário): `AMBIENT IN CLOUD` = 1 é dado real (B-15 virou conferência num voo de céu limpo).
+- Variar pousos fora dos aeródromos do plano, escalas não previstas e abastecimento no caminho (H-4e: `divert`, `offfield`, `stopgo`, `groundfuel` e a invariante `combustivel_pago`).
+
+**Sequência do H-4:** H-4a e H-4c entregues; H-4b (lote `fuzz`) e H-4d (luzes, flap, carb heat, clima) em paralelo; depois H-4e (rotas e abastecimento; mexe em `Engine/`, `Audit/` e `Fuzz/`). Pendente de spec: **H-4f**, uma cadeia de duas pernas num mesmo caso do `fuzz`: perna 1 desvia para X, abastecimento pago pelo caminhão do sim fora do monitoramento (`ProcessFuelTruckDelivery`), perna 2 de X ao destino do contrato. Checagens da cadeia: pago uma vez só no fim, horas somadas e despesa de combustível igual a galões × preço.
