@@ -4089,3 +4089,9 @@
   - `cenario_ctd_reinicio` dá AVISO quando o único bloqueio é a divergência de combustível causada pelo consumo já gravado no hangar.
 - Achados do caos no BACKLOG: B-10 (P2, salto de posição sem slew não invalida) e B-11 (P3, inclinação no toque ignorada no caminho de 1 s).
 - Build 0 erros; 1.994 testes + 28 do piloto de teste (1 ignorado: B-10). Voo gravado 06/12 com `ctd`, `teleport` e `bank=15@2` conferido. Não testado no MSFS ao vivo.
+
+## 2026-12-08 - Salto de posição sem slew invalida o voo (B-10) (Gemini)
+- Novo `PositionJumpDetector` em `Domain/Integrity/PositionJumpDetector.cs` (`MinSpeedKnots = 30 kt`, `SpeedMargin = 2x`, `FixedToleranceMeters = 1.000 m`, tempo simulado sem teto via `SIMULATION RATE`, reancoragem após salto, reset de referência em `slewActive` e filtro de pacotes de tela de carregamento `0/0`, `0/±90`, `|lat| >= 89,9` e não finitos).
+- Integração em `FlightMonitor.cs` (`_positionJump` inicializado, zerado no reinício e em `ActivateFlight`, e verificado em `OnSimDataReceived` chamando `InvalidateFlight` quando `jump.Detected`).
+- 9 testes unitários em `PositionJumpDetectorTests` e reativação de `Replay_ChaosTeleport_Invalidates` em `ChaosTests.cs` (sem `Skip`).
+- Build 0 erros; 2.003 testes em `FlightCareer.Tests` + 29 testes em `FlightCareer.TestPilot.Tests` aprovados. Não testado no MSFS ao vivo (teleporte pelo mapa, aceleração de tempo, retomada após CTD).

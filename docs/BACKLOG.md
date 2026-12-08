@@ -14,7 +14,6 @@
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
 | B-9 | P3 | 07/12 | Ponta de asa de turboélice/jato usa o limite genérico de 7°: asa alta (C208, ATR, DHC-6, A400M, ES30, com `highWing`) e asa baixa de turboélice leve (TBM, PC-12, King Air) devem tocar bem depois. Calibrar por geometria como o B-8 | `Data/wear_rules.json` › `touchdown_wingtip_strike` |
-| B-10 | P2 | 07/12 (H-3) | Salto de posição sem slew não invalida o voo: `--chaos teleport` (50 NM em 1 s) termina como pouso fora de pista pago, com resgate e XP parcial. `SlewMonitor` só olha `IS SLEW ACTIVE` e os congelamentos; falta detectar salto entre pacotes (distância/Δt ≫ velocidade possível) | `Domain/Integrity/SlewMonitor`, `FlightMonitor` |
 | B-11 | P3 | 07/12 (H-3) | Toque pelo caminho de 1 s (sem leitura rápida) passa `bank = null`: inclinação no toque não gera ponta de asa nem pesa no rating. Só afeta voo sem pacotes `fast` | `FlightMonitor` (`SlowTouchdownEstimator`), `PartFlightSession.ProcessTouchdown` |
 | B-6 | P3 | 06/12 | Resumo do blackbox mostra "Touchdown FPM: 220" (TGL 2), não o pouso final (103 fpm). Conferir se a nota do pouso usa o pior toque de propósito | mesmo blackbox |
 | B-3 | P3 | 05/12 | METAR emprestado só procura nas estações já em cache (pode vir de longe) | `sistemas/missoes-quadro.md` |
@@ -23,6 +22,7 @@
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |
 |---|---|---|
+| B-10 | Salto de posição sem slew invalida o voo (`PositionJumpDetector`, `FlightMonitor`, 2026-12-08): detecta deslocamento impossível pela velocidade (piso 30 kt, margem 2×, tolerância 1.000 m, respeitando `SIMULATION RATE`, ignorando tela de carregamento e `slewActive`); `Replay_ChaosTeleport_Invalidates` ativo e verde | Teleporte pelo mapa do MSFS no ar invalida o voo; voo normal com aceleração de tempo 4x não invalida |
 | B-8 | Ponta de asa por geometria: nova feature `highWing` (14 aviões); pistão asa alta 18/21/24°, pistão asa baixa 11/13/16°, turbina mantém 7/10/13,5° (`touchdown_wingtip_strike_highwing` / `_light`, 2026-12-07). Estimativa geométrica (POH não dá a altura da ponta). Replay do voo 2: 8,2° sem inspeção de ponta | Pouso do C152/C172 com 8–10° de inclinação não gera "Inspeção da ponta da asa" |
 | B-5 | Quique não reaplica dano de toque: cada métrica (fpm, arfagem, inclinação, deriva) só é aplicada de novo no quique se piorar; toque > 10 s simulados depois do anterior é sequência nova (`PartFlightTracker`, decisão do usuário 07/12). Voo 2: o 2º contato foi o pior (390 fpm/8,2°), então ainda aplica uma vez (ponta de asa = falso positivo do B-8) | Quique mais leve que o 1º toque não gera inspeção nem dano extra; quique pior gera |
 | B-1 | Tailstrike de monomotor leve a pistão: 14/16/18° (antes 9,5°) — `touchdown_tailstrike_light` (2026-12-06) | Flare normal do C172 (10–12°) não gera "Inspecionar cauda" |
