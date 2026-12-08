@@ -442,7 +442,7 @@ namespace FlightCareer.TestPilot.Tests
             }
         }
 
-        [Fact(Skip = "B-18: combustível abastecido no solo durante o voo ativo entra no hangar sem cobrança")]
+        [Fact]
         public async Task Replay_GroundFuel_IsCharged()
         {
             using var db = await TestCareerDatabase.CreateAsync();
@@ -472,7 +472,7 @@ namespace FlightCareer.TestPilot.Tests
         }
 
         [Fact]
-        public async Task Replay_GroundFuel_ReportsFinding()
+        public async Task Replay_GroundFuel_ChargedAsStopoverExpense()
         {
             using var db = await TestCareerDatabase.CreateAsync();
             string outDir = Path.Combine(Path.GetTempPath(), "FlightCareer-TestPilot-Out", Guid.NewGuid().ToString("N"));
@@ -493,10 +493,17 @@ namespace FlightCareer.TestPilot.Tests
                 Assert.True(result.Finished);
                 Assert.True(result.After!.FuelAmount > result.Before!.FuelAmount + 1.0);
 
+                var fuelExpense = Assert.Single(result.After.Transactions, t =>
+                    t.Type == TransactionType.Expense &&
+                    string.Equals(t.Category, "Combustível", StringComparison.OrdinalIgnoreCase));
+                Assert.Contains("escala", fuelExpense.Description, StringComparison.OrdinalIgnoreCase);
+                Assert.True(fuelExpense.Amount > 0);
+
                 var checks = FlightAuditor.Audit(result);
-                var fuelPaid = Assert.Single(checks, c => c.Id == "combustivel_pago");
-                Assert.Equal(AuditStatus.Falha, fuelPaid.Status);
-                Assert.Contains("sem cobrança", fuelPaid.Detail, StringComparison.OrdinalIgnoreCase);
+                Assert.Equal(AuditStatus.Ok, Assert.Single(checks, c => c.Id == "saldo").Status);
+                Assert.Equal(AuditStatus.Ok, Assert.Single(checks, c => c.Id == "combustivel_pago").Status);
+                Assert.Equal(AuditStatus.Ok, Assert.Single(checks, c => c.Id == "combustivel_hangar").Status);
+                Assert.DoesNotContain(checks, c => c.Class == AuditClass.Invariante && c.Status == AuditStatus.Falha);
             }
             finally
             {

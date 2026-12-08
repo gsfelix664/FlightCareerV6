@@ -55,6 +55,7 @@ namespace FlightCareer.UI.Services
         private readonly List<string> _flightInspections = new();
         private bool _autoStartUsed;
         private FuelIntegrityMonitor? _fuelIntegrity;
+        private GroundRefuelDetector? _groundRefuel;
         private SlewMonitor _slewMonitor = new();
         private PositionJumpDetector _positionJump = new();
         private readonly SimPauseDetector _pauseDetector = new();
@@ -634,6 +635,78 @@ namespace FlightCareer.UI.Services
             }
         }
 
+        private void ChargeStopoverFuel(double deliveredGallons, SimTelemetry data, bool notifyUi)
+        {
+            double gallons = Math.Round(deliveredGallons, 2);
+            if (gallons <= 0 || _pilot == null || _aircraft == null) return;
+
+            _initialFuel += gallons;
+
+            try
+            {
+                using var context = _contextFactory.CreateDbContext();
+                var pilot = context.Pilots.FirstOrDefault(p => p.Id == _pilot.Id);
+                if (pilot == null) return;
+
+                var aircraft = context.PilotAircrafts
+                    .Include(a => a.AircraftType)
+                    .FirstOrDefault(a => a.Id == _aircraft.Id);
+
+                var airport = FindNearestAirport(context, data.Latitude, data.Longitude);
+                if (airport == null && !string.IsNullOrEmpty(_originIcao))
+                {
+                    airport = context.Airports.AsNoTracking().FirstOrDefault(a => a.ICAO == _originIcao);
+                }
+
+                int tier = airport?.Tier > 0 ? airport.Tier : 3;
+                string icao = airport?.ICAO ?? "—";
+                string fuelType = aircraft?.AircraftType?.FuelType ?? "AVGAS";
+
+                double pricePerGallon = FlightCareer.Application.Services.FuelPriceService.GetCurrentPrice(fuelType, tier, _clock.Now.Date);
+                double costMultiplier = DifficultyEconomy.For(pilot.Difficulty).CostMultiplier;
+                double cost = Math.Round(gallons * pricePerGallon * costMultiplier, 2);
+
+                pilot.Balance -= cost;
+                context.FinancialTransactions.Add(new FinancialTransaction
+                {
+                    Id = Guid.NewGuid(),
+                    PilotId = pilot.Id,
+                    Date = _clock.Now,
+                    Category = "Combustível",
+                    Description = $"Combustível na escala ({icao}) {gallons:F1} gal",
+                    Amount = cost,
+                    Type = TransactionType.Expense
+                });
+                context.SaveChanges();
+
+                _pilot.Balance = pilot.Balance;
+
+                _telemetryLogger.LogEvent("COMBUSTIVEL_ESCALA", $"{gallons:F1} gal em {icao} cobrados ({cost:C2}) a {pricePerGallon:C2}/gal");
+                OnAlert?.Invoke("ABASTECIMENTO", $"Escala {icao}: {gallons:F1} gal cobrados ({cost:C2})", false);
+                if (notifyUi) OnFuelTruckCharged?.Invoke(_aircraft.Id);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[FlightMonitor] Erro ao cobrar combustível da escala: {ex.Message}");
+                AppErrorLog.Write("FlightMonitor.ChargeStopoverFuel", ex);
+            }
+        }
+
+        private static Airport? FindNearestAirport(Infrastructure.Persistence.AppDbContext context, double lat, double lon)
+        {
+            const double range = 0.5;
+            var nearbyAirports = context.Airports
+                .AsNoTracking()
+                .Where(a => a.Latitude > lat - range && a.Latitude < lat + range &&
+                            a.Longitude > lon - range && a.Longitude < lon + range)
+                .ToList();
+
+            return nearbyAirports
+                .Select(a => new { Airport = a, Distance = LocationUtils.CalculateDistance(lat, lon, a.Latitude, a.Longitude) })
+                .OrderBy(x => x.Distance)
+                .FirstOrDefault()?.Airport;
+        }
+
         public bool StartMonitoring(Pilot pilot, PilotAircraft aircraft, List<Mission> missions)
         {
             if (IsMonitoring) return false;
@@ -929,6 +1002,7 @@ namespace FlightCareer.UI.Services
                 }
             }
             _fuelIntegrity = new FuelIntegrityMonitor(fuelCapacity, fuelTolerance);
+            _groundRefuel = new GroundRefuelDetector(fuelTolerance);
             _slewMonitor = new SlewMonitor();
             _positionJump.Reset();
             _pauseDetector.Reset();
@@ -1046,6 +1120,12 @@ namespace FlightCareer.UI.Services
                 // Se o voo já estava ativo (motores ligados/PB solto), salvamos o estado atual
                 if (IsFlightActive && lastData != null && _pilot != null && _aircraft != null)
                 {
+                    // B-18: entrega ainda subindo no cancelamento do voo ativo
+                    if (_groundRefuel?.Complete(lastData.Value.FuelTotalGallons) is double cancelGroundGallons)
+                    {
+                        ChargeStopoverFuel(cancelGroundGallons, lastData.Value, notifyUi: false);
+                    }
+
                     FlushExceedanceLog();
                     _telemetryLogger.StopFlightLog("CANCELADO_PELO_PILOTO", 0, _qualityService.GetQualityScore());
                     OnStatusChanged?.Invoke("CANCELANDO E SALVANDO ESTADO...");
@@ -1545,6 +1625,13 @@ namespace FlightCareer.UI.Services
                         InvalidateFlight(evt.Message);
                     }
                 }
+            }
+
+            // B-18: combustível posto no solo com o voo ativo (escala com motor ligado) é cobrado no aeródromo
+            if (_groundRefuel != null &&
+                _groundRefuel.Update(data.FuelTotalGallons, data.IsOnGround, _clock.UtcNow) is double groundGallons)
+            {
+                ChargeStopoverFuel(groundGallons, data, notifyUi: true);
             }
 
             // Panes nativas do MSFS (ENG FAILED, fogo, dano de motor/flap/trem, freios, vácuo) são detectadas pelo
@@ -2094,6 +2181,12 @@ namespace FlightCareer.UI.Services
                     // Sem piloto/aeronave não há como saber se foi fora de pista: fecha o blackbox mesmo assim
                     _telemetryLogger.StopFlightLog("VOO_CONCLUIDO", _qualityService.TouchdownFPM, _qualityService.GetQualityScore());
                     return;
+                }
+
+                // B-18: entrega ainda subindo quando o motor foi cortado (o voo fecha antes da janela de 10 s)
+                if (_groundRefuel?.Complete(data.FuelTotalGallons) is double finalGroundGallons)
+                {
+                    ChargeStopoverFuel(finalGroundGallons, data, notifyUi: false);
                 }
 
                 // Encontrar ICAO de destino (o mais próximo das coordenadas atuais)
