@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FlightCareer.Application.DTOs;
+using FlightCareer.Infrastructure.Replay;
 using FlightCareer.TestPilot.Audit;
 using FlightCareer.TestPilot.Scenarios.Chaos;
 
@@ -11,15 +12,19 @@ namespace FlightCareer.TestPilot.Engine
         public string InputPath { get; set; } = string.Empty;
         public List<string> RecPaths { get; set; } = new();
         public string? DbPath { get; set; }
+        public string? WorkDbConnectionString { get; set; }
         public string? Pilot { get; set; }
         public string? Aircraft { get; set; }
         public string? Mission { get; set; }
+        public string MissionPick { get; set; } = "melhor";
         public string Start { get; set; } = "auto";
         public int Seed { get; set; } = 1;
         public string? OutDir { get; set; }
+        public bool UseOutDirDirectly { get; set; }
         public bool KeepDb { get; set; }
         public string? Mutations { get; set; }
         public string? Chaos { get; set; }
+        public string? State { get; set; }
     }
 
     public sealed record CtdRecoveryInfo(
@@ -78,5 +83,6 @@ namespace FlightCareer.TestPilot.Engine
         public double WallSeconds { get; set; }
         public string RunDirectory { get; set; } = string.Empty;
         public string? BlackboxPath { get; set; }
+        public FlightTimeline? EffectiveTimeline { get; set; }
     }
 }

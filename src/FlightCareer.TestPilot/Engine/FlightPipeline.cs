@@ -31,11 +31,18 @@ namespace FlightCareer.TestPilot.Engine
         public AircraftLimitResolver LimitResolver { get; }
 
         public FlightPipeline(string workDbPath, DateTime startUtc, int seed)
+            : this(new WorkDbContextFactory(workDbPath), startUtc, seed)
         {
+        }
+
+        public FlightPipeline(WorkDbContextFactory factory, DateTime startUtc, int seed)
+        {
+            ArgumentNullException.ThrowIfNull(factory);
+
             Clock = new VirtualClock(startUtc);
             Sim = new SimConnectService { DebugMode = true };
             Frames = new SensorFrameReader(Sim);
-            Factory = new WorkDbContextFactory(workDbPath);
+            Factory = factory;
 
             _flightServiceContext = Factory.CreateDbContext();
             FlightService = new RecordingFlightService(
