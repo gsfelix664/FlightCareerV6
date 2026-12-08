@@ -16,10 +16,16 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
         TaxiSpeed,
         Steer,
         Brakes,
-        Skid
+        Skid,
+        Lights,
+        TakeoffFlaps,
+        LandingFlaps,
+        CarbHeat,
+        CarbIce,
+        Weather
     }
 
-    public sealed record MutationItem(MutationKind Kind, double? Value, int? TouchdownIndex);
+    public sealed record MutationItem(MutationKind Kind, double? Value, int? TouchdownIndex, string? TextValue = null);
 
     /// <summary>
     /// Faz o parse e a validação da lista de mutações (<c>--mutate</c>).
@@ -52,7 +58,47 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
                 items.Add(ParseItem(trimmed));
             }
 
+            ValidateCombinations(items);
+
             return items;
+        }
+
+        private static void ValidateCombinations(IReadOnlyList<MutationItem> items)
+        {
+            bool hasLights = false;
+            bool hasNoLights = false;
+            bool hasFlaps = false;
+            bool hasNoFlaps = false;
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                switch (items[i].Kind)
+                {
+                    case MutationKind.Lights:
+                        hasLights = true;
+                        break;
+                    case MutationKind.NoLights:
+                        hasNoLights = true;
+                        break;
+                    case MutationKind.TakeoffFlaps:
+                    case MutationKind.LandingFlaps:
+                        hasFlaps = true;
+                        break;
+                    case MutationKind.NoFlaps:
+                        hasNoFlaps = true;
+                        break;
+                }
+            }
+
+            if (hasLights && hasNoLights)
+            {
+                throw new ArgumentException("Não é possível combinar 'lights' com 'nolights' em --mutate.");
+            }
+
+            if (hasFlaps && hasNoFlaps)
+            {
+                throw new ArgumentException("Não é possível combinar 'toflaps'/'ldgflaps' com 'noflaps' em --mutate.");
+            }
         }
 
         private static MutationItem ParseItem(string token)
@@ -79,7 +125,13 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
                 "steer" => ParseBoundedScalar(MutationKind.Steer, token, valPart, min: 0.0, minInclusive: false, max: 3.0, maxInclusive: true),
                 "brakes" => ParseBoundedScalar(MutationKind.Brakes, token, valPart, min: 0.0, minInclusive: true, max: 1.0, maxInclusive: true),
                 "skid" => ParseBoundedScalar(MutationKind.Skid, token, valPart, min: 0.0, minInclusive: false, max: 30.0, maxInclusive: true),
-                _ => throw new ArgumentException($"Mutação desconhecida: '{name}'. Permitidas: vs, g, bank, tdspeed, noflaps, nolights, engcut, taxispeed, steer, brakes, skid.")
+                "lights" => ParseLights(token, valPart),
+                "toflaps" => ParseIntRange(MutationKind.TakeoffFlaps, token, valPart, min: 0, max: 8),
+                "ldgflaps" => ParseIntRange(MutationKind.LandingFlaps, token, valPart, min: 0, max: 8),
+                "carbheat" => ParseEnumText(MutationKind.CarbHeat, token, valPart, "on", "off", "random", "need"),
+                "carbice" => ParseBoundedScalar(MutationKind.CarbIce, token, valPart, min: -40.0, minInclusive: true, max: 40.0, maxInclusive: true),
+                "weather" => ParseEnumText(MutationKind.Weather, token, valPart, "claro", "vento", "chuva", "neve", "gelo", "nevoeiro"),
+                _ => throw new ArgumentException($"Mutação desconhecida: '{name}'. Permitidas: vs, g, bank, tdspeed, noflaps, nolights, engcut, taxispeed, steer, brakes, skid, lights, toflaps, ldgflaps, carbheat, carbice, weather.")
             };
         }
 
@@ -209,6 +261,98 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
             }
 
             return new MutationItem(kind, value, null);
+        }
+
+        private static MutationItem ParseLights(string token, string? valPart)
+        {
+            if (token.Contains('@'))
+            {
+                throw new ArgumentException($"A mutação '{token}' não aceita '@n'.");
+            }
+
+            if (valPart == null)
+            {
+                return new MutationItem(MutationKind.Lights, null, null, null);
+            }
+
+            if (valPart == "0")
+            {
+                return new MutationItem(MutationKind.Lights, null, null, "0");
+            }
+
+            string upper = valPart.ToUpperInvariant();
+            bool hasP = false, hasT = false, hasB = false, hasS = false, hasN = false;
+            foreach (char ch in upper)
+            {
+                switch (ch)
+                {
+                    case 'P': hasP = true; break;
+                    case 'T': hasT = true; break;
+                    case 'B': hasB = true; break;
+                    case 'S': hasS = true; break;
+                    case 'N': hasN = true; break;
+                    default:
+                        throw new ArgumentException($"Valor inválido para lights em --mutate '{token}'. Use letras de PTBSN ou '0'.");
+                }
+            }
+
+            string canonical = string.Concat(
+                hasP ? "P" : string.Empty,
+                hasT ? "T" : string.Empty,
+                hasB ? "B" : string.Empty,
+                hasS ? "S" : string.Empty,
+                hasN ? "N" : string.Empty);
+
+            return new MutationItem(MutationKind.Lights, null, null, canonical);
+        }
+
+        private static MutationItem ParseIntRange(MutationKind kind, string token, string? valPart, int min, int max)
+        {
+            if (token.Contains('@'))
+            {
+                throw new ArgumentException($"A mutação '{token}' não aceita '@n'.");
+            }
+
+            if (valPart == null)
+            {
+                return new MutationItem(kind, null, null);
+            }
+
+            if (!int.TryParse(valPart, NumberStyles.Integer, CultureInfo.InvariantCulture, out int value))
+            {
+                throw new ArgumentException($"Valor inteiro inválido em --mutate '{token}'.");
+            }
+
+            if (value < min || value > max)
+            {
+                throw new ArgumentException($"Valor fora da faixa em --mutate '{token}'. Use inteiro de {min} a {max}.");
+            }
+
+            return new MutationItem(kind, value, null);
+        }
+
+        private static MutationItem ParseEnumText(MutationKind kind, string token, string? valPart, params string[] allowed)
+        {
+            if (token.Contains('@'))
+            {
+                throw new ArgumentException($"A mutação '{token}' não aceita '@n'.");
+            }
+
+            if (valPart == null)
+            {
+                return new MutationItem(kind, null, null, null);
+            }
+
+            string normalized = valPart.ToLowerInvariant();
+            foreach (string candidate in allowed)
+            {
+                if (normalized == candidate)
+                {
+                    return new MutationItem(kind, null, null, candidate);
+                }
+            }
+
+            throw new ArgumentException($"Valor inválido em --mutate '{token}'. Permitidos: {string.Join(", ", allowed)}.");
         }
     }
 }
