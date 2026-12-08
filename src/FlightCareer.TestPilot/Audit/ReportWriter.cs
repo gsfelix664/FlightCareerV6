@@ -66,6 +66,15 @@ namespace FlightCareer.TestPilot.Audit
             string chaosText = r.ActiveChaos.Count > 0 ? string.Join("; ", r.ActiveChaos.Select(c => c.LogEntry)) : "nenhum";
             sb.AppendLine($"**Mutações:** {mutText}");
             sb.AppendLine($"**Caos:** {chaosText}");
+            if (r.Route is { HasAny: true })
+            {
+                var routeParts = new List<string>();
+                if (!string.IsNullOrWhiteSpace(r.Route.DivertIcao)) routeParts.Add($"divert={r.Route.DivertIcao} ({r.Route.DivertNm:F1} NM)");
+                if (r.Route.OffField) routeParts.Add("offfield");
+                if (r.Route.StopMinutes.HasValue) routeParts.Add($"stopgo={r.Route.StopMinutes.Value:G} min");
+                if (r.Route.FuelAddedGallons.HasValue) routeParts.Add($"groundfuel={r.Route.FuelAddedGallons.Value:G} gal");
+                sb.AppendLine($"**Rota:** {string.Join("; ", routeParts)}");
+            }
             sb.AppendLine($"**Contagem:** {okCount} OK · {warnCount} AVISO · {failCount} FALHA");
             sb.AppendLine();
 
@@ -132,6 +141,7 @@ namespace FlightCareer.TestPilot.Audit
             else if (r.Outcome != null)
             {
                 sb.AppendLine($"- **Sucesso:** {r.Outcome.Success}");
+                sb.AppendLine($"- **Destino:** {r.Outcome.Destination} (fora de campo: {r.Outcome.IsOffFieldLanding})");
                 sb.AppendLine($"- **Receita:** R$ {r.Outcome.Revenue.ToString("F2", PtBr)}");
                 sb.AppendLine($"- **XP:** {r.Outcome.XP}");
                 sb.AppendLine($"- **Mensagem:** {r.Outcome.Message}");
@@ -162,6 +172,15 @@ namespace FlightCareer.TestPilot.Audit
             }
             sb.AppendLine($"- **Tempo real:** {r.WallSeconds.ToString("F2", PtBr)} s ({r.EventsDelivered} eventos)");
             sb.AppendLine($"- **Combustível final a bordo:** {r.FinalOnboardFuelGallons.ToString("F1", PtBr)} gal");
+            if (r.Before != null && r.After != null)
+            {
+                sb.AppendLine($"- **Saldo (antes → depois):** R$ {r.Before.Balance.ToString("F2", PtBr)} → R$ {r.After.Balance.ToString("F2", PtBr)}");
+                sb.AppendLine($"- **FuelAmount hangar (antes → depois):** {r.Before.FuelAmount.ToString("F1", PtBr)} → {r.After.FuelAmount.ToString("F1", PtBr)} gal");
+                string txSummary = r.After.Transactions.Count == 0
+                    ? "nenhuma"
+                    : string.Join("; ", r.After.Transactions.Select(t => $"{t.Type} [{t.Category}] R$ {t.Amount.ToString("F2", PtBr)} ({t.Description})"));
+                sb.AppendLine($"- **Transações novas ({r.After.Transactions.Count}):** {txSummary}");
+            }
             sb.AppendLine($"- **Blackbox:** {r.BlackboxPath ?? "(nenhum gerado)"}");
             sb.AppendLine();
 

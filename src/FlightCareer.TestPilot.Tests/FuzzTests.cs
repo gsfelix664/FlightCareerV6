@@ -64,16 +64,20 @@ namespace FlightCareer.TestPilot.Tests
                 BuildShortSeed("voo-a", "a-input.jsonl.gz"),
                 BuildShortSeed("voo-b", "b-input.jsonl.gz")
             };
-            var prefixes = new[] { "PT-TST", "PR-ABC" };
+            var hangar = new[]
+            {
+                new HangarAircraft("PT-TST", "C172SP G1000"),
+                new HangarAircraft("PR-ABC", "C172SP G1000")
+            };
 
             var run1 = Enumerable.Range(0, 50)
-                .Select(i => FuzzCaseSampler.Sample(42, i, seeds, prefixes))
+                .Select(i => FuzzCaseSampler.Sample(42, i, seeds, hangar))
                 .ToList();
             var run2 = Enumerable.Range(0, 50)
-                .Select(i => FuzzCaseSampler.Sample(42, i, seeds, prefixes))
+                .Select(i => FuzzCaseSampler.Sample(42, i, seeds, hangar))
                 .ToList();
             var other = Enumerable.Range(0, 50)
-                .Select(i => FuzzCaseSampler.Sample(43, i, seeds, prefixes))
+                .Select(i => FuzzCaseSampler.Sample(43, i, seeds, hangar))
                 .ToList();
 
             Assert.Equal(run1, run2);
@@ -88,7 +92,12 @@ namespace FlightCareer.TestPilot.Tests
                 BuildShortSeed("voo-a", "a-input.jsonl.gz"),
                 BuildShortSeed("voo-b", "b-input.jsonl.gz")
             };
-            var prefixes = new[] { "PT-TST", "PR-ABC" };
+            var hangar = new[]
+            {
+                new HangarAircraft("PT-TST", "C172SP G1000"),
+                new HangarAircraft("PR-ABC", "C172SP G1000")
+            };
+            var prefixes = hangar.Select(h => h.Prefix).ToArray();
 
             var seenMutations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var seenChaos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -96,7 +105,7 @@ namespace FlightCareer.TestPilot.Tests
 
             for (int i = 0; i < 1000; i++)
             {
-                var c = FuzzCaseSampler.Sample(99, i, seeds, prefixes);
+                var c = FuzzCaseSampler.Sample(99, i, seeds, hangar);
 
                 Assert.Contains(c.EscolhaMissao, new[] { "melhor", "aleatoria" });
                 if (c.Aviao != null)
@@ -105,10 +114,12 @@ namespace FlightCareer.TestPilot.Tests
                 }
 
                 var muts = SplitTokens(c.Mutacoes);
+                var nonRouteMuts = muts.Where(m => !FuzzProfile.RouteMutationTokens.Contains(m, StringComparer.OrdinalIgnoreCase)).ToList();
                 var chaos = SplitTokens(c.Caos);
                 var states = SplitTokens(c.Estado);
 
-                Assert.InRange(muts.Count, 0, 4);
+                Assert.InRange(nonRouteMuts.Count, 0, 4);
+                Assert.InRange(muts.Count, 0, 6);
                 Assert.InRange(chaos.Count, 0, 2);
                 Assert.InRange(states.Count, 0, 2);
 
@@ -376,15 +387,14 @@ namespace FlightCareer.TestPilot.Tests
             var seedFlight = BuildShortSeed();
             var library = new SeedFlightLibrary(new[] { seedFlight });
 
-            // Encontra uma semente mestre onde iterações 0 e 2 não sorteiam 'refinish' (que falha por achado conhecido H-4a).
+            // Encontra uma semente mestre onde iterações 0 e 2 não sorteiam achados conhecidos (refinish, groundfuel, teleport).
             int masterSeed = 1;
-            var prefixes = new[] { "PT-TST" };
+            var hangar = new[] { new HangarAircraft("PT-TST", "C172SP G1000") };
             while (true)
             {
-                var c0 = FuzzCaseSampler.Sample(masterSeed, 0, library.Flights, prefixes);
-                var c2 = FuzzCaseSampler.Sample(masterSeed, 2, library.Flights, prefixes);
-                if (!c0.Caos.Contains("refinish", StringComparison.OrdinalIgnoreCase) &&
-                    !c2.Caos.Contains("refinish", StringComparison.OrdinalIgnoreCase))
+                var c0 = FuzzCaseSampler.Sample(masterSeed, 0, library.Flights, hangar);
+                var c2 = FuzzCaseSampler.Sample(masterSeed, 2, library.Flights, hangar);
+                if (!HasKnownFindingToken(c0) && !HasKnownFindingToken(c2))
                 {
                     break;
                 }
@@ -504,6 +514,11 @@ namespace FlightCareer.TestPilot.Tests
             Assert.Equal(@"C:\pasta db\flightcareer.db", parsed.DbPath);
             Assert.Equal("Piloto Teste", parsed.Pilot);
         }
+
+        private static bool HasKnownFindingToken(FuzzCase c) =>
+            c.Caos.Contains("refinish", StringComparison.OrdinalIgnoreCase) ||
+            c.Caos.Contains("teleport", StringComparison.OrdinalIgnoreCase) ||
+            c.Mutacoes.Contains("groundfuel", StringComparison.OrdinalIgnoreCase);
 
         private static List<string> SplitTokens(string raw) =>
             string.IsNullOrWhiteSpace(raw)

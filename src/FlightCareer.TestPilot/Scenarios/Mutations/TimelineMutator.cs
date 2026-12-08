@@ -16,7 +16,8 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
     public sealed record MutationResult(
         FlightTimeline Timeline,
         IReadOnlyList<string> ScenarioLog,
-        IReadOnlyList<string> ActiveMutationDescriptions);
+        IReadOnlyList<string> ActiveMutationDescriptions,
+        RouteScenario? Route = null);
 
     /// <summary>
     /// Aplica mutações determinísticas a uma linha do tempo e devolve uma linha do tempo reconstruída.
@@ -222,7 +223,8 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
         public static MutationResult Apply(
             FlightTimeline timeline,
             IReadOnlyList<MutationItem> mutations,
-            IRandomSource rng)
+            IRandomSource rng,
+            MutationContext? context = null)
         {
             ArgumentNullException.ThrowIfNull(timeline);
             ArgumentNullException.ThrowIfNull(mutations);
@@ -233,53 +235,86 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
                 return new MutationResult(timeline, Array.Empty<string>(), Array.Empty<string>());
             }
 
-            var touchdowns = TouchdownWindows.Find(timeline);
-            var ground = GroundSegments.Find(timeline);
-            var flapStats = FlightPhases.AnalyzeFlaps(timeline);
-            var resolved = new List<ResolvedMutation>(mutations.Count);
+            var standardMutations = new List<MutationItem>(mutations.Count);
+            var routeMutations = new List<MutationItem>();
+            foreach (var m in mutations)
+            {
+                if (m.Kind is MutationKind.Divert or MutationKind.OffField or MutationKind.StopGo or MutationKind.GroundFuel)
+                {
+                    routeMutations.Add(m);
+                }
+                else
+                {
+                    standardMutations.Add(m);
+                }
+            }
+
             var scenarioLog = new List<string>();
             var activeDescriptions = new List<string>();
+            var workingTimeline = timeline;
 
-            foreach (var item in mutations)
+            if (standardMutations.Count > 0)
             {
-                var r = ResolveMutation(item, timeline, touchdowns, ground, flapStats, rng, scenarioLog);
-                resolved.Add(r);
-                scenarioLog.Add($"mutate: {r.Description}");
-                activeDescriptions.Add(r.Description);
-            }
+                var touchdowns = TouchdownWindows.Find(workingTimeline);
+                var ground = GroundSegments.Find(workingTimeline);
+                var flapStats = FlightPhases.AnalyzeFlaps(workingTimeline);
+                var resolved = new List<ResolvedMutation>(standardMutations.Count);
 
-            ResolveSkidSegments(timeline, ground, resolved, scenarioLog);
-
-            var executionOrder = resolved
-                .OrderBy(m => GetApplicationPriority(m.Kind))
-                .ToList();
-
-            var state = new ApplyState
-            {
-                IsCurrentPositionValid = FlightPhases.GetInitialPositionValidity(timeline)
-            };
-            var newInputs = new List<SimInputEntry>();
-            var newFrames = new List<SensorFrame>();
-
-            foreach (var evt in timeline.Events)
-            {
-                if (evt.Input != null)
+                foreach (var item in standardMutations)
                 {
-                    newInputs.Add(MutateInput(evt.Input, evt.Utc, executionOrder, state, scenarioLog));
+                    var r = ResolveMutation(item, workingTimeline, touchdowns, ground, flapStats, rng, scenarioLog);
+                    resolved.Add(r);
+                    scenarioLog.Add($"mutate: {r.Description}");
+                    activeDescriptions.Add(r.Description);
                 }
-                else if (evt.Frame != null)
+
+                ResolveSkidSegments(workingTimeline, ground, resolved, scenarioLog);
+
+                var executionOrder = resolved
+                    .OrderBy(m => GetApplicationPriority(m.Kind))
+                    .ToList();
+
+                var state = new ApplyState
                 {
-                    newFrames.Add(MutateFrame(evt.Frame, evt.Utc, executionOrder, state));
+                    IsCurrentPositionValid = FlightPhases.GetInitialPositionValidity(workingTimeline)
+                };
+                var newInputs = new List<SimInputEntry>();
+                var newFrames = new List<SensorFrame>();
+
+                foreach (var evt in workingTimeline.Events)
+                {
+                    if (evt.Input != null)
+                    {
+                        newInputs.Add(MutateInput(evt.Input, evt.Utc, executionOrder, state, scenarioLog));
+                    }
+                    else if (evt.Frame != null)
+                    {
+                        newFrames.Add(MutateFrame(evt.Frame, evt.Utc, executionOrder, state));
+                    }
+                }
+
+                if (resolved.Any(m => m.Kind == MutationKind.Steer && m.Segments.Count > 0) && !state.SawSteerKeyInTaxi)
+                {
+                    scenarioLog.Add("aviso: steer sem gear-steer-angle-pct no REC");
+                }
+
+                workingTimeline = FlightTimeline.Build(newInputs, newFrames);
+            }
+
+            RouteScenario? routeScenario = null;
+            if (routeMutations.Count > 0)
+            {
+                var routeOutcome = RouteMutations.Apply(workingTimeline, routeMutations, rng, context);
+                workingTimeline = routeOutcome.Timeline;
+                scenarioLog.AddRange(routeOutcome.ScenarioLog);
+                activeDescriptions.AddRange(routeOutcome.AppliedDescriptions);
+                if (routeOutcome.Route.HasAny)
+                {
+                    routeScenario = routeOutcome.Route;
                 }
             }
 
-            if (resolved.Any(m => m.Kind == MutationKind.Steer && m.Segments.Count > 0) && !state.SawSteerKeyInTaxi)
-            {
-                scenarioLog.Add("aviso: steer sem gear-steer-angle-pct no REC");
-            }
-
-            var mutatedTimeline = FlightTimeline.Build(newInputs, newFrames);
-            return new MutationResult(mutatedTimeline, scenarioLog, activeDescriptions);
+            return new MutationResult(workingTimeline, scenarioLog, activeDescriptions, routeScenario);
         }
 
         private static ResolvedMutation ResolveMutation(
@@ -577,59 +612,39 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
                 double accumSec = 0.0;
                 DateTime? skidStartUtc = null;
                 DateTime skidEndUtc = DateTime.MinValue;
-                bool hasFramesInRollout = false;
-                DateTime? prevFrameUtc = null;
+                DateTime? prevQualifyingTelUtc = null;
 
                 foreach (var evt in timeline.Events)
                 {
-                    if (evt.Frame == null) continue;
+                    if (evt.Input is not { Kind: "tel" }) continue;
+                    if (!lastRollout.Contains(evt.Utc)) continue;
 
-                    if (lastRollout.Contains(evt.Utc))
+                    var tel = evt.Input.As<SimTelemetry>();
+                    if (!FlightPhases.HasValidPosition(tel)) continue;
+
+                    double gs = ApplyTaxiSpeedFactors(tel.GroundSpeed, evt.Utc, taxiSpeedFactors);
+                    if (gs <= SkidMinGroundSpeedKt)
                     {
-                        hasFramesInRollout = true;
-                        if (TryGetFrameGroundSpeed(evt.Frame.Values, out double gs))
-                        {
-                            gs = ApplyTaxiSpeedFactors(gs, evt.Utc, taxiSpeedFactors);
-                            if (gs > SkidMinGroundSpeedKt && accumSec < targetSec)
-                            {
-                                double simRate = evt.Frame.SimulationRate > 0 ? evt.Frame.SimulationRate : 1.0;
-                                double dt = prevFrameUtc.HasValue
-                                    ? Math.Max(0.0, (evt.Utc - prevFrameUtc.Value).TotalSeconds) * simRate
-                                    : 0.0;
-                                accumSec += dt;
-                                skidStartUtc ??= evt.Utc;
-                                skidEndUtc = evt.Utc;
-                            }
-                        }
+                        continue;
                     }
 
-                    prevFrameUtc = evt.Utc;
-                }
-
-                if (!hasFramesInRollout)
-                {
-                    DateTime? prevTelUtc = null;
-                    foreach (var evt in timeline.Events)
+                    if (!skidStartUtc.HasValue)
                     {
-                        if (evt.Input is not { Kind: "tel" }) continue;
+                        skidStartUtc = evt.Utc;
+                        skidEndUtc = evt.Utc;
+                        prevQualifyingTelUtc = evt.Utc;
+                        continue;
+                    }
 
-                        if (lastRollout.Contains(evt.Utc))
-                        {
-                            var tel = evt.Input.As<SimTelemetry>();
-                            double gs = ApplyTaxiSpeedFactors(tel.GroundSpeed, evt.Utc, taxiSpeedFactors);
-                            if (gs > SkidMinGroundSpeedKt && accumSec < targetSec)
-                            {
-                                double simRate = tel.SimulationRate > 0 ? tel.SimulationRate : 1.0;
-                                double dt = prevTelUtc.HasValue
-                                    ? Math.Max(0.0, (evt.Utc - prevTelUtc.Value).TotalSeconds) * simRate
-                                    : 0.0;
-                                accumSec += dt;
-                                skidStartUtc ??= evt.Utc;
-                                skidEndUtc = evt.Utc;
-                            }
-                        }
-
-                        prevTelUtc = evt.Utc;
+                    if (accumSec < targetSec - 1e-9)
+                    {
+                        double simRate = tel.SimulationRate > 0 ? tel.SimulationRate : 1.0;
+                        double dt = prevQualifyingTelUtc.HasValue
+                            ? Math.Max(0.0, (evt.Utc - prevQualifyingTelUtc.Value).TotalSeconds) * simRate
+                            : 0.0;
+                        accumSec += dt;
+                        skidEndUtc = evt.Utc;
+                        prevQualifyingTelUtc = evt.Utc;
                     }
                 }
 
@@ -909,6 +924,29 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
 
                 return changed
                     ? entry with { Data = JsonSerializer.SerializeToElement(fast, JsonOpts) }
+                    : entry;
+            }
+
+            if (entry.Kind == "failure")
+            {
+                var failure = entry.As<SimFailureState>();
+                bool changed = false;
+
+                foreach (var m in mutations)
+                {
+                    switch (m.Kind)
+                    {
+                        case MutationKind.TakeoffFlaps when state.IsCurrentPositionValid && m.Flaps?.Window != null && m.Flaps.Window.Contains(utc):
+                        case MutationKind.LandingFlaps when state.IsCurrentPositionValid && m.Flaps?.Window != null && m.Flaps.Window.Contains(utc):
+                            failure.FlapsHandleIndex = m.Flaps!.TargetIndex;
+                            failure.TrailingEdgeFlapsLeftPercent = m.Flaps.LeftTrailingEdge;
+                            changed = true;
+                            break;
+                    }
+                }
+
+                return changed
+                    ? entry with { Data = JsonSerializer.SerializeToElement(failure, JsonOpts) }
                     : entry;
             }
 

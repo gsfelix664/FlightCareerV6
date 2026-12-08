@@ -330,12 +330,25 @@ namespace FlightCareer.TestPilot.Tests
             });
 
             double skidAccumSec = 0.0;
-            for (int i = 1; i < mutFrames.Count; i++)
+            var mutTels = result.Timeline.Events
+                .Where(e => e.Input is { Kind: "tel" })
+                .Select(e => (e.Utc, Tel: e.Input!.As<SimTelemetry>()))
+                .ToList();
+            var skidTelUtcs = new HashSet<DateTime>(
+                skidFrames.Select(f => f.ReceivedUtc));
+            DateTime? firstSkidTelUtc = null;
+            DateTime? lastSkidTelUtc = null;
+            foreach (var (utc, tel) in mutTels)
             {
-                if (mutFrames[i].Values.TryGetValue("gear-is-skidding", out double sk) && sk >= 0.5)
+                if (skidTelUtcs.Contains(utc))
                 {
-                    skidAccumSec += (mutFrames[i].ReceivedUtc - mutFrames[i - 1].ReceivedUtc).TotalSeconds;
+                    firstSkidTelUtc ??= utc;
+                    lastSkidTelUtc = utc;
                 }
+            }
+            if (firstSkidTelUtc.HasValue && lastSkidTelUtc.HasValue)
+            {
+                skidAccumSec = (lastSkidTelUtc.Value - firstSkidTelUtc.Value).TotalSeconds;
             }
             Assert.InRange(skidAccumSec, 2.5, 3.5);
 
@@ -356,6 +369,72 @@ namespace FlightCareer.TestPilot.Tests
                 .ToList();
             Assert.NotEmpty(highSkidFrames);
             Assert.All(highSkidFrames, f => Assert.InRange(f.Values["brake-left-position"], 0.8 * 32767.0 - 1.0, 0.8 * 32767.0 + 1.0));
+        }
+
+        [Fact]
+        public void Skid_MeasuresCadenceByTelemetryNotFrames()
+        {
+            var startUtc = new DateTime(2026, 12, 8, 15, 0, 0, DateTimeKind.Utc);
+            var jsonOpts = new JsonSerializerOptions { IncludeFields = true };
+            var inputs = new List<SimInputEntry>();
+            var frames = new List<SensorFrame>();
+
+            // 0..15: no ar (16 s), 16..55: solo rollout (40 s, GS > 12 kt nos primeiros 12 s)
+            for (int t = 0; t <= 55; t++)
+            {
+                bool onGround = t >= 16;
+                double gs = !onGround ? 70.0 : (t < 28 ? 35.0 - (t - 16) * 1.5 : 0.0);
+                var tel = new SimTelemetry
+                {
+                    Title = "C152",
+                    Latitude = -23.0 + (t * 0.0005),
+                    Longitude = -46.0,
+                    OnGround = onGround ? 1.0 : 0.0,
+                    EngineRunning = 1.0,
+                    GroundSpeed = gs,
+                    Airspeed = gs,
+                    SimulationRate = 1.0
+                };
+                inputs.Add(new SimInputEntry(t, "tel", JsonSerializer.SerializeToElement(tel, jsonOpts))
+                {
+                    Utc = startUtc.AddSeconds(t)
+                });
+            }
+
+            // Frames a 2,5 Hz (a cada 400 ms exatos)
+            for (int step = 0; step <= 138; step++)
+            {
+                double t = step * 0.4;
+                bool onGround = step * 400 >= 16000;
+                double gs = !onGround ? 70.0 : (t < 28.0 ? 35.0 - (t - 16.0) * 1.5 : 0.0);
+                frames.Add(new SensorFrame(
+                    new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["ctx-sim-on-ground"] = onGround ? 1.0 : 0.0,
+                        ["ground-velocity"] = gs,
+                        ["gear-is-skidding"] = 0.0
+                    },
+                    startUtc.AddMilliseconds(step * 400),
+                    1.0));
+            }
+
+            var timeline = FlightTimeline.Build(inputs, frames);
+            var res = TimelineMutator.Apply(timeline, MutationSpec.Parse("skid=3"), new SystemRandomSource(1));
+
+            var skidTels = res.Timeline.Events
+                .Where(e => e.Input is { Kind: "tel" })
+                .Select(e => (e.Utc, Tel: e.Input!.As<SimTelemetry>()))
+                .Where(x => x.Tel.BrakeLeftPosition >= 16383.5 - 1e-6)
+                .ToList();
+            Assert.Equal(4, skidTels.Count);
+            Assert.Equal(3.0, (skidTels[^1].Utc - skidTels[0].Utc).TotalSeconds, precision: 6);
+
+            var skidFrames = res.Timeline.Events
+                .Where(e => e.Frame != null && e.Frame.Values.TryGetValue("gear-is-skidding", out double sk) && sk >= 0.5)
+                .Select(e => e.Frame!)
+                .ToList();
+            Assert.Equal(8, skidFrames.Count); // 16.0, 16.4, ..., 18.8 (2,8 s em grade 0,4 s)
+            Assert.InRange((skidFrames[^1].ReceivedUtc - skidFrames[0].ReceivedUtc).TotalSeconds, 2.7, 3.1);
         }
 
         [Fact]

@@ -23,13 +23,13 @@ namespace FlightCareer.TestPilot.Fuzz
             int master,
             int iteration,
             IReadOnlyList<SeedFlight> seeds,
-            IReadOnlyList<string> hangarPrefixes)
+            IReadOnlyList<HangarAircraft> hangar)
         {
             if (seeds == null || seeds.Count == 0)
             {
                 throw new ArgumentException("Nenhuma semente de voo disponível para sorteio.", nameof(seeds));
             }
-            ArgumentNullException.ThrowIfNull(hangarPrefixes);
+            ArgumentNullException.ThrowIfNull(hangar);
 
             int caseSeed = CaseSeed(master, iteration);
             var rng = new SystemRandomSource(caseSeed);
@@ -37,12 +37,19 @@ namespace FlightCareer.TestPilot.Fuzz
             // 1. Voo semente
             var seedFlight = seeds[NextIndex(rng, seeds.Count)];
 
-            // 2. Avião (50% null = automático pelo título, 50% uniforme entre prefixos do hangar)
+            // 2. Avião (50% null = automático pelo título, 50% uniforme entre prefixos compatíveis do hangar)
+            string? seedModel = seedFlight.AircraftModel ?? SeedFlightLibrary.ResolveModelFromTitle(
+                seedFlight.AircraftTitle ?? SeedFlightLibrary.ExtractFirstTelTitle(seedFlight.Timeline),
+                hangar.Select(h => h.Model));
+            var compatibleHangar = string.IsNullOrWhiteSpace(seedModel)
+                ? new List<HangarAircraft>()
+                : hangar.Where(h => string.Equals(h.Model, seedModel, StringComparison.OrdinalIgnoreCase)).ToList();
+
             string? aircraft = null;
             bool useExplicitAircraft = rng.NextDouble() < FuzzProfile.ExplicitAircraftProbability;
-            if (useExplicitAircraft && hangarPrefixes.Count > 0)
+            if (useExplicitAircraft && compatibleHangar.Count > 0)
             {
-                aircraft = hangarPrefixes[NextIndex(rng, hangarPrefixes.Count)];
+                aircraft = compatibleHangar[NextIndex(rng, compatibleHangar.Count)].Prefix;
             }
 
             // 3. Escolha de missão (70% melhor, 30% aleatoria)
@@ -63,6 +70,19 @@ namespace FlightCareer.TestPilot.Fuzz
                     if (compatibleGround.Count > 0)
                     {
                         mutations[0] = compatibleGround[NextIndex(rng, compatibleGround.Count)];
+                    }
+                }
+            }
+
+            // 4b. Combinação de rota (25 %)
+            if (rng.NextDouble() < FuzzProfile.RouteProbability && FuzzProfile.RouteCombos.Length > 0)
+            {
+                string combo = FuzzProfile.RouteCombos[NextIndex(rng, FuzzProfile.RouteCombos.Length)];
+                foreach (var token in combo.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    if (FuzzProfile.IsCompatibleWithAll(token, mutations))
+                    {
+                        mutations.Add(token);
                     }
                 }
             }

@@ -72,6 +72,7 @@ namespace FlightCareer.TestPilot.Audit
             checks.Add(CheckCustoManutencao(r));
             checks.Add(CheckLocal(r));
             checks.Add(CheckCombustivelHangar(r));
+            checks.Add(CheckCombustivelPago(r));
             checks.Add(CheckBlackbox(r));
             checks.Add(CheckErrosApp(r));
             checks.Add(CheckAlertasErro(r));
@@ -79,6 +80,11 @@ namespace FlightCareer.TestPilot.Audit
             if (r.HasScenario)
             {
                 AddChaosChecks(r, checks);
+            }
+
+            if (r.Route is { HasAny: true })
+            {
+                AddRouteChecks(r, checks);
             }
 
             return ApplyScenarioPolicy(r, checks);
@@ -781,6 +787,42 @@ namespace FlightCareer.TestPilot.Audit
                 : new AuditCheck("combustivel_hangar", AuditStatus.Falha, expected, observed, $"Diferença: {diff.ToString("F2", PtBr)} gal", AuditClass.Esperado);
         }
 
+        private static AuditCheck CheckCombustivelPago(ReplayResult r)
+        {
+            if (r.Before == null || r.After == null)
+            {
+                return new AuditCheck(
+                    "combustivel_pago",
+                    AuditStatus.Aviso,
+                    "Sem ganho > tolerância sem despesa Combustível",
+                    "Sem snapshot",
+                    "Before ou After ausente.",
+                    AuditClass.Invariante);
+            }
+
+            double ganho = r.After.FuelAmount - r.Before.FuelAmount;
+            double tol = Math.Max(1.0, 0.02 * r.Before.FuelAmount);
+            bool hasFuelExpense = r.After.Transactions.Any(t =>
+                t.Type == TransactionType.Expense &&
+                string.Equals(t.Category, "Combustível", StringComparison.OrdinalIgnoreCase));
+
+            string expected = $"ΔFuel ≤ {tol.ToString("F1", PtBr)} gal ou despesa Combustível";
+            string observed = $"ΔFuel={(ganho >= 0 ? "+" : string.Empty)}{ganho.ToString("F1", PtBr)} gal, despesa={(hasFuelExpense ? "Sim" : "Não")}";
+
+            if (ganho <= tol || hasFuelExpense)
+            {
+                return new AuditCheck("combustivel_pago", AuditStatus.Ok, expected, observed, string.Empty, AuditClass.Invariante);
+            }
+
+            return new AuditCheck(
+                "combustivel_pago",
+                AuditStatus.Falha,
+                expected,
+                observed,
+                $"+{ganho.ToString("F1", PtBr)} gal sem cobrança",
+                AuditClass.Invariante);
+        }
+
         private static AuditCheck CheckBlackbox(ReplayResult r)
         {
             if (string.IsNullOrWhiteSpace(r.BlackboxPath) || !File.Exists(r.BlackboxPath))
@@ -1021,6 +1063,156 @@ namespace FlightCareer.TestPilot.Audit
                             AuditClass.Invariante));
                         break;
                     }
+                }
+            }
+        }
+
+        private static void AddRouteChecks(ReplayResult r, List<AuditCheck> checks)
+        {
+            var route = r.Route;
+            if (route == null) return;
+
+            bool abortedBeforeFinish = r.CtdRecovery != null || r.TotalLoss || r.Cancelled;
+
+            if (!string.IsNullOrWhiteSpace(route.DivertIcao))
+            {
+                if (abortedBeforeFinish)
+                {
+                    checks.Add(new AuditCheck(
+                        "cenario_divert",
+                        AuditStatus.Aviso,
+                        $"Pouso desviado para {route.DivertIcao}",
+                        "não se aplica: voo encerrado antes da finalização",
+                        string.Empty,
+                        AuditClass.Invariante));
+                }
+                else if (r.Outcome == null || r.After == null)
+                {
+                    checks.Add(new AuditCheck(
+                        "cenario_divert",
+                        AuditStatus.Falha,
+                        $"Pouso desviado para {route.DivertIcao}",
+                        "Outcome ou After ausente",
+                        "Voo não finalizou com Outcome/snapshot.",
+                        AuditClass.Invariante));
+                }
+                else
+                {
+                    string divertIcao = route.DivertIcao;
+                    string missionDest = r.Prepared?.MissionDestinationIcao ?? string.Empty;
+                    bool destOk = string.Equals(r.Outcome.Destination, divertIcao, StringComparison.OrdinalIgnoreCase);
+                    bool onFieldOk = !r.Outcome.IsOffFieldLanding;
+                    bool locOk = string.Equals(r.After.AircraftLocationIcao, divertIcao, StringComparison.OrdinalIgnoreCase);
+                    bool sameAsMissionDest = !string.IsNullOrWhiteSpace(missionDest) &&
+                                             string.Equals(divertIcao, missionDest, StringComparison.OrdinalIgnoreCase);
+
+                    if (sameAsMissionDest)
+                    {
+                        bool basicOk = destOk && onFieldOk && locOk;
+                        checks.Add(new AuditCheck(
+                            "cenario_divert",
+                            basicOk ? AuditStatus.Aviso : AuditStatus.Falha,
+                            $"Destino={divertIcao}, !IsOffField, Avião={divertIcao}",
+                            $"Dest={r.Outcome.Destination}, OffField={r.Outcome.IsOffFieldLanding}, Avião={r.After.AircraftLocationIcao}",
+                            basicOk ? $"Desvio caiu no destino do contrato ({missionDest})." : "Desvio no destino do contrato com estado inconsistente.",
+                            AuditClass.Invariante));
+                    }
+                    else
+                    {
+                        string? preparedId = r.Prepared?.MissionId.ToString();
+                        bool hasMissionIncome = r.After.Transactions.Any(t =>
+                            t.Type == TransactionType.Income &&
+                            string.Equals(t.Category, "Missão", StringComparison.Ordinal) &&
+                            (preparedId == null || string.Equals(t.RelatedMissionId, preparedId, StringComparison.OrdinalIgnoreCase)));
+                        bool missionKept = r.After.MissionExists && r.After.MissionIsAccepted;
+                        bool ok = destOk && onFieldOk && locOk && !hasMissionIncome && missionKept;
+
+                        string observed = $"Dest={r.Outcome.Destination}, OffField={r.Outcome.IsOffFieldLanding}, Avião={r.After.AircraftLocationIcao}, ReceitaMissão={hasMissionIncome}, MissãoAceita={missionKept}";
+                        checks.Add(new AuditCheck(
+                            "cenario_divert",
+                            ok ? AuditStatus.Ok : AuditStatus.Falha,
+                            $"Dest={divertIcao}, !OffField, Avião={divertIcao}, sem receita Missão, contrato aceito",
+                            observed,
+                            ok ? string.Empty : "Desvio não preservou contrato/local/pagamento conforme esperado.",
+                            AuditClass.Invariante));
+                    }
+                }
+            }
+
+            if (route.OffField)
+            {
+                if (abortedBeforeFinish)
+                {
+                    checks.Add(new AuditCheck(
+                        "cenario_offfield",
+                        AuditStatus.Aviso,
+                        "IsOffFieldLanding=true",
+                        "não se aplica: voo encerrado antes da finalização",
+                        string.Empty,
+                        AuditClass.Invariante));
+                }
+                else if (r.Outcome == null || r.After == null)
+                {
+                    checks.Add(new AuditCheck(
+                        "cenario_offfield",
+                        AuditStatus.Falha,
+                        "IsOffFieldLanding=true",
+                        "Outcome ou After ausente",
+                        "Voo não finalizou com Outcome/snapshot.",
+                        AuditClass.Invariante));
+                }
+                else
+                {
+                    bool offFieldOk = r.Outcome.IsOffFieldLanding;
+                    string missionDest = r.Prepared?.MissionDestinationIcao ?? string.Empty;
+                    bool atMissionDest = !string.IsNullOrWhiteSpace(missionDest) &&
+                                         string.Equals(r.Outcome.Destination, missionDest, StringComparison.OrdinalIgnoreCase);
+                    string? preparedId = r.Prepared?.MissionId.ToString();
+                    bool hasMissionIncome = r.After.Transactions.Any(t =>
+                        t.Type == TransactionType.Income &&
+                        string.Equals(t.Category, "Missão", StringComparison.Ordinal) &&
+                        (preparedId == null || string.Equals(t.RelatedMissionId, preparedId, StringComparison.OrdinalIgnoreCase)));
+
+                    bool ok = offFieldOk && (atMissionDest || !hasMissionIncome);
+                    string observed = $"OffField={r.Outcome.IsOffFieldLanding}, Dest={r.Outcome.Destination}, ReceitaMissão={hasMissionIncome}";
+                    checks.Add(new AuditCheck(
+                        "cenario_offfield",
+                        ok ? AuditStatus.Ok : AuditStatus.Falha,
+                        "IsOffFieldLanding=true e sem receita Missão se fora do destino",
+                        observed,
+                        ok ? string.Empty : "Pouso fora de campo não marcado ou pagou contrato fora do destino.",
+                        AuditClass.Invariante));
+                }
+            }
+
+            if (route.StopMinutes is > 0.0)
+            {
+                if (abortedBeforeFinish)
+                {
+                    checks.Add(new AuditCheck(
+                        "cenario_stopgo",
+                        AuditStatus.Aviso,
+                        $"Finished com >= {Math.Floor(route.StopMinutes.Value):F0} min",
+                        "não se aplica: voo encerrado antes da finalização",
+                        string.Empty,
+                        AuditClass.Invariante));
+                }
+                else
+                {
+                    int minMinutes = (int)Math.Floor(route.StopMinutes.Value);
+                    bool finishedOk = r.Finished && r.Outcome != null;
+                    bool flightsOk = r.After?.Flights.Count == 1;
+                    int flightMin = r.Outcome?.FlightTimeMinutes ?? 0;
+                    bool durOk = flightMin >= minMinutes;
+                    bool ok = finishedOk && flightsOk && durOk;
+
+                    checks.Add(new AuditCheck(
+                        "cenario_stopgo",
+                        ok ? AuditStatus.Ok : AuditStatus.Falha,
+                        $"Finished=true, 1 voo novo, FlightTimeMinutes >= {minMinutes}",
+                        $"Finished={r.Finished}, Voos={r.After?.Flights.Count ?? 0}, Tempo={flightMin} min",
+                        ok ? string.Empty : "Parada sintética não preservou voo único ou duração mínima.",
+                        AuditClass.Invariante));
                 }
             }
         }

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
+using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Sensors;
 using FlightCareer.Infrastructure.Replay;
 using FlightCareer.Infrastructure.Services;
@@ -12,7 +13,14 @@ using FlightCareer.TestPilot.Engine;
 
 namespace FlightCareer.TestPilot.Fuzz
 {
-    public sealed record SeedFlight(string Name, string InputPath, FlightTimeline Timeline);
+    public sealed record HangarAircraft(string Prefix, string Model);
+
+    public sealed record SeedFlight(
+        string Name,
+        string InputPath,
+        FlightTimeline Timeline,
+        string? AircraftTitle = null,
+        string? AircraftModel = null);
 
     /// <summary>
     /// Carrega uma única vez os voos gravados usados como sementes pelo lote <c>fuzz</c>.
@@ -101,7 +109,11 @@ namespace FlightCareer.TestPilot.Fuzz
                         throw new InvalidOperationException($"A semente '{inputPath}' produziu uma linha do tempo vazia.");
                     }
 
-                    seeds.Add(new SeedFlight(ResolveFlightName(inputPath), inputPath, timeline));
+                    seeds.Add(new SeedFlight(
+                        ResolveFlightName(inputPath),
+                        inputPath,
+                        timeline,
+                        ExtractFirstTelTitle(timeline)));
                 }
                 catch (IOException ex) when (fromDirectory)
                 {
@@ -116,6 +128,39 @@ namespace FlightCareer.TestPilot.Fuzz
             }
 
             return Task.FromResult(new SeedFlightLibrary(seeds));
+        }
+
+        public static string? ExtractFirstTelTitle(FlightTimeline timeline)
+        {
+            if (timeline == null) return null;
+
+            foreach (var e in timeline.Events)
+            {
+                if (e.Input is not { Kind: "tel" }) continue;
+                var tel = e.Input.As<SimTelemetry>();
+                if (!string.IsNullOrWhiteSpace(tel.Title))
+                {
+                    return tel.Title.Trim();
+                }
+            }
+
+            return null;
+        }
+
+        public static string? ResolveModelFromTitle(string? title, IEnumerable<string> knownModels)
+        {
+            if (string.IsNullOrWhiteSpace(title) || knownModels == null)
+            {
+                return null;
+            }
+
+            string trimmedTitle = title.Trim();
+            return knownModels
+                .Where(m => !string.IsNullOrWhiteSpace(m) &&
+                            trimmedTitle.StartsWith(m.Trim(), StringComparison.OrdinalIgnoreCase))
+                .Select(m => m.Trim())
+                .OrderByDescending(m => m.Length)
+                .FirstOrDefault();
         }
 
         private static string ResolveFlightName(string inputPath)

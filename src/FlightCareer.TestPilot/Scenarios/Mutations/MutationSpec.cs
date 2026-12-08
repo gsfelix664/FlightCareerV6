@@ -22,7 +22,11 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
         LandingFlaps,
         CarbHeat,
         CarbIce,
-        Weather
+        Weather,
+        Divert,
+        OffField,
+        StopGo,
+        GroundFuel
     }
 
     public sealed record MutationItem(MutationKind Kind, double? Value, int? TouchdownIndex, string? TextValue = null);
@@ -69,6 +73,8 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
             bool hasNoLights = false;
             bool hasFlaps = false;
             bool hasNoFlaps = false;
+            bool hasDivert = false;
+            bool hasOffField = false;
 
             for (int i = 0; i < items.Count; i++)
             {
@@ -87,6 +93,12 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
                     case MutationKind.NoFlaps:
                         hasNoFlaps = true;
                         break;
+                    case MutationKind.Divert:
+                        hasDivert = true;
+                        break;
+                    case MutationKind.OffField:
+                        hasOffField = true;
+                        break;
                 }
             }
 
@@ -99,6 +111,11 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
             {
                 throw new ArgumentException("Não é possível combinar 'toflaps'/'ldgflaps' com 'noflaps' em --mutate.");
             }
+
+            if (hasDivert && hasOffField)
+            {
+                throw new ArgumentException("Não é possível combinar 'divert' com 'offfield' em --mutate.");
+            }
         }
 
         private static MutationItem ParseItem(string token)
@@ -106,6 +123,13 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
             int eqIdx = token.IndexOf('=');
             string name = (eqIdx >= 0 ? token[..eqIdx] : token).Trim().ToLowerInvariant();
             string? valPart = eqIdx >= 0 ? token[(eqIdx + 1)..].Trim() : null;
+
+            if (eqIdx < 0 && name.StartsWith("stopgo@", StringComparison.Ordinal))
+            {
+                int atPos = token.IndexOf('@');
+                name = "stopgo";
+                valPart = token[atPos..].Trim();
+            }
 
             if (eqIdx >= 0 && string.IsNullOrEmpty(valPart))
             {
@@ -131,7 +155,11 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
                 "carbheat" => ParseEnumText(MutationKind.CarbHeat, token, valPart, "on", "off", "random", "need"),
                 "carbice" => ParseBoundedScalar(MutationKind.CarbIce, token, valPart, min: -40.0, minInclusive: true, max: 40.0, maxInclusive: true),
                 "weather" => ParseEnumText(MutationKind.Weather, token, valPart, "claro", "vento", "chuva", "neve", "gelo", "nevoeiro"),
-                _ => throw new ArgumentException($"Mutação desconhecida: '{name}'. Permitidas: vs, g, bank, tdspeed, noflaps, nolights, engcut, taxispeed, steer, brakes, skid, lights, toflaps, ldgflaps, carbheat, carbice, weather.")
+                "divert" => ParseBoundedScalar(MutationKind.Divert, token, valPart, min: 3.0, minInclusive: true, max: 150.0, maxInclusive: true),
+                "offfield" => ParseFlagOnly(MutationKind.OffField, token, valPart),
+                "stopgo" => ParseStopGo(token, valPart),
+                "groundfuel" => ParseBoundedScalar(MutationKind.GroundFuel, token, valPart, min: 0.0, minInclusive: false, max: 500.0, maxInclusive: true),
+                _ => throw new ArgumentException($"Mutação desconhecida: '{name}'. Permitidas: vs, g, bank, tdspeed, noflaps, nolights, engcut, taxispeed, steer, brakes, skid, lights, toflaps, ldgflaps, carbheat, carbice, weather, divert, offfield, stopgo, groundfuel.")
             };
         }
 
@@ -353,6 +381,53 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
             }
 
             throw new ArgumentException($"Valor inválido em --mutate '{token}'. Permitidos: {string.Join(", ", allowed)}.");
+        }
+
+        private static MutationItem ParseStopGo(string token, string? valPart)
+        {
+            if (valPart == null)
+            {
+                return new MutationItem(MutationKind.StopGo, null, null);
+            }
+
+            int atIdx = valPart.IndexOf('@');
+            string numRaw = (atIdx >= 0 ? valPart[..atIdx] : valPart).Trim();
+            string? tdRaw = atIdx >= 0 ? valPart[(atIdx + 1)..].Trim() : null;
+
+            int? tglIndex = null;
+            if (atIdx >= 0)
+            {
+                if (string.IsNullOrEmpty(tdRaw) ||
+                    !int.TryParse(tdRaw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int idx) ||
+                    idx < 1)
+                {
+                    throw new ArgumentException($"Índice de TGL inválido em --mutate '{token}'. Use @n com n >= 1.");
+                }
+                tglIndex = idx;
+            }
+
+            double? minutes = null;
+            if (numRaw.Length > 0)
+            {
+                if (!double.TryParse(numRaw, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) ||
+                    !double.IsFinite(parsed))
+                {
+                    throw new ArgumentException($"Valor numérico inválido em --mutate '{token}'.");
+                }
+
+                if (parsed < 0.5 || parsed > 60.0)
+                {
+                    throw new ArgumentException($"Valor fora da faixa em --mutate '{token}'. Use minutos >= 0.5 e <= 60.");
+                }
+
+                minutes = parsed;
+            }
+            else if (atIdx < 0)
+            {
+                throw new ArgumentException($"Valor inválido em --mutate '{token}'.");
+            }
+
+            return new MutationItem(MutationKind.StopGo, minutes, tglIndex);
         }
     }
 }

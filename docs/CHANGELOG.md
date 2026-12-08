@@ -119,7 +119,6 @@
   - Criado `README.md` detalhado documentando os recursos, arquitetura (Clean Architecture, MVVM, EF Core) e instruções de execução.
   - Inicializada branch `main` e realizado o primeiro push para o GitHub.
 
-
 ## 2026-11-05 - Sistema de Progressão Regulatória em 5 Tiers, TBO e Manutenção
 - **Progressão da Empresa (5 Tiers Operacionais)**:
   - Implementado enum `CompanyTier`:
@@ -499,13 +498,6 @@
   7. **Despressurização de Cabine**:
      - Detecta altitude de voo $> 12.000\text{ ft}$ com altitude de cabine subindo além de $10.000\text{ ft}$ em células com fadiga ($< 65\%$).
 
-
-
-
-
-
-
-
 ## 2026-11-08 - Redesign do Quadro de Missões, Dark Map Tático e Análise de W&B do MSFS 2024
 - **Diagnóstico de Divergência de W&B no Gatekeeper (MSFS 2024 EFB)**:
   - Identificada a causa-raiz da divergência de payload reportada pelo Gatekeeper (-161 lbs):
@@ -533,7 +525,6 @@
     - Saldo duplicado substituído no banner superior pelo card **AEROPORTO DE PARTIDA** (`CurrentAirportICAO`).
   - **Correção no HUD Overlay**:
     - Resolvido o problema de sobreposição entre o texto da Fase de Voo e a Rota com uso de Grid de 2 colunas e DockPanel com reticências (`TextTrimming="CharacterEllipsis"`).
-
 
 ## 2026-11-08 - Redesign do Despacho Operacional (Pre-Flight Gatekeeper, W&B e Manifesto)
 - **Eliminação de Espaços Vazios Verticais (Layout Collapse)**:
@@ -875,7 +866,6 @@
   - Moeda padronizada estritamente em Dólar Americano (`$`) em todas as threads da aplicação via `CultureInfo.DefaultThreadCurrentCulture = new CultureInfo("en-US")`.
 - **Auditoria Crítica (`@reviewer`)**: Parecer **APROVADO** com 0 erros de compilação (`dotnet build src\FlightCareer.slnx`).
 
-
 ## 2026-11-11 - Correção de Loop Infinito e Travamento no Briefing Multi-Missão
 - **Diagnóstico da Causa Raiz do Travamento**:
   - Ao aceitar 2 ou mais contratos de voo (especialmente partindo da mesma base ou com destinos múltiplos), o método `RebuildItineraryAndValidateAsync()` em `BriefingViewModel.cs` entrava em um **loop infinito na UI thread**.
@@ -1176,7 +1166,6 @@
   - Desfecho: rompimento não contido (*uncontained failure*) da carcaça do compressor com perfuração das linhas de combustível Jet-A1 e óleo, disparando `FailureType.EngineFire` com corte via `TOGGLE_ENGINE1_FAILURE` e destruição imediata do grupo motopropulsor (`EngineCondition = 0.0%`).
 - **Auditoria Crítica (`@reviewer`)**: Parecer **APROVADO** com compilação limpa (0 Erros) em `dotnet build src/FlightCareer.slnx`.
 
-
 ## 2026-11-12 - Ciclo de Incêndio Progressivo (`ENG ON FIRE:1`) e Sistema de Vazamento Progressivo de Óleo (`GENERAL ENG OIL LEAKED PERCENT:1`)
 - **Integração de SimVars Escrevíveis (`SetDataOnSimObject` em `SimConnectService` e `SimTelemetry`)**:
   - Mapeadas as variáveis nativas do MSFS 2024 `ENG ON FIRE:1` (`Bool`) e `GENERAL ENG OIL LEAKED PERCENT:1` (`Percent`, 0 a 100%) para leitura contínua em `SimTelemetry` e escrita direta via `SimConnect.SetDataOnSimObject` (`SetEngineFire(bool)` e `SetOilLeakedPercent(double)`).
@@ -1305,8 +1294,6 @@
 - `SensorFrameReader.cs` e `ContextSnapshotReader.cs` atualizados para registrar definições no SimConnect sempre com exatamente 256 datums usando `RegistrationSlots`, evitando exceção `0xc0000005` (access violation) no marshaling nativo do SimConnect gerenciado; slots de preenchimento (`pad-`) ignorados em `_sendIdToSimVar`.
 - Nomes reais de SimVars aplicados em `docs/plans/sensor-inventory.md` e `sensor_registry.json`: `RECIP ENG RIGHT MAGNETO` unificado, 9 variáveis individuais de partial panel (`dmg-partial-panel-<nome>`), remoção de `BREAKER <nome>`, divisão de flaps de bordo de fuga esquerdo/direito e divisão de acelerações no eixo do corpo (X, Y e Z).
 - 4 novos testes unitários adicionados (`RegistrationSlots_PadsToBlockSize`, `RegistrationSlots_FullBlock_HasNoPadding`, `Map_NeverReturnsPaddingKeys` em `SensorLayoutTests.cs` e `Registry_NoSimVarHasPlaceholderOrSlash` em `SensorRegistryTests.cs`), com 125 testes passando no total. Não testado no MSFS.
-
-
 
 ## 2026-11-14 - Telemetria: SimVar inexistente deslocava o SimTelemetry (Claude)
 - Achado no teste real do leitor de sensores (C152): `PARTIAL PANEL STATIC` **não existe** no SDK MSFS 2024 (conferido na página de SimVars de sistema: há 17 `PARTIAL PANEL`, nenhum STATIC). O simulador rejeitava o datum e todos os campos seguintes do `SimTelemetry` chegavam deslocados: `PartialPanelStatic` recebia o magneto esquerdo, `LeftMagneto` o direito, `RightMagneto` a chave do alternador, `MasterAlternator` a pane elétrica e `PartialPanelElectrical` lia além do fim do pacote.
@@ -1620,10 +1607,6 @@
   - `PartCatalogTests` atualizado para validar catálogo consolidado com 148 peças exatas e todos os 22 grupos cobertos.
   - Build com 0 erros; 241 testes xUnit passando com 100% de sucesso.
 
-
-
-
-
 ## 2026-11-15 - Flap: barulho mantido como indicativo (Claude)
 - Decisão do usuário: com pane de flap aberta, o addon continua corrigindo a alavanca mesmo quando o próprio sim já segura o flap quebrado; o som do motor do flap fica como aviso ao piloto. Mantidos o limite de 1 correção por segundo e a espera de 0,5 s fora da posição (`FlapEnforcementPolicy`). O estado nativo dos flaps continua sendo acompanhado pelo `PersistentFailureService` (sem uso por enquanto).
 
@@ -1635,7 +1618,6 @@
 - Alternador: identificado `ELECTRICAL_BUS_TO_ALTERNATOR_CONNECTION_TOGGLE` (bus: 1, alt: 1), que desliga a geração mantendo a chave física ON e descarregando a bateria (exige `_EX1` no SimConnect).
 - Flaps e Magnetos: detalhadas as limitações técnicas da engine do sim (conflito com o solver aerodinâmico e amarrações de Model Behaviors do modelo 3D).
 - Criados documento técnico `docs/plans/spike-falhas-sem-comando.md` com matriz comparativa e roteiro de teste em voo para o C152, e relatório `docs/reviews/SPIKE-FALHAS-relatorio.md`. Nenhum arquivo de código foi alterado.
-
 
 ## 2026-11-15 - Botões de teste de falhas no HUD de depuração (Claude)
 - HUD Overlay › "TESTE DE FALHAS (DEPURAÇÃO)": envia qualquer evento do SimConnect com até 5 parâmetros (`SimConnectService.SendEventEx`, `TransmitClientEvent_EX1`), com atalhos para `ELECTRICAL_BUS_TO_ALTERNATOR_CONNECTION_TOGGLE`, `ELECTRICAL_ALTERNATOR_BREAKER_TOGGLE` e `ELECTRICAL_CIRCUIT_TOGGLE`, e liga/desliga a escrita contínua da superfície dos flaps em 50% (`WriteFlapSurfacePercent`). Cada envio grava um marcador `teste-...` no REC. Para validar o spike `docs/plans/spike-falhas-sem-comando.md`. Não testado no MSFS.
@@ -1902,9 +1884,6 @@
 - **Não testado no MSFS**:
   - Tarefa documental e de pesquisa técnica; as novas variáveis descobertas serão validadas fisicamente no simulador através do roteiro Top 25 em tarefa subsequente.
 
-
-
-
 ## 2026-11-15 - Eventos de partida antes da ativação do voo (Gemini)
 - **Observação de Eventos no Pré-Voo (`PartFlightTracker.ObservePreflight` e `PartFlightSession.ObservePreflight`)**:
   - Implementado modo de observação pré-voo que processa exclusivamente `PartEventDeriver.Update` e aplica os eventos derivados resultantes via `PartWearEngine.ApplyEvent` (com filtragem por motor e preservação contínua de estado).
@@ -2028,7 +2007,6 @@
   - Duração mínima garantida para abusos contínuos acumulados e proteção contra truncamento de abusos por cancelamento.
 - **Testes xUnit**:
   - Criados 8 testes em `C152RulesTests.cs` cobrindo limites de G negativo, descarte de limite negativo em Above, EGT Max padrão, posição de trem e paridade do registro. Total de 463 testes unitários aprovados (0 falhas). Fuzz testing de 100 corridas com 100% de aprovação (0 falhas).
-
 
 ## 2026-11-16 - REGRAS-C152-r2 Correções da rodada 1 de revisão (Gemini)
 - **Fuzz Testing de 1000 Voos (`SyntheticFlightPlan.cs`, `SyntheticFlightGenerator.cs`, `SyntheticFlightOracle.cs`, `Program.cs`)**:
@@ -2167,7 +2145,6 @@
   - 7 novos testes em `SlewMonitorTests.cs`: `Slew_NoSoloDentroDoLimite_Permitido`, `Slew_NoSoloAcimaDoLimite_Invalida`, `Slew_NoAr_Invalida`, `Slew_DepoisDaDecolagem_NoSolo_Invalida`, `Slew_Inativo_NaoSomaDistancia`, `Freeze_EmVoo_Invalida`, `Freeze_NoSoloAntesDaDecolagem_Permitido`.
   - 1 novo teste em `TelemetryDefinitionTests.cs` conferindo a contagem e correspondência dos datums de `IntegrityStateRead` com os campos de `SimIntegrityState`.
   - Total: 500 testes aprovados, 0 falhas.
-
 
 ## 2026-11-16 - Análise dos Key Events de comandos de voo do SDK 2024 (Claude)
 - Novo `docs/plans/sensor-research/eventos-comandos.md`: compensador inoperante nativo (`*_TRIM_DISABLED_SET`) e compensador disparado, spoilers armados, auto-leme, e bloqueio do slew em voo por mascaramento de `SLEW_ON/SET/TOGGLE`.
@@ -3223,7 +3200,6 @@
 - `FlightMonitor.ContractProgressText` calculado a cada pacote na thread dos rastreadores; HUD mostra linha "CONTRATO" nos modos compacto e expandido.
 - Não testado no MSFS.
 
-
 ## 2026-11-25 - Distâncias de check_flight, paraquedismo e pinga_pinga (MISSOES-DIST) (Gemini)
 - `MissionGenerator`: assinaturas de `CreateCheckFlightMissionSync` e `CreateSkydiveMissionSync` recebem `double distanceNm` obrigatório após `referenceTime`, eliminando valores fixos (30 e 25 NM) e aplicando nos textos e no objeto de missão; `CreateMultiStopMissionSync` recebe `profile` opcional, respeita `minTotal` e `maxTotal` com reserva dinâmica de 25 NM por etapa faltante para atingir o mínimo de 3 etapas.
 - `MissionBoardCore`: `CreateSingleMission` repassa `distanceNm` sorteado dentro de `profile.RangeNm` aos geradores `skydive` e `check_flight`, e repassa `profile` ao gerador `multi_stop`.
@@ -3240,7 +3216,6 @@
 - Testes: novo conjunto `TrainingAreasTests` (8 testes aprovados) e atualização de snapshot `missions_golden.json`.
 - Documentação atualizada em `docs/sistemas/missoes-quadro.md`.
 
-
 ## 2026-11-25 - Trabalho aéreo e ronda de saúde (E2C-2) (Gemini)
 - Ativados no catálogo (`mission_catalog.json`) os 5 tipos: `patrulha_vigilancia` (gerador `patrol`), `inspecao_linhas` (`line_inspection`), `monitoramento_trafego` (`traffic_orbit`), `sar` (`sar_pattern` com variantes `expanding_square` e `creeping_line`) e `saude_familia` (`round_trip`).
 - `AerialWorkTracker` (Domain/Missions): novo rastreador puro com quatro modos operacionais (`sectors`, `route`, `orbit`, `search`), controlando altitude relativa à elevação de referência da origem (`RefElevationFt`), limite de velocidade (`MaxIasKt`), raio de pontos/alvo e acúmulo de tempo simulado (`simDt`).
@@ -3250,7 +3225,6 @@
 - `FlightMonitor`: integração completa dos rastreadores no ciclo de monitoramento e apuração de resultados de voo.
 - Adicionadas variantes textuais em `mission_texts.json` e testes unitários em `AerialWorkTrackerTests` e `PhaseE2C2MissionTests`.
 - Snapshot `missions_golden.json` regravado e relatório de quadros executado com sucesso.
-
 
 ## 2026-11-25 - board-report mais rápido (BR-PERF) (Gemini)
 - `BoardCache` (`Application/Services/BoardCache.cs`): nova classe pura para aceleração e reaproveitamento de cálculos em simulações de quadros em memória. Pré-computa pistas mais longas/iluminadas e lista base de candidatos uma única vez; gerencia o ciclo por origem computando distâncias geográficas e tags uma vez por aeroporto de partida; cacheia grupos de candidatos e pesos de sorteio (`DestinationChoiceGroup`) por perfil de missão preservando estritamente a precisão de ponto flutuante e o consumo determinístico do `Random`.
@@ -3359,7 +3333,6 @@
 - Linhas estruturadas `ContractObjectiveLine` e `BuildLines` em `ContractProgressFormatter`; `ObjectiveCardBuilder` agrega missões e objetivos com deduplicação de destinos finais.
 - Build 0 erros; 1.203/1.203 testes aprovados. Janela, atalho e botão do HUD não testados no MSFS.
 
-
 ## 2026-11-26 - Posições das janelas e cores do CONTRATO (OBJ-CARD-2) (Gemini)
 - Posições salvas do HUD, do cartão de objetivo e do overlay de alertas em `%LocalAppData%\FlightCareer\window-positions.json` (`WindowPositionStore.Shared`), persistidas ao soltar o arrasto (`DragMove`), ao esconder e ao fechar.
 - Algoritmo puro de contenção de janela `WindowPlacement.ClampToArea` (`Domain/Utils`), garantindo título e margem visíveis na tela virtual (`SystemParameters.VirtualScreen*`) em configurações com um ou múltiplos monitores.
@@ -3395,13 +3368,11 @@
 - Correção terminológica VFR: "ponto de reportagem" padronizado para "ponto de reporte" em `mission_texts.json`, gerador de missões (`MissionGenerator.cs`), testes de navegação em triângulo (`VfrTriangleTests.cs`, `PhaseE2C1GeneratorsTests.cs`) e arquivo de referência `missions_golden.json`.
 - Build 0 erros; 1.245/1.245 testes aprovados. Não testado visualmente no simulador/WPF em execução.
 
-
 ## 2026-11-26 - Avisos do Hangar (HANGAR-AVISOS) (Gemini)
 - Preço final nos botões do Hangar com ajuste de dificuldade da carreira (`DifficultyEconomy.ApplyCost` e `CostAdjustmentText`): botões de reparo individual de componente (`RepairButtonText`), troca física de peças (`UpdateReplacementPlans`), "Reparar tudo", "Reparar todas as panes", botão individual de cada pane, revisões periódicas (óleo, anual, ignição, retífica, conversão de cabine), abastecimento de combustível e contratação/renovação de seguro exibem o preço final com desconto/acréscimo da dificuldade (sem duplicar incidência no diálogo de confirmação). Textos informativos de desconto/acréscimo percentual em `RunPaidServiceAsync` substituem o formato multiplicador antigo.
 - Frases amigáveis de panes e contexto de ocorrência (`DefectText`, `DefectRowViewModel`): panes em aberto no Hangar exibem linguagem clara contextualizada pelo momento do voo ("em voo", "no pouso", "em solo", "no acidente") para todos os códigos do catálogo e inspeções; detalhes técnicos ("Origem", "Fase", "Causa", descrição técnica) movidos para o ToolTip da linha da discrepância; formatação de botão de reparo de pane corrigida para exibir o valor monetário. Remoção da tag `OriginLabel` da caixa de diálogo de panes NO-GO em `MainViewModel`.
 - Unificação do aviso de oficina (E1): faixa secundária de oficina (`ShowWorkshopBanner`) passa a ser ocultada quando o cartão de status principal já exibe "OFICINA", evitando redundância na tela do Hangar e sendo reativada se houver interdição/NO-GO prioritário.
 - 11 testes unitários novos em `DefectTextTests` e `DifficultyEconomyTests`; 1.267/1.267 testes aprovados. Telas do Hangar e comportamento em tempo de execução no simulador não testados com o MSFS aberto.
-
 
 ## 2026-11-27 - Briefing: navegação com escalas e enquadramento do mapa (BRIEF-NAV) (Gemini)
 - Planejamento puro de pernas no domínio (`BriefingLegPlanner`): leitura de escalas (`ReadStops`), segregação de circuitos TGL reais (`RequiredTouchAndGoes > 0`), voos locais (`Local`) e navegações com escalas (`ContractStop`), eliminando circuitos e rótulos TGL falsos em voos triangulares ou locais sem TGL. Expansão de escalas sem duplicatas consecutivas, com suporte a modos de parada (`full_stop`/`touch_and_go`) e coordenadas geográficas de aeródromos/pistas remotas via `StopPoint`.
@@ -3410,12 +3381,10 @@
 - Enquadramento e visualização no mapa (`FlightMapControl`): circuito âmbar restrito a instruções TGL reais (`IsTglOrLocal`); voos locais com retorno plotam marcador de base (`#00E676`) sem circuito; enquadramento de câmera unificado via `ApplyCombinedFraming()`, combinando simultaneamente os pontos da rota (`_routeFramingPoints`) e marcadores/polígonos de contratos (`_contractFramingPoints`) sem sobrescrever zoom e eliminando blocos `catch` vazios.
 - 10 testes unitários novos em `BriefingLegPlannerTests`; 1.277/1.277 testes aprovados. Não testado no MSFS nem com o app aberto.
 
-
 ## 2026-11-27 - Escalas dos contratos nos mapas (MAPA-ESCALAS) (Gemini)
 - Marcadores de escalas e linha de contrato nos mapas (`ContractMarkerBuilder`, `MapContractMarker`): novo tipo `ContractMarkerKind.Stop` e record `ContractRouteLine` no Domain. `ContractMarkerBuilder.Build` desenha escalas numeradas (`"{n} · {ICAO}"`, `RadiusNm = 0`), marcador de pista STOL (`"1 · {StripIcao}"`), deduplica marcadores idênticos e traça a linha do contrato conectando origem, pontos de reporte VFR (escalas), escalas / pista STOL e destino com remoção de vértices consecutivos repetidos.
 - Renderização e estabilização de âncoras no mapa tático (`FlightMapControl`): método `ResolveAirport` resolve aeródromos da rota respeitando estado em solo vs voo; `RefreshContractAnchors()` preserva a âncora da origem obtida pela aeronave em solo para evitar reenquadramentos a cada pacote de telemetria; desenho das rotas do contrato em `GMapRoute` com segmentos `GenerateGreatCircleArc` (traço `#B388FF`, tracejado {2,2}, espessura 1.8, ZIndex 90) e pins de parada com `CreatePinBadge` (ZIndex 121); retorno antecipado refinado para considerar `Routes.Count == 0`.
 - 6 testes unitários novos em `ContractMarkerBuilderTests` cobrindo triângulo, pinga-pinga, ausência de resolver, omissão de coordenadas zeradas com preservação de numeração, STOL e deduplicação de missões; 1.283/1.283 testes aprovados. Não testado no MSFS nem com o app aberto.
-
 
 ## 2026-11-27 - Sem porcentagem de condição (SEM-PORCENTO) (Gemini)
 - Remoção de percentuais numéricos de condição e saúde visíveis ao jogador, substituídos por estados em palavras (`HealthWords.For`): "Quebrado(a)", "Crítico(a)", "Atenção", "Bom(Boa)" e "Íntegro(a)". Regras, limiares numéricos, cálculos e persistência inalterados.
@@ -3423,7 +3392,6 @@
 - Avisos em voo e panes (`ComponentFlightSession`, `SimFailureActuator`, `PersistentFailureService`): descrições de panes de desgaste e danos externos emitidas sem expor a porcentagem numérica de saúde/dano do componente/peça; mensagem de motor preservado após extinção de fogo ajustada; causas de panes persistentes nativas registradas sem percentuais.
 - Mercado de usados (`MarketConditionHelper`, `MarketOffer`, `PlayerAircraftSaleItem`, `MarketView.xaml`): subsistemas (Célula, Motor, Pneus, Aviônicos) com estado em palavras e cores semânticas (`#2ECC71`, `#A3E635`, `#F1C40F`, `#E74C3C`); badges de condição média e geral simplificados para exibir o estado categórico; texto da revisão estimada pós-compra atualizado ("plenamente confiável"). Preservados percentuais que não representam condição física (selo de desconto `- N%`, corretagem 8%, MTOW, notas e instrumentos).
 - Testes unitários novos e atualizados em `VisibilityAndMigrationTests`, `PartHangarViewTests`, `PartHealthBandsAndFailuresTests`, `PartInspectionFlagsTests`, `PartReplacementPlannerTests` e `MaintenanceTests`; 1.300/1.300 testes aprovados. Não testado no MSFS nem com o app aberto.
-
 
 ## 2026-11-27 - Navegação VFR só de ida (NAV-IDA) (Gemini)
 - Novo contrato `navegacao_vfr_ida` (gerador `vfr_one_way`): missão de navegação visual de instrução em voo de ida simples (sem retorno à base), incluindo ponto de reporte VFR na primeira metade da rota e pouso completo no aeródromo de destino.
@@ -3438,13 +3406,11 @@
 - B6 (TELEMETRIA-RECARGA): app fica "conectado" a um sim fechado à força; causa e correção proposta em `docs/plans/correcoes-voo-forcado-sdco.md`. B5 (linha tracejada presa) é o mesmo sintoma.
 - Decisão do usuário: oficina só em tempo de jogo (`docs/plans/manutencao-parada-real.md` › 7).
 
-
 ## 2026-11-27 - Vigia da ligação com o simulador (TELEMETRIA-RECARGA) (Gemini)
 - Detecção de perda de conexão quando o simulador é fechado à força sem evento Quit: criação de `SimLinkWatchdog` em `Domain/Connection` para rastrear mensagens recebidas e identificar silêncio prolongado (> 30 s).
 - Integração em `SimConnectService`: temporizador de reconexão mantido ativo durante a conexão para sondar o simulador a cada 5 s via `RequestSystemState("Sim")`; exceção na chamada ou silêncio > 30 s desarmam a ligação e acionam `Disconnect()`.
 - Tratamento robusto em `Disconnect()` protegendo `_simConnect.Dispose()` com try/catch contra exceções em pipes quebrados; `ReceiveMessage()` marca mensagens no vigia; reconexão automática no tique seguinte (≤ 5 s).
 - Testes unitários puros em `SimLinkWatchdogTests` cobrindo construtor, tolerância, estolamento por timeout, reset por mensagens recebidas, desarme e reconexão; 1.323/1.323 testes aprovados. Não testado no MSFS.
-
 
 ## 2026-11-27 - Mini mapa do HUD sem textos e coordenadas no briefing (MAPA-COORD) (Gemini)
 - Despoluição visual do mini mapa do HUD (`FlightMapControl`, `DebugOverlayWindow.xaml`): introdução da DependencyProperty `ShowContractLabels` (padrão `true`). No HUD, `ShowContractLabels="False"` oculta rótulos textuais de waypoints, áreas, zonas de salto e escalas, renderizando exclusivamente os marcadores em pontos circulares coloridos (10×10 com borda escura) centralizados na coordenada (offset -5, -5). Demais telas (Briefing, Quadro, Logs, Debug) preservam o comportamento com rótulos completos.
@@ -3452,13 +3418,11 @@
 - Exibição de coordenadas e comando de cópia no briefing (`FlightLegModel`, `BriefingViewModel`, `BriefingView.xaml`): inclusão da lista de coordenadas associada exclusivamente à primeira perna de cada missão no itinerário; bloco dedicado "COORDENADAS" no cartão da perna exibindo identificador, coordenada formatada e botão tático "COPIAR" com feedback à área de transferência (`Clipboard.SetText`).
 - Testes unitários dedicados em `MissionCoordinatesTests` (10 novos testes cobrindo formatação em hemisférios N/S e E/W, arredondamento para o grau seguinte, ordenação e rótulos de waypoints/escalas, pistas STOL, filtros de ICAO, resiliência a JSONs corrompidos e invariância cultural pt-BR); 1.333/1.333 testes aprovados. Visualização em voo e interface no MSFS não testadas com o app aberto.
 
-
 ## 2026-11-27 - Parada da oficina em tempo de jogo (OFICINA-TEMPO-JOGO) (Gemini)
 - Remoção da espera em minutos reais na oficina (`WorkshopDowntime`, `PilotAircraft`, `AppDbContext`): o serviço do Hangar sai pronto na hora real, mantendo `Apply(gameHours, express)` (expresso: metade das horas de carreira e `ExpressCostMultiplier = 1.5`), `FormatHours` em pt-BR (`0.##` + `" h"`) e `CompletionSummary` com horas gastas, data da carreira (`dd/MM/yyyy`) e contagem de contratos expirados. Removidas as propriedades `WorkshopUntilUtc`/`WorkshopDescription` de `PilotAircraft` e os dois `ALTER TABLE` de `EnsureSchemaUpdatedAsync`.
 - Envelhecimento do quadro de missões (`MissionBoardAging.AdvanceAsync` em `Application/Services`): ao avançar horas de jogo na oficina, encurta `ExpirationTime` de todas as missões com `!IsAccepted` em todas as origens, remove as que ficarem com `ExpirationTime < now` sem chamar `SaveChanges` e devolve apenas quantas venceram por causa desse avanço (contratos aceitos e já vencidos não entram na contagem).
 - Integração na UI (`HangarViewModel`, `ThemedDialog`, `MainViewModel`, `BriefingViewModel`, `PilotAircraftWrapper`, `HangarView.xaml`): remoção do timer `_workshopTimer`, da faixa de oficina no Hangar, do status "OFICINA" e de todos os bloqueios de voo/briefing; atualização do texto e botões de `ThemedDialog.ConfirmService` para horas de carreira; chamada de `MissionBoardAging.AdvanceAsync` em `RunPaidServiceAsync`, acréscimo de `CompletionSummary` no diálogo de sucesso e recarga do piloto/quadro via `MainViewModel.RefreshAfterWorkshopAsync`.
 - Testes e validação: atualização de `WorkshopDowntimeTests` (4 testes novos de parada em tempo de jogo + manutenção dos 2 testes `MaintenancePricing_*`), remoção do trecho legado de `ComponentPersistenceTests` e criação de `MissionBoardAgingTests` (6 testes com SQLite em memória); 1.334/1.334 testes aprovados e build da solução com 0 erros. Não testado com o app aberto nem no MSFS.
-
 
 ## 2026-11-28 - Correção de excedências, Vfe C152, histerese, pausa e combustível (EXCEDENCIAS) (Gemini)
 - **D8 (`cessna-c152.json`, `CatalogTests.cs`):** `vfe:1` ajustado de 110 kt (SimVar) para `85.0` kt (`POH`), igualando todos os dentes de flap do C152; `dataVersion` incrementado para `9`.
@@ -3467,7 +3431,6 @@
 - **Pneus e combustível (`PartEventDeriver`, `FuelUsageAccumulator`):** limiar mínimo de velocidade no solo para `ground_tire_skid` elevado de `> 3.0` para `> 12.0` kt; `FuelUsageAccumulator` ignora micro-recuos de ruído (`<= 0.05` lb) e quedas transitórias para `0.0` após pausa sem duplicar consumo nem registrar falso reinício.
 - **Detecção de pausa (`SimPauseDetector`, `SimConnectService`, `FlightMonitor`):** assinatura do evento nativo `Pause_EX1` no SimConnect (`IsSimPaused`, sem alterar `SimTelemetry`/`AddToDef`) combinada com detecção de telemetria congelada em voo (`SimPauseDetector`), suspendendo tempo simulado, qualidade e desgaste durante pausa ou slew.
 - **Testes:** novos testes unitários em `PartWearEngineTests`, `FuelDomainTests`, `SimPauseDetectorTests` e ajuste em `InspectionDefectPolicyTests`, `CatalogTests` e `GroundAndEngineMetricsTests`; build da solução com 0 erros e **1.343/1.343** testes aprovados. Não testado no MSFS.
-
 
 ## 2026-11-28 - Redesenho do Hangar e correção E5 (HANGAR-REDESENHO) (Gemini)
 - **E5 (`PartHangarView`, `PartHangarViewTests`):** peças não quebradas com `KnownAtAirframeHours == null` (nunca inspecionadas) passam a retornar `PartDisplayState.Uncertain` / `PartKnownBand.Unknown` (`"—"`, `"nunca inspecionada"`), nunca mais exibindo `✓` verde.
@@ -3478,7 +3441,6 @@
   - Cabeçalho de `COMPONENTES` com `LatestCheckText`, card `CONDIÇÃO GERAL` com contagem e barra proporcional segmentada, filtros no topo (`Todos`, `Atenção / Crítico`, `Não inspecionados`) com contagem e pílulas de resumo no cabeçalho de cada sistema.
   - `Walkaround ($0)` movido para o 1º item do card `INSPEÇÕES E REVISÕES` (Walkaround → Troca de óleo → Anual → Ignição → Overhaul), com realce ciano ao passar o mouse nas linhas de inspeção.
 - **Testes e validação:** 5 novos testes em `PartHangarViewTests` e ajuste de `BuildList_OrdemPorGravidade` para E5; build da solução com 0 erros e **1.348/1.348** testes aprovados. Não conferido com o app aberto nem no MSFS.
-
 
 ## 2026-11-28 - HUD em modo tablet (HUD-TABLET) (Gemini)
 - **Domínio (`HudDisplayMode`, `HudTabletTab`, `HudLayoutRules`, `HudLayoutRulesTests`):** regras puras de alternância entre os modos Compacto, Expandido e Tablet (`920x560`), e ajuste de posição (`ClampAfterResize`) ao expandir perto das bordas da tela virtual.
@@ -3500,7 +3462,6 @@
 - Domínio (`HudRouteResolver`, `HudRouteDisplay` em `Domain/Missions`): resolução determinística de rota, origem e destino do HUD usando `ActiveMissions` quando `IsMonitoring` está ativo e `AcceptedMissions` antes de iniciar o monitoramento, sempre buscando o aeroporto da missão atual sem reaproveitar coordenadas antigas de voos anteriores.
 - UI (`DebugOverlayViewModel`, `MainViewModel`, `FlightMapControl`): adicionado cache de aeroportos em `DebugOverlayViewModel.LookupAirportCached` e método `RefreshRouteFromCurrentState()` (chamado em `OnSimDataReceived` e ao abrir o HUD em `MainViewModel.ShowOverlay()`); em `FlightMapControl.UpdateDestinationRoute`, uso de `OriginLat/Lon` quando disponíveis, centralização dos círculos de origem/destino (`Offset -4.5, -4.5`) e enquadramento combinado com marcadores de contrato via `ApplyCombinedFraming()`.
 - Testes (`HudRouteResolverTests`): 6 novos testes cobrindo troca de missão entre voos consecutivos (`SBSJ → SBSJ` para `SBSJ → SNZA`), contratos aceitos antes do monitoramento, voo livre monitorado, solo sem contratos e ausência de origem/destino no lookup. Não testado no MSFS.
-
 
 ## 2026-11-29 - Sensores da análise REC (SENSORES-REC) (Gemini)
 - **Sensores (`sensor_registry.json`, `docs/plans/sensor-inventory.md`, `SyntheticFlightGenerator`):** adicionados `ctx-sim-on-ground` (`SIM ON GROUND`, `bool`) e `ctx-is-slew-active` (`IS SLEW ACTIVE`, `bool`) ao fim do registro contínuo (445 sensores) para disponibilidade ao vivo e nos logs REC, mantendo `context_registry.json` intacto; atualizado o gerador sintético para preencher `ctx-sim-on-ground` e ajustados `SensorLayoutTests` e `SensorRegistryTests` (permitindo `ctx-sim-on-ground` como chave compartilhada consistente).
@@ -3649,14 +3610,12 @@
 - **Validação:** `dotnet build src/FlightCareer.slnx` com 0 erros; `dotnet test src/FlightCareer.Tests` com 1.574/1.574 aprovados (novos testes em `MissionProgressCodecTests`, `MultiStopTrackerTests`, `OverflyTrackerTests`, `VfrTriangleTests` e `UndeliveredMissionTests`); `missions_golden.json` inalterado. **Não testado no MSFS** (voo real em partes e retomada em sessão seguinte).
 - **Correções (Rodada 1):** `MissionProgress` e `MissionProgressCodec.Merge` passaram a persistir `RefuelViolation`, `OrderViolation` e o primeiro `FailureReason` (somente quando há violação e apenas para contratos multi-escala no `FlightService`), com restauração no `MultiStopTracker.RestoreProgress` e `FlightMonitor.StartMonitoring`; `dotnet build` com 0 erros e `dotnet test` com 1.577/1.577 aprovados.
 
-
 ## 2026-11-30 - Hangar EFB parte 1 (HANGAR-EFB-1) (Gemini)
 - `Infrastructure/Data/insurance_plans.json` e `Domain/Economy/InsurancePlans.cs` (`InsuranceRules`, `InsurancePolicy`): 3 planos (`basic` RETA por classe A–J, `standard` 80 % casco, `total` 95 % casco), renovação, troca de plano e bloqueio por RETA vencido.
 - `PilotAircraft.InsurancePlanId` e `AppDbContext` (`HasDefaultValue("basic")` + `ALTER TABLE PilotAircrafts ADD COLUMN InsurancePlanId TEXT DEFAULT 'basic'`).
 - `CreatePilotViewModel` e `MarketSimulationService.BuyMarketListingAsync`: aeronave inicial e comprada nascem com RETA básico de 30 dias; `HangarViewModel.LoadFleetAsync` e `MainViewModel.StartFlight` concedem 30 dias de RETA básico para carreiras salvas sem data (`null`) e bloqueiam voo com seguro vencido (`BlockReason`).
 - `PilotAircraftWrapper`, `InsurancePlanOptionViewModel`, `HangarViewModel` e card "Seguro" de `HangarView.xaml`: seleção de planos, custo operacional estimado/h (`Doc*`) e contadores do cabeçalho da frota (`ReadyCountText`, `MaintenanceCountText`, `BalanceText`).
 - Build 0 erros, 1.573/1.573 testes aprovados (16 novos em `InsurancePolicyTests`, incluindo prova em banco SQLite temporário). Não conferido na tela do app nem no MSFS.
-
 
 ## 2026-11-30 - Hangar EFB parte 2 (HANGAR-EFB-2) (Gemini)
 - `Domain/Parts/PartHangarView` (`PartDiagramTone`, `DiagramTone`): mapeia estados do grupo para o diagrama MRO (`Uncertain` em cinza).
@@ -3665,13 +3624,11 @@
 - `UI/Views/Controls/AircraftDiagram` e `UI/Views/HangarView`: layout EFB em 3 colunas `26* | 44* | 30*` com `GridSplitter`, diagrama MRO clicável com `BringIntoView`, serviços no pátio em 3 colunas, sanfona de subsistemas em 1 coluna (e modo clássico preservado), abastecimento, seguro em 3 planos + DOC e cabine conversível.
 - Build 0 erros, 1.580/1.580 testes aprovados (7 novos em `HangarDiagramTests`). Conferência visual na tela do app e MSFS ficaram para o usuário.
 
-
 ## 2026-11-30 - Hangar EFB parte 3: barras clicáveis e categorias detalhadas (HANGAR-EFB-3) (Gemini)
 - `Infrastructure/Data/hangar_categories.json` e `Domain/Parts/HangarCategories`: 17 categorias detalhadas da oficina com etiqueta `ATA`, coordenadas no diagrama MRO, ícone por categoria e exceções por `partId` vencendo o grupo; `HangarComponentGroups` removido.
 - `Domain/Components/MaintenanceBar`: cálculo puro de título, valor, selo (`OK`/`EM DIA`/`ATENÇÃO`/`VENCIDO`), estado e fração das 4 barras de revisão (intervalos de `MaintenancePricing`, barra de óleo crescente em uso).
 - `UI/ViewModels/ComponentRowViewModel`, `PilotAircraftWrapper`, `HangarViewModel`, `Views/Controls/AircraftDiagram` e `Views/HangarView.xaml`: cartão da frota só com barra de combustível; coluna ao lado do diagrama com Walkaround + `UninspectedPartsHint` + 4 barras clicáveis com preço/ToolTip/hover (removida a seção "Serviços no pátio"); slider de abastecimento âmbar (`HgFuelSlider`); anéis do diagrama ajustados (16 px) e etiqueta `ATA` na sanfona.
 - Build 0 erros, 1.610/1.610 testes aprovados (32 novos em `HangarCategoriesTests` e `MaintenanceBarTests`). Conferência visual na tela do app e MSFS ficaram para o usuário.
-
 
 ## 2026-11-30 - Blueprint por silhueta no diagrama MRO do Hangar (HANGAR-BLUEPRINT) (Gemini)
 - `Domain/Parts/HangarBlueprints`: leitor de `Infrastructure/Data/blueprints.json` com `Resolve(model, engineClass)` (lookup case-insensitive, fallback `mono_asa_alta`/`turbo_mono_alta`/`jato_corredor_unico`, e blueprint vazio sem exceção se o arquivo faltar) e `ClassicCategoryId` para modo clássico.
@@ -3685,7 +3642,6 @@
 - `Tests/Missions/MissionPinLayoutTests.cs`: removidos 19 testes dos membros apagados e reescritos 2 testes (6 casos) contra `RouteDisplay` para preservar a cobertura de `StripIcao` (STOL) e `ResolveLocalOperationLabel`.
 - Removido o handler morto `MissionsDataGrid_PreviewKeyDown` e `using System.Windows.Input;` em `UI/MainWindow.xaml.cs`.
 - Build 0 erros; testes 1.530/1.530 (27 removidos, de 1.557 para 1.530). Não testado no MSFS.
-
 
 ## 2026-11-30 - Mercado EFB (MERCADO-EFB) (Gemini)
 - `Domain/Economy/MarketDisplayMath`: cálculos puros de exibição (`ConditionLevel` 1–4 alinhado a `MarketConditionHelper.ConditionColor` e `MarginVsBluebook`); 12 casos em `Tests/Economy/MarketDisplayMathTests`.
@@ -3786,7 +3742,6 @@
 ## 2026-12-03 - Acentos nos nomes de aeroportos (ACENTOS-AEROPORTOS) (Claude)
 - Causa: a base do Little Navmap traz parte dos nomes do MSFS em UTF-8 lido como Latin-1/Windows-1252 ("PindÃ³").
 - `MojibakeRepair` (Domain, puro) aplicado na importação; `DataSeeder.RepairAirportTextAsync` corrige os bancos existentes na inicialização, depois da sincronização de cenários (idempotente; nome correto não muda).
-
 
 ## 2026-12-03 - Colisão por parada brusca com dano frontal proporcional (COLISAO) (Gemini)
 - `Domain/Components/ImpactDetector.cs`, `ComponentCatalog.cs` (`LandingSettings` + `ImpactSettings`) e `Infrastructure/Data/component_catalog.json`: detecção pura de parada brusca na leitura rápida (`GroundSpeed`, confirmação por 1,0 s, filtro de salto > 0,25 s, pausa/slew/freeze, NaN, `simRate`, exigência de queda de `IndicatedKnots` no ar e rearme de 5 s) e tabela `impact` (`fullDamageKnots = 60`, `common` e `byLayout`: `nose`, `wing`, `aft`).
@@ -3897,7 +3852,6 @@
 - (TGL-QUIQUE) `TouchAndGoCounter`: toque só vira TGL se o avião ficou ≥ 30 s simulados no ar desde a última decolagem (`MinAirborneSeconds`). Quique na decolagem com rolagem não conta mais; pouso que quica e depois rola conta uma vez. 2 testes novos.
 - (DIALOGOS) `ThemedDialog` redesenhado (cabeçalho com ícone por tipo, faixa de cor, sombra, texto rolável, foco/hover nos botões, Ctrl+C copia) e novo `Views/AppMessageBox` com a mesma assinatura da `MessageBox`. As 80 chamadas de `MessageBox.Show` da UI passaram a usá-lo (lógica das mensagens inalterada); mensagens sem título ganharam título e tipo, sucessos em verde. Se o tema falhar (ex.: erro fatal na inicialização), cai na `MessageBox` nativa.
 - Custos levantados (sem mudança): inspeção por ocorrência (`*_INSPECTION`) US$ 400 × (preço/150 mil, entre 1 e 25); anual US$ 625; ambos × dificuldade (0,8/1,0/1,15). A anual não resolve inspeções pendentes. 1.878 testes. Não conferido na tela nem no MSFS.
-
 
 ## 2026-12-05 - Mapa e card de METAR sem texto repetido (Claude) (MAPA-ROTULO, METAR-CARD)
 - Mapa do quadro: o rótulo do radar não é mais desenhado sob o selo de escala do contrato ("1 · SDZH") quando os dois marcam o mesmo aeródromo; a caixa do rótulo continua na colisão para afastar os vizinhos. O radar redesenha ao trocar o contrato ou `ShowContractLabels` (`FlightMapControl.IcaosLabeledByContract`).
@@ -4129,3 +4083,10 @@
 - Piloto de teste: as 4 pernas rodam com `--start` (auto, 1240, 2440, 3290) e reproduzem o app ao vivo (mesmo XP, transporte e contrato).
 - Auditoria: `duracao` e `cenario_pause` agora comparam com o tempo de jogo (`ReplayResult.SimFlightSeconds`: intervalo entre pacotes de telemetria × SIMULATION RATE, salto limitado em 10 s, sem slew nem congelamento), e não com o relógio virtual. Eram falsos alarmes com aceleração de tempo: 56 min no logbook contra 17,7 min de relógio; resolve as 4 FALHA `cenario_pause` do 2º lote (casos 40, 42, 53 e 68). `missao_fechada` aceita o contrato mantido depois de pouso fora de pista (e os dois desfechos quando o transporte vai ao próprio destino).
 - 2 testes novos em `FuzzReviewFixesTests`; 2.003 + 121 testes passando. A perna 4 continua com FALHA em `resultado` (B-12: a auditoria ainda espera voo entregue). Não testado no MSFS.
+
+## 2026-12-08 - Escalas não previstas, pouso fora de campo e abastecimento no caminho (H-4e) (Gemini)
+- Novos arquivos `Scenarios/Mutations/MutationContext.cs` (`AirportPoint`, `MutationContext`, `RouteScenario`) e `Scenarios/Mutations/RouteMutations.cs` (`divert[=nm]`, `offfield`, `stopgo[=min][@n]` com detecção de TGL incluindo quique < 10 s, parada 1 Hz com variação de RPM evitando `SimPauseDetector` e `fast` 4 Hz com 1º passo > 0,25 s evitando falso `COLISAO` no `ImpactDetector`, e `groundfuel[=gal]` em escala ou fim de voo).
+- `MutationSpec.cs`, `TimelineMutator.cs`, `ReplayModels.cs`, `ReplayRunner.cs` (carregamento de aeroportos ±1,5° sob demanda), `ReportWriter.cs` e `FlightAuditor.cs` (`combustivel_pago` sempre ativa, `cenario_divert`, `cenario_offfield`, `cenario_stopgo` -> total base 25 checagens); correção da cadência de `skid` para os timestamps de `tel` (§ 4.7) e ajuste de `FlapsHandleIndex`/`TrailingEdgeFlapsLeftPercent` no pacote `failure` (§ 4.9).
+- `FuzzProfile.cs`, `SeedFlightLibrary.cs`, `FuzzCaseSampler.cs`, `FuzzCase.cs`, `FuzzReportWriter.cs` e `FuzzRunner.cs`: combinações de rota sorteadas em 25 % dos casos (`RouteCombos`), nova coluna `rota` no `fuzz.csv`, exclusão `divert`×`offfield` e seleção de aeronave explícita restrita ao mesmo `AircraftType.Model` da semente (§ 4.8).
+- Achado confirmado: `groundfuel` em voo ativo aumenta `FuelAmount` no hangar sem cobrança (`Replay_GroundFuel_IsCharged` em `Skip` documentado; `Replay_GroundFuel_ReportsFinding` afirma a falha; no C152 real com `stopgo=5@2;groundfuel=10`, `+8,8 gal sem cobrança`).
+- Novos testes em `RouteMutationTests.cs` (15 casos), ajustes em `GroundMutationTests.cs`, `EnvironmentMutationTests.cs`, `MutationTests.cs` e `FuzzTests.cs`; medições nos 5 replays do C152 (`20261207-0633`, `--seed 1`) e `fuzz --runs 20 --seed 1`; atualização de `COMANDOS.md` e `piloto-teste-automatico.md` § 10. Não testado no MSFS.

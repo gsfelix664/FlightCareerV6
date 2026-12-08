@@ -28,7 +28,7 @@ namespace FlightCareer.TestPilot.Fuzz
     public static class FuzzReportWriter
     {
         public const string CsvHeader =
-            "iteracao;semente_caso;voo;aviao;escolha_missao;missao;mutacoes;mutacoes_resolvidas;caos;estado;" +
+            "iteracao;semente_caso;voo;aviao;escolha_missao;missao;mutacoes;mutacoes_resolvidas;rota;caos;estado;" +
             "resultado;ok;aviso;falha;invariantes_quebradas;d_pneus_principais;d_pneu_bequilha;d_freios;d_direcao_bequilha;" +
             "minutos_virtuais;segundos_reais";
 
@@ -44,6 +44,7 @@ namespace FlightCareer.TestPilot.Fuzz
                 EscapeCsv(r.MissionLabel),
                 EscapeCsv(c.Mutacoes),
                 EscapeCsv(r.ActiveMutations),
+                EscapeCsv(r.RouteDescriptions),
                 EscapeCsv(c.Caos),
                 EscapeCsv(c.Estado),
                 EscapeCsv(r.OutcomeLabel),

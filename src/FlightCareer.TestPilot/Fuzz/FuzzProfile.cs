@@ -58,6 +58,29 @@ namespace FlightCareer.TestPilot.Fuzz
             "skid"
         };
 
+        /// <summary>Probabilidade de adicionar uma combinação de rota ao <c>--mutate</c> do caso no <c>fuzz</c>.</summary>
+        public const double RouteProbability = 0.25;
+
+        /// <summary>Combinações de rota sorteadas separadamente das mutações comuns.</summary>
+        public static readonly string[] RouteCombos =
+        {
+            "divert",
+            "offfield",
+            "stopgo",
+            "stopgo;groundfuel",
+            "groundfuel",
+            "divert;groundfuel"
+        };
+
+        /// <summary>Tokens pertencentes às mutações de rota.</summary>
+        public static readonly string[] RouteMutationTokens =
+        {
+            "divert",
+            "offfield",
+            "stopgo",
+            "groundfuel"
+        };
+
         /// <summary>Tokens elegíveis para <c>--chaos</c>.</summary>
         public static readonly string[] ChaosTokens =
         {
@@ -86,7 +109,8 @@ namespace FlightCareer.TestPilot.Fuzz
             ("wornparts", "fullparts"),
             ("lights", "nolights"),
             ("toflaps", "noflaps"),
-            ("ldgflaps", "noflaps")
+            ("ldgflaps", "noflaps"),
+            ("divert", "offfield")
         };
 
         public static bool AreExclusive(string a, string b)
