@@ -58,6 +58,9 @@ namespace FlightCareer.TestPilot.Engine
         public PreparedFlight? Prepared { get; set; }
         public CareerSnapshot? Before { get; set; }
         public CareerSnapshot? After { get; set; }
+        public CareerSnapshot? AfterRefinish { get; set; }
+        public bool RefinishAttempted { get; set; }
+        public string? RefinishError { get; set; }
         public long AppErrorsBytesBefore { get; set; }
         public string AppErrorsNewText { get; set; } = string.Empty;
         public double FinalOnboardFuelGallons { get; set; }

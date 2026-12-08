@@ -26,7 +26,8 @@ namespace FlightCareer.TestPilot.Scenarios.Chaos
         IReadOnlyList<ResolvedChaosEvent> ActiveChaos,
         IReadOnlyList<ResolvedChaosEvent> Pauses,
         ResolvedChaosEvent? Ctd,
-        IReadOnlyList<string> ScenarioLog);
+        IReadOnlyList<string> ScenarioLog,
+        bool Refinish = false);
 
     /// <summary>
     /// Resolve eventos de caos com semente determinística e aplica alterações de linha do tempo
@@ -63,6 +64,17 @@ namespace FlightCareer.TestPilot.Scenarios.Chaos
 
             foreach (var item in items)
             {
+                if (item.Kind == ChaosKind.Refinish)
+                {
+                    allResolved.Add(new ResolvedChaosEvent(
+                        ChaosKind.Refinish,
+                        0.0,
+                        timeline.StartUtc,
+                        0.0,
+                        "refinish: repete a finalização do voo depois do fim"));
+                    continue;
+                }
+
                 double secondary = item.Kind switch
                 {
                     ChaosKind.Teleport => item.SecondaryValue ?? DefaultTeleportNm,
@@ -139,7 +151,9 @@ namespace FlightCareer.TestPilot.Scenarios.Chaos
                 .OrderBy(e => e.TriggerUtc)
                 .ToList();
 
-            return new ChaosPlan(effectiveTimeline, active, pauses, firstCtd, scenarioLog);
+            bool refinish = active.Any(e => e.Kind == ChaosKind.Refinish);
+
+            return new ChaosPlan(effectiveTimeline, active, pauses, firstCtd, scenarioLog, refinish);
         }
 
         private static FlightTimeline ApplyTimelineChaos(FlightTimeline timeline, IReadOnlyList<ResolvedChaosEvent> chaosEvents)

@@ -32,7 +32,7 @@ namespace FlightCareer.Application.Services
             _missionGenerator = missionGenerator;
         }
 
-        public async Task<FlightOutcome> ProcessFlightFinishAsync(
+        public virtual async Task<FlightOutcome> ProcessFlightFinishAsync(
             Guid pilotId,
             Guid aircraftId,
             string originIcao,

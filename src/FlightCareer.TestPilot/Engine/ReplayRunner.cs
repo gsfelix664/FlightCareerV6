@@ -178,7 +178,10 @@ namespace FlightCareer.TestPilot.Engine
                     pipeline.Factory,
                     prep.Pilot.Id,
                     prep.Aircraft.Id,
-                    prep.Mission.Id);
+                    prep.Mission.Id,
+                    partCatalog: pipeline.PartCatalog,
+                    componentCatalog: pipeline.ComponentCatalog,
+                    limitResolver: pipeline.LimitResolver);
 
                 foreach (var adj in prep.Summary.Adjustments)
                 {
@@ -423,7 +426,45 @@ namespace FlightCareer.TestPilot.Engine
                     prep.Aircraft.Id,
                     prep.Mission.Id,
                     result.Before.TransactionIds,
-                    result.Before.FlightIds);
+                    result.Before.FlightIds,
+                    pipeline.PartCatalog,
+                    pipeline.ComponentCatalog,
+                    pipeline.LimitResolver);
+
+                if (chaosPlan.Refinish &&
+                    result.Finished &&
+                    result.Outcome != null &&
+                    pipeline.FlightService.FinishCalls >= 1)
+                {
+                    result.RefinishAttempted = true;
+                    try
+                    {
+                        await pipeline.FlightService.ReplayLastFinishAsync();
+                    }
+                    catch (Exception ex)
+                    {
+                        result.RefinishError = $"{ex.GetType().Name}: {ex.Message}";
+                        logLines.Add($"{pipeline.Clock.UtcNow:HH:mm:ss}Z [CAOS:REFINISH] Exceção na 2ª finalização: {result.RefinishError}");
+                    }
+
+                    result.AfterRefinish = await CareerSnapshot.TakeAsync(
+                        pipeline.Factory,
+                        prep.Pilot.Id,
+                        prep.Aircraft.Id,
+                        prep.Mission.Id,
+                        result.After.TransactionIds,
+                        result.After.FlightIds,
+                        pipeline.PartCatalog,
+                        pipeline.ComponentCatalog,
+                        pipeline.LimitResolver);
+
+                    double dBalance = result.AfterRefinish.Balance - result.After.Balance;
+                    double dAirframe = result.AfterRefinish.AirframeHours - result.After.AirframeHours;
+                    int newTx = result.AfterRefinish.Transactions.Count;
+                    int newFl = result.AfterRefinish.Flights.Count;
+                    logLines.Add($"{pipeline.Clock.UtcNow:HH:mm:ss}Z [CAOS:REFINISH] 2ª finalização concluída: +{newTx} tx, +{newFl} voo(s), Δsaldo={dBalance:F2}, Δhorímetro={dAirframe:F6} h" +
+                        (result.RefinishError != null ? $" (erro: {result.RefinishError})" : string.Empty));
+                }
 
                 result.BlackboxPath = FindUpdatedBlackbox(flightsLogDir, beforeBlackboxes);
                 return result;
@@ -475,7 +516,10 @@ namespace FlightCareer.TestPilot.Engine
                 prep.Aircraft.Id,
                 prep.Mission.Id,
                 result.Before!.TransactionIds,
-                result.Before.FlightIds);
+                result.Before.FlightIds,
+                recoveryPipeline.PartCatalog,
+                recoveryPipeline.ComponentCatalog,
+                recoveryPipeline.LimitResolver);
 
             if (initialTel.IsOnGround)
             {
