@@ -89,6 +89,45 @@ namespace FlightCareer.TestPilot.Tests
         }
 
         [Fact]
+        public void Audit_MissaoFechada_OffFieldLanding_ContractKeptAtRecoveryAirport()
+        {
+            // Voo de 08/12 05h42 (C152 PR-NMS): pane do motor, pouso fora de pista a 3,4 NM de SDOI,
+            // contrato mantido em SDOI. Antes desta correção dava FALHA/INV.
+            var kept = CreateResult("SIVE", "SDOI", stillAccepted: true);
+            kept.Outcome!.Success = false;
+            kept.Outcome.IsOffFieldLanding = true;
+            var ok = Assert.Single(FlightAuditor.Audit(kept), c => c.Id == "missao_fechada");
+            Assert.Equal(AuditStatus.Ok, ok.Status);
+
+            var dropped = CreateResult("SIVE", "SDOI", stillAccepted: false);
+            dropped.Outcome!.Success = false;
+            dropped.Outcome.IsOffFieldLanding = true;
+            var lost = Assert.Single(FlightAuditor.Audit(dropped), c => c.Id == "missao_fechada");
+            Assert.Equal(AuditStatus.Falha, lost.Status);
+
+            // Transporte até o próprio destino: entrega por terra ou contrato mantido, os dois valem.
+            var atDest = CreateResult("SDOI", "SDOI", stillAccepted: false);
+            atDest.Outcome!.IsOffFieldLanding = true;
+            Assert.Equal(AuditStatus.Ok, Assert.Single(FlightAuditor.Audit(atDest), c => c.Id == "missao_fechada").Status);
+        }
+
+        [Fact]
+        public void Audit_Duracao_UsesGameTime_WhenSimRateWasAccelerated()
+        {
+            // Mesmo voo: 17,7 min de relógio com trechos a 16×, 56 min de jogo no logbook.
+            var r = CreateResult("SDAM", "SDAM", stillAccepted: false);
+            r.VirtualFlightSeconds = 17.7 * 60;
+            r.SimFlightSeconds = 55.5 * 60;
+            r.After = new CareerSnapshot { Flights = new List<Flight> { new() { DurationHours = 56.0 / 60.0 } } };
+
+            var check = Assert.Single(FlightAuditor.Audit(r), c => c.Id == "duracao");
+            Assert.Equal(AuditStatus.Ok, check.Status);
+
+            r.SimFlightSeconds = 0; // resultado sem a soma do runner: volta ao relógio virtual
+            Assert.Equal(AuditStatus.Falha, Assert.Single(FlightAuditor.Audit(r), c => c.Id == "duracao").Status);
+        }
+
+        [Fact]
         public async Task StateMutator_WornParts_SyncsBars_SoFlightStartDoesNotUndoIt()
         {
             using var db = await TestCareerDatabase.CreateAsync();

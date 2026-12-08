@@ -228,8 +228,7 @@ namespace FlightCareer.TestPilot.Audit
             }
 
             double flightMin = r.After.Flights[0].DurationHours * 60.0;
-            double activeVirtualSec = Math.Max(0.0, r.VirtualFlightSeconds - r.PausedSeconds);
-            double virtualMin = activeVirtualSec / 60.0;
+            double virtualMin = ActiveGameMinutes(r);
             double diff = Math.Abs(flightMin - virtualMin);
             double tol = r.PausedSeconds > 0.0 ? 1.0 : Math.Max(1.0, virtualMin * 0.10);
 
@@ -240,6 +239,15 @@ namespace FlightCareer.TestPilot.Audit
                 ? new AuditCheck("duracao", AuditStatus.Ok, expected, observed, $"Diferença: {diff.ToString("F2", PtBr)} min", AuditClass.Esperado)
                 : new AuditCheck("duracao", AuditStatus.Falha, expected, observed, $"Diferença: {diff.ToString("F2", PtBr)} min", AuditClass.Esperado);
         }
+
+        /// <summary>
+        /// Duração esperada no logbook: tempo de jogo do voo ativo (com SIMULATION RATE, sem pausas).
+        /// Sem a soma do runner (resultados antigos), cai no relógio virtual menos as pausas.
+        /// </summary>
+        internal static double ActiveGameMinutes(ReplayResult r) =>
+            r.SimFlightSeconds > 0.0
+                ? r.SimFlightSeconds / 60.0
+                : Math.Max(0.0, r.VirtualFlightSeconds - r.PausedSeconds) / 60.0;
 
         private static AuditCheck CheckMissaoFechada(ReplayResult r)
         {
@@ -258,7 +266,17 @@ namespace FlightCareer.TestPilot.Audit
                 return new AuditCheck("missao_fechada", AuditStatus.Falha, "Missão removida ou !IsAccepted", "Snapshot nulo", string.Empty, cls);
             }
 
-            if (r.Finished && r.Outcome is { IsOffFieldLanding: false } && !atMissionDest)
+            // Pouso fora de pista no destino: entrega por terra só quando o contrato permite
+            // (ContractLifecycle.CanCompleteOffFieldByGround); os dois desfechos são válidos.
+            if (r.Finished && r.Outcome is { IsOffFieldLanding: true } && missionDest.Length > 0 && atMissionDest)
+            {
+                string offObs = !r.After.MissionExists ? "Removida (entregue por terra)" : r.After.MissionIsAccepted ? "Ainda aceita" : "Devolvida ao quadro (!IsAccepted)";
+                return new AuditCheck("missao_fechada", AuditStatus.Ok, $"Pouso fora de pista com transporte até o destino {missionDest}", offObs, string.Empty, cls);
+            }
+
+            // Pouso em outro aeródromo, ou fora de pista com transporte até outro aeródromo: o contrato
+            // continua aceito e acompanha o avião (FlightService).
+            if (r.Finished && r.Outcome != null && !atMissionDest)
             {
                 bool follows = r.After.MissionExists && r.After.MissionIsAccepted;
                 string obs = follows ? "Ainda aceita" : (r.After.MissionExists ? "Devolvida ao quadro (!IsAccepted)" : "Removida");
@@ -857,7 +875,7 @@ namespace FlightCareer.TestPilot.Audit
                         bool success = r.Finished && r.Outcome?.Success == true;
                         bool hasFlight = r.After?.Flights.Count == 1;
                         double flightMin = hasFlight ? r.After!.Flights[0].DurationHours * 60.0 : 0.0;
-                        double expectedMin = Math.Max(0.0, (r.VirtualFlightSeconds - r.PausedSeconds) / 60.0);
+                        double expectedMin = ActiveGameMinutes(r);
                         double diff = Math.Abs(flightMin - expectedMin);
                         bool durOk = hasFlight && diff <= 1.0;
                         // A pausa sozinha não muda o resultado; com outro caos, mutação ou perda total o

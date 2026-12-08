@@ -217,6 +217,7 @@ namespace FlightCareer.TestPilot.Engine
 
                 DateTime? activeStartUtc = null;
                 DateTime? activeEndUtc = null;
+                DateTime? simAccUtc = null; // último instante somado ao tempo de jogo do voo ativo
                 var finishedTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
                 pipeline.Monitor.OnAlert += (title, message, isCritical) =>
@@ -356,6 +357,7 @@ namespace FlightCareer.TestPilot.Engine
                         }
 
                         pipeline.Sim.InjectDebugPause(false);
+                        if (simAccUtc.HasValue) simAccUtc = pipeline.Clock.UtcNow; // pausa não conta no tempo de jogo
                         clockShift += TimeSpan.FromSeconds(durSec);
                         logLines.Add($"{pipeline.Clock.UtcNow:HH:mm:ss}Z [CAOS:PAUSA] Pausa encerrada (+{durSec} s)");
                     }
@@ -366,6 +368,20 @@ namespace FlightCareer.TestPilot.Engine
                         pipeline.Clock.AdvanceTo(effectiveUtc);
                     }
                     UpdateLastStates(e, ref lastTel, ref lastFuel, ref lastWeight, ref lastIntegrity, ref lastFailure, ref lastFrame);
+                    if (e.Input is { Kind: "tel" } && lastTel.HasValue && activeStartUtc.HasValue && !activeEndUtc.HasValue)
+                    {
+                        // Tempo de jogo como o FlightMonitor: intervalo entre pacotes de telemetria × SIMULATION RATE,
+                        // com o salto limitado em 10 s (pausa do simulador sem telemetria não conta); slew e
+                        // congelamentos não contam (motionPaused do monitor).
+                        DateTime simNowUtc = pipeline.Clock.UtcNow;
+                        bool motionFrozen = lastIntegrity is { } ig
+                            && (ig.IsSlewActive > 0.5 || ig.IsAltitudeFreezeOn > 0.5 || ig.IsAttitudeFreezeOn > 0.5 || ig.IsLatitudeLongitudeFreezeOn > 0.5);
+                        if (simAccUtc.HasValue && !motionFrozen)
+                        {
+                            result.SimFlightSeconds += SimTimeStep.ToSimSeconds((simNowUtc - simAccUtc.Value).TotalSeconds, lastTel.Value.SimulationRate);
+                        }
+                        simAccUtc = simNowUtc;
+                    }
 
                     var dispatchedEvent = clockShift > TimeSpan.Zero && e.Frame != null
                         ? new TimelineEvent(effectiveUtc, null, new SensorFrame(e.Frame.Values, effectiveUtc, e.Frame.SimulationRate))

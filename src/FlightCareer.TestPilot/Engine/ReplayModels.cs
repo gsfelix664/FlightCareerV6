@@ -81,6 +81,8 @@ namespace FlightCareer.TestPilot.Engine
         public bool HasScenario => ScenarioLog.Count > 0 || ActiveMutations.Count > 0 || ActiveChaos.Count > 0 || CtdRecovery != null;
         public int EventsDelivered { get; set; }
         public double VirtualFlightSeconds { get; set; }
+        /// <summary>Tempo de jogo do voo ativo (relógio × SIMULATION RATE, sem pausas), o mesmo que o logbook grava.</summary>
+        public double SimFlightSeconds { get; set; }
         public double WallSeconds { get; set; }
         public string RunDirectory { get; set; } = string.Empty;
         public string? BlackboxPath { get; set; }
