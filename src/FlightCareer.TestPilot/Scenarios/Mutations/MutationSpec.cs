@@ -12,7 +12,11 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
         TdSpeed,
         NoFlaps,
         NoLights,
-        EngCut
+        EngCut,
+        TaxiSpeed,
+        Steer,
+        Brakes,
+        Skid
     }
 
     public sealed record MutationItem(MutationKind Kind, double? Value, int? TouchdownIndex);
@@ -71,7 +75,11 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
                 "noflaps" => ParseFlagOnly(MutationKind.NoFlaps, token, valPart),
                 "nolights" => ParseFlagOnly(MutationKind.NoLights, token, valPart),
                 "engcut" => ParseEngCut(token, valPart),
-                _ => throw new ArgumentException($"Mutação desconhecida: '{name}'. Permitidas: vs, g, bank, tdspeed, noflaps, nolights, engcut.")
+                "taxispeed" => ParseBoundedScalar(MutationKind.TaxiSpeed, token, valPart, min: 0.0, minInclusive: false, max: 5.0, maxInclusive: true),
+                "steer" => ParseBoundedScalar(MutationKind.Steer, token, valPart, min: 0.0, minInclusive: false, max: 3.0, maxInclusive: true),
+                "brakes" => ParseBoundedScalar(MutationKind.Brakes, token, valPart, min: 0.0, minInclusive: true, max: 1.0, maxInclusive: true),
+                "skid" => ParseBoundedScalar(MutationKind.Skid, token, valPart, min: 0.0, minInclusive: false, max: 30.0, maxInclusive: true),
+                _ => throw new ArgumentException($"Mutação desconhecida: '{name}'. Permitidas: vs, g, bank, tdspeed, noflaps, nolights, engcut, taxispeed, steer, brakes, skid.")
             };
         }
 
@@ -162,6 +170,45 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
             }
 
             return new MutationItem(MutationKind.EngCut, seconds, null);
+        }
+
+        private static MutationItem ParseBoundedScalar(
+            MutationKind kind,
+            string token,
+            string? valPart,
+            double min,
+            bool minInclusive,
+            double max,
+            bool maxInclusive)
+        {
+            if (token.Contains('@'))
+            {
+                throw new ArgumentException($"A mutação '{token}' não aceita '@n'.");
+            }
+
+            if (valPart == null)
+            {
+                return new MutationItem(kind, null, null);
+            }
+
+            if (!double.TryParse(valPart, NumberStyles.Float, CultureInfo.InvariantCulture, out double value) ||
+                !double.IsFinite(value))
+            {
+                throw new ArgumentException($"Valor numérico inválido em --mutate '{token}'.");
+            }
+
+            bool lowOk = minInclusive ? value >= min : value > min;
+            bool highOk = maxInclusive ? value <= max : value < max;
+            if (!lowOk || !highOk)
+            {
+                string lowOp = minInclusive ? ">=" : ">";
+                string highOp = maxInclusive ? "<=" : "<";
+                throw new ArgumentException(string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"Valor fora da faixa em --mutate '{token}'. Use valor {lowOp} {min:G} e {highOp} {max:G}."));
+            }
+
+            return new MutationItem(kind, value, null);
         }
     }
 }
