@@ -40,7 +40,13 @@ namespace FlightCareer.TestPilot.Fuzz
             "taxispeed",
             "steer",
             "brakes",
-            "skid"
+            "skid",
+            "lights",
+            "toflaps",
+            "ldgflaps",
+            "carbheat",
+            "carbice",
+            "weather"
         };
 
         /// <summary>Subconjunto de mutações voltadas ao solo (táxi, direção, freios e derrapagem).</summary>
@@ -77,7 +83,10 @@ namespace FlightCareer.TestPilot.Fuzz
         public static readonly (string First, string Second)[] ExclusivePairs =
         {
             ("ctd", "refinish"),
-            ("wornparts", "fullparts")
+            ("wornparts", "fullparts"),
+            ("lights", "nolights"),
+            ("toflaps", "noflaps"),
+            ("ldgflaps", "noflaps")
         };
 
         public static bool AreExclusive(string a, string b)
