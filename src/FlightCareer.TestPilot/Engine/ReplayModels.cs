@@ -4,6 +4,7 @@ using FlightCareer.Application.DTOs;
 using FlightCareer.Infrastructure.Replay;
 using FlightCareer.TestPilot.Audit;
 using FlightCareer.TestPilot.Scenarios.Chaos;
+using FlightCareer.TestPilot.Scenarios.Mutations;
 
 namespace FlightCareer.TestPilot.Engine
 {
@@ -78,7 +79,8 @@ namespace FlightCareer.TestPilot.Engine
         public List<ResolvedChaosEvent> ActiveChaos { get; } = new();
         public double PausedSeconds { get; set; }
         public CtdRecoveryInfo? CtdRecovery { get; set; }
-        public bool HasScenario => ScenarioLog.Count > 0 || ActiveMutations.Count > 0 || ActiveChaos.Count > 0 || CtdRecovery != null;
+        public RouteScenario? Route { get; set; }
+        public bool HasScenario => ScenarioLog.Count > 0 || ActiveMutations.Count > 0 || ActiveChaos.Count > 0 || CtdRecovery != null || Route is { HasAny: true };
         public int EventsDelivered { get; set; }
         public double VirtualFlightSeconds { get; set; }
         public double WallSeconds { get; set; }

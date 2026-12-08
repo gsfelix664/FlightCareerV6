@@ -89,10 +89,13 @@ namespace FlightCareer.TestPilot.Fuzz
             bool stoppedByMaxFailures = false;
 
             MemoryDatabaseMaster? master = await MemoryDatabaseMaster.LoadAsync(dbPath);
-            IReadOnlyList<string> hangarPrefixes;
+            IReadOnlyList<HangarAircraft> hangarAircraft;
+            IReadOnlyList<string> knownModels;
             try
             {
-                hangarPrefixes = await LoadHangarPrefixesAsync(master.CreateFactory(), options.Pilot);
+                var factory = master.CreateFactory();
+                hangarAircraft = await LoadHangarAircraftAsync(factory, options.Pilot);
+                knownModels = await LoadKnownModelsAsync(factory);
                 if (options.DbMode == FuzzDbMode.File)
                 {
                     master.Dispose();
@@ -104,7 +107,15 @@ namespace FlightCareer.TestPilot.Fuzz
                 await csvWriter.WriteLineAsync(FuzzReportWriter.CsvHeader);
                 await csvWriter.FlushAsync();
 
-                var seedsByName = options.Seeds.Flights;
+                var resolvedSeeds = options.Seeds.Flights
+                    .Select(s =>
+                    {
+                        string? title = s.AircraftTitle ?? SeedFlightLibrary.ExtractFirstTelTitle(s.Timeline);
+                        string? model = s.AircraftModel ?? SeedFlightLibrary.ResolveModelFromTitle(title, knownModels);
+                        return s with { AircraftTitle = title, AircraftModel = model };
+                    })
+                    .ToList();
+
                 for (int i = 0; i < options.Runs; i++)
                 {
                     if (options.CancellationToken.IsCancellationRequested)
@@ -113,8 +124,8 @@ namespace FlightCareer.TestPilot.Fuzz
                         break;
                     }
 
-                    var fuzzCase = FuzzCaseSampler.Sample(options.MasterSeed, i, seedsByName, hangarPrefixes);
-                    var seedFlight = seedsByName.First(s => string.Equals(s.InputPath, fuzzCase.ArquivoVoo, StringComparison.OrdinalIgnoreCase));
+                    var fuzzCase = FuzzCaseSampler.Sample(options.MasterSeed, i, resolvedSeeds, hangarAircraft);
+                    var seedFlight = resolvedSeeds.First(s => string.Equals(s.InputPath, fuzzCase.ArquivoVoo, StringComparison.OrdinalIgnoreCase));
 
                     string caseFolderName = $"{i:D4}-{fuzzCase.SementeCaso}";
                     string caseDir = Path.Combine(casesDir, caseFolderName);
@@ -449,15 +460,26 @@ namespace FlightCareer.TestPilot.Fuzz
             return $"\"{value.Replace("\"", "\\\"")}\"";
         }
 
-        private static async Task<IReadOnlyList<string>> LoadHangarPrefixesAsync(WorkDbContextFactory factory, string? pilotOption)
+        private static async Task<IReadOnlyList<HangarAircraft>> LoadHangarAircraftAsync(WorkDbContextFactory factory, string? pilotOption)
         {
             await using var ctx = await factory.CreateDbContextAsync();
             var pilot = await FlightPreparation.ResolvePilotAsync(ctx, pilotOption);
             return await ctx.PilotAircrafts
                 .AsNoTracking()
+                .Include(a => a.AircraftType)
                 .Where(a => a.PilotId == pilot.Id)
                 .OrderBy(a => a.Prefix)
-                .Select(a => a.Prefix)
+                .Select(a => new HangarAircraft(a.Prefix, a.AircraftType != null ? a.AircraftType.Model : string.Empty))
+                .ToListAsync();
+        }
+
+        private static async Task<IReadOnlyList<string>> LoadKnownModelsAsync(WorkDbContextFactory factory)
+        {
+            await using var ctx = await factory.CreateDbContextAsync();
+            return await ctx.AircraftTypes
+                .AsNoTracking()
+                .OrderBy(t => t.Model)
+                .Select(t => t.Model)
                 .ToListAsync();
         }
 
@@ -500,6 +522,9 @@ namespace FlightCareer.TestPilot.Fuzz
             string activeMutations = r != null && r.ActiveMutations.Count > 0
                 ? string.Join("; ", r.ActiveMutations)
                 : string.Empty;
+            string routeDescriptions = r != null && r.ActiveMutations.Count > 0
+                ? string.Join("; ", r.ActiveMutations.Where(IsRouteDescription))
+                : string.Empty;
 
             var broken = checks
                 .Where(chk => chk.Class == AuditClass.Invariante && chk.Status == AuditStatus.Falha)
@@ -531,7 +556,16 @@ namespace FlightCareer.TestPilot.Fuzz
                 CaseRelativeDir: caseRelativeDir,
                 Command: command,
                 ExceptionType: ex?.GetType().Name,
-                ExceptionFirstLine: exFirstLine);
+                ExceptionFirstLine: exFirstLine,
+                RouteDescriptions: routeDescriptions);
+        }
+
+        private static bool IsRouteDescription(string description)
+        {
+            return description.StartsWith("divert=", StringComparison.OrdinalIgnoreCase) ||
+                   description.StartsWith("offfield", StringComparison.OrdinalIgnoreCase) ||
+                   description.StartsWith("stopgo=", StringComparison.OrdinalIgnoreCase) ||
+                   description.StartsWith("groundfuel=", StringComparison.OrdinalIgnoreCase);
         }
 
         private static double? ComputePartHealthDelta(ReplayResult? r, string partId)

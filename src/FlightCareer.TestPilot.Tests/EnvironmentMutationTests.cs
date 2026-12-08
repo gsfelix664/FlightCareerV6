@@ -13,6 +13,7 @@ using FlightCareer.TestPilot.Audit;
 using FlightCareer.TestPilot.Engine;
 using FlightCareer.TestPilot.Scenarios;
 using FlightCareer.TestPilot.Scenarios.Mutations;
+using FlightCareer.UI.Services;
 using Xunit;
 
 namespace FlightCareer.TestPilot.Tests
@@ -518,6 +519,60 @@ namespace FlightCareer.TestPilot.Tests
             finally
             {
                 if (Directory.Exists(outDir)) { try { Directory.Delete(outDir, recursive: true); } catch { } }
+            }
+        }
+
+        [Fact]
+        public void Flaps_AlsoUpdateFailurePacket()
+        {
+            var baseTimeline = BuildFlapTimeline(out _, out _);
+            var windowTo = FlightPhases.FindTakeoffFlapsWindow(baseTimeline)!;
+            var windowLdg = FlightPhases.FindLandingFlapsWindow(baseTimeline, GroundSegments.Find(baseTimeline))!;
+
+            var failureInputs = new List<SimInputEntry>();
+            foreach (var e in baseTimeline.Events)
+            {
+                if (e.Input is not { Kind: "tel" }) continue;
+                var f = new SimFailureState
+                {
+                    FlapsHandleIndex = 1.0,
+                    TrailingEdgeFlapsLeftPercent = 0.30,
+                    FlapsNumHandlePositions = 3.0
+                };
+                failureInputs.Add(new SimInputEntry(e.Input.OffsetSeconds, "failure", JsonSerializer.SerializeToElement(f, JsonOpts))
+                {
+                    Utc = e.Utc
+                });
+            }
+
+            var allInputs = baseTimeline.Events.Where(e => e.Input != null).Select(e => e.Input!).Concat(failureInputs).ToList();
+            var allFrames = baseTimeline.Events.Where(e => e.Frame != null).Select(e => e.Frame!).ToList();
+            var timeline = FlightTimeline.Build(allInputs, allFrames);
+
+            var res = TimelineMutator.Apply(timeline, MutationSpec.Parse("toflaps=3;ldgflaps=2"), new SystemRandomSource(1));
+            var failures = res.Timeline.Events
+                .Where(e => e.Input is { Kind: "failure" })
+                .Select(e => (e.Utc, Failure: e.Input!.As<SimFailureState>()))
+                .ToList();
+
+            Assert.NotEmpty(failures);
+            foreach (var (utc, f) in failures)
+            {
+                if (windowTo.Contains(utc))
+                {
+                    Assert.Equal(3.0, f.FlapsHandleIndex, precision: 6);
+                    Assert.Equal(0.95, f.TrailingEdgeFlapsLeftPercent, precision: 4);
+                }
+                else if (windowLdg.Contains(utc))
+                {
+                    Assert.Equal(2.0, f.FlapsHandleIndex, precision: 6);
+                    Assert.Equal(0.65, f.TrailingEdgeFlapsLeftPercent, precision: 4);
+                }
+                else
+                {
+                    Assert.Equal(1.0, f.FlapsHandleIndex, precision: 6);
+                    Assert.Equal(0.30, f.TrailingEdgeFlapsLeftPercent, precision: 4);
+                }
             }
         }
 

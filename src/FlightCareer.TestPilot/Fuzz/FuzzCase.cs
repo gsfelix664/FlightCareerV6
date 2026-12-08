@@ -77,5 +77,6 @@ namespace FlightCareer.TestPilot.Fuzz
         string CaseRelativeDir,
         string Command,
         string? ExceptionType,
-        string? ExceptionFirstLine);
+        string? ExceptionFirstLine,
+        string RouteDescriptions = "");
 }

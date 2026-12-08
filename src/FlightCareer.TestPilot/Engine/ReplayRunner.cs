@@ -118,8 +118,19 @@ namespace FlightCareer.TestPilot.Engine
                 var origTrack = ExtractTrack(timeline, origFirstIdx, startUtc, origLastTel);
                 var origFinalGroundTel = timeline.FinalGroundTel();
 
+                MutationContext? mutationContext = null;
+                bool needsAirports = parsedMutations.Any(m => m.Kind is MutationKind.Divert or MutationKind.OffField);
+                if (needsAirports && origFinalGroundTel.HasValue)
+                {
+                    mutationContext = await LoadMutationContextAsync(
+                        dbFactory,
+                        origFinalGroundTel.Value.Latitude,
+                        origFinalGroundTel.Value.Longitude);
+                }
+
                 var scenarioRng = new SystemRandomSource(options.Seed);
-                var mutationResult = TimelineMutator.Apply(timeline, parsedMutations, scenarioRng);
+                var mutationResult = TimelineMutator.Apply(timeline, parsedMutations, scenarioRng, mutationContext);
+                result.Route = mutationResult.Route;
                 var chaosPlan = ChaosInjector.Prepare(mutationResult.Timeline, parsedChaos, scenarioRng);
                 var effectiveTimeline = chaosPlan.Timeline;
                 result.EffectiveTimeline = effectiveTimeline;
@@ -602,6 +613,24 @@ namespace FlightCareer.TestPilot.Engine
                 MissionStillExists: result.After.MissionExists,
                 MissionStillAccepted: result.After.MissionIsAccepted,
                 NewFlightsCount: result.After.Flights.Count);
+        }
+
+        private static async Task<MutationContext> LoadMutationContextAsync(
+            WorkDbContextFactory dbFactory,
+            double centerLat,
+            double centerLon)
+        {
+            const double boxDeg = 1.5;
+            await using var ctx = await dbFactory.CreateDbContextAsync();
+            var airports = await ctx.Airports
+                .AsNoTracking()
+                .Where(a => a.Latitude >= centerLat - boxDeg && a.Latitude <= centerLat + boxDeg &&
+                            a.Longitude >= centerLon - boxDeg && a.Longitude <= centerLon + boxDeg)
+                .OrderBy(a => a.ICAO)
+                .Select(a => new AirportPoint(a.ICAO, a.Latitude, a.Longitude, a.ElevationFt, a.LongestRunwayFt, a.CsvType))
+                .ToListAsync();
+
+            return new MutationContext(airports, ComponentCatalog.LoadDefault().Landing);
         }
 
         private static List<(DateTime Utc, SimTelemetry Tel)> ExtractTrack(
