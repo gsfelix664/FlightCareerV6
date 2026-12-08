@@ -8,6 +8,7 @@ Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e func
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
+0. **B-19 em andamento (revisar primeiro):** regra única de combustível (decisão do usuário 08/12, substitui a cobrança do B-18): combustível posto com o monitoramento ligado fica fora do Hangar; antes de ativar cancela; no solo com voo ativo invalida e cancela; em voo invalida e segue até o pouso. Spec em `docs/reviews/B-19-spec.md`; o Gemini rodou no worktree `FLIGHTCAREERV6-gemini`, branch `fix/b19-combustivel-regra-unica`. Falta: `tools/agents/review-pack.sh B-19 fix/b19-combustivel-regra-unica`, revisão linha a linha do `FlightMonitor.cs`, replay do C152 de 07/12 com `stopgo=5;groundfuel=8` (`--db` do UI), merge, decisão em `combustivel.md` (seção Decisões), BACKLOG (B-19 em "Feito"; B-18 sai) e passagem.
 1. **B-16** (P2): peças de avião usado/migrado provisionadas a ±3 % sobem de graça no 1º voo (correção sugerida no BACKLOG).
 2. Outros P2 abertos: **B-13** (finalização dupla paga 2×; teste `Replay_ChaosRefinish_DoesNotPayTwice` em Skip) e **B-14** (`AMBIENT PRECIP STATE` é máscara).
 3. Specs pendentes do piloto de teste (plano § 10): **H-4f** (cadeia de duas pernas com abastecimento pago) e **H-4g** (sementes por perna `arquivo@início`, recorte da linha do tempo na perna e desfecho do blackbox original, fecha o B-12).
