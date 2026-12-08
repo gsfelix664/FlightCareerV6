@@ -442,7 +442,7 @@ namespace FlightCareer.TestPilot.Tests
             }
         }
 
-        [Fact(Skip = "achado H-4e: combustível abastecido no solo durante o voo ativo entra no hangar sem cobrança")]
+        [Fact(Skip = "B-18: combustível abastecido no solo durante o voo ativo entra no hangar sem cobrança")]
         public async Task Replay_GroundFuel_IsCharged()
         {
             using var db = await TestCareerDatabase.CreateAsync();
