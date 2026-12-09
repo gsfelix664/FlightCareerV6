@@ -4134,3 +4134,6 @@
 - Auditoria, relatório e CLI (`FlightAuditor`, `ReportWriter`, `Program`): `FlightAuditor.AuditChain` com prefixos `p1.` e `p2.` e invariantes `cadeia_perna1`, `cadeia_contrato`, `cadeia_horas`, `cadeia_combustivel`, `cadeia_saldo` e `cadeia_local`; seções `Cadeia`, `Perna 1` e `Perna 2` no `resumo.md`.
 - `Fuzz` (`FuzzCase`, `FuzzProfile`, `SeedFlightLibrary`, `FuzzCaseSampler`, `FuzzRunner`, `FuzzReportWriter`): `ChainProbability = 0.15` para sementes encadeáveis, campo `pernas` no `caso.json`, coluna `pernas` no `fuzz.csv` e `--legs 2` no `BuildReproCommand`.
 - Testes novos: 9 testes em `src/FlightCareer.TestPilot.Tests/ChainTests.cs`; `2037` + `169` passando. Não testado no MSFS.
+
+## 2026-12-09 - Revisão da H-4f: cadeia só com missão ponto a ponto (Claude)
+- APROVADO com 2 correções do revisor (`docs/reviews/H-4f-revisao.md`): `--refuel none` não audita a perna 2 bloqueada (era FALHA falsa em `p2.inicio`/`p2.fim`); a cadeia só usa missão ponto a ponto (sem multipernas nem instrução) e para com erro claro se o quadro não tiver nenhuma. Antes, o `fuzz` só com a semente `0542@auto` (`--seed 7`) sorteava `navegacao_vfr` redirecionada, e o contrato nunca era entregue (`cadeia_contrato` FALHA); depois, as 2 cadeias deram `58 OK | 0 FALHA`. 2.037 + 169 testes. Não testado no MSFS.
