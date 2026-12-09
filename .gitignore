@@ -62,3 +62,6 @@ scratch/
 
 # Referências de terceiros para os blueprints (locais, não versionar)
 /referencias/
+
+# Permissões pessoais do Claude Code
+.claude/settings.local.json
