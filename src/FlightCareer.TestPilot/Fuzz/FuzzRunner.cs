@@ -126,7 +126,24 @@ namespace FlightCareer.TestPilot.Fuzz
                             var (expOutcome, _) = OriginalBlackbox.ResolveExpectedOutcome("auto", blackboxDir, sliceFrom, sliceTo, TimeZoneInfo.Local);
                             expect = OriginalBlackbox.FormatOutcome(expOutcome);
                         }
-                        return s with { AircraftTitle = title, AircraftModel = model, Expect = expect };
+
+                        bool isChainable = ReplayRunner.TryResolveChainWindows(s.Timeline, s.Start, out var cw, out _);
+                        string? chainExpect = s.ChainExpect;
+                        if (isChainable && cw != null &&
+                            (string.IsNullOrWhiteSpace(chainExpect) || string.Equals(chainExpect, "auto", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            var (expChainOutcome, _) = OriginalBlackbox.ResolveExpectedOutcome("auto", blackboxDir, cw.Leg2SliceFromUtc, cw.End2Utc, TimeZoneInfo.Local);
+                            chainExpect = OriginalBlackbox.FormatOutcome(expChainOutcome);
+                        }
+
+                        return s with
+                        {
+                            AircraftTitle = title,
+                            AircraftModel = model,
+                            Expect = expect,
+                            IsChainable = isChainable,
+                            ChainExpect = chainExpect
+                        };
                     })
                     .ToList();
 
@@ -162,6 +179,7 @@ namespace FlightCareer.TestPilot.Fuzz
                             lease = master!.Clone();
                         }
 
+                        int legs = fuzzCase.Pernas >= 2 ? 2 : 1;
                         var replayOpts = new ReplayOptions
                         {
                             InputPath = fuzzCase.ArquivoVoo,
@@ -172,22 +190,26 @@ namespace FlightCareer.TestPilot.Fuzz
                             MissionPick = fuzzCase.EscolhaMissao,
                             Start = caseStart,
                             Expect = string.IsNullOrWhiteSpace(fuzzCase.Desfecho) ? "auto" : fuzzCase.Desfecho,
+                            BlackboxDir = blackboxDir,
                             Seed = fuzzCase.SementeCaso,
                             OutDir = caseDir,
                             UseOutDirDirectly = true,
                             KeepDb = options.DbMode == FuzzDbMode.File && options.KeepFailedDb,
                             Mutations = string.IsNullOrWhiteSpace(fuzzCase.Mutacoes) ? null : fuzzCase.Mutacoes,
                             Chaos = string.IsNullOrWhiteSpace(fuzzCase.Caos) ? null : fuzzCase.Caos,
-                            State = string.IsNullOrWhiteSpace(fuzzCase.Estado) ? null : fuzzCase.Estado
+                            State = string.IsNullOrWhiteSpace(fuzzCase.Estado) ? null : fuzzCase.Estado,
+                            Legs = legs,
+                            Refuel = "truck"
                         };
 
                         result = SingleThreadPump.Run(() => ReplayRunner.RunAsync(replayOpts, seedFlight.Timeline));
-                        var combined = FlightAuditor.Audit(result).ToList();
+                        bool isChainResult = result.Chain != null;
+                        var combined = (isChainResult ? FlightAuditor.AuditChain(result) : FlightAuditor.Audit(result)).ToList();
                         if (options.ExtraChecks != null)
                         {
                             combined.AddRange(options.ExtraChecks(result));
                         }
-                        checks = ApplyFuzzPolicy(combined);
+                        checks = isChainResult ? combined : ApplyFuzzPolicy(combined);
                     }
                     catch (Exception ex)
                     {
@@ -198,8 +220,10 @@ namespace FlightCareer.TestPilot.Fuzz
                         iterWall.Stop();
                     }
 
-                    bool hasBrokenInvariant = checks.Any(c => c.Class == AuditClass.Invariante && c.Status == AuditStatus.Falha);
-                    bool isFailure = caughtEx != null || hasBrokenInvariant;
+                    bool hasFailureCheck = result?.Chain != null
+                        ? checks.Any(c => c.Status == AuditStatus.Falha)
+                        : checks.Any(c => c.Class == AuditClass.Invariante && c.Status == AuditStatus.Falha);
+                    bool isFailure = caughtEx != null || hasFailureCheck;
 
                     try
                     {
@@ -216,6 +240,7 @@ namespace FlightCareer.TestPilot.Fuzz
                                     TimelineExporter.Export(Path.Combine(caseDir, "voo-efetivo-input.jsonl.gz"), result.EffectiveTimeline);
                                 }
                                 MoveBlackboxToCaseDir(result.BlackboxPath, caseDir);
+                                MoveBlackboxToCaseDir(result.NextLeg?.BlackboxPath, caseDir);
                             }
 
                             if (options.KeepFailedDb && lease != null)
@@ -236,6 +261,7 @@ namespace FlightCareer.TestPilot.Fuzz
                         else
                         {
                             DeleteFileSafe(result?.BlackboxPath);
+                            DeleteFileSafe(result?.NextLeg?.BlackboxPath);
                             DeleteDirectorySafe(caseDir);
                         }
                     }
@@ -344,11 +370,15 @@ namespace FlightCareer.TestPilot.Fuzz
                 KeepDb = keepDb,
                 Mutations = string.IsNullOrWhiteSpace(c.Mutacoes) ? null : c.Mutacoes,
                 Chaos = string.IsNullOrWhiteSpace(c.Caos) ? null : c.Caos,
-                State = string.IsNullOrWhiteSpace(c.Estado) ? null : c.Estado
+                State = string.IsNullOrWhiteSpace(c.Estado) ? null : c.Estado,
+                Legs = c.Pernas >= 2 ? 2 : 1,
+                Refuel = "truck"
             };
 
             ReplayResult result = SingleThreadPump.Run(() => ReplayRunner.RunAsync(opts, timeline));
-            var checks = ApplyFuzzPolicy(FlightAuditor.Audit(result));
+            var checks = result.Chain != null
+                ? FlightAuditor.AuditChain(result)
+                : ApplyFuzzPolicy(FlightAuditor.Audit(result));
             string flightName = !string.IsNullOrWhiteSpace(c.Voo) ? c.Voo : Path.GetFileNameWithoutExtension(c.ArquivoVoo);
             ReportWriter.Write(result.RunDirectory, flightName, result, checks);
 
@@ -381,6 +411,10 @@ namespace FlightCareer.TestPilot.Fuzz
         {
             if (ex != null) return "EXCECAO";
             if (r == null) return "NAO_TERMINOU";
+            if (r.Chain != null && r.NextLeg != null && r.Started && r.Finished && !r.TotalLoss && !r.Cancelled)
+            {
+                r = r.NextLeg;
+            }
             if (!r.Started) return "BLOQUEADO";
             if (r.CtdRecovery != null) return "CTD";
             if (r.TotalLoss) return "PERDA_TOTAL";
@@ -418,6 +452,10 @@ namespace FlightCareer.TestPilot.Fuzz
             if (!string.IsNullOrWhiteSpace(c.Desfecho) && !string.Equals(c.Desfecho, "auto", StringComparison.OrdinalIgnoreCase))
             {
                 parts.Add($"--expect {c.Desfecho}");
+            }
+            if (c.Pernas > 1)
+            {
+                parts.Add($"--legs {c.Pernas.ToString(CultureInfo.InvariantCulture)}");
             }
 
             if (!string.IsNullOrWhiteSpace(c.Mutacoes))
@@ -547,7 +585,9 @@ namespace FlightCareer.TestPilot.Fuzz
         {
             string aircraftUsed = r?.Prepared?.AircraftPrefix ?? c.Aviao ?? "(auto)";
             string missionLabel = r?.Prepared != null
-                ? $"[{(string.IsNullOrWhiteSpace(r.Prepared.MissionSubId) ? "-" : r.Prepared.MissionSubId)}] {r.Prepared.OriginIcao}->{r.Prepared.ExpectedDestinationIcao}"
+                ? r.Chain != null
+                    ? $"[{(string.IsNullOrWhiteSpace(r.Prepared.MissionSubId) ? "-" : r.Prepared.MissionSubId)}] {r.Prepared.OriginIcao}->{r.Chain.IntermediateIcao}->{r.Chain.FinalIcao}"
+                    : $"[{(string.IsNullOrWhiteSpace(r.Prepared.MissionSubId) ? "-" : r.Prepared.MissionSubId)}] {r.Prepared.OriginIcao}->{r.Prepared.ExpectedDestinationIcao}"
                 : string.Empty;
             string activeMutations = r != null && r.ActiveMutations.Count > 0
                 ? string.Join("; ", r.ActiveMutations)
@@ -556,14 +596,17 @@ namespace FlightCareer.TestPilot.Fuzz
                 ? string.Join("; ", r.ActiveMutations.Where(IsRouteDescription))
                 : string.Empty;
 
-            var broken = checks
-                .Where(chk => chk.Class == AuditClass.Invariante && chk.Status == AuditStatus.Falha)
+            var broken = (r?.Chain != null
+                    ? checks.Where(chk => chk.Status == AuditStatus.Falha)
+                    : checks.Where(chk => chk.Class == AuditClass.Invariante && chk.Status == AuditStatus.Falha))
                 .Select(chk => chk.Id)
                 .ToList();
 
             string? exFirstLine = ex == null
                 ? null
                 : ex.Message.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? ex.Message;
+
+            double virtualSeconds = (r?.VirtualFlightSeconds ?? 0.0) + (r?.NextLeg?.VirtualFlightSeconds ?? 0.0);
 
             return new FuzzCaseRecord(
                 Case: c,
@@ -580,7 +623,7 @@ namespace FlightCareer.TestPilot.Fuzz
                 DeltaNoseTire: ComputePartHealthDelta(r, "tires.nose"),
                 DeltaBrakes: ComputePartHealthDelta(r, "brakes.pads_discs"),
                 DeltaNoseSteering: ComputePartHealthDelta(r, "gear.nosewheel_steering"),
-                VirtualMinutes: (r?.VirtualFlightSeconds ?? 0.0) / 60.0,
+                VirtualMinutes: virtualSeconds / 60.0,
                 WallSeconds: wallSeconds,
                 IsFailure: isFailure,
                 CaseRelativeDir: caseRelativeDir,
@@ -600,7 +643,8 @@ namespace FlightCareer.TestPilot.Fuzz
 
         private static double? ComputePartHealthDelta(ReplayResult? r, string partId)
         {
-            if (r?.Before == null || r.After == null)
+            var afterSnap = r?.Chain?.ChainAfter ?? r?.NextLeg?.After ?? r?.After;
+            if (r?.Before == null || afterSnap == null)
             {
                 return null;
             }
@@ -613,7 +657,7 @@ namespace FlightCareer.TestPilot.Fuzz
                 {
                     continue;
                 }
-                if (r.After.Parts.TryGetValue(id, out var afterPart))
+                if (afterSnap.Parts.TryGetValue(id, out var afterPart))
                 {
                     sum += beforePart.Health - afterPart.Health;
                     found = true;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FlightCareer.Application.DTOs;
+using FlightCareer.Domain.Entities;
 using FlightCareer.Infrastructure.Replay;
 using FlightCareer.TestPilot.Audit;
 using FlightCareer.TestPilot.Scenarios.Chaos;
@@ -36,7 +37,20 @@ namespace FlightCareer.TestPilot.Engine
         public string? Mutations { get; set; }
         public string? Chaos { get; set; }
         public string? State { get; set; }
+        public int Legs { get; set; } = 1;
+        public string Refuel { get; set; } = "truck";
     }
+
+    public sealed record ChainInfo(
+        string RefuelMode,
+        DateTime? TruckRequestedUtc,
+        double RecordedRiseGallons,
+        string IntermediateIcao,
+        string FinalIcao,
+        string FuelType,
+        int AirportTierAtRefuel,
+        DifficultyMode Difficulty,
+        CareerSnapshot? ChainAfter);
 
     public sealed record CtdRecoveryInfo(
         double TriggerOffsetSeconds,
@@ -103,5 +117,8 @@ namespace FlightCareer.TestPilot.Engine
         public ExpectedOutcome ExpectedOutcome { get; set; } = ExpectedOutcome.Concluido;
         public string ExpectedOutcomeSource { get; set; } = "padrão (blackbox original não encontrado)";
         public string? LegSummary { get; set; }
+        public int LegIndex { get; set; } = 1;
+        public ReplayResult? NextLeg { get; set; }
+        public ChainInfo? Chain { get; set; }
     }
 }

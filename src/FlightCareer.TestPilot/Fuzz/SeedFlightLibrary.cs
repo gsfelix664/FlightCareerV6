@@ -23,7 +23,9 @@ namespace FlightCareer.TestPilot.Fuzz
         string? AircraftTitle = null,
         string? AircraftModel = null,
         string Start = "auto",
-        string Expect = "auto");
+        string Expect = "auto",
+        bool IsChainable = false,
+        string? ChainExpect = null);
 
     /// <summary>
     /// Carrega uma única vez os voos gravados usados como sementes pelo lote <c>fuzz</c>.
@@ -175,12 +177,15 @@ namespace FlightCareer.TestPilot.Fuzz
                         ? baseName
                         : $"{baseName}@{start}";
 
+                    bool isChainable = ReplayRunner.TryResolveChainWindows(cached.Timeline, start, out _, out _);
+
                     seeds.Add(new SeedFlight(
                         seedName,
                         inputPath,
                         cached.Timeline,
                         cached.Title,
-                        Start: start));
+                        Start: start,
+                        IsChainable: isChainable));
                 }
                 catch (IOException ex) when (fromDirectory)
                 {

@@ -6,6 +6,9 @@ using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using FlightCareer.Application.Services;
+using FlightCareer.Domain.Economy;
+using FlightCareer.Domain.Entities;
 using FlightCareer.TestPilot.Audit;
 using FlightCareer.TestPilot.Engine;
 using FlightCareer.TestPilot.Fuzz;
@@ -73,7 +76,7 @@ namespace FlightCareer.TestPilot
             {
                 ReplayResult result = SingleThreadPump.Run(() => ReplayRunner.RunAsync(options));
                 string flightName = ResolveFlightName(options.InputPath);
-                var checks = FlightAuditor.Audit(result);
+                var checks = result.Chain != null ? FlightAuditor.AuditChain(result) : FlightAuditor.Audit(result);
                 ReportWriter.Write(result.RunDirectory, flightName, result, checks);
                 PrintResult(result, checks);
 
@@ -192,6 +195,7 @@ namespace FlightCareer.TestPilot
         {
             options = new ReplayOptions();
             error = string.Empty;
+            bool refuelExplicit = false;
 
             for (int i = 0; i < args.Length; i++)
             {
@@ -266,6 +270,20 @@ namespace FlightCareer.TestPilot
                         if (!TryReadValue(args, ref i, "--state", out var state, out error)) return false;
                         options.State = string.IsNullOrWhiteSpace(options.State) ? state : $"{options.State};{state}";
                         break;
+                    case "--legs":
+                        if (!TryReadValue(args, ref i, "--legs", out var legsRaw, out error)) return false;
+                        if (!int.TryParse(legsRaw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int legs) || legs is not (1 or 2))
+                        {
+                            error = $"Valor inválido para --legs: '{legsRaw}'. Use 1 ou 2.";
+                            return false;
+                        }
+                        options.Legs = legs;
+                        break;
+                    case "--refuel":
+                        if (!TryReadValue(args, ref i, "--refuel", out var refuel, out error)) return false;
+                        options.Refuel = refuel;
+                        refuelExplicit = true;
+                        break;
                     case "-h":
                     case "--help":
                         error = "Ajuda solicitada.";
@@ -292,6 +310,12 @@ namespace FlightCareer.TestPilot
                 return false;
             }
 
+            if (refuelExplicit && options.Legs != 2)
+            {
+                error = "--refuel só vale com --legs 2.";
+                return false;
+            }
+
             try
             {
                 MutationSpec.Parse(options.Mutations);
@@ -300,6 +324,8 @@ namespace FlightCareer.TestPilot
                 options.MissionPick = FlightPreparation.NormalizeMissionPick(options.MissionPick);
                 options.Cut = ReplayRunner.NormalizeCut(options.Cut);
                 options.Expect = OriginalBlackbox.NormalizeExpect(options.Expect);
+                options.Refuel = ReplayRunner.NormalizeRefuel(options.Refuel);
+                ReplayRunner.ValidateOptions(options);
             }
             catch (ArgumentException ex)
             {
@@ -416,6 +442,12 @@ namespace FlightCareer.TestPilot
 
         public static void PrintResult(ReplayResult result, IReadOnlyList<AuditCheck> checks)
         {
+            if (result.Chain != null)
+            {
+                PrintChainResult(result, checks);
+                return;
+            }
+
             var ptBr = CultureInfo.GetCultureInfo("pt-BR");
 
             Console.WriteLine("=== Piloto de Teste (replay) ===");
@@ -507,6 +539,85 @@ namespace FlightCareer.TestPilot
             Console.WriteLine($"Pasta execução : {result.RunDirectory}");
         }
 
+        private static void PrintChainResult(ReplayResult result, IReadOnlyList<AuditCheck> checks)
+        {
+            var ptBr = CultureInfo.GetCultureInfo("pt-BR");
+            var chain = result.Chain!;
+
+            Console.WriteLine("=== Piloto de Teste (replay cadeia 2 pernas) ===");
+            Console.WriteLine($"Semente        : {result.Seed}");
+            Console.WriteLine($"Rota cadeia    : {result.Prepared?.OriginIcao ?? "?"} → {chain.IntermediateIcao} → {chain.FinalIcao} | --refuel {chain.RefuelMode}");
+            if (result.Prepared != null)
+            {
+                var p = result.Prepared;
+                Console.WriteLine($"Avião          : {p.AircraftPrefix} | comb. inicial {p.StartFuelGallons.ToString("F1", ptBr)} gal");
+                Console.WriteLine($"Missão         : [{(string.IsNullOrWhiteSpace(p.MissionSubId) ? "-" : p.MissionSubId)}] {p.MissionTitle} ({p.OriginIcao} → {p.MissionDestinationIcao})");
+                Console.WriteLine($"Ajustes ({p.Adjustments.Count}):");
+                foreach (var adj in p.Adjustments)
+                {
+                    Console.WriteLine($"  - {adj}");
+                }
+            }
+
+            var fuelTx = chain.ChainAfter?.Transactions
+                .FirstOrDefault(t => t.Type == TransactionType.Expense &&
+                                     string.Equals(t.Category, "Combustível", StringComparison.OrdinalIgnoreCase));
+            if (fuelTx != null)
+            {
+                double gal = result.NextLeg?.Before != null && result.After != null
+                    ? Math.Round(result.NextLeg.Before.FuelAmount - result.After.FuelAmount, 2)
+                    : 0.0;
+                double price = FuelPriceService.GetCurrentPrice(chain.FuelType, chain.AirportTierAtRefuel, fuelTx.Date);
+                Console.WriteLine($"Caminhão       : {gal.ToString("F2", ptBr)} gal × R$ {price.ToString("F2", ptBr)} = R$ {fuelTx.Amount.ToString("F2", ptBr)} ({fuelTx.Description})");
+            }
+            else
+            {
+                Console.WriteLine($"Caminhão       : sem despesa (subida gravada {chain.RecordedRiseGallons.ToString("F2", ptBr)} gal)");
+            }
+
+            PrintLegSummaryLine("Perna 1", result, ptBr);
+            if (result.NextLeg != null)
+            {
+                PrintLegSummaryLine("Perna 2", result.NextLeg, ptBr);
+            }
+
+            static string CountBlock(IEnumerable<AuditCheck> block)
+            {
+                var list = block.ToList();
+                return $"{list.Count(c => c.Status == AuditStatus.Ok)} OK | {list.Count(c => c.Status == AuditStatus.Aviso)} AVISO | {list.Count(c => c.Status == AuditStatus.Falha)} FALHA";
+            }
+
+            Console.WriteLine($"Bloco p1       : {CountBlock(checks.Where(c => c.Id.StartsWith("p1.", StringComparison.Ordinal)))}");
+            Console.WriteLine($"Bloco p2       : {CountBlock(checks.Where(c => c.Id.StartsWith("p2.", StringComparison.Ordinal)))}");
+            Console.WriteLine($"Bloco cadeia   : {CountBlock(checks.Where(c => c.Id.StartsWith("cadeia_", StringComparison.Ordinal)))}");
+            Console.WriteLine($"Auditoria total: {CountBlock(checks)}");
+
+            foreach (var f in checks.Where(c => c.Status == AuditStatus.Falha))
+            {
+                Console.WriteLine($"  [FALHA/{(f.Class == AuditClass.Invariante ? "INV" : "ESP")}] {f.Id}: esperado={f.Expected} | observado={f.Observed} ({f.Detail})");
+            }
+            foreach (var w in checks.Where(c => c.Status == AuditStatus.Aviso))
+            {
+                Console.WriteLine($"  [AVISO] {w.Id}: esperado={w.Expected} | observado={w.Observed} ({w.Detail})");
+            }
+
+            Console.WriteLine($"Pasta execução : {result.RunDirectory}");
+        }
+
+        private static void PrintLegSummaryLine(string label, ReplayResult leg, CultureInfo ptBr)
+        {
+            string res = !leg.Started
+                ? $"BLOQUEADO ({leg.StartBlockedReason})"
+                : leg.Outcome != null
+                    ? $"Success={leg.Outcome.Success} Dest={leg.Outcome.Destination} Receita={leg.Outcome.Revenue.ToString("F2", ptBr)} XP={leg.Outcome.XP}"
+                    : leg.TotalLoss
+                        ? "PERDA TOTAL"
+                        : leg.Cancelled
+                            ? "CANCELADO"
+                            : "NÃO TERMINOU";
+            Console.WriteLine($"{label,-15}: {leg.LegSummary} | {res}");
+        }
+
         private static void PrintUsage()
         {
             Console.WriteLine(
@@ -514,6 +625,7 @@ namespace FlightCareer.TestPilot
                 "  FlightCareer.TestPilot replay <input.jsonl.gz> [--rec <csv>]... [--db <banco>]\n" +
                 "      [--pilot <nome|id>] [--aircraft <prefixo>] [--mission <subId>]\n" +
                 "      [--mission-pick melhor|aleatoria] [--start auto|<segundos>] [--cut auto|off]\n" +
+                "      [--legs 1|2] [--refuel truck|none]\n" +
                 "      [--expect auto|concluido|forcado|perda] [--blackbox-dir <pasta>] [--seed <n>]\n" +
                 "      [--out <pasta>] [--keep-db] [--mutate <lista>] [--chaos <lista>] [--state <lista>]\n" +
                 "  FlightCareer.TestPilot fuzz [--runs <n>] [--seed <n>] [--flights <caminho[@início]>]...\n" +
