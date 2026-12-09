@@ -480,7 +480,7 @@ namespace FlightCareer.TestPilot.Tests
             }
         }
 
-        [Fact(Skip = "achado H-4a: FlightService paga de novo na 2ª finalização")]
+        [Fact]
         public async Task Replay_ChaosRefinish_DoesNotPayTwice()
         {
             using var db = await TestCareerDatabase.CreateAsync();
@@ -505,41 +505,6 @@ namespace FlightCareer.TestPilot.Tests
                 var checks = FlightAuditor.Audit(result);
                 var refinishCheck = Assert.Single(checks, c => c.Id == "cenario_refinish");
                 Assert.Equal(AuditStatus.Ok, refinishCheck.Status);
-            }
-            finally
-            {
-                if (Directory.Exists(outDir)) { try { Directory.Delete(outDir, recursive: true); } catch { } }
-            }
-        }
-
-        [Fact]
-        public async Task Replay_ChaosRefinish_ReportsFinding()
-        {
-            using var db = await TestCareerDatabase.CreateAsync();
-            string outDir = Path.Combine(Path.GetTempPath(), "FlightCareer-TestPilot-Out", Guid.NewGuid().ToString("N"));
-            try
-            {
-                var (inputs, frames) = ShortFlightScenario.Build(CreateDefaultSpec());
-                var timeline = FlightTimeline.Build(inputs, frames);
-
-                var result = SingleThreadPump.Run(() => ReplayRunner.RunAsync(new ReplayOptions
-                {
-                    DbPath = db.DbPath,
-                    OutDir = outDir,
-                    Seed = 7,
-                    Start = "auto",
-                    Chaos = "refinish"
-                }, timeline));
-
-                Assert.True(result.RefinishAttempted);
-                Assert.NotNull(result.AfterRefinish);
-
-                var checks = FlightAuditor.Audit(result);
-                var refinishCheck = Assert.Single(checks, c => c.Id == "cenario_refinish");
-                Assert.Equal(AuditStatus.Falha, refinishCheck.Status);
-                Assert.True(
-                    result.AfterRefinish!.Transactions.Count > 0 || result.AfterRefinish.Flights.Count > 0,
-                    $"Esperava mudança no banco após refinish, observado: {refinishCheck.Observed}");
             }
             finally
             {

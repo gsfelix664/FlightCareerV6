@@ -25,6 +25,11 @@ namespace FlightCareer.Application.Services
         private readonly IPilotRepository _pilotRepository;
         private readonly IMissionGenerator _missionGenerator;
 
+        // B-13: voos já finalizados (piloto, aeronave, início). Uma 2ª chamada da finalização do mesmo voo
+        // não pode pagar o contrato, gravar outro voo nem somar horas de novo. O serviço é singleton.
+        private readonly object _finishLock = new();
+        private readonly HashSet<(Guid PilotId, Guid AircraftId, DateTime StartTime)> _finishedFlights = new();
+
         public FlightService(IAppDbContext context, IPilotRepository pilotRepository, IMissionGenerator missionGenerator)
         {
             _context = context;
@@ -102,6 +107,20 @@ namespace FlightCareer.Application.Services
                 outcome.Message = "Voo muito curto para registro.";
                 return outcome;
             }
+
+            var finishKey = (pilotId, aircraftId, startTime);
+            lock (_finishLock)
+            {
+                if (!_finishedFlights.Add(finishKey))
+                {
+                    Debug.WriteLine($"[FlightService] B-13: 2ª finalização do voo iniciado em {startTime:O} ignorada.");
+                    outcome.Success = false;
+                    outcome.Message = "Este voo já foi finalizado; a nova finalização foi ignorada.";
+                    return outcome;
+                }
+            }
+            // Só libera a chave se nada foi gravado: falha antes do SaveChanges pode ser repetida.
+            bool committed = false;
 
             try
             {
@@ -185,7 +204,8 @@ namespace FlightCareer.Application.Services
                     // Avança relógio de carreira (duração voada + solo)
                     pilot.CareerClockUtc = CareerClock.AdvanceFlight(pilot.CareerClockUtc, hours);
                     await _context.SaveChangesAsync();
-                    
+                    committed = true;
+
                     outcome.Success = false;
                     outcome.Message = $"CRASH NO POUSO ({qualityService.TouchdownFPM:F0} FPM)! Aeronave destruída e carga perdida.";
                     return outcome;
@@ -608,6 +628,7 @@ namespace FlightCareer.Application.Services
                 _context.Flights.Add(flight);
 
                 await _context.SaveChangesAsync();
+                committed = true;
 
                 if (isOffFieldLanding)
                 {
@@ -694,6 +715,10 @@ namespace FlightCareer.Application.Services
             }
             catch (Exception ex)
             {
+                if (!committed)
+                {
+                    lock (_finishLock) { _finishedFlights.Remove(finishKey); }
+                }
                 outcome.Success = false;
                 outcome.Message = ex.Message;
                 return outcome;
