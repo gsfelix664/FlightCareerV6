@@ -63,7 +63,7 @@ namespace FlightCareer.Domain.Entities
         // Condições Ambientais e Atmosféricas (5 doubles)
         public double SurfaceCondition;      // 0=Normal, 1=Wet, 2=Icy, 3=Snow
         public double AmbientTemperature;    // Celsius
-        public double AmbientPrecipState;    // 0=None, >0=Chuva/Precipitação
+        public double AmbientPrecipState;    // máscara (SDK): 2=None, 4=Rain, 8=Snow
         public double AmbientWindVelocity;   // Knots
         public double AmbientWindDirection;  // Degrees
 
@@ -128,7 +128,7 @@ namespace FlightCareer.Domain.Entities
         public double ZeroFuelWeightLbs { get => EmptyWeightLbs; set { } }
 
         public bool IsWetOrContaminatedSurface => SurfaceCondition >= 1.0;
-        public bool IsPrecipitating => AmbientPrecipState > 0.5;
+        public bool IsPrecipitating => ((int)AmbientPrecipState & 12) != 0; // bits 4 (chuva) e 8 (neve); 2 = sem precipitação (B-14)
         public bool IsCarbHeatOn => EngAntiIce > 0.5;
         public bool HasCarbHeat => CarbHeatAvailable > 0.5;
         public bool IsCrashDetectionOn => RealismCrashDetection > 0.5;
