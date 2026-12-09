@@ -172,6 +172,10 @@ namespace FlightCareer.TestPilot.Audit
             }
             sb.AppendLine($"- **Tempo real:** {r.WallSeconds.ToString("F2", PtBr)} s ({r.EventsDelivered} eventos)");
             sb.AppendLine($"- **Combustível final a bordo:** {r.FinalOnboardFuelGallons.ToString("F1", PtBr)} gal");
+            if (r.UnpaidFuelGallons > 0)
+            {
+                sb.AppendLine($"- **Combustível não pago (fora do Hangar):** {r.UnpaidFuelGallons.ToString("F1", PtBr)} gal");
+            }
             if (r.Before != null && r.After != null)
             {
                 sb.AppendLine($"- **Saldo (antes → depois):** R$ {r.Before.Balance.ToString("F2", PtBr)} → R$ {r.After.Balance.ToString("F2", PtBr)}");

@@ -55,7 +55,9 @@ namespace FlightCareer.UI.Services
         private readonly List<string> _flightInspections = new();
         private bool _autoStartUsed;
         private FuelIntegrityMonitor? _fuelIntegrity;
-        private GroundRefuelDetector? _groundRefuel;
+        private FuelRiseDetector? _groundFuelRise;   // segmento no solo com o voo ativo
+        private FuelRiseDetector? _airFuelRise;      // segmento no ar
+        private double _unpaidFuelGallons;           // posto no sim com o monitoramento ligado: nunca entra no Hangar
         private SlewMonitor _slewMonitor = new();
         private PositionJumpDetector _positionJump = new();
         private readonly SimPauseDetector _pauseDetector = new();
@@ -73,6 +75,8 @@ namespace FlightCareer.UI.Services
         public string ContractProgressText { get; private set; } = string.Empty;
         public IReadOnlyList<ContractObjectiveLine> ContractObjectiveLines { get; private set; } = Array.Empty<ContractObjectiveLine>();
         public string? CurrentLandedIcao { get; private set; }
+        /// <summary>Galões colocados no simulador com o monitoramento ligado (fora do Hangar). Lido pelo piloto de teste.</summary>
+        public double UnpaidFuelGallons => _unpaidFuelGallons;
         public MissionTrackerResults CurrentTrackerResults { get; private set; } = new();
         private IReadOnlyList<AirportPosition> _destinationCandidateAirports = Array.Empty<AirportPosition>();
         private bool _isAirborne;
@@ -558,6 +562,18 @@ namespace FlightCareer.UI.Services
                 totalGallons,
                 unusableGallons);
 
+        /// <summary>Combustível que o Hangar pode registrar: a bordo menos o que foi posto sem pagar (nunca negativo).</summary>
+        private double HangarFuelGallons(SimTelemetry data) =>
+            Math.Max(0.0, Math.Round(TotalFuelGallons(data) - _unpaidFuelGallons, 1));
+
+        private void RegisterUnpaidFuel(double gallons, string where)
+        {
+            if (gallons <= 0) return;
+            _unpaidFuelGallons += Math.Round(gallons, 2);
+            _telemetryLogger.LogEvent("COMBUSTIVEL_NAO_PAGO", $"{gallons:F1} gal colocados {where} com o monitoramento ligado (total {_unpaidFuelGallons:F1} gal fora do Hangar)");
+            OnAlert?.Invoke("COMBUSTÍVEL NÃO PAGO", $"{gallons:F1} gal colocados {where} não entram no Hangar. Abasteça pelo Hangar e ajuste o simulador com o monitoramento desligado.", true);
+        }
+
         /// <returns>Novo combustível da aeronave gravado no banco, ou null se nada foi cobrado.</returns>
         /// <param name="simFinalGallons">Combustível no sim depois do caminhão: vira o valor do app ("cobra e aceita").</param>
         private double? ProcessFuelTruckDelivery(Guid aircraftId, double simFinalGallons)
@@ -633,78 +649,6 @@ namespace FlightCareer.UI.Services
                 Debug.WriteLine($"[FlightMonitor] Erro ao processar cobrança do caminhão de combustível: {ex.Message}");
                 return null;
             }
-        }
-
-        private void ChargeStopoverFuel(double deliveredGallons, SimTelemetry data, bool notifyUi)
-        {
-            double gallons = Math.Round(deliveredGallons, 2);
-            if (gallons <= 0 || _pilot == null || _aircraft == null) return;
-
-            _initialFuel += gallons;
-
-            try
-            {
-                using var context = _contextFactory.CreateDbContext();
-                var pilot = context.Pilots.FirstOrDefault(p => p.Id == _pilot.Id);
-                if (pilot == null) return;
-
-                var aircraft = context.PilotAircrafts
-                    .Include(a => a.AircraftType)
-                    .FirstOrDefault(a => a.Id == _aircraft.Id);
-
-                var airport = FindNearestAirport(context, data.Latitude, data.Longitude);
-                if (airport == null && !string.IsNullOrEmpty(_originIcao))
-                {
-                    airport = context.Airports.AsNoTracking().FirstOrDefault(a => a.ICAO == _originIcao);
-                }
-
-                int tier = airport?.Tier > 0 ? airport.Tier : 3;
-                string icao = airport?.ICAO ?? "—";
-                string fuelType = aircraft?.AircraftType?.FuelType ?? "AVGAS";
-
-                double pricePerGallon = FlightCareer.Application.Services.FuelPriceService.GetCurrentPrice(fuelType, tier, _clock.Now.Date);
-                double costMultiplier = DifficultyEconomy.For(pilot.Difficulty).CostMultiplier;
-                double cost = Math.Round(gallons * pricePerGallon * costMultiplier, 2);
-
-                pilot.Balance -= cost;
-                context.FinancialTransactions.Add(new FinancialTransaction
-                {
-                    Id = Guid.NewGuid(),
-                    PilotId = pilot.Id,
-                    Date = _clock.Now,
-                    Category = "Combustível",
-                    Description = $"Combustível na escala ({icao}) {gallons:F1} gal",
-                    Amount = cost,
-                    Type = TransactionType.Expense
-                });
-                context.SaveChanges();
-
-                _pilot.Balance = pilot.Balance;
-
-                _telemetryLogger.LogEvent("COMBUSTIVEL_ESCALA", $"{gallons:F1} gal em {icao} cobrados ({cost:C2}) a {pricePerGallon:C2}/gal");
-                OnAlert?.Invoke("ABASTECIMENTO", $"Escala {icao}: {gallons:F1} gal cobrados ({cost:C2})", false);
-                if (notifyUi) OnFuelTruckCharged?.Invoke(_aircraft.Id);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[FlightMonitor] Erro ao cobrar combustível da escala: {ex.Message}");
-                AppErrorLog.Write("FlightMonitor.ChargeStopoverFuel", ex);
-            }
-        }
-
-        private static Airport? FindNearestAirport(Infrastructure.Persistence.AppDbContext context, double lat, double lon)
-        {
-            const double range = 0.5;
-            var nearbyAirports = context.Airports
-                .AsNoTracking()
-                .Where(a => a.Latitude > lat - range && a.Latitude < lat + range &&
-                            a.Longitude > lon - range && a.Longitude < lon + range)
-                .ToList();
-
-            return nearbyAirports
-                .Select(a => new { Airport = a, Distance = LocationUtils.CalculateDistance(lat, lon, a.Latitude, a.Longitude) })
-                .OrderBy(x => x.Distance)
-                .FirstOrDefault()?.Airport;
         }
 
         public bool StartMonitoring(Pilot pilot, PilotAircraft aircraft, List<Mission> missions)
@@ -1002,7 +946,9 @@ namespace FlightCareer.UI.Services
                 }
             }
             _fuelIntegrity = new FuelIntegrityMonitor(fuelCapacity, fuelTolerance);
-            _groundRefuel = new GroundRefuelDetector(fuelTolerance);
+            _groundFuelRise = new FuelRiseDetector(fuelTolerance);
+            _airFuelRise = new FuelRiseDetector(fuelTolerance);
+            _unpaidFuelGallons = 0.0;
             _slewMonitor = new SlewMonitor();
             _positionJump.Reset();
             _pauseDetector.Reset();
@@ -1120,10 +1066,13 @@ namespace FlightCareer.UI.Services
                 // Se o voo já estava ativo (motores ligados/PB solto), salvamos o estado atual
                 if (IsFlightActive && lastData != null && _pilot != null && _aircraft != null)
                 {
-                    // B-18: entrega ainda subindo no cancelamento do voo ativo
-                    if (_groundRefuel?.Complete(lastData.Value.FuelTotalGallons) is double cancelGroundGallons)
+                    if (_groundFuelRise?.Complete(lastData.Value.FuelTotalGallons) is double cancelGroundGallons)
                     {
-                        ChargeStopoverFuel(cancelGroundGallons, lastData.Value, notifyUi: false);
+                        RegisterUnpaidFuel(cancelGroundGallons, "no solo");
+                    }
+                    if (_airFuelRise?.Complete(lastData.Value.FuelTotalGallons) is double cancelAirGallons)
+                    {
+                        RegisterUnpaidFuel(cancelAirGallons, "em voo");
                     }
 
                     FlushExceedanceLog();
@@ -1137,7 +1086,7 @@ namespace FlightCareer.UI.Services
                         var dbAircraft = await context.PilotAircrafts.FindAsync(_aircraft.Id);
                         if (dbAircraft != null)
                         {
-                            dbAircraft.FuelAmount = Math.Round(TotalFuelGallons(lastData.Value), 1);
+                            dbAircraft.FuelAmount = HangarFuelGallons(lastData.Value);
                             dbAircraft.EngineCondition = _aircraft.EngineCondition;
                             dbAircraft.AirframeCondition = _aircraft.AirframeCondition;
                             dbAircraft.TiresCondition = _aircraft.TiresCondition;
@@ -1478,7 +1427,11 @@ namespace FlightCareer.UI.Services
                     double onBoard = Math.Round(TotalFuelGallons(data), 1);
                     if (onBoard > _aircraft.FuelAmount + Math.Max(1.0, _aircraft.FuelAmount * 0.02))
                     {
-                        InvalidateFlight($"combustível abastecido depois de iniciar o monitoramento ({onBoard:F1} gal a bordo, {_aircraft.FuelAmount:F1} gal pagos)");
+                        OnAlert?.Invoke("COMBUSTÍVEL ALTERADO",
+                            $"Combustível colocado no simulador depois de iniciar o monitoramento ({onBoard:F1} gal a bordo, {_aircraft.FuelAmount:F1} gal pagos). Monitoramento cancelado: acerte o combustível no Hangar e inicie o voo de novo.", true);
+                        _telemetryLogger.LogEvent("INTEGRIDADE", $"Monitoramento cancelado: combustível alterado antes de ativar o voo ({onBoard:F1} gal a bordo, {_aircraft.FuelAmount:F1} gal pagos)");
+                        _ = CancelMonitoringAsync(data);
+                        return;
                     }
                 }
 
@@ -1627,11 +1580,26 @@ namespace FlightCareer.UI.Services
                 }
             }
 
-            // B-18: combustível posto no solo com o voo ativo (escala com motor ligado) é cobrado no aeródromo
-            if (_groundRefuel != null &&
-                _groundRefuel.Update(data.FuelTotalGallons, data.IsOnGround, _clock.UtcNow) is double groundGallons)
+            // Combustível só entra pelo Hangar com o monitoramento desligado (decisão do usuário 2026-12-08)
+            var fuelNow = _clock.UtcNow;
+            double? groundRise = _groundFuelRise?.Update(data.FuelTotalGallons, inSegment: data.IsOnGround, fuelNow);
+            double? airRise = _airFuelRise?.Update(data.FuelTotalGallons, inSegment: !data.IsOnGround, fuelNow);
+            if (airRise is double airGallons)
             {
-                ChargeStopoverFuel(groundGallons, data, notifyUi: true);
+                RegisterUnpaidFuel(airGallons, "em voo");
+                InvalidateFlight($"combustível colocado em voo ({airGallons:F1} gal não pagos)");
+            }
+            if (groundRise is double groundGallons)
+            {
+                RegisterUnpaidFuel(groundGallons, "no solo");
+                InvalidateFlight($"combustível colocado no solo com o voo ativo ({groundGallons:F1} gal não pagos)");
+                if (data.IsOnGround)
+                {
+                    // Ainda no solo: volta para "Iniciar voo"; o piloto acerta o combustível no Hangar e recomeça
+                    _ = CancelMonitoringAsync(data);
+                    return;
+                }
+                // Entrega concluída na decolagem: já no ar, segue monitorando até o pouso (invalidado)
             }
 
             // Panes nativas do MSFS (ENG FAILED, fogo, dano de motor/flap/trem, freios, vácuo) são detectadas pelo
@@ -2099,7 +2067,7 @@ namespace FlightCareer.UI.Services
 
                 if (dbAircraft != null)
                 {
-                    dbAircraft.FuelAmount = Math.Round(TotalFuelGallons(data), 1);
+                    dbAircraft.FuelAmount = HangarFuelGallons(data);
                     dbAircraft.EngineCondition = _aircraft.EngineCondition;
                     dbAircraft.AirframeCondition = _aircraft.AirframeCondition;
                     dbAircraft.TiresCondition = _aircraft.TiresCondition;
@@ -2183,10 +2151,15 @@ namespace FlightCareer.UI.Services
                     return;
                 }
 
-                // B-18: entrega ainda subindo quando o motor foi cortado (o voo fecha antes da janela de 10 s)
-                if (_groundRefuel?.Complete(data.FuelTotalGallons) is double finalGroundGallons)
+                if (_groundFuelRise?.Complete(data.FuelTotalGallons) is double finalGroundGallons)
                 {
-                    ChargeStopoverFuel(finalGroundGallons, data, notifyUi: false);
+                    RegisterUnpaidFuel(finalGroundGallons, "no solo");
+                    InvalidateFlight($"combustível colocado no solo com o voo ativo ({finalGroundGallons:F1} gal não pagos)");
+                }
+                if (_airFuelRise?.Complete(data.FuelTotalGallons) is double finalAirGallons)
+                {
+                    RegisterUnpaidFuel(finalAirGallons, "em voo");
+                    InvalidateFlight($"combustível colocado em voo com o voo ativo ({finalAirGallons:F1} gal não pagos)");
                 }
 
                 // Encontrar ICAO de destino (o mais próximo das coordenadas atuais)
@@ -2244,7 +2217,7 @@ namespace FlightCareer.UI.Services
                 }
 
                 double flightDurationMinutes = _simulatedFlightTimeSeconds / 60.0;
-                double finalFuel = Math.Round(TotalFuelGallons(data), 1);
+                double finalFuel = HangarFuelGallons(data);
                 double realFuelUsed = _fuelAccumulator.TotalGallons(data.FuelWeightPerGallon);
 
                 // Componentes primeiro: o FlightService grava as colunas antigas (já sincronizadas) e as horas
