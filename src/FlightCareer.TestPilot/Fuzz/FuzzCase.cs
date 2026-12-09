@@ -14,7 +14,9 @@ namespace FlightCareer.TestPilot.Fuzz
         [property: JsonPropertyName("escolhaMissao")] string EscolhaMissao,
         [property: JsonPropertyName("mutacoes")] string Mutacoes,
         [property: JsonPropertyName("caos")] string Caos,
-        [property: JsonPropertyName("estado")] string Estado);
+        [property: JsonPropertyName("estado")] string Estado,
+        [property: JsonPropertyName("inicio")] string Inicio = "auto",
+        [property: JsonPropertyName("desfecho")] string Desfecho = "auto");
 
     public sealed record FuzzExportedOutcome(
         [property: JsonPropertyName("success")] bool Success,

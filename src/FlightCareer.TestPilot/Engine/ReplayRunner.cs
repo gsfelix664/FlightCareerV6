@@ -42,6 +42,8 @@ namespace FlightCareer.TestPilot.Engine
             var parsedChaos = ChaosSpec.Parse(options.Chaos);
             StateSpec.Parse(options.State);
             FlightPreparation.NormalizeMissionPick(options.MissionPick);
+            string cutMode = NormalizeCut(options.Cut);
+            string expectMode = OriginalBlackbox.NormalizeExpect(options.Expect);
 
             string runDir = CreateRunDirectory(options.OutDir, options.UseOutDirDirectly);
             result.RunDirectory = runDir;
@@ -80,11 +82,13 @@ namespace FlightCareer.TestPilot.Engine
             bool ownsWorkDb = string.IsNullOrWhiteSpace(options.WorkDbConnectionString);
             string workDir = string.Empty;
             string workDbPath = string.Empty;
+            string? originDbPath = null;
             WorkDbContextFactory dbFactory;
 
             if (ownsWorkDb)
             {
                 string dbPath = ResolveDatabasePath(options.DbPath);
+                originDbPath = dbPath;
                 workDir = Path.Combine(
                     Path.GetTempPath(),
                     "FlightCareer-TestPilot",
@@ -96,6 +100,10 @@ namespace FlightCareer.TestPilot.Engine
             }
             else
             {
+                if (!string.IsNullOrWhiteSpace(options.DbPath))
+                {
+                    originDbPath = Path.GetFullPath(options.DbPath);
+                }
                 dbFactory = WorkDbContextFactory.FromConnectionString(options.WorkDbConnectionString!);
                 logLines.Add("Banco de trabalho: em memória (fornecido pelo chamador)");
             }
@@ -106,6 +114,65 @@ namespace FlightCareer.TestPilot.Engine
                 DateTime startUtc = ResolveStartUtc(options.Start, timeline);
                 logLines.Add($"Início da reprodução: {startUtc:O} (opção --start {options.Start})");
                 logLines.Add($"Semente: {options.Seed}");
+
+                SimFuelState? preSliceFuel = null;
+                SimWeightState? preSliceWeight = null;
+                SimIntegrityState? preSliceIntegrity = null;
+                SimFailureState? preSliceFailure = null;
+                SensorFrame? preSliceFrame = null;
+                SimTelemetry? unusedPreSliceTel = null;
+
+                DateTime legWindowStartUtc;
+                DateTime legWindowEndUtc;
+                if (cutMode == "auto")
+                {
+                    var fullTimeline = timeline;
+                    DateTime sliceFrom = FindLastTelUtcAtOrBefore(fullTimeline, startUtc) ?? fullTimeline.StartUtc;
+                    DateTime? legEndUtc = fullTimeline.FindLegEndUtc(startUtc);
+                    DateTime sliceTo = legEndUtc ?? fullTimeline.Events[^1].Utc;
+
+                    for (int i = 0; i < fullTimeline.Events.Count && fullTimeline.Events[i].Utc < sliceFrom; i++)
+                    {
+                        UpdateLastStates(
+                            fullTimeline.Events[i],
+                            ref unusedPreSliceTel,
+                            ref preSliceFuel,
+                            ref preSliceWeight,
+                            ref preSliceIntegrity,
+                            ref preSliceFailure,
+                            ref preSliceFrame);
+                    }
+
+                    timeline = fullTimeline.Slice(sliceFrom, sliceTo);
+                    if (timeline.Events.Count == 0)
+                    {
+                        throw new InvalidOperationException($"Recorte da perna vazio para [{sliceFrom:O}, {sliceTo:O}].");
+                    }
+
+                    string cutDetail = legEndUtc.HasValue ? $"corte do motor em {legEndUtc.Value:O}" : "sem corte";
+                    result.LegSummary = $"{sliceFrom:O} → {sliceTo:O} ({cutDetail})";
+                    logLines.Add($"Perna: {result.LegSummary}");
+                    legWindowStartUtc = sliceFrom;
+                    legWindowEndUtc = sliceTo;
+                }
+                else
+                {
+                    legWindowStartUtc = FindLastTelUtcAtOrBefore(timeline, startUtc) ?? startUtc;
+                    legWindowEndUtc = timeline.Events[^1].Utc;
+                }
+
+                string? effectiveBlackboxDir = !string.IsNullOrWhiteSpace(options.BlackboxDir)
+                    ? Path.GetFullPath(options.BlackboxDir)
+                    : ResolveDefaultBlackboxDir(originDbPath);
+                var (expectedOutcome, expectedSource) = OriginalBlackbox.ResolveExpectedOutcome(
+                    expectMode,
+                    effectiveBlackboxDir,
+                    legWindowStartUtc,
+                    legWindowEndUtc,
+                    TimeZoneInfo.Local);
+                result.ExpectedOutcome = expectedOutcome;
+                result.ExpectedOutcomeSource = expectedSource;
+                logLines.Add($"Desfecho esperado: {OriginalBlackbox.FormatOutcome(expectedOutcome)} ({expectedSource})");
 
                 // Extrai trajetória e destino da linha do tempo original antes de aplicar teleport/mutações
                 var origLastTel = timeline.LastTelAtOrBefore(startUtc)
@@ -148,11 +215,11 @@ namespace FlightCareer.TestPilot.Engine
                 pipeline = new FlightPipeline(dbFactory, effectiveTimeline.StartUtc, options.Seed);
 
                 SimTelemetry? lastTel = null;
-                SimFuelState? lastFuel = null;
-                SimWeightState? lastWeight = null;
-                SimIntegrityState? lastIntegrity = null;
-                SimFailureState? lastFailure = null;
-                SensorFrame? lastFrame = null;
+                SimFuelState? lastFuel = preSliceFuel;
+                SimWeightState? lastWeight = preSliceWeight;
+                SimIntegrityState? lastIntegrity = preSliceIntegrity;
+                SimFailureState? lastFailure = preSliceFailure;
+                SensorFrame? lastFrame = preSliceFrame;
 
                 int firstIdx = 0;
                 while (firstIdx < effectiveTimeline.Events.Count && effectiveTimeline.Events[firstIdx].Utc < startUtc)
@@ -745,7 +812,55 @@ namespace FlightCareer.TestPilot.Engine
             }
         }
 
-        private static DateTime ResolveStartUtc(string startOption, FlightTimeline timeline)
+        public static string NormalizeCut(string? cutOption)
+        {
+            if (string.IsNullOrWhiteSpace(cutOption))
+            {
+                return "auto";
+            }
+
+            string norm = cutOption.Trim().ToLowerInvariant();
+            return norm switch
+            {
+                "auto" or "off" => norm,
+                _ => throw new ArgumentException($"Valor inválido para --cut: '{cutOption}'. Use auto ou off.", nameof(cutOption))
+            };
+        }
+
+        public static DateTime? FindLastTelUtcAtOrBefore(FlightTimeline timeline, DateTime utc)
+        {
+            ArgumentNullException.ThrowIfNull(timeline);
+            DateTime target = utc.Kind switch
+            {
+                DateTimeKind.Utc => utc,
+                DateTimeKind.Local => utc.ToUniversalTime(),
+                _ => DateTime.SpecifyKind(utc, DateTimeKind.Utc)
+            };
+
+            for (int i = timeline.Events.Count - 1; i >= 0; i--)
+            {
+                var e = timeline.Events[i];
+                if (e.Utc <= target && e.Input is { Kind: "tel" })
+                {
+                    return e.Utc;
+                }
+            }
+
+            return null;
+        }
+
+        public static string? ResolveDefaultBlackboxDir(string? dbPath)
+        {
+            if (string.IsNullOrWhiteSpace(dbPath))
+            {
+                return null;
+            }
+
+            string? dir = Path.GetDirectoryName(Path.GetFullPath(dbPath));
+            return string.IsNullOrWhiteSpace(dir) ? null : Path.Combine(dir, "logs", "flights");
+        }
+
+        public static DateTime ResolveStartUtc(string startOption, FlightTimeline timeline)
         {
             if (string.IsNullOrWhiteSpace(startOption) ||
                 string.Equals(startOption.Trim(), "auto", StringComparison.OrdinalIgnoreCase))

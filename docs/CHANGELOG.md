@@ -4120,3 +4120,10 @@
 - `SimTelemetry.IsPrecipitating` passou de `AmbientPrecipState > 0.5` para `((int)AmbientPrecipState & 12) != 0`: `AMBIENT PRECIP STATE` é máscara (SDK MSFS 2024: 2 = nenhuma, 4 = chuva, 8 = neve) e vinha 2 com tempo bom, então o app achava que chovia em todo voo.
 - Efeito: o gelo no carburador (`CarbIcingMonitor`, único uso) só considera o ar úmido fora da faixa −5 a 25 °C quando há chuva ou neve de fato; antes formava gelo com qualquer temperatura.
 - Testes: 7 novos em `Phase2Tests.cs` (`CarbIcingTests`). 2.030 + 151 passando; replay real do C152 de 07/12 06h33: 25 OK, 0 FALHA. Não testado no MSFS.
+
+## 2026-12-09 - Pernas e desfecho do blackbox no piloto de teste (H-4g) (Gemini)
+- `FlightTimeline`: adicionados `FindLegEndUtc(startUtc)` (corte do motor no solo com `< 5 kt` para não cortar em quique de pouso sem motor, encerrando antes de tela de carregamento, reinício, nova decolagem ou teleporte > 1 NM) e `Slice(fromUtc, toUtc)`.
+- `OriginalBlackbox`: leitura (`Read`, `ReadFinalStatus`) e busca por janela local (`Find` em `[legStartUtc − 60s, legEndUtc]`) do blackbox gravado pelo app para inferir `ExpectedOutcome` (`concluido`, `forcado`, `perda`).
+- `ReplayModels`, `ReplayRunner`, `FlightAuditor`, `ReportWriter` e `Program`: opções `--cut auto|off`, `--expect auto|concluido|forcado|perda` e `--blackbox-dir`; recorte automático aplicado antes de extrair trajetória e mutar; novos checks `desfecho` (`Esperado`) e `acidente` (`Invariante` em `perda`), além de ajuste de `fim`, `resultado` e `xp` para `forcado`/`perda` (fecha B-12).
+- `Fuzz` (`SeedFlightLibrary`, `FuzzCase`, `FuzzCaseSampler`, `FuzzRunner`): suporte a `--flights <arquivo>@<início>` sem alterar o consumo de RNG, resolução única de `Expect` por semente, campos `inicio`/`desfecho` no `caso.json` e `--start`/`--expect` no `BuildReproCommand`.
+- Testes novos em `FlightTimelineTests.cs` (7 novos) e `LegAndOutcomeTests.cs` (9 novos), atualização de `MutationTests.cs` (26 checks). Não testado no MSFS.

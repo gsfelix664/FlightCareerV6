@@ -74,8 +74,14 @@ namespace FlightCareer.TestPilot.Audit
             checks.Add(CheckCombustivelHangar(r));
             checks.Add(CheckCombustivelPago(r));
             checks.Add(CheckBlackbox(r));
+            checks.Add(CheckDesfecho(r));
             checks.Add(CheckErrosApp(r));
             checks.Add(CheckAlertasErro(r));
+
+            if (r.ExpectedOutcome == ExpectedOutcome.Perda)
+            {
+                checks.Add(CheckAcidente(r));
+            }
 
             if (r.HasScenario)
             {
@@ -127,7 +133,6 @@ namespace FlightCareer.TestPilot.Audit
 
         private static AuditCheck CheckFim(ReplayResult r)
         {
-            bool ok = r.Finished && !r.Cancelled && r.Outcome != null;
             string lastStatus = r.StatusLog.Count > 0 ? r.StatusLog[^1].Status : "(sem status)";
             string observed = r.Finished && !r.Cancelled && r.Outcome != null
                 ? "Finalizado"
@@ -137,6 +142,15 @@ namespace FlightCareer.TestPilot.Audit
                         ? "Perda total"
                         : "Não finalizado";
 
+            if (r.ExpectedOutcome == ExpectedOutcome.Perda)
+            {
+                bool lossOk = r.TotalLoss && r.Outcome == null && !r.Cancelled;
+                return lossOk
+                    ? new AuditCheck("fim", AuditStatus.Ok, "Perda total", observed, lastStatus, AuditClass.Esperado)
+                    : new AuditCheck("fim", AuditStatus.Falha, "Perda total", observed, $"Último status: {lastStatus}", AuditClass.Esperado);
+            }
+
+            bool ok = r.Finished && !r.Cancelled && r.Outcome != null;
             return ok
                 ? new AuditCheck("fim", AuditStatus.Ok, "Voo finalizado com Outcome", observed, lastStatus, AuditClass.Esperado)
                 : new AuditCheck("fim", AuditStatus.Falha, "Voo finalizado com Outcome", observed, $"Último status: {lastStatus}", AuditClass.Esperado);
@@ -144,6 +158,25 @@ namespace FlightCareer.TestPilot.Audit
 
         private static AuditCheck CheckResultado(ReplayResult r)
         {
+            if (r.ExpectedOutcome == ExpectedOutcome.Perda)
+            {
+                return r.Outcome == null
+                    ? new AuditCheck("resultado", AuditStatus.Ok, "Outcome nulo", "Outcome nulo", string.Empty, AuditClass.Esperado)
+                    : new AuditCheck("resultado", AuditStatus.Falha, "Outcome nulo", $"Outcome presente (Success={r.Outcome.Success})", r.Outcome.Message ?? string.Empty, AuditClass.Esperado);
+            }
+
+            if (r.ExpectedOutcome == ExpectedOutcome.Forcado)
+            {
+                if (r.Outcome == null)
+                {
+                    return new AuditCheck("resultado", AuditStatus.Falha, "Outcome.Success = false", "Outcome nulo", "Voo não gerou FlightOutcome.", AuditClass.Esperado);
+                }
+
+                return !r.Outcome.Success
+                    ? new AuditCheck("resultado", AuditStatus.Ok, "Outcome.Success = false", "Success = false", r.Outcome.Message ?? string.Empty, AuditClass.Esperado)
+                    : new AuditCheck("resultado", AuditStatus.Falha, "Outcome.Success = false", "Success = true", r.Outcome.Message ?? string.Empty, AuditClass.Esperado);
+            }
+
             if (r.Outcome == null)
             {
                 return new AuditCheck("resultado", AuditStatus.Falha, "Outcome.Success = true", "Outcome nulo", "Voo não gerou FlightOutcome.", AuditClass.Esperado);
@@ -388,6 +421,25 @@ namespace FlightCareer.TestPilot.Audit
         private static AuditCheck CheckXp(ReplayResult r)
         {
             AuditClass cls = (!r.HasScenario || r.Finished) ? AuditClass.Invariante : AuditClass.Esperado;
+
+            if (r.ExpectedOutcome == ExpectedOutcome.Perda)
+            {
+                if (r.Before == null || r.After == null)
+                {
+                    return new AuditCheck("xp", AuditStatus.Falha, "ΔXP = 0 e ΔHoras > 0", "Dados ausentes", string.Empty, cls);
+                }
+
+                int lossDeltaXp = r.After.ExperiencePoints - r.Before.ExperiencePoints;
+                double lossDeltaHours = r.After.TotalHours - r.Before.TotalHours;
+                bool lossOk = lossDeltaXp == 0 && lossDeltaHours > 0.0;
+
+                string lossExpected = "ΔXP = 0 e ΔHoras > 0";
+                string lossObserved = $"+{lossDeltaXp} XP, ΔHoras = {lossDeltaHours.ToString("F4", PtBr)} h";
+
+                return lossOk
+                    ? new AuditCheck("xp", AuditStatus.Ok, lossExpected, lossObserved, string.Empty, cls)
+                    : new AuditCheck("xp", AuditStatus.Falha, lossExpected, lossObserved, lossDeltaXp != 0 ? "XP mudou em perda total." : "TotalHours do piloto não subiu.", cls);
+            }
 
             if (r.Before == null || r.After == null || r.Outcome == null)
             {
@@ -837,6 +889,90 @@ namespace FlightCareer.TestPilot.Audit
             return lineCount > 10
                 ? new AuditCheck("blackbox", AuditStatus.Ok, "> 10 linhas", $"{lineCount} linhas", Path.GetFileName(r.BlackboxPath), AuditClass.Invariante)
                 : new AuditCheck("blackbox", AuditStatus.Falha, "> 10 linhas", $"{lineCount} linhas", Path.GetFileName(r.BlackboxPath), AuditClass.Invariante);
+        }
+
+        private static AuditCheck CheckDesfecho(ReplayResult r)
+        {
+            string expectedStatus = r.ExpectedOutcome switch
+            {
+                ExpectedOutcome.Concluido => "VOO_CONCLUIDO",
+                ExpectedOutcome.Forcado => "POUSO_FORCADO",
+                ExpectedOutcome.Perda => "PERDA_TOTAL_DESTRUIDA",
+                _ => "VOO_CONCLUIDO"
+            };
+
+            if (string.IsNullOrWhiteSpace(r.BlackboxPath) || !File.Exists(r.BlackboxPath))
+            {
+                return new AuditCheck("desfecho", AuditStatus.Falha, expectedStatus, "Blackbox ausente", r.BlackboxPath ?? "(nulo)", AuditClass.Esperado);
+            }
+
+            string? actual = OriginalBlackbox.ReadFinalStatus(r.BlackboxPath);
+            string fileName = Path.GetFileName(r.BlackboxPath);
+            if (string.IsNullOrWhiteSpace(actual))
+            {
+                return new AuditCheck("desfecho", AuditStatus.Falha, expectedStatus, "(sem status final)", fileName, AuditClass.Esperado);
+            }
+
+            string trimmed = actual.Trim();
+            bool ok = string.Equals(trimmed, expectedStatus, StringComparison.OrdinalIgnoreCase);
+            return new AuditCheck(
+                "desfecho",
+                ok ? AuditStatus.Ok : AuditStatus.Falha,
+                expectedStatus,
+                trimmed,
+                fileName,
+                AuditClass.Esperado);
+        }
+
+        private static AuditCheck CheckAcidente(ReplayResult r)
+        {
+            const string expectedDesc = "Condições <= 0,001, 1 voo (Revenue=0, XP=0), sem transação > 0, missão devolvida";
+            if (r.CtdRecovery != null)
+            {
+                return new AuditCheck("acidente", AuditStatus.Aviso, expectedDesc, "não se aplica: CTD antes do acidente", string.Empty, AuditClass.Invariante);
+            }
+
+            if (r.After == null)
+            {
+                return new AuditCheck("acidente", AuditStatus.Falha, expectedDesc, "Snapshot nulo", "Snapshot After ausente.", AuditClass.Invariante);
+            }
+
+            var reasons = new List<string>();
+            const double condTol = 0.001;
+            var cond = r.After.Conditions;
+            if (cond.Engine > condTol || cond.Tires > condTol || cond.Airframe > condTol || cond.Avionics > condTol)
+            {
+                reasons.Add($"Condições acima de 0,001 (Engine={cond.Engine:F3}, Tires={cond.Tires:F3}, Airframe={cond.Airframe:F3}, Avionics={cond.Avionics:F3})");
+            }
+
+            if (r.After.Flights.Count != 1)
+            {
+                reasons.Add($"Voos novos={r.After.Flights.Count} (esperado 1)");
+            }
+            else
+            {
+                var f = r.After.Flights[0];
+                if (Math.Abs(f.Revenue) > 1e-9 || f.XP != 0)
+                {
+                    reasons.Add($"Voo gravado com Revenue={f.Revenue:F2}, XP={f.XP} (esperado 0)");
+                }
+            }
+
+            var positiveTx = r.After.Transactions.Where(t => t.Amount > 0.0).ToList();
+            if (positiveTx.Count > 0)
+            {
+                reasons.Add($"{positiveTx.Count} transação(ões) com valor > 0");
+            }
+
+            if (!r.After.MissionExists || r.After.MissionIsAccepted)
+            {
+                reasons.Add($"Missão Exists={r.After.MissionExists}, IsAccepted={r.After.MissionIsAccepted}");
+            }
+
+            string observed = $"Cond=({cond.Engine:F1},{cond.Tires:F1},{cond.Airframe:F1},{cond.Avionics:F1}), Voos={r.After.Flights.Count}, Tx>0={positiveTx.Count}, MissãoExiste={r.After.MissionExists}, Aceita={r.After.MissionIsAccepted}";
+            return reasons.Count == 0
+                ? new AuditCheck("acidente", AuditStatus.Ok, expectedDesc, observed, string.Empty, AuditClass.Invariante)
+                : new AuditCheck("acidente", AuditStatus.Falha, expectedDesc, observed, string.Join("; ", reasons), AuditClass.Invariante);
         }
 
         private static AuditCheck CheckErrosApp(ReplayResult r)

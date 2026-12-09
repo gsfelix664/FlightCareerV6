@@ -306,7 +306,7 @@ namespace FlightCareer.TestPilot.Tests
 
                 Assert.False(result.HasScenario);
                 var checks = FlightAuditor.Audit(result);
-                Assert.Equal(25, checks.Count);
+                Assert.Equal(26, checks.Count);
                 Assert.All(checks, c => Assert.Equal(AuditStatus.Ok, c.Status));
 
                 var expectedIds = new[]
@@ -315,7 +315,7 @@ namespace FlightCareer.TestPilot.Tests
                     "receita", "duracao", "missao_fechada", "contrato_pago_uma_vez", "contrato_falho",
                     "xp", "horimetro_logbook", "pousos",
                     "pecas_saude", "pecas_horas", "pecas_contagem", "pecas_limites", "custo_manutencao",
-                    "local", "combustivel_hangar", "combustivel_pago", "blackbox", "erros_app", "alertas_erro"
+                    "local", "combustivel_hangar", "combustivel_pago", "blackbox", "desfecho", "erros_app", "alertas_erro"
                 };
                 Assert.Equal(expectedIds, checks.Select(c => c.Id).ToArray());
             }

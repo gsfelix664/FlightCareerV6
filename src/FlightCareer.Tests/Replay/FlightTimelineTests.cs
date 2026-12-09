@@ -203,5 +203,172 @@ namespace FlightCareer.Tests.Replay
             Assert.Equal(-23.508, finalTel!.Value.Latitude, 5);
             Assert.Equal(-46.637, finalTel.Value.Longitude, 5);
         }
+
+        [Fact]
+        public void FindLegEndUtc_TwoLegsWithLoadingScreen_EndsBeforeLoadingPackets()
+        {
+            var t0 = new DateTime(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc);
+            var inputs = new List<SimInputEntry>
+            {
+                MakeTelEntry(t0, new SimTelemetry { Latitude = -22.859, Longitude = -47.108, OnGround = 1.0, EngineRunning = 1.0 }),
+                MakeTelEntry(t0.AddSeconds(10), new SimTelemetry { Latitude = -22.860, Longitude = -47.110, OnGround = 0.0, EngineRunning = 1.0 }),
+                MakeTelEntry(t0.AddSeconds(60), new SimTelemetry { Latitude = -22.950, Longitude = -47.200, OnGround = 1.0, EngineRunning = 1.0 }),
+                // Corte do motor e 30 s parado no solo
+                MakeTelEntry(t0.AddSeconds(65), new SimTelemetry { Latitude = -22.950, Longitude = -47.200, OnGround = 1.0, EngineRunning = 0.0 }),
+                MakeTelEntry(t0.AddSeconds(95), new SimTelemetry { Latitude = -22.950, Longitude = -47.200, OnGround = 1.0, EngineRunning = 0.0 }),
+                // 5 pacotes da tela de carregamento (0/90)
+                MakeTelEntry(t0.AddSeconds(100), new SimTelemetry { Latitude = 0.0, Longitude = 90.0, OnGround = 0.0, EngineRunning = 0.0 }),
+                MakeTelEntry(t0.AddSeconds(101), new SimTelemetry { Latitude = 0.0, Longitude = 90.0, OnGround = 0.0, EngineRunning = 0.0 }),
+                MakeTelEntry(t0.AddSeconds(102), new SimTelemetry { Latitude = 0.0, Longitude = 90.0, OnGround = 0.0, EngineRunning = 0.0 }),
+                MakeTelEntry(t0.AddSeconds(103), new SimTelemetry { Latitude = 0.0, Longitude = 90.0, OnGround = 0.0, EngineRunning = 0.0 }),
+                MakeTelEntry(t0.AddSeconds(104), new SimTelemetry { Latitude = 0.0, Longitude = 90.0, OnGround = 0.0, EngineRunning = 0.0 }),
+                // Perna 2 noutro lugar
+                MakeTelEntry(t0.AddSeconds(110), new SimTelemetry { Latitude = -23.500, Longitude = -46.600, OnGround = 1.0, EngineRunning = 0.0 }),
+                MakeTelEntry(t0.AddSeconds(120), new SimTelemetry { Latitude = -23.500, Longitude = -46.600, OnGround = 1.0, EngineRunning = 1.0 })
+            };
+            var frames = new[] { MakeFrame(t0.AddSeconds(96)) };
+
+            var timeline = FlightTimeline.Build(inputs, frames);
+            var legEnd = timeline.FindLegEndUtc(t0);
+
+            Assert.Equal(t0.AddSeconds(96), legEnd);
+        }
+
+        [Fact]
+        public void FindLegEndUtc_TouchAndGo_DoesNotCut()
+        {
+            var t0 = new DateTime(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc);
+            var inputs = new[]
+            {
+                MakeTelEntry(t0, new SimTelemetry { Latitude = -22.859, Longitude = -47.108, OnGround = 1.0, EngineRunning = 1.0 }),
+                MakeTelEntry(t0.AddSeconds(10), new SimTelemetry { Latitude = -22.860, Longitude = -47.110, OnGround = 0.0, EngineRunning = 1.0 }),
+                // Toque-e-arremetida com motor ligado (não pode cortar)
+                MakeTelEntry(t0.AddSeconds(30), new SimTelemetry { Latitude = -22.865, Longitude = -47.115, OnGround = 1.0, EngineRunning = 1.0 }),
+                MakeTelEntry(t0.AddSeconds(35), new SimTelemetry { Latitude = -22.870, Longitude = -47.120, OnGround = 0.0, EngineRunning = 1.0 }),
+                // Segundo pouso e corte real do motor
+                MakeTelEntry(t0.AddSeconds(60), new SimTelemetry { Latitude = -22.859, Longitude = -47.108, OnGround = 1.0, EngineRunning = 1.0 }),
+                MakeTelEntry(t0.AddSeconds(70), new SimTelemetry { Latitude = -22.859, Longitude = -47.108, OnGround = 1.0, EngineRunning = 0.0 }),
+                MakeTelEntry(t0.AddSeconds(85), new SimTelemetry { Latitude = -22.859, Longitude = -47.108, OnGround = 1.0, EngineRunning = 0.0 }),
+                MakeTelEntry(t0.AddSeconds(90), new SimTelemetry { Latitude = 0.0, Longitude = 90.0, OnGround = 1.0, EngineRunning = 0.0 })
+            };
+
+            var timeline = FlightTimeline.Build(inputs, Array.Empty<SensorFrame>());
+            var legEnd = timeline.FindLegEndUtc(t0);
+
+            Assert.Equal(t0.AddSeconds(85), legEnd);
+        }
+
+        [Fact]
+        public void FindLegEndUtc_EngineRestart_EndsBeforeRestart()
+        {
+            var t0 = new DateTime(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc);
+            var inputs = new[]
+            {
+                MakeTelEntry(t0, new SimTelemetry { Latitude = -22.859, Longitude = -47.108, OnGround = 1.0, EngineRunning = 1.0 }),
+                MakeTelEntry(t0.AddSeconds(10), new SimTelemetry { Latitude = -22.860, Longitude = -47.110, OnGround = 0.0, EngineRunning = 1.0 }),
+                MakeTelEntry(t0.AddSeconds(30), new SimTelemetry { Latitude = -22.900, Longitude = -47.150, OnGround = 1.0, EngineRunning = 0.0 }),
+                MakeTelEntry(t0.AddSeconds(90), new SimTelemetry { Latitude = -22.900, Longitude = -47.150, OnGround = 1.0, EngineRunning = 0.0 }),
+                MakeTelEntry(t0.AddSeconds(95), new SimTelemetry { Latitude = -22.900, Longitude = -47.150, OnGround = 1.0, EngineRunning = 1.0 })
+            };
+
+            var timeline = FlightTimeline.Build(inputs, Array.Empty<SensorFrame>());
+            var legEnd = timeline.FindLegEndUtc(t0);
+
+            Assert.Equal(t0.AddSeconds(90), legEnd);
+        }
+
+        [Fact]
+        public void FindLegEndUtc_Teleport_EndsBeforeJump()
+        {
+            var t0 = new DateTime(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc);
+            var inputs = new[]
+            {
+                MakeTelEntry(t0, new SimTelemetry { Latitude = -22.859, Longitude = -47.108, OnGround = 1.0, EngineRunning = 1.0 }),
+                MakeTelEntry(t0.AddSeconds(10), new SimTelemetry { Latitude = -22.860, Longitude = -47.110, OnGround = 0.0, EngineRunning = 1.0 }),
+                MakeTelEntry(t0.AddSeconds(30), new SimTelemetry { Latitude = -22.900, Longitude = -47.150, OnGround = 1.0, EngineRunning = 0.0 }),
+                MakeTelEntry(t0.AddSeconds(40), new SimTelemetry { Latitude = -22.900, Longitude = -47.150, OnGround = 1.0, EngineRunning = 0.0 }),
+                // Teleporte ~5 NM adiante com motor desligado no solo
+                MakeTelEntry(t0.AddSeconds(42), new SimTelemetry { Latitude = -22.985, Longitude = -47.150, OnGround = 1.0, EngineRunning = 0.0 })
+            };
+
+            var timeline = FlightTimeline.Build(inputs, Array.Empty<SensorFrame>());
+            var legEnd = timeline.FindLegEndUtc(t0);
+
+            Assert.Equal(t0.AddSeconds(40), legEnd);
+        }
+
+        [Fact]
+        public void FindLegEndUtc_NoEngineCut_ReturnsNull()
+        {
+            var t0 = new DateTime(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc);
+            var inputs = new[]
+            {
+                MakeTelEntry(t0, new SimTelemetry { Latitude = -22.859, Longitude = -47.108, OnGround = 1.0, EngineRunning = 1.0 }),
+                MakeTelEntry(t0.AddSeconds(10), new SimTelemetry { Latitude = -22.860, Longitude = -47.110, OnGround = 0.0, EngineRunning = 1.0 }),
+                MakeTelEntry(t0.AddSeconds(30), new SimTelemetry { Latitude = -22.870, Longitude = -47.120, OnGround = 0.0, EngineRunning = 1.0 })
+            };
+
+            var timeline = FlightTimeline.Build(inputs, Array.Empty<SensorFrame>());
+
+            Assert.Null(timeline.FindLegEndUtc(t0));
+        }
+
+        [Fact]
+        public void FindLegEndUtc_EngineCutInFlightWithBounce_WaitsForStop()
+        {
+            var t0 = new DateTime(2026, 12, 8, 9, 37, 0, DateTimeKind.Utc);
+            var inputs = new[]
+            {
+                MakeTelEntry(t0, new SimTelemetry { Latitude = -23.506, Longitude = -48.000, OnGround = 1.0, EngineRunning = 1.0, GroundSpeed = 0.0 }),
+                MakeTelEntry(t0.AddSeconds(10), new SimTelemetry { Latitude = -23.400, Longitude = -47.900, OnGround = 0.0, EngineRunning = 1.0, GroundSpeed = 65.0 }),
+                // Motor apaga em voo
+                MakeTelEntry(t0.AddSeconds(120), new SimTelemetry { Latitude = -23.242, Longitude = -47.689, OnGround = 0.0, EngineRunning = 0.0, GroundSpeed = 50.0 }),
+                // Toque a 40 kt e quique em 126 s
+                MakeTelEntry(t0.AddSeconds(125), new SimTelemetry { Latitude = -23.241, Longitude = -47.689, OnGround = 1.0, EngineRunning = 0.0, GroundSpeed = 40.0 }),
+                MakeTelEntry(t0.AddSeconds(126), new SimTelemetry { Latitude = -23.241, Longitude = -47.689, OnGround = 0.0, EngineRunning = 0.0, GroundSpeed = 38.0 }),
+                // Rolagem e parada completa
+                MakeTelEntry(t0.AddSeconds(128), new SimTelemetry { Latitude = -23.241, Longitude = -47.689, OnGround = 1.0, EngineRunning = 0.0, GroundSpeed = 20.0 }),
+                MakeTelEntry(t0.AddSeconds(132), new SimTelemetry { Latitude = -23.241, Longitude = -47.689, OnGround = 1.0, EngineRunning = 0.0, GroundSpeed = 0.0 }),
+                MakeTelEntry(t0.AddSeconds(142), new SimTelemetry { Latitude = -23.241, Longitude = -47.689, OnGround = 1.0, EngineRunning = 0.0, GroundSpeed = 0.0 }),
+                // Tela de carregamento depois da parada
+                MakeTelEntry(t0.AddSeconds(145), new SimTelemetry { Latitude = 0.0, Longitude = 90.0, OnGround = 0.0, EngineRunning = 0.0, GroundSpeed = 0.0 })
+            };
+
+            var timeline = FlightTimeline.Build(inputs, Array.Empty<SensorFrame>());
+            var legEnd = timeline.FindLegEndUtc(t0);
+
+            Assert.Equal(t0.AddSeconds(142), legEnd);
+        }
+
+        [Fact]
+        public void Slice_KeepsOrderAndBounds()
+        {
+            var t0 = new DateTime(2026, 12, 8, 9, 0, 0, DateTimeKind.Utc);
+            var inputs = new[]
+            {
+                MakeTelEntry(t0, new SimTelemetry { Altitude = 100 }),
+                MakeTelEntry(t0.AddSeconds(10), new SimTelemetry { Altitude = 200 }),
+                MakeTelEntry(t0.AddSeconds(20), new SimTelemetry { Altitude = 300 }),
+                MakeTelEntry(t0.AddSeconds(30), new SimTelemetry { Altitude = 400 })
+            };
+            var frames = new[]
+            {
+                MakeFrame(t0.AddSeconds(5)),
+                MakeFrame(t0.AddSeconds(10)),
+                MakeFrame(t0.AddSeconds(25))
+            };
+
+            var timeline = FlightTimeline.Build(inputs, frames);
+            var sliced = timeline.Slice(t0.AddSeconds(10), t0.AddSeconds(20));
+
+            Assert.Equal(t0.AddSeconds(10), sliced.StartUtc);
+            Assert.Equal(3, sliced.Events.Count);
+            Assert.NotNull(sliced.Events[0].Input);
+            Assert.Equal(200, sliced.Events[0].Input!.As<SimTelemetry>().Altitude);
+            Assert.NotNull(sliced.Events[1].Frame);
+            Assert.Equal(t0.AddSeconds(10), sliced.Events[1].Utc);
+            Assert.NotNull(sliced.Events[2].Input);
+            Assert.Equal(300, sliced.Events[2].Input!.As<SimTelemetry>().Altitude);
+        }
     }
 }

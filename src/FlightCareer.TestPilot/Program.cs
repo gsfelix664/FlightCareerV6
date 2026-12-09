@@ -28,6 +28,7 @@ namespace FlightCareer.TestPilot
         public bool KeepFailedDb { get; set; }
         public string? ReproPath { get; set; }
         public bool KeepDb { get; set; }
+        public string? BlackboxDir { get; set; }
     }
 
     public static class Program
@@ -146,6 +147,7 @@ namespace FlightCareer.TestPilot
                         DbMode = cli.DbMode,
                         MaxFailures = cli.MaxFailures,
                         KeepFailedDb = cli.KeepFailedDb,
+                        BlackboxDir = cli.BlackboxDir,
                         CancellationToken = cts.Token
                     }).GetAwaiter().GetResult();
                 }
@@ -224,6 +226,18 @@ namespace FlightCareer.TestPilot
                         if (!TryReadValue(args, ref i, "--start", out var start, out error)) return false;
                         options.Start = start;
                         break;
+                    case "--cut":
+                        if (!TryReadValue(args, ref i, "--cut", out var cut, out error)) return false;
+                        options.Cut = cut;
+                        break;
+                    case "--expect":
+                        if (!TryReadValue(args, ref i, "--expect", out var expect, out error)) return false;
+                        options.Expect = expect;
+                        break;
+                    case "--blackbox-dir":
+                        if (!TryReadValue(args, ref i, "--blackbox-dir", out var bbDir, out error)) return false;
+                        options.BlackboxDir = bbDir;
+                        break;
                     case "--seed":
                         if (!TryReadValue(args, ref i, "--seed", out var seedRaw, out error)) return false;
                         if (!int.TryParse(seedRaw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int seed))
@@ -284,6 +298,8 @@ namespace FlightCareer.TestPilot
                 ChaosSpec.Parse(options.Chaos);
                 StateSpec.Parse(options.State);
                 options.MissionPick = FlightPreparation.NormalizeMissionPick(options.MissionPick);
+                options.Cut = ReplayRunner.NormalizeCut(options.Cut);
+                options.Expect = OriginalBlackbox.NormalizeExpect(options.Expect);
             }
             catch (ArgumentException ex)
             {
@@ -368,6 +384,10 @@ namespace FlightCareer.TestPilot
                     case "--keep-db":
                         options.KeepDb = true;
                         break;
+                    case "--blackbox-dir":
+                        if (!TryReadValue(args, ref i, "--blackbox-dir", out var fuzzBbDir, out error)) return false;
+                        options.BlackboxDir = fuzzBbDir;
+                        break;
                     case "-h":
                     case "--help":
                         error = "Ajuda solicitada.";
@@ -400,6 +420,11 @@ namespace FlightCareer.TestPilot
 
             Console.WriteLine("=== Piloto de Teste (replay) ===");
             Console.WriteLine($"Semente        : {result.Seed}");
+            if (!string.IsNullOrWhiteSpace(result.LegSummary))
+            {
+                Console.WriteLine($"Perna: {result.LegSummary}");
+            }
+            Console.WriteLine($"Desfecho esperado: {OriginalBlackbox.FormatOutcome(result.ExpectedOutcome)} ({result.ExpectedOutcomeSource})");
             if (result.HasScenario)
             {
                 string mutText = result.ActiveMutations.Count > 0 ? string.Join("; ", result.ActiveMutations) : "nenhuma";
@@ -488,11 +513,12 @@ namespace FlightCareer.TestPilot
                 "Uso:\n" +
                 "  FlightCareer.TestPilot replay <input.jsonl.gz> [--rec <csv>]... [--db <banco>]\n" +
                 "      [--pilot <nome|id>] [--aircraft <prefixo>] [--mission <subId>]\n" +
-                "      [--mission-pick melhor|aleatoria] [--start auto|<segundos>] [--seed <n>]\n" +
+                "      [--mission-pick melhor|aleatoria] [--start auto|<segundos>] [--cut auto|off]\n" +
+                "      [--expect auto|concluido|forcado|perda] [--blackbox-dir <pasta>] [--seed <n>]\n" +
                 "      [--out <pasta>] [--keep-db] [--mutate <lista>] [--chaos <lista>] [--state <lista>]\n" +
-                "  FlightCareer.TestPilot fuzz [--runs <n>] [--seed <n>] [--flights <caminho>]...\n" +
-                "      [--db <banco>] [--pilot <nome|id>] [--out <pasta>] [--db-mode memory|file]\n" +
-                "      [--max-failures <n>] [--keep-failed-db] [--repro <caso.json>] [--keep-db]");
+                "  FlightCareer.TestPilot fuzz [--runs <n>] [--seed <n>] [--flights <caminho[@início]>]...\n" +
+                "      [--db <banco>] [--blackbox-dir <pasta>] [--pilot <nome|id>] [--out <pasta>]\n" +
+                "      [--db-mode memory|file] [--max-failures <n>] [--keep-failed-db] [--repro <caso.json>] [--keep-db]");
         }
     }
 }

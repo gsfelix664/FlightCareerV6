@@ -62,6 +62,11 @@ namespace FlightCareer.TestPilot.Audit
             sb.AppendLine($"# Resumo da auditoria — {flightName} ({DateTime.Now:yyyy-MM-dd HH:mm:ss})");
             sb.AppendLine();
             sb.AppendLine($"**Semente:** {r.Seed}");
+            if (!string.IsNullOrWhiteSpace(r.LegSummary))
+            {
+                sb.AppendLine($"**Perna:** {r.LegSummary}");
+            }
+            sb.AppendLine($"**Desfecho esperado:** {OriginalBlackbox.FormatOutcome(r.ExpectedOutcome)} ({r.ExpectedOutcomeSource})");
             string mutText = r.ActiveMutations.Count > 0 ? string.Join("; ", r.ActiveMutations) : "nenhuma";
             string chaosText = r.ActiveChaos.Count > 0 ? string.Join("; ", r.ActiveChaos.Select(c => c.LogEntry)) : "nenhum";
             sb.AppendLine($"**Mutações:** {mutText}");
