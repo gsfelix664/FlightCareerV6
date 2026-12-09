@@ -1,17 +1,18 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-09 (92ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** **B-17 feita** (linha da pane no Hangar mostra o custo do clique: troca da peça ligada, não o preço da pane; `PilotAircraftWrapper.DefectRowRepairCost`). Antes: **H-4f feita** (spec do Claude, Gemini implementou, revisada com 2 correções e integrada; `docs/reviews/H-4f-revisao.md`). `replay --legs 2 [--refuel truck|none]` reproduz duas pernas seguidas no mesmo pipeline. O contrato vai da origem da perna 1 ao pouso da perna 2, e o caminhão do sim (`REQUEST_FUEL_KEY` injetado) cobra entre as pernas. A auditoria tem `p1.*`, `p2.*` e `cadeia_*` (contrato pago uma vez, horas somadas, combustível = gal × preço × mult., saldo, local). O `fuzz` sorteia cadeia em 15 % das sementes encadeáveis (hoje só `0542`). Corrigido junto: o preço do caminhão no `FlightMonitor` usava o relógio do PC (agora `IClock`). **Série H-4 completa (a–g).** **2.037 + 169 testes** passando. Não testado no MSFS. **Não há P1 nem P2 no BACKLOG.**
+**Última atualização:** 2026-12-09 (93ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** **B-11 feita** (toque pela telemetria de 1 s leva inclinação e nariz às peças: `SlowTouchdownEstimator.ContactBankDeg`/`ContactNoseUpDeg`; replay do voo 1 de 06/12 igual, 26 OK; 2.040 + 169 testes). Antes: **B-17 feita** (linha da pane no Hangar mostra o custo do clique: troca da peça ligada, não o preço da pane; `PilotAircraftWrapper.DefectRowRepairCost`). Antes: **H-4f feita** (spec do Claude, Gemini implementou, revisada com 2 correções e integrada; `docs/reviews/H-4f-revisao.md`). `replay --legs 2 [--refuel truck|none]` reproduz duas pernas seguidas no mesmo pipeline. O contrato vai da origem da perna 1 ao pouso da perna 2, e o caminhão do sim (`REQUEST_FUEL_KEY` injetado) cobra entre as pernas. A auditoria tem `p1.*`, `p2.*` e `cadeia_*` (contrato pago uma vez, horas somadas, combustível = gal × preço × mult., saldo, local). O `fuzz` sorteia cadeia em 15 % das sementes encadeáveis (hoje só `0542`). Corrigido junto: o preço do caminhão no `FlightMonitor` usava o relógio do PC (agora `IClock`). **Série H-4 completa (a–g).** Não testado no MSFS. **Não há P1 nem P2 no BACKLOG.**
 
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
-1. P3, na ordem: B-15, B-11, B-9, B-6, B-3, B-4.
+1. P3, na ordem: B-9, B-6, B-3, B-4. B-15 só se fecha com um voo de céu limpo no MSFS (gravado ou ao vivo): conferir `AMBIENT IN CLOUD`.
 2. Dívida do piloto de teste (ver revisão da H-4f): `ReplayRunner.RunChainAsync` (~650 linhas) repete `RunAsync`; unificar antes de mexer de novo no fluxo de uma perna.
 
 ## Conferir no voo (MSFS)
+- B-11: voo com a leitura rápida parada: a linha `TOQUE_1HZ` do blackbox traz "inclinação X°, nariz Y°" plausíveis.
 - B-17: pane nativa ligada a peça quebrada: o botão da linha no Hangar = valor do diálogo de cobrança.
 - B-16: comprar um usado e voar; nenhuma peça sobe ao ativar o monitoramento.
 - B-19: pelo menu do MSFS, abastecer antes de soltar o freio (cancela), numa escala de motor ligado (invalida e cancela) e em voo (invalida e segue); conferir o Hangar = a bordo − não pago.

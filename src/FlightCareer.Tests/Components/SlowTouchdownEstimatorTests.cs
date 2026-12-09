@@ -83,6 +83,43 @@ namespace FlightCareer.Tests.Components
         }
 
         [Fact]
+        public void Atitude_PiorEntreUltimoNoArEPrimeiroNoSolo()
+        {
+            var estimator = new SlowTouchdownEstimator();
+            estimator.Update(false, -300, noseUpDeg: 2, bankDeg: -12);
+            Assert.True(estimator.Update(true, -250, noseUpDeg: 6, bankDeg: 3));
+
+            Assert.Equal(12, estimator.ContactBankDeg, precision: 4);
+            Assert.Equal(6, estimator.ContactNoseUpDeg, precision: 4);
+            Assert.Equal(12, estimator.BankOr(0), precision: 4);
+            Assert.Equal(6, estimator.NoseUpOr(0), precision: 4);
+
+            // Quadros seguintes no solo não mudam a atitude do contato
+            Assert.False(estimator.Update(true, -20, noseUpDeg: 0, bankDeg: 0));
+            Assert.Equal(12, estimator.ContactBankDeg, precision: 4);
+        }
+
+        [Fact]
+        public void Atitude_NarizParaBaixoMantemSinal()
+        {
+            var estimator = new SlowTouchdownEstimator();
+            estimator.Update(false, -500, noseUpDeg: -9, bankDeg: 1);
+            Assert.True(estimator.Update(true, -400, noseUpDeg: 1, bankDeg: 2));
+
+            Assert.Equal(-9, estimator.ContactNoseUpDeg, precision: 4);
+            Assert.Equal(2, estimator.ContactBankDeg, precision: 4);
+        }
+
+        [Fact]
+        public void AtitudeOr_SemContato_UsaQuadroAtual()
+        {
+            var estimator = new SlowTouchdownEstimator();
+
+            Assert.Equal(7, estimator.BankOr(-7), precision: 4);
+            Assert.Equal(-3, estimator.NoseUpOr(-3), precision: 4);
+        }
+
+        [Fact]
         public void Reset_EsqueceContato()
         {
             var estimator = new SlowTouchdownEstimator();

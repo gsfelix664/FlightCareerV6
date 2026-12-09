@@ -1692,7 +1692,8 @@ namespace FlightCareer.UI.Services
             }
 
             // --- DETECÇÃO DE TOUCHDOWN REAL EM VOO ---
-            bool slowContact = _slowTouchdown.Update(data.IsOnGround, data.VerticalSpeed);
+            // B-11: a atitude no contato também vem da telemetria de 1 s (nariz para cima = −PLANE PITCH DEGREES)
+            bool slowContact = _slowTouchdown.Update(data.IsOnGround, data.VerticalSpeed, -data.PlanePitch, data.PlaneBank);
             if (_isAirborne && data.IsOnGround)
             {
                 double touchdownRate = _slowTouchdown.RateOr(data.VerticalSpeed);
@@ -1710,8 +1711,8 @@ namespace FlightCareer.UI.Services
                     _qualityService.RecordTouchdownFpm(touchdownRate);
                     _lastTouchdownEvent = null;
                     _flightTouchdowns++;
-                    _telemetryLogger.LogEvent("TOQUE_1HZ", string.Format(CultureInfo.InvariantCulture, "{0:F0} fpm (leitura rápida parada: razão vertical no 1º segundo no solo)", touchdownRate));
-                    RegisterLanding(touchdownRate, data, isBounce: false);
+                    _telemetryLogger.LogEvent("TOQUE_1HZ", string.Format(CultureInfo.InvariantCulture, "{0:F0} fpm (leitura rápida parada: razão vertical no 1º segundo no solo); inclinação {1:F1}°, nariz {2:F1}°", touchdownRate, _slowTouchdown.BankOr(data.PlaneBank), _slowTouchdown.NoseUpOr(-data.PlanePitch)));
+                    RegisterLanding(touchdownRate, data, isBounce: false, _slowTouchdown.NoseUpOr(-data.PlanePitch), _slowTouchdown.BankOr(data.PlaneBank));
 
                     _currentStatus = $"POUSO ({touchdownRate:F0} FPM)";
                     OnStatusChanged?.Invoke(_currentStatus);
@@ -1724,8 +1725,8 @@ namespace FlightCareer.UI.Services
                         _qualityService.RecordTouchdownFpm(touchdownRate);
                         _lastTouchdownEvent = null;
                         _flightTouchdowns++;
-                        _telemetryLogger.LogEvent("TOQUE_1HZ", string.Format(CultureInfo.InvariantCulture, "{0:F0} fpm (leitura rápida parada: razão vertical no 1º segundo no solo) quique", touchdownRate));
-                        RegisterLanding(touchdownRate, data, isBounce: true);
+                        _telemetryLogger.LogEvent("TOQUE_1HZ", string.Format(CultureInfo.InvariantCulture, "{0:F0} fpm (leitura rápida parada: razão vertical no 1º segundo no solo) quique; inclinação {1:F1}°, nariz {2:F1}°", touchdownRate, _slowTouchdown.BankOr(data.PlaneBank), _slowTouchdown.NoseUpOr(-data.PlanePitch)));
+                        RegisterLanding(touchdownRate, data, isBounce: true, _slowTouchdown.NoseUpOr(-data.PlanePitch), _slowTouchdown.BankOr(data.PlaneBank));
                         _currentStatus = $"POUSO BOUNCE ({touchdownRate:F0} FPM)";
                         OnStatusChanged?.Invoke(_currentStatus);
                     }
@@ -1768,7 +1769,7 @@ namespace FlightCareer.UI.Services
                         double rate = _slowTouchdown.RateOr(data.VerticalSpeed);
                         _landingCycle.RegisterLanding(rate);
                         _qualityService.RecordTouchdownFpm(rate);
-                        RegisterLanding(rate, data, isBounce: false);
+                        RegisterLanding(rate, data, isBounce: false, _slowTouchdown.NoseUpOr(-data.PlanePitch), _slowTouchdown.BankOr(data.PlaneBank));
                         _landingCycle.Update(true, data.GroundSpeed, _simulatedFlightTimeSeconds, out _);
                     }
                     _ = FinalizeFlightAsync(data);
@@ -2026,8 +2027,11 @@ namespace FlightCareer.UI.Services
             }
         }
 
-        /// <summary>Toque na pista: ciclo de trem/pneus/freios e dano por impacto. Bounce não conta como novo pouso.</summary>
-        private void RegisterLanding(double touchdownFpm, SimTelemetry data, bool isBounce)
+        /// <summary>
+        /// Toque na pista: ciclo de trem/pneus/freios e dano por impacto. Bounce não conta como novo pouso.
+        /// Atitude: a do evento da leitura rápida; sem ele (toque de 1 s), <paramref name="slowNoseUpDeg"/>/<paramref name="slowBankDeg"/> (B-11).
+        /// </summary>
+        private void RegisterLanding(double touchdownFpm, SimTelemetry data, bool isBounce, double? slowNoseUpDeg = null, double? slowBankDeg = null)
         {
             if (_aircraft == null) return;
             _infractionTracker.OnTouchdown(data.IsLandingLightOn, data.IsTaxiLightOn, isBounce);
@@ -2045,8 +2049,8 @@ namespace FlightCareer.UI.Services
 
             if (_parts.IsActive)
             {
-                double? pitch = _lastTouchdownEvent?.NoseUpDeg;
-                double? bank = _lastTouchdownEvent?.BankDeg;
+                double? pitch = _lastTouchdownEvent?.NoseUpDeg ?? slowNoseUpDeg;
+                double? bank = _lastTouchdownEvent?.BankDeg ?? slowBankDeg;
                 _parts.ProcessTouchdown(touchdownFpm, pitch, bank, data.VelocityBodyX, isBounce);
                 _parts.SyncComponents(_aircraft, _failures.Components);
             }
