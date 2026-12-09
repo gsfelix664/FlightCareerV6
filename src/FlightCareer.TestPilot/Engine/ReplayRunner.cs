@@ -27,6 +27,15 @@ namespace FlightCareer.TestPilot.Engine
     {
         private static readonly Regex InputSuffixRegex = new(@"-input\.jsonl(\.gz)?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+        public sealed record ChainWindows(
+            DateTime Start1Utc,
+            DateTime SliceFromUtc,
+            DateTime End1Utc,
+            DateTime Start2Utc,
+            DateTime Leg2SliceFromUtc,
+            DateTime End2Utc,
+            bool Leg2HasEngineCut);
+
         public static async Task<ReplayResult> RunAsync(ReplayOptions options, FlightTimeline? timeline = null)
         {
             ArgumentNullException.ThrowIfNull(options);
@@ -38,21 +47,14 @@ namespace FlightCareer.TestPilot.Engine
             };
             var logLines = new List<string>();
 
+            ValidateOptions(options);
             var parsedMutations = MutationSpec.Parse(options.Mutations);
             var parsedChaos = ChaosSpec.Parse(options.Chaos);
             StateSpec.Parse(options.State);
             FlightPreparation.NormalizeMissionPick(options.MissionPick);
             string cutMode = NormalizeCut(options.Cut);
             string expectMode = OriginalBlackbox.NormalizeExpect(options.Expect);
-
-            string runDir = CreateRunDirectory(options.OutDir, options.UseOutDirDirectly);
-            result.RunDirectory = runDir;
-
-            string flightsLogDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs", "flights");
-            var beforeBlackboxes = SnapshotBlackboxes(flightsLogDir);
-
-            string appErrorsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs", "app-errors.log");
-            result.AppErrorsBytesBefore = File.Exists(appErrorsPath) ? new FileInfo(appErrorsPath).Length : 0L;
+            string refuelMode = NormalizeRefuel(options.Refuel);
 
             if (timeline == null)
             {
@@ -78,6 +80,24 @@ namespace FlightCareer.TestPilot.Engine
             {
                 throw new InvalidOperationException("A linha do tempo está vazia.");
             }
+
+            ChainWindows? chainWindows = null;
+            if (options.Legs == 2)
+            {
+                if (!TryResolveChainWindows(timeline, options.Start, out chainWindows, out string? winError))
+                {
+                    throw new ArgumentException(winError ?? $"a gravação não tem segunda perna depois de {options.Start}", nameof(options));
+                }
+            }
+
+            string runDir = CreateRunDirectory(options.OutDir, options.UseOutDirDirectly);
+            result.RunDirectory = runDir;
+
+            string flightsLogDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs", "flights");
+            var beforeBlackboxes = SnapshotBlackboxes(flightsLogDir);
+
+            string appErrorsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "logs", "app-errors.log");
+            result.AppErrorsBytesBefore = File.Exists(appErrorsPath) ? new FileInfo(appErrorsPath).Length : 0L;
 
             bool ownsWorkDb = string.IsNullOrWhiteSpace(options.WorkDbConnectionString);
             string workDir = string.Empty;
@@ -111,6 +131,25 @@ namespace FlightCareer.TestPilot.Engine
             FlightPipeline? pipeline = null;
             try
             {
+                if (options.Legs == 2)
+                {
+                    return await RunChainAsync(
+                        options,
+                        timeline,
+                        chainWindows!,
+                        refuelMode,
+                        expectMode,
+                        dbFactory,
+                        originDbPath,
+                        runDir,
+                        flightsLogDir,
+                        beforeBlackboxes,
+                        appErrorsPath,
+                        result,
+                        logLines,
+                        p => pipeline = p);
+                }
+
                 DateTime startUtc = ResolveStartUtc(options.Start, timeline);
                 logLines.Add($"Início da reprodução: {startUtc:O} (opção --start {options.Start})");
                 logLines.Add($"Semente: {options.Seed}");
@@ -613,6 +652,797 @@ namespace FlightCareer.TestPilot.Engine
                     Debug.WriteLine($"[ReplayRunner] Falha ao gravar execucao.log: {ex.Message}");
                 }
             }
+        }
+
+        private static async Task<ReplayResult> RunChainAsync(
+            ReplayOptions options,
+            FlightTimeline fullTimeline,
+            ChainWindows w,
+            string refuelMode,
+            string expectMode,
+            WorkDbContextFactory dbFactory,
+            string? originDbPath,
+            string runDir,
+            string flightsLogDir,
+            Dictionary<string, DateTime> beforeBlackboxes1,
+            string appErrorsPath,
+            ReplayResult leg1,
+            List<string> logLines,
+            Action<FlightPipeline?> setPipeline)
+        {
+            logLines.Add($"Início da cadeia: {w.Start1Utc:O} (opção --start {options.Start}, --refuel {refuelMode})");
+            logLines.Add($"Semente: {options.Seed}");
+
+            SimFuelState? preSliceFuel = null;
+            SimWeightState? preSliceWeight = null;
+            SimIntegrityState? preSliceIntegrity = null;
+            SimFailureState? preSliceFailure = null;
+            SensorFrame? preSliceFrame = null;
+            SimTelemetry? unusedPreSliceTel = null;
+
+            for (int i = 0; i < fullTimeline.Events.Count && fullTimeline.Events[i].Utc < w.SliceFromUtc; i++)
+            {
+                UpdateLastStates(
+                    fullTimeline.Events[i],
+                    ref unusedPreSliceTel,
+                    ref preSliceFuel,
+                    ref preSliceWeight,
+                    ref preSliceIntegrity,
+                    ref preSliceFailure,
+                    ref preSliceFrame);
+            }
+
+            var chainTimeline = fullTimeline.Slice(w.SliceFromUtc, w.End2Utc);
+            if (chainTimeline.Events.Count == 0)
+            {
+                throw new InvalidOperationException($"Recorte da cadeia vazio para [{w.SliceFromUtc:O}, {w.End2Utc:O}].");
+            }
+            var leg1Slice = fullTimeline.Slice(w.SliceFromUtc, w.End1Utc);
+
+            leg1.LegIndex = 1;
+            leg1.EffectiveTimeline = chainTimeline;
+            leg1.LegSummary = $"{w.SliceFromUtc:O} → {w.End1Utc:O} (fim após corte do motor)";
+
+            var leg2 = new ReplayResult
+            {
+                LegIndex = 2,
+                Seed = options.Seed,
+                RunDirectory = runDir,
+                AppErrorsBytesBefore = leg1.AppErrorsBytesBefore,
+                LegSummary = $"{w.Leg2SliceFromUtc:O} → {w.End2Utc:O} ({(w.Leg2HasEngineCut ? "fim após corte do motor" : "sem corte")})"
+            };
+            leg1.NextLeg = leg2;
+
+            string? effectiveBlackboxDir = !string.IsNullOrWhiteSpace(options.BlackboxDir)
+                ? Path.GetFullPath(options.BlackboxDir)
+                : ResolveDefaultBlackboxDir(originDbPath);
+
+            var (exp1, expSrc1) = OriginalBlackbox.ResolveExpectedOutcome(
+                "auto",
+                effectiveBlackboxDir,
+                w.SliceFromUtc,
+                w.End1Utc,
+                TimeZoneInfo.Local);
+            leg1.ExpectedOutcome = exp1;
+            leg1.ExpectedOutcomeSource = expSrc1;
+
+            var (exp2, expSrc2) = OriginalBlackbox.ResolveExpectedOutcome(
+                expectMode,
+                effectiveBlackboxDir,
+                w.Leg2SliceFromUtc,
+                w.End2Utc,
+                TimeZoneInfo.Local);
+            leg2.ExpectedOutcome = exp2;
+            leg2.ExpectedOutcomeSource = expSrc2;
+
+            logLines.Add($"Perna 1: {leg1.LegSummary} | esperado={OriginalBlackbox.FormatOutcome(exp1)} ({expSrc1})");
+            logLines.Add($"Perna 2: {leg2.LegSummary} | esperado={OriginalBlackbox.FormatOutcome(exp2)} ({expSrc2})");
+
+            var origLastTel = chainTimeline.LastTelAtOrBefore(w.Start1Utc)
+                ?? throw new InvalidOperationException($"Nenhum pacote 'tel' encontrado até {w.Start1Utc:O}.");
+            int firstIdx = 0;
+            while (firstIdx < chainTimeline.Events.Count && chainTimeline.Events[firstIdx].Utc < w.Start1Utc)
+            {
+                firstIdx++;
+            }
+
+            var origTrack = ExtractTrack(chainTimeline, firstIdx, w.Start1Utc, origLastTel);
+            var leg1FinalGroundTel = leg1Slice.FinalGroundTel();
+            var leg2FinalGroundTel = chainTimeline.FinalGroundTel();
+
+            var pipeline = new FlightPipeline(dbFactory, chainTimeline.StartUtc, options.Seed);
+            setPipeline(pipeline);
+
+            SimTelemetry? lastTel = null;
+            SimFuelState? lastFuel = preSliceFuel;
+            SimWeightState? lastWeight = preSliceWeight;
+            SimIntegrityState? lastIntegrity = preSliceIntegrity;
+            SimFailureState? lastFailure = preSliceFailure;
+            SensorFrame? lastFrame = preSliceFrame;
+
+            for (int i = 0; i < firstIdx; i++)
+            {
+                UpdateLastStates(chainTimeline.Events[i], ref lastTel, ref lastFuel, ref lastWeight, ref lastIntegrity, ref lastFailure, ref lastFrame);
+            }
+
+            if (!lastTel.HasValue)
+            {
+                for (int i = firstIdx; i < chainTimeline.Events.Count && chainTimeline.Events[i].Utc == w.Start1Utc; i++)
+                {
+                    UpdateLastStates(chainTimeline.Events[i], ref lastTel, ref lastFuel, ref lastWeight, ref lastIntegrity, ref lastFailure, ref lastFrame);
+                }
+                lastTel ??= chainTimeline.LastTelAtOrBefore(w.Start1Utc);
+            }
+
+            if (!lastTel.HasValue)
+            {
+                throw new InvalidOperationException($"Nenhum pacote 'tel' encontrado até {w.Start1Utc:O}.");
+            }
+
+            pipeline.Clock.AdvanceTo(w.Start1Utc);
+
+            if (lastFuel.HasValue) pipeline.Sim.InjectDebugFuel(lastFuel.Value);
+            if (lastWeight.HasValue) pipeline.Sim.InjectDebugWeight(lastWeight.Value);
+            if (lastIntegrity.HasValue) pipeline.Sim.InjectDebugIntegrity(lastIntegrity.Value);
+            if (lastFailure.HasValue) pipeline.Sim.InjectDebugFailure(lastFailure.Value);
+            if (lastFrame != null) pipeline.Frames.InjectDebugFrame(lastFrame);
+            pipeline.Sim.SetDebugData(lastTel.Value);
+
+            var prep = await FlightPreparation.PrepareAsync(
+                pipeline.Factory,
+                pipeline.PartCatalog,
+                pipeline.Clock,
+                options,
+                w.Start1Utc,
+                lastTel.Value,
+                lastWeight,
+                leg2FinalGroundTel,
+                origTrack);
+
+            string intermediateIcao = string.Empty;
+            if (leg1FinalGroundTel.HasValue)
+            {
+                await using var airportCtx = await pipeline.Factory.CreateDbContextAsync();
+                intermediateIcao = await FlightPreparation.FindNearestAirportIcaoAsync(
+                    airportCtx,
+                    leg1FinalGroundTel.Value.Latitude,
+                    leg1FinalGroundTel.Value.Longitude) ?? string.Empty;
+            }
+
+            string finalIcao = prep.Summary.ExpectedDestinationIcao;
+            string fuelType = prep.Aircraft.AircraftType?.FuelType ?? "AVGAS";
+            var difficulty = prep.Pilot.Difficulty;
+            int airportTierAtRefuel = 3;
+
+            leg1.Prepared = prep.Summary with
+            {
+                ExpectedDestinationIcao = !string.IsNullOrWhiteSpace(intermediateIcao)
+                    ? intermediateIcao
+                    : prep.Summary.ExpectedDestinationIcao
+            };
+
+            if (prep.StateLog != null)
+            {
+                foreach (var stLine in prep.StateLog)
+                {
+                    leg1.ScenarioLog.Add(stLine);
+                    logLines.Add($"[CENÁRIO] {stLine}");
+                }
+            }
+
+            foreach (var adj in prep.Summary.Adjustments)
+            {
+                logLines.Add($"[AJUSTE] {adj}");
+            }
+
+            leg1.Before = await CareerSnapshot.TakeAsync(
+                pipeline.Factory,
+                prep.Pilot.Id,
+                prep.Aircraft.Id,
+                prep.Mission.Id,
+                partCatalog: pipeline.PartCatalog,
+                componentCatalog: pipeline.ComponentCatalog,
+                limitResolver: pipeline.LimitResolver);
+
+            ReplayResult activeLeg = leg1;
+            DateTime? activeStartUtc = null;
+            DateTime? activeEndUtc = null;
+            DateTime? simAccUtc = null;
+            var legFinishedTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            pipeline.Monitor.OnAlert += (title, message, isCritical) =>
+            {
+                string prefix = isCritical ? "[CRÍTICO]" : "[ALERTA]";
+                string line = $"{prefix} {title}: {message}";
+                activeLeg.Alerts.Add(line);
+                logLines.Add($"{pipeline.Clock.UtcNow:HH:mm:ss}Z [P{activeLeg.LegIndex}] {line}");
+            };
+
+            pipeline.Monitor.OnStatusChanged += status =>
+            {
+                var nowUtc = pipeline.Clock.UtcNow;
+                activeLeg.StatusLog.Add((nowUtc, status));
+                logLines.Add($"{nowUtc:HH:mm:ss}Z [P{activeLeg.LegIndex}] [STATUS] {status}");
+
+                if (!activeStartUtc.HasValue && string.Equals(status, "VOO ATIVO", StringComparison.OrdinalIgnoreCase))
+                {
+                    activeStartUtc = nowUtc;
+                }
+            };
+
+            pipeline.Monitor.OnFlightFinished += outcome =>
+            {
+                activeLeg.Finished = true;
+                activeLeg.Outcome = outcome;
+                activeEndUtc ??= pipeline.Clock.UtcNow;
+                logLines.Add($"{pipeline.Clock.UtcNow:HH:mm:ss}Z [P{activeLeg.LegIndex}] [FIM] Success={outcome.Success}, Receita={outcome.Revenue:F2}, XP={outcome.XP}, Msg={outcome.Message}");
+                legFinishedTcs.TrySetResult(true);
+            };
+
+            pipeline.Monitor.OnMonitoringCancelled += () =>
+            {
+                activeLeg.Cancelled = true;
+                activeEndUtc ??= pipeline.Clock.UtcNow;
+                logLines.Add($"{pipeline.Clock.UtcNow:HH:mm:ss}Z [P{activeLeg.LegIndex}] [CANCELADO] Monitoramento cancelado antes da decolagem.");
+                legFinishedTcs.TrySetResult(true);
+            };
+
+            pipeline.Monitor.OnTotalLoss += aircraft =>
+            {
+                activeLeg.TotalLoss = true;
+                activeEndUtc ??= pipeline.Clock.UtcNow;
+                string line = $"[PERDA TOTAL] Aeronave {aircraft.Prefix}";
+                activeLeg.Alerts.Add(line);
+                logLines.Add($"{pipeline.Clock.UtcNow:HH:mm:ss}Z [P{activeLeg.LegIndex}] {line}");
+                legFinishedTcs.TrySetResult(true);
+            };
+
+            bool started1 = pipeline.Monitor.StartMonitoring(prep.Pilot, prep.Aircraft, new List<Mission> { prep.Mission });
+            if (!started1)
+            {
+                leg1.Started = false;
+                leg1.StartBlockedReason = leg1.Alerts.LastOrDefault() ?? "StartMonitoring retornou false.";
+                logLines.Add($"[BLOQUEADO] Perna 1: {leg1.StartBlockedReason}");
+                leg1.After = await CareerSnapshot.TakeAsync(
+                    pipeline.Factory,
+                    prep.Pilot.Id,
+                    prep.Aircraft.Id,
+                    prep.Mission.Id,
+                    leg1.Before.TransactionIds,
+                    leg1.Before.FlightIds,
+                    pipeline.PartCatalog,
+                    pipeline.ComponentCatalog,
+                    pipeline.LimitResolver);
+                leg1.Chain = new ChainInfo(
+                    refuelMode,
+                    null,
+                    0.0,
+                    intermediateIcao,
+                    finalIcao,
+                    fuelType,
+                    airportTierAtRefuel,
+                    difficulty,
+                    leg1.After);
+                return leg1;
+            }
+
+            leg1.Started = true;
+
+            int eventIdx = firstIdx;
+            bool leg1CutoffAtStart2 = false;
+            for (; eventIdx < chainTimeline.Events.Count && !legFinishedTcs.Task.IsCompleted; eventIdx++)
+            {
+                var e = chainTimeline.Events[eventIdx];
+                if (e.Utc >= w.Start2Utc)
+                {
+                    leg1CutoffAtStart2 = true;
+                    break;
+                }
+
+                if (e.Utc > pipeline.Clock.UtcNow)
+                {
+                    pipeline.Clock.AdvanceTo(e.Utc);
+                }
+                UpdateLastStates(e, ref lastTel, ref lastFuel, ref lastWeight, ref lastIntegrity, ref lastFailure, ref lastFrame);
+                if (e.Input is { Kind: "tel" } && lastTel.HasValue && activeStartUtc.HasValue && !activeEndUtc.HasValue)
+                {
+                    DateTime simNowUtc = pipeline.Clock.UtcNow;
+                    bool motionFrozen = lastIntegrity is { } ig
+                        && (ig.IsSlewActive > 0.5 || ig.IsAltitudeFreezeOn > 0.5 || ig.IsAttitudeFreezeOn > 0.5 || ig.IsLatitudeLongitudeFreezeOn > 0.5);
+                    if (simAccUtc.HasValue && !motionFrozen)
+                    {
+                        leg1.SimFlightSeconds += SimTimeStep.ToSimSeconds((simNowUtc - simAccUtc.Value).TotalSeconds, lastTel.Value.SimulationRate);
+                    }
+                    simAccUtc = simNowUtc;
+                }
+
+                InputDispatcher.Dispatch(pipeline, e, leg1);
+                leg1.EventsDelivered++;
+                if (e.Input is { Kind: "mark" })
+                {
+                    logLines.Add($"{e.Utc:HH:mm:ss}Z [P1] [MARCA] {leg1.Marks[^1]}");
+                }
+
+                await Task.Yield();
+            }
+
+            if (activeStartUtc.HasValue)
+            {
+                var end1Actual = activeEndUtc ?? pipeline.Clock.UtcNow;
+                leg1.VirtualFlightSeconds = Math.Max(0.0, (end1Actual - activeStartUtc.Value).TotalSeconds);
+            }
+            if (lastTel.HasValue)
+            {
+                double ex1 = lastWeight.HasValue ? lastWeight.Value.FuelTotalGallonsEx1 : 0.0;
+                leg1.FinalOnboardFuelGallons = SimLoadMath.TotalFuelGallons(ex1, lastTel.Value.FuelTotalGallons, lastTel.Value.UnusableFuelGallons);
+            }
+            leg1.UnpaidFuelGallons = pipeline.Monitor.UnpaidFuelGallons;
+            leg1.BlackboxPath = FindUpdatedBlackbox(flightsLogDir, beforeBlackboxes1);
+
+            leg1.After = await CareerSnapshot.TakeAsync(
+                pipeline.Factory,
+                prep.Pilot.Id,
+                prep.Aircraft.Id,
+                prep.Mission.Id,
+                leg1.Before.TransactionIds,
+                leg1.Before.FlightIds,
+                pipeline.PartCatalog,
+                pipeline.ComponentCatalog,
+                pipeline.LimitResolver);
+
+            if (string.IsNullOrWhiteSpace(intermediateIcao))
+            {
+                intermediateIcao = !string.IsNullOrWhiteSpace(leg1.Outcome?.Destination)
+                    ? leg1.Outcome!.Destination
+                    : leg1.After.PilotAirportIcao;
+                if (leg1.Prepared != null && !string.IsNullOrWhiteSpace(intermediateIcao))
+                {
+                    leg1.Prepared = leg1.Prepared with { ExpectedDestinationIcao = intermediateIcao };
+                }
+            }
+
+            {
+                string tierIcao = !string.IsNullOrWhiteSpace(leg1.After.PilotAirportIcao)
+                    ? leg1.After.PilotAirportIcao
+                    : intermediateIcao;
+                if (!string.IsNullOrWhiteSpace(tierIcao))
+                {
+                    await using var tierCtx = await pipeline.Factory.CreateDbContextAsync();
+                    var tierAirport = await tierCtx.Airports.AsNoTracking().FirstOrDefaultAsync(a => a.ICAO == tierIcao);
+                    if (tierAirport != null && tierAirport.Tier > 0)
+                    {
+                        airportTierAtRefuel = tierAirport.Tier;
+                    }
+                }
+            }
+
+            if (leg1CutoffAtStart2 || !leg1.Finished || leg1.TotalLoss || leg1.Cancelled)
+            {
+                logLines.Add($"{pipeline.Clock.UtcNow:HH:mm:ss}Z [CADEIA] Perna 1 não concluiu antes de Start2 ({w.Start2Utc:O}); perna 2 não iniciada.");
+                leg1.Chain = new ChainInfo(
+                    refuelMode,
+                    null,
+                    0.0,
+                    intermediateIcao,
+                    finalIcao,
+                    fuelType,
+                    airportTierAtRefuel,
+                    difficulty,
+                    leg1.After);
+                return leg1;
+            }
+
+            // Analisa a janela entre o fim da perna 1 e start2 para localizar a primeira subida > 0,5 gal no solo
+            int interLegStartIdx = eventIdx;
+            double minFuel = lastTel.HasValue && double.IsFinite(lastTel.Value.FuelTotalGallons)
+                ? lastTel.Value.FuelTotalGallons
+                : 0.0;
+            int lastAtMinTelIdx = -1;
+            int riseEventIdx = -1;
+            double maxFuelAfterRise = minFuel;
+
+            for (int k = interLegStartIdx; k < chainTimeline.Events.Count && chainTimeline.Events[k].Utc <= w.Start2Utc; k++)
+            {
+                var ev = chainTimeline.Events[k];
+                if (ev.Input is not { Kind: "tel" }) continue;
+                var tel = ev.Input.As<SimTelemetry>();
+                if (!tel.IsOnGround || !double.IsFinite(tel.FuelTotalGallons)) continue;
+
+                if (riseEventIdx < 0)
+                {
+                    if (tel.FuelTotalGallons < minFuel)
+                    {
+                        minFuel = tel.FuelTotalGallons;
+                    }
+
+                    if ((tel.FuelTotalGallons - minFuel) > 0.5)
+                    {
+                        riseEventIdx = k;
+                        maxFuelAfterRise = tel.FuelTotalGallons;
+                    }
+                    else if (tel.FuelTotalGallons <= minFuel + 0.05)
+                    {
+                        lastAtMinTelIdx = k;
+                    }
+                }
+                else
+                {
+                    maxFuelAfterRise = Math.Max(maxFuelAfterRise, tel.FuelTotalGallons);
+                }
+            }
+
+            double recordedRiseGallons = riseEventIdx >= 0 ? Math.Max(0.0, maxFuelAfterRise - minFuel) : 0.0;
+            bool truckRequested = false;
+            DateTime? truckRequestedUtc = null;
+
+            void RequestFuelTruckNow(double currentGallons)
+            {
+                if (truckRequested || refuelMode != "truck") return;
+                pipeline.Sim.InjectDebugPilotEvent("REQUEST_FUEL_KEY", 0, masked: false);
+                truckRequested = true;
+                truckRequestedUtc = pipeline.Clock.UtcNow;
+                logLines.Add($"{pipeline.Clock.UtcNow:HH:mm:ss}Z [CADEIA] caminhão solicitado (combustível {currentGallons:F2} gal, subida gravada +{recordedRiseGallons:F2} gal)");
+            }
+
+            // Fase inter-pernas: entrega eventos com monitoramento desligado até start2
+            for (; eventIdx < chainTimeline.Events.Count && chainTimeline.Events[eventIdx].Utc < w.Start2Utc; eventIdx++)
+            {
+                var e = chainTimeline.Events[eventIdx];
+                if (e.Utc > pipeline.Clock.UtcNow)
+                {
+                    pipeline.Clock.AdvanceTo(e.Utc);
+                }
+
+                if (refuelMode == "truck" && riseEventIdx >= 0 && !truckRequested && lastAtMinTelIdx < 0 && eventIdx == riseEventIdx)
+                {
+                    RequestFuelTruckNow(lastTel?.FuelTotalGallons ?? minFuel);
+                }
+
+                UpdateLastStates(e, ref lastTel, ref lastFuel, ref lastWeight, ref lastIntegrity, ref lastFailure, ref lastFrame);
+                InputDispatcher.Dispatch(pipeline, e, leg1);
+                leg1.EventsDelivered++;
+
+                if (refuelMode == "truck" && riseEventIdx >= 0 && !truckRequested && eventIdx == lastAtMinTelIdx)
+                {
+                    RequestFuelTruckNow(lastTel?.FuelTotalGallons ?? minFuel);
+                }
+
+                await Task.Yield();
+            }
+
+            // Se a subida ocorreu exatamente em start2 (muito raro), garante solicitação antes de entregar esse pacote/iniciar
+            if (refuelMode == "truck" && riseEventIdx >= 0 && !truckRequested && eventIdx == riseEventIdx)
+            {
+                if (chainTimeline.Events[eventIdx].Utc > pipeline.Clock.UtcNow)
+                {
+                    pipeline.Clock.AdvanceTo(chainTimeline.Events[eventIdx].Utc);
+                }
+                RequestFuelTruckNow(lastTel?.FuelTotalGallons ?? minFuel);
+            }
+
+            if (w.Start2Utc > pipeline.Clock.UtcNow)
+            {
+                pipeline.Clock.AdvanceTo(w.Start2Utc);
+            }
+
+            // Prepara início da Perna 2 em start2
+            activeLeg = leg2;
+            activeStartUtc = null;
+            activeEndUtc = null;
+            simAccUtc = null;
+            legFinishedTcs = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var beforeBlackboxes2 = SnapshotBlackboxes(flightsLogDir);
+
+            leg2.Prepared = prep.Summary with
+            {
+                OriginIcao = !string.IsNullOrWhiteSpace(leg1.After.PilotAirportIcao) ? leg1.After.PilotAirportIcao : intermediateIcao,
+                ExpectedDestinationIcao = finalIcao,
+                StartUtc = w.Start2Utc,
+                Adjustments = Array.Empty<string>()
+            };
+
+            bool started2;
+            await using (var readCtx = await pipeline.Factory.CreateDbContextAsync())
+            {
+                var reloadedPilot = await readCtx.Pilots.AsNoTracking().FirstAsync(p => p.Id == prep.Pilot.Id);
+                var reloadedAircraft = await readCtx.PilotAircrafts
+                    .AsNoTracking()
+                    .Include(a => a.AircraftType)
+                    .FirstAsync(a => a.Id == prep.Aircraft.Id);
+                var reloadedMission = await readCtx.Missions.AsNoTracking().FirstOrDefaultAsync(m => m.Id == prep.Mission.Id);
+                var missions2 = reloadedMission != null ? new List<Mission> { reloadedMission } : new List<Mission>();
+
+                started2 = pipeline.Monitor.StartMonitoring(reloadedPilot, reloadedAircraft, missions2);
+            }
+
+            // Captura Before da perna 2 logo após StartMonitoring (quando ForceComplete do caminhão já cobrou/gravou se estava armado)
+            leg2.Before = await CareerSnapshot.TakeAsync(
+                pipeline.Factory,
+                prep.Pilot.Id,
+                prep.Aircraft.Id,
+                prep.Mission.Id,
+                partCatalog: pipeline.PartCatalog,
+                componentCatalog: pipeline.ComponentCatalog,
+                limitResolver: pipeline.LimitResolver);
+            leg2.Prepared = leg2.Prepared with { StartFuelGallons = Math.Round(leg2.Before.FuelAmount, 1) };
+
+            if (!started2)
+            {
+                leg2.Started = false;
+                leg2.StartBlockedReason = leg2.Alerts.LastOrDefault() ?? "StartMonitoring retornou false.";
+                logLines.Add($"{pipeline.Clock.UtcNow:HH:mm:ss}Z [CADEIA] Perna 2 bloqueada ao iniciar: {leg2.StartBlockedReason}");
+
+                leg2.After = await CareerSnapshot.TakeAsync(
+                    pipeline.Factory,
+                    prep.Pilot.Id,
+                    prep.Aircraft.Id,
+                    prep.Mission.Id,
+                    leg2.Before.TransactionIds,
+                    leg2.Before.FlightIds,
+                    pipeline.PartCatalog,
+                    pipeline.ComponentCatalog,
+                    pipeline.LimitResolver);
+
+                var chainAfterBlocked = await CareerSnapshot.TakeAsync(
+                    pipeline.Factory,
+                    prep.Pilot.Id,
+                    prep.Aircraft.Id,
+                    prep.Mission.Id,
+                    leg1.Before.TransactionIds,
+                    leg1.Before.FlightIds,
+                    pipeline.PartCatalog,
+                    pipeline.ComponentCatalog,
+                    pipeline.LimitResolver);
+
+                leg1.Chain = new ChainInfo(
+                    refuelMode,
+                    truckRequestedUtc,
+                    recordedRiseGallons,
+                    intermediateIcao,
+                    finalIcao,
+                    fuelType,
+                    airportTierAtRefuel,
+                    difficulty,
+                    chainAfterBlocked);
+                return leg1;
+            }
+
+            leg2.Started = true;
+
+            for (; eventIdx < chainTimeline.Events.Count && !legFinishedTcs.Task.IsCompleted; eventIdx++)
+            {
+                var e = chainTimeline.Events[eventIdx];
+                if (e.Utc > pipeline.Clock.UtcNow)
+                {
+                    pipeline.Clock.AdvanceTo(e.Utc);
+                }
+
+                UpdateLastStates(e, ref lastTel, ref lastFuel, ref lastWeight, ref lastIntegrity, ref lastFailure, ref lastFrame);
+                if (e.Input is { Kind: "tel" } && lastTel.HasValue && activeStartUtc.HasValue && !activeEndUtc.HasValue)
+                {
+                    DateTime simNowUtc = pipeline.Clock.UtcNow;
+                    bool motionFrozen = lastIntegrity is { } ig
+                        && (ig.IsSlewActive > 0.5 || ig.IsAltitudeFreezeOn > 0.5 || ig.IsAttitudeFreezeOn > 0.5 || ig.IsLatitudeLongitudeFreezeOn > 0.5);
+                    if (simAccUtc.HasValue && !motionFrozen)
+                    {
+                        leg2.SimFlightSeconds += SimTimeStep.ToSimSeconds((simNowUtc - simAccUtc.Value).TotalSeconds, lastTel.Value.SimulationRate);
+                    }
+                    simAccUtc = simNowUtc;
+                }
+
+                InputDispatcher.Dispatch(pipeline, e, leg2);
+                leg2.EventsDelivered++;
+                if (e.Input is { Kind: "mark" })
+                {
+                    logLines.Add($"{e.Utc:HH:mm:ss}Z [P2] [MARCA] {leg2.Marks[^1]}");
+                }
+
+                await Task.Yield();
+            }
+
+            for (int sec = 1; sec <= 6 && !legFinishedTcs.Task.IsCompleted; sec++)
+            {
+                pipeline.Clock.Advance(TimeSpan.FromSeconds(1));
+                if (lastFuel.HasValue) pipeline.Sim.InjectDebugFuel(lastFuel.Value);
+                if (lastWeight.HasValue) pipeline.Sim.InjectDebugWeight(lastWeight.Value);
+                if (lastIntegrity.HasValue) pipeline.Sim.InjectDebugIntegrity(lastIntegrity.Value);
+                if (lastTel.HasValue) pipeline.Sim.SetDebugData(lastTel.Value);
+                await Task.Yield();
+            }
+
+            if (!legFinishedTcs.Task.IsCompleted)
+            {
+                var completed = await Task.WhenAny(legFinishedTcs.Task, Task.Delay(TimeSpan.FromSeconds(60)));
+                if (completed != legFinishedTcs.Task)
+                {
+                    leg2.Finished = false;
+                    logLines.Add($"{pipeline.Clock.UtcNow:HH:mm:ss}Z [P2] [TIMEOUT] Voo não terminou em 60 s de relógio real.");
+                }
+            }
+
+            if (activeStartUtc.HasValue)
+            {
+                var end2Actual = activeEndUtc ?? pipeline.Clock.UtcNow;
+                leg2.VirtualFlightSeconds = Math.Max(0.0, (end2Actual - activeStartUtc.Value).TotalSeconds);
+            }
+            if (lastTel.HasValue)
+            {
+                double finalEx1 = lastWeight.HasValue ? lastWeight.Value.FuelTotalGallonsEx1 : 0.0;
+                leg2.FinalOnboardFuelGallons = SimLoadMath.TotalFuelGallons(finalEx1, lastTel.Value.FuelTotalGallons, lastTel.Value.UnusableFuelGallons);
+            }
+            leg2.UnpaidFuelGallons = pipeline.Monitor.UnpaidFuelGallons;
+            leg2.BlackboxPath = FindUpdatedBlackbox(flightsLogDir, beforeBlackboxes2);
+
+            leg2.After = await CareerSnapshot.TakeAsync(
+                pipeline.Factory,
+                prep.Pilot.Id,
+                prep.Aircraft.Id,
+                prep.Mission.Id,
+                leg2.Before.TransactionIds,
+                leg2.Before.FlightIds,
+                pipeline.PartCatalog,
+                pipeline.ComponentCatalog,
+                pipeline.LimitResolver);
+
+            var chainAfter = await CareerSnapshot.TakeAsync(
+                pipeline.Factory,
+                prep.Pilot.Id,
+                prep.Aircraft.Id,
+                prep.Mission.Id,
+                leg1.Before.TransactionIds,
+                leg1.Before.FlightIds,
+                pipeline.PartCatalog,
+                pipeline.ComponentCatalog,
+                pipeline.LimitResolver);
+
+            leg1.Chain = new ChainInfo(
+                refuelMode,
+                truckRequestedUtc,
+                recordedRiseGallons,
+                intermediateIcao,
+                finalIcao,
+                fuelType,
+                airportTierAtRefuel,
+                difficulty,
+                chainAfter);
+
+            return leg1;
+        }
+
+        public static void ValidateOptions(ReplayOptions options)
+        {
+            ArgumentNullException.ThrowIfNull(options);
+            if (options.Legs is not (1 or 2))
+            {
+                throw new ArgumentException($"Valor inválido para --legs: '{options.Legs}'. Use 1 ou 2.", nameof(options));
+            }
+
+            NormalizeRefuel(options.Refuel);
+            string cut = NormalizeCut(options.Cut);
+            if (options.Legs == 2)
+            {
+                if (cut == "off")
+                {
+                    throw new ArgumentException("--legs 2 não aceita --cut off.", nameof(options));
+                }
+                if (!string.IsNullOrWhiteSpace(options.Mutations))
+                {
+                    throw new ArgumentException("--legs 2 não aceita --mutate.", nameof(options));
+                }
+                if (!string.IsNullOrWhiteSpace(options.Chaos))
+                {
+                    throw new ArgumentException("--legs 2 não aceita --chaos.", nameof(options));
+                }
+            }
+        }
+
+        public static string NormalizeRefuel(string? refuelOption)
+        {
+            if (string.IsNullOrWhiteSpace(refuelOption))
+            {
+                return "truck";
+            }
+
+            string norm = refuelOption.Trim().ToLowerInvariant();
+            return norm switch
+            {
+                "truck" or "none" => norm,
+                _ => throw new ArgumentException($"Valor inválido para --refuel: '{refuelOption}'. Use truck ou none.", nameof(refuelOption))
+            };
+        }
+
+        public static bool TryResolveChainWindows(
+            FlightTimeline fullTimeline,
+            string startOption,
+            out ChainWindows? windows,
+            out string? error)
+        {
+            ArgumentNullException.ThrowIfNull(fullTimeline);
+            windows = null;
+            error = null;
+
+            if (fullTimeline.Events.Count == 0)
+            {
+                error = $"a gravação não tem segunda perna depois de {startOption}";
+                return false;
+            }
+
+            DateTime start1;
+            try
+            {
+                start1 = ResolveStartUtc(startOption, fullTimeline);
+            }
+            catch (InvalidOperationException)
+            {
+                error = $"a gravação não tem segunda perna depois de {startOption}";
+                return false;
+            }
+
+            DateTime? end1 = fullTimeline.FindLegEndUtc(start1);
+            if (!end1.HasValue)
+            {
+                error = $"a gravação não tem segunda perna depois de {startOption}";
+                return false;
+            }
+
+            DateTime lastUtc = fullTimeline.Events[^1].Utc;
+            var rest = fullTimeline.Slice(end1.Value, lastUtc);
+            if (rest.Events.Count == 0)
+            {
+                error = $"a gravação não tem segunda perna depois de {startOption}";
+                return false;
+            }
+
+            DateTime start2;
+            try
+            {
+                start2 = rest.FindAutoStartUtc();
+            }
+            catch (InvalidOperationException)
+            {
+                error = $"a gravação não tem segunda perna depois de {startOption}";
+                return false;
+            }
+
+            bool seenGround = false;
+            bool hasTakeoff = false;
+            foreach (var e in rest.Events)
+            {
+                if (e.Input is not { Kind: "tel" }) continue;
+                var tel = e.Input.As<SimTelemetry>();
+                if (!IsValidPosition(tel)) continue;
+
+                if (tel.IsOnGround)
+                {
+                    seenGround = true;
+                }
+                else if (seenGround && e.Utc > end1.Value)
+                {
+                    hasTakeoff = true;
+                    break;
+                }
+            }
+
+            if (!hasTakeoff)
+            {
+                error = $"a gravação não tem segunda perna depois de {startOption}";
+                return false;
+            }
+
+            DateTime? end2Opt = fullTimeline.FindLegEndUtc(start2);
+            DateTime end2 = end2Opt ?? lastUtc;
+            DateTime sliceFrom = FindLastTelUtcAtOrBefore(fullTimeline, start1) ?? fullTimeline.StartUtc;
+            DateTime leg2SliceFrom = FindLastTelUtcAtOrBefore(fullTimeline, start2) ?? start2;
+
+            windows = new ChainWindows(
+                Start1Utc: start1,
+                SliceFromUtc: sliceFrom,
+                End1Utc: end1.Value,
+                Start2Utc: start2,
+                Leg2SliceFromUtc: leg2SliceFrom,
+                End2Utc: end2,
+                Leg2HasEngineCut: end2Opt.HasValue);
+            return true;
         }
 
         private static async Task<CtdRecoveryInfo> RunCtdRecoveryAsync(

@@ -607,7 +607,7 @@ namespace FlightCareer.UI.Services
                 }
 
                 string fuelType = aircraft.AircraftType?.FuelType ?? "AVGAS";
-                double pricePerGallon = FlightCareer.Application.Services.FuelPriceService.GetCurrentPrice(fuelType, airportTier);
+                double pricePerGallon = FlightCareer.Application.Services.FuelPriceService.GetCurrentPrice(fuelType, airportTier, _clock.Now);
                 double costMultiplier = DifficultyEconomy.For(pilot.Difficulty).CostMultiplier;
                 double cost = Math.Round(deliveredGallons * pricePerGallon * costMultiplier, 2);
 

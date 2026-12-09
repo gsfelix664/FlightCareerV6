@@ -58,6 +58,9 @@ namespace FlightCareer.TestPilot.Fuzz
             "skid"
         };
 
+        /// <summary>Probabilidade de sortear uma cadeia de duas pernas entre sementes encadeáveis (sem mutações, caos nem estado).</summary>
+        public const double ChainProbability = 0.15;
+
         /// <summary>Probabilidade de adicionar uma combinação de rota ao <c>--mutate</c> do caso no <c>fuzz</c>.</summary>
         public const double RouteProbability = 0.25;
 

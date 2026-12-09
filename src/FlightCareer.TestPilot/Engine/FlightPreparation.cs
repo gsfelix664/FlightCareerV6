@@ -118,6 +118,8 @@ namespace FlightCareer.TestPilot.Engine
                     adjustments.Add($"Pane impeditiva resolvida na cópia: {defect.Code} ({defect.Title})");
                 }
 
+                bool isChain = options.Legs == 2;
+
                 var brokenParts = await ctx.AircraftParts
                     .Where(p => p.PilotAircraftId == aircraft.Id && p.IsBroken)
                     .ToListAsync();
@@ -126,10 +128,22 @@ namespace FlightCareer.TestPilot.Engine
                 {
                     part.IsBroken = false;
                     part.BrokenAtUtc = null;
-                    adjustments.Add($"Peça impeditiva destravada na cópia: {part.PartId} (motor {part.EngineIndex}, saúde mantida em {part.Health:F1}%)");
+                    if (isChain && part.Health < 50.0)
+                    {
+                        double oldHealth = part.Health;
+                        part.Health = 100.0;
+                        if (part.KnownHealth.HasValue)
+                        {
+                            part.KnownHealth = 100.0;
+                        }
+                        adjustments.Add(string.Create(ptBr, $"Peça impeditiva restaurada na cópia (cadeia): {part.PartId} (motor {part.EngineIndex}, saúde {oldHealth:F1}% → 100,0%)"));
+                    }
+                    else
+                    {
+                        adjustments.Add($"Peça impeditiva destravada na cópia: {part.PartId} (motor {part.EngineIndex}, saúde mantida em {part.Health:F1}%)");
+                    }
                 }
-
-                var (chosenMission, fitsTrack, fitReason) = await ResolveMissionAsync(
+                var (chosenMission, fitsTrackInitial, fitReasonInitial, redirectToDest) = await ResolveMissionAsync(
                     ctx,
                     factory,
                     pilot,
@@ -138,10 +152,33 @@ namespace FlightCareer.TestPilot.Engine
                     options.Mission,
                     options.MissionPick,
                     options.Seed,
+                    isChain,
                     track,
                     adjustments);
 
+                bool fitsTrack = fitsTrackInitial;
+                string fitReason = fitReasonInitial;
+
                 var trackedMission = await ctx.Missions.FirstAsync(m => m.Id == chosenMission.Id);
+                if (redirectToDest &&
+                    expectedDestAirport != null &&
+                    !string.Equals(trackedMission.DestinationICAO, expectedDestIcao, StringComparison.OrdinalIgnoreCase))
+                {
+                    trackedMission.DestinationICAO = expectedDestIcao;
+                    trackedMission.DistanceNM = Math.Max(
+                        1.0,
+                        Math.Round(LocationUtils.CalculateDistance(
+                            originAirport.Latitude,
+                            originAirport.Longitude,
+                            expectedDestAirport.Latitude,
+                            expectedDestAirport.Longitude), 1));
+                    trackedMission.ProgressData = null;
+                    trackedMission.OverflyWaypoints = null;
+                    trackedMission.RequiredTouchAndGoes = 0;
+                    adjustments.Add($"missão redirecionada na cópia para {expectedDestIcao} (cadeia)");
+                    (fitsTrack, fitReason) = MissionTrackFit.Evaluate(ctx, trackedMission, track);
+                }
+
                 if (!trackedMission.IsAccepted)
                 {
                     ContractLifecycle.CaptureOriginalSnapshot(trackedMission);
@@ -278,11 +315,21 @@ namespace FlightCareer.TestPilot.Engine
                 $"Não foi possível identificar a aeronave para o título '{title}'. Informe --aircraft.");
         }
 
-        private static async Task<Airport?> FindNearestAirportAsync(
+        internal static async Task<string?> FindNearestAirportIcaoAsync(
             AppDbContext ctx,
             double lat,
             double lon,
-            double maxDistanceNm)
+            double maxDistanceNm = AirportSearchRadiusNm)
+        {
+            var airport = await FindNearestAirportAsync(ctx, lat, lon, maxDistanceNm);
+            return airport?.ICAO;
+        }
+
+        internal static async Task<Airport?> FindNearestAirportAsync(
+            AppDbContext ctx,
+            double lat,
+            double lon,
+            double maxDistanceNm = AirportSearchRadiusNm)
         {
             var candidates = await ctx.Airports
                 .AsNoTracking()
@@ -300,7 +347,39 @@ namespace FlightCareer.TestPilot.Engine
 
         private sealed record EvaluatedMission(Mission Mission, bool MatchesDest, bool Fits, string Reason);
 
-        private static async Task<(Mission Mission, bool Fits, string Reason)> ResolveMissionAsync(
+        private static bool IsInstructionMission(Mission m, MissionDefinition? def)
+        {
+            if (def?.Board == MissionBoardKind.Instrucao) return true;
+            if (string.Equals(m.MissionCategoryType, "Instrucao", StringComparison.OrdinalIgnoreCase)) return true;
+            if (m.SubId?.StartsWith("instrucao", StringComparison.OrdinalIgnoreCase) == true) return true;
+            return def?.Generator is "local_instruction" or "tgl_circuit" or "checkride" or "stol_training";
+        }
+
+        private static bool IsChainPointToPointEligible(Mission m)
+        {
+            if (string.Equals(m.OriginICAO, m.DestinationICAO, StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            var def = MissionCatalog.Shared.Get(m.SubId);
+            if (MultiLegContract.IsMultiLeg(def?.Generator))
+            {
+                return false;
+            }
+
+            return !IsInstructionMission(m, def);
+        }
+
+        private static bool IsCleanPointToPoint(Mission m)
+        {
+            return IsChainPointToPointEligible(m) &&
+                   string.IsNullOrWhiteSpace(m.OverflyWaypoints) &&
+                   m.RequiredTouchAndGoes == 0 &&
+                   string.IsNullOrWhiteSpace(m.ContractData);
+        }
+
+        private static async Task<(Mission Mission, bool Fits, string Reason, bool RedirectToDest)> ResolveMissionAsync(
             AppDbContext ctx,
             WorkDbContextFactory factory,
             Pilot pilot,
@@ -309,6 +388,7 @@ namespace FlightCareer.TestPilot.Engine
             string? missionSubIdOption,
             string? missionPickOption,
             int seed,
+            bool isChain,
             IReadOnlyList<(DateTime Utc, SimTelemetry Tel)> track,
             List<string> adjustments)
         {
@@ -323,6 +403,7 @@ namespace FlightCareer.TestPilot.Engine
                     expectedDestIcao,
                     missionSubIdOption,
                     seed,
+                    isChain,
                     track,
                     adjustments);
             }
@@ -333,7 +414,8 @@ namespace FlightCareer.TestPilot.Engine
                 expectedDestIcao,
                 track);
 
-            bool hasFittingAtDest = evaluated.Any(c => c.MatchesDest && c.Fits);
+            bool hasFittingAtDest = evaluated.Any(c =>
+                c.MatchesDest && c.Fits && (!isChain || IsChainPointToPointEligible(c.Mission)));
 
             if (!hasFittingAtDest && string.IsNullOrWhiteSpace(missionSubIdOption))
             {
@@ -347,7 +429,8 @@ namespace FlightCareer.TestPilot.Engine
                         expectedDestIcao,
                         track);
 
-                    int fittingCount = evaluated.Count(c => c.MatchesDest && c.Fits);
+                    int fittingCount = evaluated.Count(c =>
+                        c.MatchesDest && c.Fits && (!isChain || IsChainPointToPointEligible(c.Mission)));
                     adjustments.Add($"Tentativa {attempt}/{MaxBoardGenerationAttempts} de gerar quadro em {originAirport.ICAO} (seed {seed + attempt}): {fittingCount} compatível(is) com a trajetória");
 
                     if (fittingCount > 0)
@@ -363,6 +446,45 @@ namespace FlightCareer.TestPilot.Engine
                 string filterMsg = string.IsNullOrWhiteSpace(missionSubIdOption) ? "" : $" com SubId '{missionSubIdOption}'";
                 throw new InvalidOperationException(
                     $"Nenhuma missão disponível em {originAirport.ICAO}{filterMsg} compatível com a fase {pilot.CareerPhase}.");
+            }
+
+            if (isChain)
+            {
+                var directMatches = evaluated
+                    .Where(c => c.MatchesDest && c.Fits && IsChainPointToPointEligible(c.Mission))
+                    .OrderByDescending(c => c.Mission.IsAccepted && c.Mission.PilotId == pilot.Id)
+                    .ThenByDescending(c => c.Mission.RewardMoney)
+                    .ToList();
+
+                if (directMatches.Count > 0)
+                {
+                    var chosenDirect = directMatches[0];
+                    return (chosenDirect.Mission, chosenDirect.Fits, chosenDirect.Reason, false);
+                }
+
+                var redirectOrdered = evaluated
+                    .OrderByDescending(c => IsCleanPointToPoint(c.Mission) && c.Fits)
+                    .ThenByDescending(c => IsChainPointToPointEligible(c.Mission) && c.Fits)
+                    .ThenByDescending(c => IsChainPointToPointEligible(c.Mission))
+                    .ThenByDescending(c =>
+                    {
+                        var def = MissionCatalog.Shared.Get(c.Mission.SubId);
+                        return !MultiLegContract.IsMultiLeg(def?.Generator) &&
+                               !string.Equals(c.Mission.OriginICAO, c.Mission.DestinationICAO, StringComparison.OrdinalIgnoreCase) &&
+                               c.Fits;
+                    })
+                    .ThenByDescending(c =>
+                        string.IsNullOrWhiteSpace(c.Mission.OverflyWaypoints) &&
+                        c.Mission.RequiredTouchAndGoes == 0 &&
+                        string.IsNullOrWhiteSpace(c.Mission.ContractData))
+                    .ThenByDescending(c => c.Mission.IsAccepted && c.Mission.PilotId == pilot.Id)
+                    .ThenByDescending(c => c.Mission.RewardMoney)
+                    .ToList();
+
+                var chosenRedirect = redirectOrdered[0];
+                bool shouldRedirect = string.IsNullOrWhiteSpace(missionSubIdOption) ||
+                                      string.Equals(chosenRedirect.Mission.DestinationICAO, expectedDestIcao, StringComparison.OrdinalIgnoreCase) == false;
+                return (chosenRedirect.Mission, chosenRedirect.Fits, chosenRedirect.Reason, shouldRedirect);
             }
 
             var ordered = evaluated
@@ -385,7 +507,7 @@ namespace FlightCareer.TestPilot.Engine
                 adjustments.Add($"AVISO: missão escolhida não cabe na trajetória ({chosen.Reason})");
             }
 
-            return (chosen.Mission, chosen.Fits, chosen.Reason);
+            return (chosen.Mission, chosen.Fits, chosen.Reason, false);
         }
 
         public static string NormalizeMissionPick(string? missionPickOption)
@@ -404,7 +526,7 @@ namespace FlightCareer.TestPilot.Engine
             throw new ArgumentException($"Valor inválido para --mission-pick: '{missionPickOption}'. Use 'melhor' ou 'aleatoria'.");
         }
 
-        private static async Task<(Mission Mission, bool Fits, string Reason)> ResolveRandomMissionAsync(
+        private static async Task<(Mission Mission, bool Fits, string Reason, bool RedirectToDest)> ResolveRandomMissionAsync(
             AppDbContext ctx,
             WorkDbContextFactory factory,
             Pilot pilot,
@@ -412,6 +534,7 @@ namespace FlightCareer.TestPilot.Engine
             string expectedDestIcao,
             string? missionSubIdOption,
             int seed,
+            bool isChain,
             IReadOnlyList<(DateTime Utc, SimTelemetry Tel)> track,
             List<string> adjustments)
         {
@@ -438,7 +561,25 @@ namespace FlightCareer.TestPilot.Engine
                     $"Nenhuma missão disponível em {originAirport.ICAO}{filterMsg} compatível com a fase {pilot.CareerPhase}.");
             }
 
-            var ordered = candidates
+            var pool = candidates;
+            if (isChain && string.IsNullOrWhiteSpace(missionSubIdOption))
+            {
+                var cleanPool = candidates.Where(IsCleanPointToPoint).ToList();
+                if (cleanPool.Count > 0)
+                {
+                    pool = cleanPool;
+                }
+                else
+                {
+                    var eligiblePool = candidates.Where(IsChainPointToPointEligible).ToList();
+                    if (eligiblePool.Count > 0)
+                    {
+                        pool = eligiblePool;
+                    }
+                }
+            }
+
+            var ordered = pool
                 .OrderBy(m => m.SubId ?? string.Empty, StringComparer.Ordinal)
                 .ThenBy(m => m.DestinationICAO ?? string.Empty, StringComparer.Ordinal)
                 .ThenBy(m => m.Title ?? string.Empty, StringComparer.Ordinal)
@@ -456,6 +597,11 @@ namespace FlightCareer.TestPilot.Engine
             var (fits, reason) = MissionTrackFit.Evaluate(ctx, chosen, track);
 
             adjustments.Add($"missão sorteada: [{(string.IsNullOrWhiteSpace(chosen.SubId) ? "-" : chosen.SubId)}] {chosen.Title} ({chosen.OriginICAO} → {chosen.DestinationICAO})");
+            if (isChain)
+            {
+                return (chosen, fits, reason, !matchesDest);
+            }
+
             if (!matchesDest)
             {
                 adjustments.Add($"AVISO: missão escolhida tem destino {chosen.DestinationICAO}, diferente do pouso esperado {expectedDestIcao}");
@@ -465,7 +611,7 @@ namespace FlightCareer.TestPilot.Engine
                 adjustments.Add($"AVISO: missão escolhida não cabe na trajetória ({reason})");
             }
 
-            return (chosen, fits, reason);
+            return (chosen, fits, reason, false);
         }
 
         private static async Task RegenerateOriginBoardAsync(

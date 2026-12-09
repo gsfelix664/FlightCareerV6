@@ -4,6 +4,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using FlightCareer.Application.Services;
+using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
 using FlightCareer.TestPilot.Engine;
 using FlightCareer.TestPilot.Scenarios.Chaos;
@@ -94,6 +96,318 @@ namespace FlightCareer.TestPilot.Audit
             }
 
             return ApplyScenarioPolicy(r, checks);
+        }
+
+        public static IReadOnlyList<AuditCheck> AuditChain(ReplayResult leg1)
+        {
+            ArgumentNullException.ThrowIfNull(leg1);
+
+            var all = new List<AuditCheck>();
+            foreach (var c in Audit(leg1))
+            {
+                all.Add(c with { Id = $"p1.{c.Id}" });
+            }
+
+            var leg2 = leg1.NextLeg;
+            bool leg2Attempted = leg2 != null &&
+                                (leg2.Before != null || leg2.Started || !string.IsNullOrWhiteSpace(leg2.StartBlockedReason));
+            if (leg2Attempted)
+            {
+                foreach (var c in Audit(leg2!))
+                {
+                    all.Add(c with { Id = $"p2.{c.Id}" });
+                }
+            }
+
+            all.Add(CheckCadeiaPerna1(leg1));
+            all.Add(CheckCadeiaContrato(leg1));
+            all.Add(CheckCadeiaHoras(leg1));
+            all.Add(CheckCadeiaCombustivel(leg1));
+            all.Add(CheckCadeiaSaldo(leg1));
+            all.Add(CheckCadeiaLocal(leg1));
+
+            return all;
+        }
+
+        private static AuditCheck CheckCadeiaPerna1(ReplayResult leg1)
+        {
+            string x = !string.IsNullOrWhiteSpace(leg1.Outcome?.Destination)
+                ? leg1.Outcome!.Destination
+                : leg1.Chain?.IntermediateIcao ?? string.Empty;
+            string d = leg1.Chain?.FinalIcao ?? leg1.Prepared?.MissionDestinationIcao ?? string.Empty;
+
+            bool finishedOk = leg1.Started &&
+                              leg1.Finished &&
+                              !leg1.TotalLoss &&
+                              !leg1.Cancelled &&
+                              leg1.Outcome != null &&
+                              !leg1.Outcome.IsOffFieldLanding;
+            bool distinctAirport = !string.IsNullOrWhiteSpace(x) &&
+                                   !string.IsNullOrWhiteSpace(d) &&
+                                   !string.Equals(x, d, StringComparison.OrdinalIgnoreCase);
+
+            bool ok = finishedOk && distinctAirport;
+            string expected = $"Finished no solo em X != D ({(string.IsNullOrWhiteSpace(d) ? "?" : d)})";
+            string observed = $"Started={leg1.Started}, Finished={leg1.Finished}, Loss={leg1.TotalLoss}, Cancel={leg1.Cancelled}, OffField={leg1.Outcome?.IsOffFieldLanding}, X={x}, D={d}";
+            string detail = ok
+                ? string.Empty
+                : !finishedOk
+                    ? "Perna 1 não concluiu no solo sem perda/cancelamento."
+                    : "Aeroporto intermediário X igual ao destino D ou não identificado.";
+
+            return new AuditCheck("cadeia_perna1", ok ? AuditStatus.Ok : AuditStatus.Falha, expected, observed, detail, AuditClass.Invariante);
+        }
+
+        private static AuditCheck CheckCadeiaContrato(ReplayResult leg1)
+        {
+            var after1 = leg1.After;
+            if (after1 == null)
+            {
+                return new AuditCheck("cadeia_contrato", AuditStatus.Falha, "Contrato retido na P1 e pago só no fim em D", "After1 ausente", "Snapshot da perna 1 não capturado.", AuditClass.Invariante);
+            }
+
+            bool p1Ok = after1.MissionExists && after1.MissionIsAccepted && after1.MissionPaymentsInDb == 0;
+            var leg2 = leg1.NextLeg;
+            string d = leg1.Chain?.FinalIcao ?? leg1.Prepared?.MissionDestinationIcao ?? string.Empty;
+
+            bool landedAtDSuccess = leg2 != null &&
+                                    leg2.Started &&
+                                    leg2.Finished &&
+                                    !leg2.TotalLoss &&
+                                    !leg2.Cancelled &&
+                                    leg2.Outcome is { Success: true } &&
+                                    !string.IsNullOrWhiteSpace(d) &&
+                                    string.Equals(leg2.Outcome.Destination, d, StringComparison.OrdinalIgnoreCase);
+
+            var finalSnap = leg2?.After ?? leg1.Chain?.ChainAfter ?? after1;
+            bool p2Ok;
+            string expected;
+            if (landedAtDSuccess)
+            {
+                bool closed = !finalSnap.MissionExists || !finalSnap.MissionIsAccepted;
+                p2Ok = finalSnap.MissionPaymentsInDb == 1 && closed;
+                expected = "P1: aceita e 0 pag; P2 em D: 1 pag e fechada";
+            }
+            else
+            {
+                p2Ok = finalSnap.MissionPaymentsInDb == 0 && finalSnap.MissionExists && finalSnap.MissionIsAccepted;
+                expected = "P1: aceita e 0 pag; P2 sem entrega em D: 0 pag e ainda aceita";
+            }
+
+            bool ok = p1Ok && p2Ok;
+            string observed = $"P1(Exists={after1.MissionExists}, Aceita={after1.MissionIsAccepted}, Pag={after1.MissionPaymentsInDb}) | " +
+                              $"Final(Exists={finalSnap.MissionExists}, Aceita={finalSnap.MissionIsAccepted}, Pag={finalSnap.MissionPaymentsInDb})";
+            string detail = ok
+                ? string.Empty
+                : !p1Ok
+                    ? "Contrato após perna 1 não ficou aceito com 0 pagamentos."
+                    : landedAtDSuccess
+                        ? "Contrato após entrega em D não registrou exatamente 1 pagamento e fechamento."
+                        : "Contrato sem entrega em D foi pago ou fechado indevidamente.";
+
+            return new AuditCheck("cadeia_contrato", ok ? AuditStatus.Ok : AuditStatus.Falha, expected, observed, detail, AuditClass.Invariante);
+        }
+
+        private static AuditCheck CheckCadeiaHoras(ReplayResult leg1)
+        {
+            var before1 = leg1.Before;
+            var chainAfter = leg1.Chain?.ChainAfter;
+            if (before1 == null || chainAfter == null)
+            {
+                return new AuditCheck("cadeia_horas", AuditStatus.Falha, "Snapshots Before1 e ChainAfter disponíveis", "Ausente", "Before1 ou ChainAfter não capturado.", AuditClass.Invariante);
+            }
+
+            if (!double.IsFinite(before1.AirframeHours) ||
+                !double.IsFinite(chainAfter.AirframeHours) ||
+                !double.IsFinite(before1.TotalHours) ||
+                !double.IsFinite(chainAfter.TotalHours) ||
+                chainAfter.Flights.Any(f => !double.IsFinite(f.DurationHours)))
+            {
+                return new AuditCheck("cadeia_horas", AuditStatus.Falha, "Valores finitos", "Não finito", "Horas não finitas na cadeia.", AuditClass.Invariante);
+            }
+
+            var leg2 = leg1.NextLeg;
+            int expectedFlights = leg2 is { Started: true } ? 2 : 1;
+            double deltaAirframe = chainAfter.AirframeHours - before1.AirframeHours;
+            double deltaTotalHours = chainAfter.TotalHours - before1.TotalHours;
+            double sumH = chainAfter.Flights.Sum(f => f.DurationHours);
+
+            bool countOk = chainAfter.Flights.Count == expectedFlights;
+            bool hoursOk = leg2 is { TotalLoss: true }
+                ? Math.Abs(deltaTotalHours - sumH) <= HoursTolerance
+                : Math.Abs(deltaAirframe - sumH) <= HoursTolerance && Math.Abs(deltaTotalHours - sumH) <= HoursTolerance;
+
+            bool ok = countOk && hoursOk;
+            string expected = $"{expectedFlights} voo(s), Δhorímetro = Δpiloto = {sumH.ToString("F6", PtBr)} h";
+            string observed = $"Voos={chainAfter.Flights.Count}, Δhorímetro={deltaAirframe.ToString("F6", PtBr)} h, Δpiloto={deltaTotalHours.ToString("F6", PtBr)} h, logbook={sumH.ToString("F6", PtBr)} h";
+            string detail = ok
+                ? string.Empty
+                : !countOk
+                    ? $"Esperado {expectedFlights} voo(s) na cadeia, gravados {chainAfter.Flights.Count}."
+                    : "ΔAirframeHours ou ΔTotalHours diverge da soma de DurationHours.";
+
+            return new AuditCheck("cadeia_horas", ok ? AuditStatus.Ok : AuditStatus.Falha, expected, observed, detail, AuditClass.Invariante);
+        }
+
+        private static AuditCheck CheckCadeiaCombustivel(ReplayResult leg1)
+        {
+            var chain = leg1.Chain;
+            var after1 = leg1.After;
+            var chainAfter = chain?.ChainAfter;
+            if (chain == null || after1 == null || chainAfter == null)
+            {
+                return new AuditCheck("cadeia_combustivel", AuditStatus.Falha, "Dados da cadeia disponíveis", "Ausente", "Chain, After1 ou ChainAfter não capturado.", AuditClass.Invariante);
+            }
+
+            var leg2 = leg1.NextLeg;
+            var before2 = leg2?.Before;
+            var fuelTxs = chainAfter.Transactions
+                .Where(t => t.Type == TransactionType.Expense &&
+                            string.Equals(t.Category, "Combustível", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            if (string.Equals(chain.RefuelMode, "none", StringComparison.OrdinalIgnoreCase))
+            {
+                double tol = Math.Max(1.0, after1.FuelAmount * 0.02);
+                if (chain.RecordedRiseGallons > tol)
+                {
+                    bool blockedDivergent = leg2 != null &&
+                                            !leg2.Started &&
+                                            leg2.Alerts.Any(a => a.Contains("COMBUSTÍVEL DIVERGENTE", StringComparison.OrdinalIgnoreCase));
+                    bool noExpense = fuelTxs.Count == 0;
+                    bool ok = blockedDivergent && noExpense;
+                    return new AuditCheck(
+                        "cadeia_combustivel",
+                        ok ? AuditStatus.Ok : AuditStatus.Falha,
+                        "Perna 2 bloqueada com COMBUSTÍVEL DIVERGENTE e 0 despesa",
+                        $"P2.Started={leg2?.Started}, Despesas={fuelTxs.Count}, Subida={chain.RecordedRiseGallons:F2} gal",
+                        ok ? string.Empty : "Abastecimento sem caminhão deveria bloquear a perna 2 sem cobrar.",
+                        AuditClass.Invariante);
+                }
+
+                bool noneOk = fuelTxs.Count == 0;
+                return new AuditCheck(
+                    "cadeia_combustivel",
+                    noneOk ? AuditStatus.Ok : AuditStatus.Falha,
+                    "0 despesas Combustível (--refuel none sem subida > tolerância)",
+                    $"Despesas={fuelTxs.Count}",
+                    noneOk ? string.Empty : "Despesa de combustível inesperada com --refuel none.",
+                    AuditClass.Invariante);
+            }
+
+            if (chain.RecordedRiseGallons > 0.5)
+            {
+                if (fuelTxs.Count != 1 || before2 == null)
+                {
+                    return new AuditCheck(
+                        "cadeia_combustivel",
+                        AuditStatus.Falha,
+                        "1 despesa Combustível com valor = gal × preço × mult",
+                        $"Despesas={fuelTxs.Count}, Before2={(before2 != null ? "OK" : "Nulo")}",
+                        "Esperada exatamente 1 transação de combustível do caminhão.",
+                        AuditClass.Invariante);
+                }
+
+                var tx = fuelTxs[0];
+                double gal = Math.Round(before2.FuelAmount - after1.FuelAmount, 2);
+                double pricePerGal = FuelPriceService.GetCurrentPrice(chain.FuelType, chain.AirportTierAtRefuel, tx.Date);
+                double costMult = DifficultyEconomy.For(chain.Difficulty).CostMultiplier;
+                double expectedCost = Math.Round(gal * pricePerGal * costMult, 2);
+                bool galOk = gal > 0.5;
+                bool amountOk = Math.Abs(tx.Amount - expectedCost) <= 0.01;
+                bool descOk = tx.Description.Contains(gal.ToString("F1"), StringComparison.Ordinal);
+
+                bool ok = galOk && amountOk && descOk;
+                string expected = $"{gal.ToString("F1", PtBr)} gal × R$ {pricePerGal.ToString("F2", PtBr)} × {costMult.ToString("F2", PtBr)} = R$ {expectedCost.ToString("F2", PtBr)}";
+                string observed = $"R$ {tx.Amount.ToString("F2", PtBr)} | {tx.Description}";
+                string detail = ok
+                    ? string.Empty
+                    : !galOk
+                        ? $"Galões entregues inválidos: {gal:F2}."
+                        : !amountOk
+                            ? $"Custo esperado {expectedCost:F2}, cobrado {tx.Amount:F2}."
+                            : $"Descrição '{tx.Description}' não contém '{gal:F1}'.";
+
+                return new AuditCheck("cadeia_combustivel", ok ? AuditStatus.Ok : AuditStatus.Falha, expected, observed, detail, AuditClass.Invariante);
+            }
+
+            bool noRiseOk = fuelTxs.Count == 0 && (before2 == null || Math.Abs(before2.FuelAmount - after1.FuelAmount) <= 0.2);
+            string noRiseObs = $"Despesas={fuelTxs.Count}, After1={after1.FuelAmount:F2} gal, Before2={before2?.FuelAmount.ToString("F2", CultureInfo.InvariantCulture) ?? "-"} gal";
+            return new AuditCheck(
+                "cadeia_combustivel",
+                noRiseOk ? AuditStatus.Ok : AuditStatus.Falha,
+                "0 despesas Combustível e Before2 ≈ After1 (sem subida)",
+                noRiseObs,
+                noRiseOk ? string.Empty : "Sem subida entre pernas não deveria cobrar nem alterar combustível.",
+                AuditClass.Invariante);
+        }
+
+        private static AuditCheck CheckCadeiaSaldo(ReplayResult leg1)
+        {
+            var before1 = leg1.Before;
+            var chainAfter = leg1.Chain?.ChainAfter;
+            if (before1 == null || chainAfter == null)
+            {
+                return new AuditCheck("cadeia_saldo", AuditStatus.Falha, "Snapshots Before1 e ChainAfter disponíveis", "Ausente", "Before1 ou ChainAfter não capturado.", AuditClass.Invariante);
+            }
+
+            if (!double.IsFinite(before1.Balance) ||
+                !double.IsFinite(chainAfter.Balance) ||
+                chainAfter.Transactions.Any(t => !double.IsFinite(t.Amount)))
+            {
+                return new AuditCheck("cadeia_saldo", AuditStatus.Falha, "Valores finitos", "Não finito", "Saldo ou transação não finito na cadeia.", AuditClass.Invariante);
+            }
+
+            double balanceDelta = chainAfter.Balance - before1.Balance;
+            double txNet = chainAfter.Transactions.Sum(t => t.Type == TransactionType.Expense ? -t.Amount : t.Amount);
+            double diff = Math.Abs(balanceDelta - txNet);
+
+            return diff < MoneyTolerance
+                ? new AuditCheck("cadeia_saldo", AuditStatus.Ok, txNet.ToString("F2", PtBr), balanceDelta.ToString("F2", PtBr), $"{chainAfter.Transactions.Count} lançamento(s) na cadeia", AuditClass.Invariante)
+                : new AuditCheck("cadeia_saldo", AuditStatus.Falha, txNet.ToString("F2", PtBr), balanceDelta.ToString("F2", PtBr), $"Diferença: {diff.ToString("F2", PtBr)}", AuditClass.Invariante);
+        }
+
+        private static AuditCheck CheckCadeiaLocal(ReplayResult leg1)
+        {
+            var after1 = leg1.After;
+            var chain = leg1.Chain;
+            if (after1 == null || chain == null)
+            {
+                return new AuditCheck("cadeia_local", AuditStatus.Falha, "P1: Piloto=Avião=X; P2: Piloto=Avião=D", "Ausente", "Snapshot ou ChainInfo ausente.", AuditClass.Invariante);
+            }
+
+            string x = chain.IntermediateIcao;
+            string d = chain.FinalIcao;
+            bool p1Ok = !string.IsNullOrWhiteSpace(x) &&
+                        string.Equals(after1.PilotAirportIcao, x, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(after1.AircraftLocationIcao, x, StringComparison.OrdinalIgnoreCase);
+
+            var leg2 = leg1.NextLeg;
+            bool p2Ran = leg2 is { Started: true };
+            bool p2Ok = true;
+            string p2Obs = "P2 não iniciada";
+            if (p2Ran)
+            {
+                var after2 = leg2!.After;
+                p2Ok = after2 != null &&
+                       !string.IsNullOrWhiteSpace(d) &&
+                       string.Equals(after2.PilotAirportIcao, d, StringComparison.OrdinalIgnoreCase) &&
+                       string.Equals(after2.AircraftLocationIcao, d, StringComparison.OrdinalIgnoreCase);
+                p2Obs = after2 != null
+                    ? $"P2({after2.PilotAirportIcao}/{after2.AircraftLocationIcao})"
+                    : "P2(After nulo)";
+            }
+
+            bool ok = p1Ok && p2Ok;
+            string expected = p2Ran ? $"P1={x}, P2={d}" : $"P1={x}";
+            string observed = $"P1({after1.PilotAirportIcao}/{after1.AircraftLocationIcao}) | {p2Obs}";
+            string detail = ok
+                ? string.Empty
+                : !p1Ok
+                    ? $"Local após perna 1 diverge de {x}."
+                    : $"Local após perna 2 diverge de {d}.";
+
+            return new AuditCheck("cadeia_local", ok ? AuditStatus.Ok : AuditStatus.Falha, expected, observed, detail, AuditClass.Invariante);
         }
 
         private static IReadOnlyList<AuditCheck> ApplyScenarioPolicy(ReplayResult r, List<AuditCheck> checks)

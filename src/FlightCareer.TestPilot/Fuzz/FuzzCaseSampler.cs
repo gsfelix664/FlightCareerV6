@@ -52,6 +52,25 @@ namespace FlightCareer.TestPilot.Fuzz
                 aircraft = compatibleHangar[NextIndex(rng, compatibleHangar.Count)].Prefix;
             }
 
+            // 2b. Cadeia de 2 pernas (15% entre sementes encadeáveis, sem mutações/caos/estado)
+            if (seedFlight.IsChainable && rng.NextDouble() < FuzzProfile.ChainProbability)
+            {
+                return new FuzzCase(
+                    Iteracao: iteration,
+                    SementeMestre: master,
+                    SementeCaso: caseSeed,
+                    Voo: seedFlight.Name,
+                    ArquivoVoo: seedFlight.InputPath,
+                    Aviao: aircraft,
+                    EscolhaMissao: "melhor",
+                    Mutacoes: string.Empty,
+                    Caos: string.Empty,
+                    Estado: string.Empty,
+                    Inicio: string.IsNullOrWhiteSpace(seedFlight.Start) ? "auto" : seedFlight.Start,
+                    Desfecho: string.IsNullOrWhiteSpace(seedFlight.ChainExpect) ? "auto" : seedFlight.ChainExpect,
+                    Pernas: 2);
+            }
+
             // 3. Escolha de missão (70% melhor, 30% aleatoria)
             string missionPick = rng.NextDouble() < FuzzProfile.RandomMissionProbability ? "aleatoria" : "melhor";
 
