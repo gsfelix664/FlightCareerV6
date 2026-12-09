@@ -438,6 +438,13 @@ namespace FlightCareer.TestPilot.Engine
                         hasFittingAtDest = true;
                         break;
                     }
+
+                    // Cadeia: um quadro com missão ponto a ponto já basta (ela é redirecionada a D); regerar
+                    // de novo poderia trocá-lo por um só de instrução/multipernas, que não serve à cadeia.
+                    if (isChain && evaluated.Any(c => IsChainPointToPointEligible(c.Mission)))
+                    {
+                        break;
+                    }
                 }
             }
 
@@ -462,7 +469,18 @@ namespace FlightCareer.TestPilot.Engine
                     return (chosenDirect.Mission, chosenDirect.Fits, chosenDirect.Reason, false);
                 }
 
-                var redirectOrdered = evaluated
+                // Multipernas e instrução exigem escalas/manobras pelo gerador do catálogo: redirecionadas a D,
+                // nunca seriam entregues (o contrato volta ao quadro). Só --mission explícito pode usá-las.
+                var redirectPool = string.IsNullOrWhiteSpace(missionSubIdOption)
+                    ? evaluated.Where(c => IsChainPointToPointEligible(c.Mission)).ToList()
+                    : evaluated;
+                if (redirectPool.Count == 0)
+                {
+                    throw new InvalidOperationException(
+                        $"Cadeia: nenhuma missão ponto a ponto (sem multipernas nem instrução) no quadro de {originAirport.ICAO} depois de {MaxBoardGenerationAttempts} tentativas; use --mission.");
+                }
+
+                var redirectOrdered = redirectPool
                     .OrderByDescending(c => IsCleanPointToPoint(c.Mission) && c.Fits)
                     .ThenByDescending(c => IsChainPointToPointEligible(c.Mission) && c.Fits)
                     .ThenByDescending(c => IsChainPointToPointEligible(c.Mission))
@@ -572,10 +590,12 @@ namespace FlightCareer.TestPilot.Engine
                 else
                 {
                     var eligiblePool = candidates.Where(IsChainPointToPointEligible).ToList();
-                    if (eligiblePool.Count > 0)
+                    if (eligiblePool.Count == 0)
                     {
-                        pool = eligiblePool;
+                        throw new InvalidOperationException(
+                            $"Cadeia: nenhuma missão ponto a ponto (sem multipernas nem instrução) no quadro de {originAirport.ICAO}; use --mission.");
                     }
+                    pool = eligiblePool;
                 }
             }
 

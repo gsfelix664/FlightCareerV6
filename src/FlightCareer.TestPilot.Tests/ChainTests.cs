@@ -495,6 +495,9 @@ namespace FlightCareer.TestPilot.Tests
                 Assert.Empty(fuelTxs);
 
                 Assert.Equal(AuditStatus.Ok, Assert.Single(checks, c => c.Id == "cadeia_combustivel").Status);
+                // Bloqueio esperado: a perna 2 não é auditada e o caso não sai com FALHA
+                Assert.DoesNotContain(checks, c => c.Id.StartsWith("p2.", StringComparison.Ordinal));
+                Assert.DoesNotContain(checks, c => c.Status == AuditStatus.Falha);
             }
             finally
             {

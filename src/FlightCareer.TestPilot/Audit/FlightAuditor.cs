@@ -111,7 +111,12 @@ namespace FlightCareer.TestPilot.Audit
             var leg2 = leg1.NextLeg;
             bool leg2Attempted = leg2 != null &&
                                 (leg2.Before != null || leg2.Started || !string.IsNullOrWhiteSpace(leg2.StartBlockedReason));
-            if (leg2Attempted)
+            // --refuel none com subida gravada: a perna 2 bloqueada é o resultado esperado (conferido em
+            // cadeia_combustivel); auditar a perna que não voou daria FALHA falsa em p2.inicio/p2.fim.
+            bool expectedBlock = leg2 != null && !leg2.Started &&
+                                 string.Equals(leg1.Chain?.RefuelMode, "none", StringComparison.OrdinalIgnoreCase) &&
+                                 leg2.Alerts.Any(a => a.Contains("COMBUSTÍVEL DIVERGENTE", StringComparison.OrdinalIgnoreCase));
+            if (leg2Attempted && !expectedBlock)
             {
                 foreach (var c in Audit(leg2!))
                 {
