@@ -4105,3 +4105,8 @@
 - `FlightMonitor`: removidos `ChargeStopoverFuel` e `FindNearestAirport`; combustível que sobe com o monitoramento ligado não é mais cobrado nem entra no Hangar (`HangarFuelGallons = max(0, a bordo - UnpaidFuelGallons)`), cancelando o monitoramento antes da ativação ou no solo com voo ativo e invalidando/descontando do Hangar em voo, no fechamento e no cancelamento.
 - Piloto de teste (`ReplayModels`, `ReplayRunner`, `FlightAuditor.CheckCombustivelHangar`, `ReportWriter`) e `RouteMutationTests` (`Replay_GroundFuel_AfterLanding_InvalidatesAndStaysOutOfHangar`, `Replay_StopGoGroundFuel_CancelsMonitoringAtStop`) atualizados para validar o desconto de `UnpaidFuelGallons`.
 - Atualizado `docs/sistemas/combustivel.md`. Não testado no MSFS.
+
+## 2026-12-09 - Peças de usado/migrado sem reparo grátis no 1º voo (B-16) (Claude)
+- `PartMigrationService`: novo `AlignComponentsToParts`, chamado no fim de `ProvisionPurchasedAircraft` e de `MigrateAircraftAsync`. Cria as barras de componente que faltam (`LegacyComponentMigrator`, com o `ComponentCatalog` opcional no construtor) e aplica `SyncComponentsFromParts` (barras e colunas antigas = agregado das peças). Antes, a barra ficava ~2 pp acima do agregado e `ReconcilePartsFromComponents` subia as peças de graça no 1º voo.
+- `App.xaml.cs`: a DI passa o `ComponentCatalog` ao `PartMigrationService`. Sem o catálogo, o comportamento antigo de barras é mantido (só sincroniza as que existirem).
+- 4 testes novos em `src/FlightCareer.Tests/Parts/B16ProvisionedPartsAlignmentTests.cs` (compra de usado; migração com e sem barras prévias, persistindo no SQLite). Aviões já migrados antes da correção não são refeitos. Não testado no MSFS.
