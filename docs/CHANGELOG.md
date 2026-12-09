@@ -4141,3 +4141,7 @@
 ## 2026-12-09 - B-17: custo da linha da pane ligada a peça no Hangar (Claude)
 - `DefectRowViewModel` recebe o custo pronto; `PilotAircraftWrapper.DefectRowRepairCost` calcula como o clique cobra (`DefectPartLink.Quote` de uma pane + `PartReplacementPlanner` das peças ligadas). Antes, a pane nativa ligada a peça quebrada mostrava o preço da própria pane (ex.: `ENGINE_FAILURE` $6.400) embora a cobrança fosse a troca da peça ($1.160).
 - Sem teste novo de unidade (o `FlightCareer.Tests` não referencia a UI; o cálculo reusa `Quote` e `Plan`, já testados). 2.037 testes passando. Não conferido na tela do app nem no MSFS.
+
+## 2026-12-09 - B-11: atitude no toque pela telemetria de 1 s (Claude)
+- `SlowTouchdownEstimator` guarda inclinação e nariz no contato (pior valor entre o último quadro no ar e o 1º no solo, mesmo critério do `TouchdownDetector`); `FlightMonitor.RegisterLanding` usa esses valores quando não há evento da leitura rápida (pouso, quique e pouso registrado na finalização). Antes ia `null` e a inclinação/nariz não geravam ponta de asa, tail strike nem quebra no pouso. A linha `TOQUE_1HZ` do blackbox mostra os valores.
+- 3 testes novos no estimador; 2.040 + 169 testes. Replay do voo 1 de 06/12 (sem leitura rápida): 3 toques com 1,6°/4,8°/2,6° de inclinação, resultado da carreira igual, auditoria 26 OK. Não testado no MSFS.
