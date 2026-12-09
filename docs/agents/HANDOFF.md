@@ -1,21 +1,21 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-09 (88ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** **B-13 feito** (Claude, direto, branch `fix/b13-finalizacao-dupla` integrado): `FlightService.ProcessFlightFinishAsync` guarda em memória a chave (piloto, aeronave, início) dos voos finalizados e ignora a 2ª chamada; falha antes de gravar libera a chave. Replay real de 06/12 09h14 com `--chaos refinish`: 26 OK, 0 FALHA. Linha apagada do BACKLOG (nada a conferir no voo). **2.023 + 151 testes** passando, nenhum em Skip. B-16 e B-19 seguem para conferir no voo. Não testado no MSFS.
+**Última atualização:** 2026-12-09 (89ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** **B-14 feito** (Claude, direto, branch `fix/b14-precip-mascara` integrado): `SimTelemetry.IsPrecipitating` lê a máscara `AMBIENT PRECIP STATE` (bits 4 chuva e 8 neve; 2 = nenhuma). Antes o app achava que chovia em todo voo e o gelo no carburador ignorava a faixa de temperatura. Replay C152 07/12 06h33: 25 OK, 0 FALHA. **2.030 + 151 testes** passando. B-16 e B-19 seguem para conferir no voo. Não testado no MSFS. **Não há mais P1 nem P2 no BACKLOG.**
 
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
-0. **B-14** (P2): `AMBIENT PRECIP STATE` é máscara (o app acha que chove em todo voo); correção de 1 linha descrita no BACKLOG, conferir no SDK e rever o gelo no carburador (`ExternalEventEngine`).
-1. Sem P2 depois disso: specs do piloto de teste (item 2) ou P3.
+1. Sem P1/P2: specs do piloto de teste (item 2), depois P3.
 2. Specs pendentes do piloto de teste (plano § 10): **H-4f** (cadeia de duas pernas com abastecimento pago; rever com o B-19: o abastecimento entre pernas só vale com o monitoramento desligado) e **H-4g** (sementes por perna `arquivo@início`, recorte da linha do tempo na perna e desfecho do blackbox original, fecha o B-12).
 3. P3: B-17, B-12, B-15, B-11, B-9, B-6, B-3, B-4.
 
 ## Conferir no voo (MSFS)
 - B-16: comprar um usado e voar; nenhuma peça sobe ao ativar o monitoramento.
 - B-19: pelo menu do MSFS, abastecer antes de soltar o freio (cancela), numa escala de motor ligado (invalida e cancela) e em voo (invalida e segue); conferir o Hangar = a bordo − não pago.
+- B-14: com tempo bom e mais de 25 °C, motor reduzido em descida sem carb heat não forma gelo no carburador.
 
 ## Notas
 - Comandos do piloto de teste (`replay`, `fuzz`, `--repro`, `--start`, `--state`, `--mutate`): `docs/agents/COMANDOS.md`; decisões no plano § 10.
