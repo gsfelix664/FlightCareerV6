@@ -15,17 +15,17 @@ namespace FlightCareer.UI.ViewModels
         public string TechnicalText { get; }
         public string RepairButtonText { get; }
 
-        public DefectRowViewModel(AircraftDefect defect, DifficultyEconomy economy, IEnumerable<AircraftPart>? installedParts = null, double? aircraftPurchasePrice = null)
+        /// <param name="repairCost">
+        /// Custo do clique na linha, antes do multiplicador da dificuldade: o mesmo orçamento de
+        /// <c>HangarViewModel.RepairDefectsAsync</c> (troca da peça ligada, ou o preço da pane/inspeção sem peça).
+        /// </param>
+        public DefectRowViewModel(AircraftDefect defect, DifficultyEconomy economy, double repairCost, IEnumerable<AircraftPart>? installedParts = null)
         {
             Defect = defect;
             FriendlyText = DefectText.Friendly(defect);
             TechnicalText = DefectText.Technical(defect);
             string action = DefectText.ActionButtonLabel(defect, installedParts);
-            // Inspeção de ocorrência: preço atual (40% da anual do avião), não o gravado quando a pane abriu
-            double cost = aircraftPurchasePrice.HasValue && DefectCatalog.IsInspection(defect.Code)
-                ? FlightCareer.Domain.Components.MaintenancePricing.EventInspectionCost(aircraftPurchasePrice.Value)
-                : defect.RepairCost;
-            RepairButtonText = $"{action} · {economy.ApplyCost(cost):C0}";
+            RepairButtonText = $"{action} · {economy.ApplyCost(repairCost):C0}";
         }
     }
 }

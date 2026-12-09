@@ -449,7 +449,7 @@ namespace FlightCareer.UI.ViewModels
             foreach (var d in defects)
             {
                 OpenDefects.Add(d);
-                DefectRows.Add(new DefectRowViewModel(d, _economy, Aircraft.Parts, PurchasePrice));
+                DefectRows.Add(new DefectRowViewModel(d, _economy, DefectRowRepairCost(d), Aircraft.Parts));
             }
             OnPropertyChanged(nameof(HasOpenDefects));
             OnPropertyChanged(nameof(HasGroundingDefects));
@@ -467,6 +467,19 @@ namespace FlightCareer.UI.ViewModels
             OnPropertyChanged(nameof(AirworthinessBrush));
             OnPropertyChanged(nameof(PartsAirworthinessBrush));
             OnPropertyChanged(nameof(PartsAirworthinessIconGeometry));
+        }
+
+        /// <summary>
+        /// Custo do reparo de uma pane sozinha, como o clique na linha cobra (B-17): pane ligada a peça quebrada
+        /// custa a troca da peça; sem peça, o preço da pane (inspeção pelo preço atual).
+        /// </summary>
+        private double DefectRowRepairCost(AircraftDefect defect)
+        {
+            var quote = DefectPartLink.Quote(new[] { defect }, Aircraft.Parts, PurchasePrice);
+            double partsCost = quote.PartsToReplace.Count > 0
+                ? PartReplacementPlanner.Plan(quote.PartsToReplace, _partCatalog, _classKey, CareerClock, bands: _catalog.PartBands).TotalCost
+                : 0.0;
+            return Math.Round(partsCost + quote.DefectsCost, 2);
         }
 
         public AircraftStatusLevel StatusLevel => Status.Level;

@@ -4137,3 +4137,7 @@
 
 ## 2026-12-09 - Revisão da H-4f: cadeia só com missão ponto a ponto (Claude)
 - APROVADO com 2 correções do revisor (`docs/reviews/H-4f-revisao.md`): `--refuel none` não audita a perna 2 bloqueada (era FALHA falsa em `p2.inicio`/`p2.fim`); a cadeia só usa missão ponto a ponto (sem multipernas nem instrução) e para com erro claro se o quadro não tiver nenhuma. Antes, o `fuzz` só com a semente `0542@auto` (`--seed 7`) sorteava `navegacao_vfr` redirecionada, e o contrato nunca era entregue (`cadeia_contrato` FALHA); depois, as 2 cadeias deram `58 OK | 0 FALHA`. 2.037 + 169 testes. Não testado no MSFS.
+
+## 2026-12-09 - B-17: custo da linha da pane ligada a peça no Hangar (Claude)
+- `DefectRowViewModel` recebe o custo pronto; `PilotAircraftWrapper.DefectRowRepairCost` calcula como o clique cobra (`DefectPartLink.Quote` de uma pane + `PartReplacementPlanner` das peças ligadas). Antes, a pane nativa ligada a peça quebrada mostrava o preço da própria pane (ex.: `ENGINE_FAILURE` $6.400) embora a cobrança fosse a troca da peça ($1.160).
+- Sem teste novo de unidade (o `FlightCareer.Tests` não referencia a UI; o cálculo reusa `Quote` e `Plan`, já testados). 2.037 testes passando. Não conferido na tela do app nem no MSFS.
