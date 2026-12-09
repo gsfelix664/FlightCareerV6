@@ -222,6 +222,29 @@ namespace FlightCareer.Tests.Components
             for (int i = 0; i < 300; i++)
                 Assert.Equal(CarbIcingEvent.None, monitor.Update(injected, 1.0));
         }
+
+        // B-14: AMBIENT PRECIP STATE é máscara (SDK: 2 = nenhuma, 4 = chuva, 8 = neve).
+        [Theory]
+        [InlineData(0, false)]
+        [InlineData(2, false)]
+        [InlineData(4, true)]
+        [InlineData(8, true)]
+        [InlineData(12, true)]
+        public void Precipitacao_le_os_bits_de_chuva_e_neve(double state, bool expected)
+            => Assert.Equal(expected, new SimTelemetry { AmbientPrecipState = state }.IsPrecipitating);
+
+        [Theory]
+        [InlineData(2, false)] // tempo bom (valor real do MSFS) e ar quente fora da faixa: sem gelo
+        [InlineData(4, true)]  // chuva torna o ar úmido mesmo a 30 °C
+        public void Gelo_fora_da_faixa_de_temperatura_so_com_chuva(double precipState, bool expectIce)
+        {
+            var monitor = new CarbIcingMonitor(Catalog.CarbIcing);
+            var hot = Descent(false); hot.AmbientTemperature = 30; hot.AmbientPrecipState = precipState;
+            var events = new List<CarbIcingEvent>();
+            for (int i = 0; i < 30; i++) events.Add(monitor.Update(hot, 1.0));
+
+            Assert.Equal(expectIce ? CarbIcingEvent.IceForming : CarbIcingEvent.None, events[29]);
+        }
     }
 
     public class LegacyBridgeTests

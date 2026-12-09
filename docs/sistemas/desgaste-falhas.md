@@ -11,6 +11,7 @@
   - Em aeronaves sem peças físicas (`PartComponentBridge.HasParts == false`), `WearEngine` e `FailureEngine` continuam operando diretamente.
   - Colunas legadas em `PilotAircraft` recebem o menor valor do grupo durante o voo e aplicam reconciliação fora de voo (`ReconcileFromLegacy`).
   - Novos efeitos no simulador exigem novo enum em `FailureEffect` e tratamento correspondente em `SimFailureActuator`.
+  - Gelo no carburador (`CarbIcingMonitor`): o ar é úmido com chuva/neve (`AMBIENT PRECIP STATE` é máscara: 2 = nenhuma, 4 = chuva, 8 = neve; B-14, 2026-12-09) ou com temperatura externa na faixa `carbIcing` do catálogo (−5 a 25 °C).
 
 ## Decisões e detalhes técnicos (vindos do AGENTS.md › 6)
 

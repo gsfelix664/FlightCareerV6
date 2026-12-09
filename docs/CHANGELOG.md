@@ -4115,3 +4115,8 @@
 - `FlightService.ProcessFlightFinishAsync` ficou idempotente: guarda a chave (piloto, aeronave, início do voo) dos voos finalizados (serviço singleton). A 2ª chamada do mesmo voo devolve `Success = false` ("Este voo já foi finalizado...") sem pagar contrato, gravar voo ou somar horas. Se a 1ª falhar antes de gravar (`SaveChanges` do crash no pouso ou do fim normal), a chave é liberada e a finalização pode ser repetida.
 - Testes: `Replay_ChaosRefinish_DoesNotPayTwice` saiu do Skip; `Replay_ChaosRefinish_ReportsFinding` (que exigia o defeito) foi apagado; 2 testes novos em `src/FlightCareer.Tests/Services/FlightFinishIdempotencyTests.cs`. Replay real de 06/12 09h14 com `--chaos refinish`: 26 OK, 0 FALHA (antes: +R$ 1.124,44 e +0,62 h).
 - Limite: a trava é em memória (reiniciar o app a esquece, mas o `FlightMonitor` também perde o voo). Não testado no MSFS.
+
+## 2026-12-09 - Chuva lida como máscara (B-14) (Claude)
+- `SimTelemetry.IsPrecipitating` passou de `AmbientPrecipState > 0.5` para `((int)AmbientPrecipState & 12) != 0`: `AMBIENT PRECIP STATE` é máscara (SDK MSFS 2024: 2 = nenhuma, 4 = chuva, 8 = neve) e vinha 2 com tempo bom, então o app achava que chovia em todo voo.
+- Efeito: o gelo no carburador (`CarbIcingMonitor`, único uso) só considera o ar úmido fora da faixa −5 a 25 °C quando há chuva ou neve de fato; antes formava gelo com qualquer temperatura.
+- Testes: 7 novos em `Phase2Tests.cs` (`CarbIcingTests`). 2.030 + 151 passando; replay real do C152 de 07/12 06h33: 25 OK, 0 FALHA. Não testado no MSFS.
