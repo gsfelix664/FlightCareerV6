@@ -14,7 +14,6 @@
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
 | B-15 | P3 | 08/12 (H-4d) | Conferir: `AMBIENT IN CLOUD` vem 1 em ~90 % dos pacotes dos 3 voos gravados, inclusive no solo (C152: 239 de 250) com visibilidade de 7 km. O usuário confirmou que havia nuvens (08/12), então pode estar certo; num voo de céu limpo, conferir se vai a 0 no solo e no ar (senão todo pouso ganha o bônus de XP "Condições IMC") | `FlightMonitor` (`_approachEnvHistory`), `XpCalculator.cs:134` |
-| B-9 | P3 | 07/12 | Ponta de asa de turboélice/jato usa o limite genérico de 7°: asa alta (C208, ATR, DHC-6, A400M, ES30, com `highWing`) e asa baixa de turboélice leve (TBM, PC-12, King Air) devem tocar bem depois. Calibrar por geometria como o B-8 | `Data/wear_rules.json` › `touchdown_wingtip_strike` |
 | B-6 | P3 | 06/12 | Resumo do blackbox mostra "Touchdown FPM: 220" (TGL 2), não o pouso final (103 fpm). Conferir se a nota do pouso usa o pior toque de propósito | mesmo blackbox |
 | B-3 | P3 | 05/12 | METAR emprestado só procura nas estações já em cache (pode vir de longe) | `sistemas/missoes-quadro.md` |
 | B-4 | P3 | — | Dados sem fonte: SBST sem torre, `SDNY` = Ushuaia no MSFS, `SBJF` sem `mro` | — |
@@ -22,6 +21,7 @@
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |
 |---|---|---|
+| B-9 | Ponta de asa de turboélice por geometria (`wear_rules.json`, 2026-12-09): `touchdown_wingtip_strike_turboprop` (asa baixa: TBM, PC-12, King Air, 11/13/16°) e `_highwing_turboprop` (C208, DHC-6, C408, ATR, ES30, A400M, 14/17/20°); o limite genérico de 7° fica só para jato. Alturas de ponta estimadas | Num turboélice, toque com ~8–10° de inclinação não gera `WINGTIP_STRIKE_INSPECTION`; num jato, sim |
 | B-11 | Toque de 1 s (sem leitura rápida) leva a atitude às peças (`SlowTouchdownEstimator.ContactBankDeg`/`ContactNoseUpDeg`, 2026-12-09): pior valor entre o último quadro no ar e o 1º no solo, como o detector rápido; vale para ponta de asa, tail strike e quebra no pouso. Replay do voo 1 de 06/12: 3 toques com 1,6° a 4,8° de inclinação, carreira igual, 26 OK | Num voo com a leitura rápida parada (linha `TOQUE_1HZ` no blackbox), a linha mostra "inclinação X°, nariz Y°" com valores plausíveis |
 | B-17 | Linha da pane no Hangar mostra o custo do clique (`PilotAircraftWrapper.DefectRowRepairCost`, 2026-12-09): pane nativa ligada a peça quebrada mostra a troca da peça (ex.: válvulas $1.160), não o preço da pane ($6.400); sem peça, o preço da pane/inspeção como antes | Com uma pane nativa ligada a peça quebrada (ex.: `ENGINE_FAILURE` com válvulas), o botão da linha mostra o mesmo valor do diálogo de cobrança ao clicar |
 | B-16 | Peças de usado/migrado não sobem de graça no 1º voo (`PartMigrationService.AlignComponentsToParts`, 2026-12-09): depois de provisionar, cria as barras que faltam e alinha barras e colunas antigas ao agregado das peças; a reconciliação do início do voo não muda nada (4 testes em `B16ProvisionedPartsAlignmentTests`). Aviões já migrados antes não são refeitos | Comprar um usado no mercado e voar: no início do voo nenhuma peça sobe (Hangar › peças com a mesma saúde antes e depois de ativar o monitoramento) |

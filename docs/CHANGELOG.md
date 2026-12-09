@@ -4145,3 +4145,7 @@
 ## 2026-12-09 - B-11: atitude no toque pela telemetria de 1 s (Claude)
 - `SlowTouchdownEstimator` guarda inclinação e nariz no contato (pior valor entre o último quadro no ar e o 1º no solo, mesmo critério do `TouchdownDetector`); `FlightMonitor.RegisterLanding` usa esses valores quando não há evento da leitura rápida (pouso, quique e pouso registrado na finalização). Antes ia `null` e a inclinação/nariz não geravam ponta de asa, tail strike nem quebra no pouso. A linha `TOQUE_1HZ` do blackbox mostra os valores.
 - 3 testes novos no estimador; 2.040 + 169 testes. Replay do voo 1 de 06/12 (sem leitura rápida): 3 toques com 1,6°/4,8°/2,6° de inclinação, resultado da carreira igual, auditoria 26 OK. Não testado no MSFS.
+
+## 2026-12-09 - B-9: ponta de asa de turboélice por geometria (Claude)
+- `wear_rules.json`: novas `touchdown_wingtip_strike_turboprop` (turboélice sem `highWing`: TBM, PC-12, King Air; 11/13/16°, ponta toca em ~12,4–13,5°) e `touchdown_wingtip_strike_highwing_turboprop` (turboélice com `highWing`: C208, DHC-6, C408, ATR 42/72, ES30, A400M; 14/17/20°, ponta toca em ~15° no A400M a ~21° no C208). O genérico `touchdown_wingtip_strike` (7/10/13,5°) passa a valer só para jato. Ângulo de toque = atan(altura da ponta ÷ (meia envergadura − meia bitola)); alturas de ponta estimadas (não constam nos POH).
+- `PontaDeAsa_LimitePorGeometria` com 4 casos de turboélice; cobertura passa a 52 regras por avião. 2.044 + 169 testes. Não testado no MSFS.

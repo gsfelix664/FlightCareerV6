@@ -2718,10 +2718,11 @@
       "nativeOverstress": null,
       "appliesTo": {
         "none": [
-          "piston"
+          "piston",
+          "turboprop"
         ]
       },
-      "source": "estimativa — revisar (referência usual: IATA Wingtip Strike Assessment Guidelines); pistão tem regras próprias (B-8)",
+      "source": "estimativa — revisar (referência usual: IATA Wingtip Strike Assessment Guidelines); vale só para jato; pistão (B-8) e turboélice (B-9) têm regras próprias",
       "bands": [
         {
           "name": "Raspagem de ponta (Toque inclinado)",
@@ -2944,6 +2945,182 @@
         {
           "name": "Impacto severo (Pancada na ponta alar)",
           "threshold": 24.0,
+          "parts": [
+            {
+              "partId": "wing.tips_winglets",
+              "eventDamagePct": 12.0
+            },
+            {
+              "partId": "wing.ailerons",
+              "eventDamagePct": 8.0
+            },
+            {
+              "partId": "airframe.wing_structure",
+              "eventDamagePct": 5.0
+            }
+          ],
+          "inspection": {
+            "defectCode": "WINGTIP_STRIKE_INSPECTION",
+            "isGrounding": true,
+            "minSeconds": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "touchdown_wingtip_strike_turboprop",
+      "description": "Impacto da ponta da asa no toque em turboélice leve de asa baixa (TBM, PC-12, King Air; ponta a ~1,1–1,4 m do solo)",
+      "kind": "Event",
+      "limitKey": null,
+      "direction": null,
+      "metric": "touchdownBankDegrees",
+      "sensors": [
+        "gear-plane-touchdown-bank-degrees",
+        "gear-plane-touchdown-normal-velocity"
+      ],
+      "nativeOverstress": null,
+      "appliesTo": {
+        "all": [
+          "turboprop"
+        ],
+        "none": [
+          "highWing"
+        ]
+      },
+      "source": "estimativa geométrica — revisar (B-9): apoiado numa roda principal, a ponta toca em atan(altura da ponta ÷ (meia envergadura − meia bitola)); TBM 930 (envergadura 12,8 m) ≈ 13,5°, PC-12 (16,3 m) ≈ 12,4°, King Air 350 (17,6 m) ≈ 12,7°; alturas de ponta estimadas, não constam nos POH",
+      "bands": [
+        {
+          "name": "Raspagem de ponta (Toque inclinado)",
+          "threshold": 11.0,
+          "parts": [
+            {
+              "partId": "wing.tips_winglets",
+              "eventDamagePct": 1.5
+            },
+            {
+              "partId": "wing.ailerons",
+              "eventDamagePct": 0.8
+            }
+          ],
+          "inspection": {
+            "defectCode": "WINGTIP_STRIKE_INSPECTION",
+            "isGrounding": false,
+            "minSeconds": 0.0
+          }
+        },
+        {
+          "name": "Contato moderado (Winglet contra pista)",
+          "threshold": 13.0,
+          "parts": [
+            {
+              "partId": "wing.tips_winglets",
+              "eventDamagePct": 5.0
+            },
+            {
+              "partId": "wing.ailerons",
+              "eventDamagePct": 3.0
+            },
+            {
+              "partId": "airframe.wing_structure",
+              "eventDamagePct": 1.5
+            }
+          ],
+          "inspection": {
+            "defectCode": "WINGTIP_STRIKE_INSPECTION",
+            "isGrounding": true,
+            "minSeconds": 0.0
+          }
+        },
+        {
+          "name": "Impacto severo (Pancada na ponta alar)",
+          "threshold": 16.0,
+          "parts": [
+            {
+              "partId": "wing.tips_winglets",
+              "eventDamagePct": 12.0
+            },
+            {
+              "partId": "wing.ailerons",
+              "eventDamagePct": 8.0
+            },
+            {
+              "partId": "airframe.wing_structure",
+              "eventDamagePct": 5.0
+            }
+          ],
+          "inspection": {
+            "defectCode": "WINGTIP_STRIKE_INSPECTION",
+            "isGrounding": true,
+            "minSeconds": 0.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "touchdown_wingtip_strike_highwing_turboprop",
+      "description": "Impacto da ponta da asa no toque em turboélice de asa alta (C208, DHC-6, C408, ATR, ES30, A400M; ponta a ~2,5–5 m do solo)",
+      "kind": "Event",
+      "limitKey": null,
+      "direction": null,
+      "metric": "touchdownBankDegrees",
+      "sensors": [
+        "gear-plane-touchdown-bank-degrees",
+        "gear-plane-touchdown-normal-velocity"
+      ],
+      "nativeOverstress": null,
+      "appliesTo": {
+        "all": [
+          "turboprop",
+          "highWing"
+        ]
+      },
+      "source": "estimativa geométrica — revisar (B-9): apoiado numa roda principal, a ponta toca em atan(altura da ponta ÷ (meia envergadura − meia bitola)); A400M ≈ 15° (asa com diedro negativo), ATR 72 ≈ 18°, DHC-6 ≈ 18,5°, C208 ≈ 21°; alturas de ponta estimadas, não constam nos POH",
+      "bands": [
+        {
+          "name": "Raspagem de ponta (Toque inclinado)",
+          "threshold": 14.0,
+          "parts": [
+            {
+              "partId": "wing.tips_winglets",
+              "eventDamagePct": 1.5
+            },
+            {
+              "partId": "wing.ailerons",
+              "eventDamagePct": 0.8
+            }
+          ],
+          "inspection": {
+            "defectCode": "WINGTIP_STRIKE_INSPECTION",
+            "isGrounding": false,
+            "minSeconds": 0.0
+          }
+        },
+        {
+          "name": "Contato moderado (Winglet contra pista)",
+          "threshold": 17.0,
+          "parts": [
+            {
+              "partId": "wing.tips_winglets",
+              "eventDamagePct": 5.0
+            },
+            {
+              "partId": "wing.ailerons",
+              "eventDamagePct": 3.0
+            },
+            {
+              "partId": "airframe.wing_structure",
+              "eventDamagePct": 1.5
+            }
+          ],
+          "inspection": {
+            "defectCode": "WINGTIP_STRIKE_INSPECTION",
+            "isGrounding": true,
+            "minSeconds": 0.0
+          }
+        },
+        {
+          "name": "Impacto severo (Pancada na ponta alar)",
+          "threshold": 20.0,
           "parts": [
             {
               "partId": "wing.tips_winglets",

@@ -498,15 +498,21 @@ namespace FlightCareer.Tests.Components
         }
         [Theory]
         // Voo de 07/12 (C152, asa alta): 2º toque com 8,2° gerou inspeção de ponta de asa (B-8).
-        [InlineData(8.2, true, false, false)]
-        [InlineData(17.0, true, false, false)]
-        [InlineData(19.0, true, false, true)]
+        [InlineData(8.2, true, "piston", false)]
+        [InlineData(17.0, true, "piston", false)]
+        [InlineData(19.0, true, "piston", true)]
         // Pistão de asa baixa (PA-28): ponta a ~0,9 m, toca por volta de 13°.
-        [InlineData(8.2, false, false, false)]
-        [InlineData(12.0, false, false, true)]
-        // Turbina mantém o limite genérico (7°).
-        [InlineData(8.2, false, true, true)]
-        public void PontaDeAsa_LimitePorGeometria(double bankDeg, bool highWing, bool jet, bool expectInspection)
+        [InlineData(8.2, false, "piston", false)]
+        [InlineData(12.0, false, "piston", true)]
+        // Turboélice de asa baixa (TBM, PC-12, King Air): ponta toca por volta de 12–13,5° (B-9).
+        [InlineData(8.2, false, "turboprop", false)]
+        [InlineData(12.0, false, "turboprop", true)]
+        // Turboélice de asa alta (C208, ATR, DHC-6, A400M): ponta toca por volta de 15–21° (B-9).
+        [InlineData(12.0, true, "turboprop", false)]
+        [InlineData(15.0, true, "turboprop", true)]
+        // Jato mantém o limite genérico (7°).
+        [InlineData(8.2, false, "jet", true)]
+        public void PontaDeAsa_LimitePorGeometria(double bankDeg, bool highWing, string engineKind, bool expectInspection)
         {
             var engine = new PartWearEngine(PartCatalog.LoadDefault(), WearRuleCatalog.LoadDefault());
             var parts = new List<AircraftPart>
@@ -516,7 +522,12 @@ namespace FlightCareer.Tests.Components
             };
             var features = new List<string>
             {
-                jet ? AircraftFeatures.Jet : AircraftFeatures.Piston,
+                engineKind switch
+                {
+                    "jet" => AircraftFeatures.Jet,
+                    "turboprop" => AircraftFeatures.Turboprop,
+                    _ => AircraftFeatures.Piston
+                },
                 AircraftFeatures.SingleEngine, AircraftFeatures.FixedGear, AircraftFeatures.NoseWheelSteering
             };
             if (highWing) features.Add(AircraftFeatures.HighWing);
