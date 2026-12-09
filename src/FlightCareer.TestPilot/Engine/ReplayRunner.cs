@@ -149,7 +149,7 @@ namespace FlightCareer.TestPilot.Engine
                         throw new InvalidOperationException($"Recorte da perna vazio para [{sliceFrom:O}, {sliceTo:O}].");
                     }
 
-                    string cutDetail = legEndUtc.HasValue ? $"corte do motor em {legEndUtc.Value:O}" : "sem corte";
+                    string cutDetail = legEndUtc.HasValue ? "fim após corte do motor" : "sem corte";
                     result.LegSummary = $"{sliceFrom:O} → {sliceTo:O} ({cutDetail})";
                     logLines.Add($"Perna: {result.LegSummary}");
                     legWindowStartUtc = sliceFrom;
