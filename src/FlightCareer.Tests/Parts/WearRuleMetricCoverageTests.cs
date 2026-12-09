@@ -542,10 +542,10 @@ namespace FlightCareer.Tests.Parts
             Assert.Equal(12, summaries.Count(s => s.Class == "Turboprop"));
             Assert.Equal(15, summaries.Count(s => s.Class == "Jet"));
 
-            // Cada aeronave deve avaliar as 50 regras (ponta de asa por geometria, B-8, 2026-12-07)
+            // Cada aeronave deve avaliar as 52 regras (ponta de asa por geometria, B-8 e B-9, 2026-12-09)
             foreach (var s in summaries)
             {
-                Assert.Equal(50, s.Results.Count);
+                Assert.Equal(52, s.Results.Count);
                 Assert.True(s.ActiveCount > 0, $"Aeronave '{s.AircraftId}' não possui nenhuma regra ativa.");
             }
 
