@@ -240,7 +240,8 @@ namespace FlightCareer.UI
             services.AddSingleton(_ => FlightCareer.Domain.Parts.WearRuleCatalog.LoadDefault());
             services.AddSingleton(_ => new FlightCareer.Infrastructure.Services.AircraftLimitCatalogLoader().CreateResolver());
             services.AddSingleton<FlightCareer.Infrastructure.Services.PartMigrationService>(sp =>
-                new FlightCareer.Infrastructure.Services.PartMigrationService(sp.GetRequiredService<FlightCareer.Domain.Parts.PartCatalog>()));
+                new FlightCareer.Infrastructure.Services.PartMigrationService(sp.GetRequiredService<FlightCareer.Domain.Parts.PartCatalog>(),
+                    componentCatalog: sp.GetRequiredService<FlightCareer.Domain.Components.ComponentCatalog>()));
             services.AddSingleton<FlightCareer.Infrastructure.Services.AircraftPartProvisioner>(sp =>
                 new FlightCareer.Infrastructure.Services.AircraftPartProvisioner(sp.GetRequiredService<FlightCareer.Domain.Parts.PartCatalog>()));
 

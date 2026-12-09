@@ -39,15 +39,45 @@ namespace FlightCareer.Infrastructure.Services
         private readonly PartCatalog _partCatalog;
         private readonly PartComponentMapping _mapping;
         private readonly IRandomSource _random;
+        private readonly ComponentCatalog? _componentCatalog;
 
         public PartMigrationService(
             PartCatalog partCatalog,
             PartComponentMapping? mapping = null,
-            IRandomSource? random = null)
+            IRandomSource? random = null,
+            ComponentCatalog? componentCatalog = null)
         {
             _partCatalog = partCatalog ?? throw new ArgumentNullException(nameof(partCatalog));
             _mapping = mapping ?? PartComponentMapping.CreateDefault();
             _random = random ?? new SystemRandomSource();
+            _componentCatalog = componentCatalog;
+        }
+
+        /// <summary>
+        /// B-16: depois de provisionar, as peças viram a fonte da verdade. Cria as barras de componente
+        /// que faltam (se houver catálogo) e alinha barras e colunas antigas ao agregado das peças; sem isso,
+        /// o 1º voo acharia que houve reparo no Hangar e subiria as peças de graça até a barra.
+        /// </summary>
+        /// <returns>Componentes criados (o chamador com contexto rastreado deve adicioná-los ao banco).</returns>
+        private List<AircraftComponent> AlignComponentsToParts(PilotAircraft aircraft)
+        {
+            aircraft.Components ??= new List<AircraftComponent>();
+            var created = new List<AircraftComponent>();
+            if (_componentCatalog != null)
+            {
+                var existing = aircraft.Components.Select(c => c.Kind).ToHashSet();
+                created = LegacyComponentMigrator
+                    .CreateComponents(aircraft, _componentCatalog.ResolveEngineClass(aircraft.AircraftType), _componentCatalog, _random)
+                    .Where(c => !existing.Contains(c.Kind))
+                    .ToList();
+                aircraft.Components.AddRange(created);
+            }
+
+            if (aircraft.Components.Count > 0 && aircraft.Parts.Count > 0)
+            {
+                PartComponentBridge.SyncComponentsFromParts(aircraft, aircraft.Components, aircraft.Parts, _partCatalog, _mapping);
+            }
+            return created;
         }
 
         /// <summary>
@@ -136,6 +166,7 @@ namespace FlightCareer.Infrastructure.Services
                 }
             }
 
+            AlignComponentsToParts(aircraft);
             aircraft.PartsMigratedAtUtc = DateTime.UtcNow;
         }
 
@@ -284,6 +315,9 @@ namespace FlightCareer.Infrastructure.Services
                     }
                 }
             }
+
+            var createdComponents = AlignComponentsToParts(aircraft);
+            if (createdComponents.Count > 0) db.AircraftComponents.AddRange(createdComponents);
 
             aircraft.PartsMigratedAtUtc = DateTime.UtcNow;
             await db.SaveChangesAsync();
