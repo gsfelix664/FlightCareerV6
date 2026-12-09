@@ -32,6 +32,7 @@ namespace FlightCareer.TestPilot.Fuzz
         public FuzzDbMode DbMode { get; set; } = FuzzDbMode.Memory;
         public int MaxFailures { get; set; }
         public bool KeepFailedDb { get; set; }
+        public string? BlackboxDir { get; set; }
         public Func<ReplayResult, IEnumerable<AuditCheck>>? ExtraChecks { get; set; }
         public CancellationToken CancellationToken { get; set; }
         public Action<string>? ProgressWriter { get; set; }
@@ -107,12 +108,25 @@ namespace FlightCareer.TestPilot.Fuzz
                 await csvWriter.WriteLineAsync(FuzzReportWriter.CsvHeader);
                 await csvWriter.FlushAsync();
 
+                string? blackboxDir = !string.IsNullOrWhiteSpace(options.BlackboxDir)
+                    ? Path.GetFullPath(options.BlackboxDir)
+                    : ReplayRunner.ResolveDefaultBlackboxDir(dbPath);
+
                 var resolvedSeeds = options.Seeds.Flights
                     .Select(s =>
                     {
                         string? title = s.AircraftTitle ?? SeedFlightLibrary.ExtractFirstTelTitle(s.Timeline);
                         string? model = s.AircraftModel ?? SeedFlightLibrary.ResolveModelFromTitle(title, knownModels);
-                        return s with { AircraftTitle = title, AircraftModel = model };
+                        string expect = s.Expect;
+                        if (string.IsNullOrWhiteSpace(expect) || string.Equals(expect, "auto", StringComparison.OrdinalIgnoreCase))
+                        {
+                            DateTime startUtc = ReplayRunner.ResolveStartUtc(s.Start, s.Timeline);
+                            DateTime sliceFrom = ReplayRunner.FindLastTelUtcAtOrBefore(s.Timeline, startUtc) ?? s.Timeline.StartUtc;
+                            DateTime sliceTo = s.Timeline.FindLegEndUtc(startUtc) ?? s.Timeline.Events[^1].Utc;
+                            var (expOutcome, _) = OriginalBlackbox.ResolveExpectedOutcome("auto", blackboxDir, sliceFrom, sliceTo, TimeZoneInfo.Local);
+                            expect = OriginalBlackbox.FormatOutcome(expOutcome);
+                        }
+                        return s with { AircraftTitle = title, AircraftModel = model, Expect = expect };
                     })
                     .ToList();
 
@@ -125,7 +139,10 @@ namespace FlightCareer.TestPilot.Fuzz
                     }
 
                     var fuzzCase = FuzzCaseSampler.Sample(options.MasterSeed, i, resolvedSeeds, hangarAircraft);
-                    var seedFlight = resolvedSeeds.First(s => string.Equals(s.InputPath, fuzzCase.ArquivoVoo, StringComparison.OrdinalIgnoreCase));
+                    string caseStart = string.IsNullOrWhiteSpace(fuzzCase.Inicio) ? "auto" : fuzzCase.Inicio;
+                    var seedFlight = resolvedSeeds.First(s =>
+                        string.Equals(s.InputPath, fuzzCase.ArquivoVoo, StringComparison.OrdinalIgnoreCase) &&
+                        string.Equals(s.Start, caseStart, StringComparison.OrdinalIgnoreCase));
 
                     string caseFolderName = $"{i:D4}-{fuzzCase.SementeCaso}";
                     string caseDir = Path.Combine(casesDir, caseFolderName);
@@ -153,6 +170,8 @@ namespace FlightCareer.TestPilot.Fuzz
                             Pilot = options.Pilot,
                             Aircraft = fuzzCase.Aviao,
                             MissionPick = fuzzCase.EscolhaMissao,
+                            Start = caseStart,
+                            Expect = string.IsNullOrWhiteSpace(fuzzCase.Desfecho) ? "auto" : fuzzCase.Desfecho,
                             Seed = fuzzCase.SementeCaso,
                             OutDir = caseDir,
                             UseOutDirDirectly = true,
@@ -318,6 +337,8 @@ namespace FlightCareer.TestPilot.Fuzz
                 Pilot = !string.IsNullOrWhiteSpace(overridePilot) ? overridePilot : exported.Pilot,
                 Aircraft = c.Aviao,
                 MissionPick = string.IsNullOrWhiteSpace(c.EscolhaMissao) ? "melhor" : c.EscolhaMissao,
+                Start = string.IsNullOrWhiteSpace(c.Inicio) ? "auto" : c.Inicio,
+                Expect = string.IsNullOrWhiteSpace(c.Desfecho) ? "auto" : c.Desfecho,
                 Seed = c.SementeCaso,
                 OutDir = overrideOutDir,
                 KeepDb = keepDb,
@@ -389,6 +410,15 @@ namespace FlightCareer.TestPilot.Fuzz
             }
 
             parts.Add($"--mission-pick {c.EscolhaMissao}");
+
+            if (!string.IsNullOrWhiteSpace(c.Inicio) && !string.Equals(c.Inicio, "auto", StringComparison.OrdinalIgnoreCase))
+            {
+                parts.Add($"--start {c.Inicio}");
+            }
+            if (!string.IsNullOrWhiteSpace(c.Desfecho) && !string.Equals(c.Desfecho, "auto", StringComparison.OrdinalIgnoreCase))
+            {
+                parts.Add($"--expect {c.Desfecho}");
+            }
 
             if (!string.IsNullOrWhiteSpace(c.Mutacoes))
             {

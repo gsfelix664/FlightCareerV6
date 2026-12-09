@@ -8,6 +8,13 @@ using FlightCareer.TestPilot.Scenarios.Mutations;
 
 namespace FlightCareer.TestPilot.Engine
 {
+    public enum ExpectedOutcome
+    {
+        Concluido,
+        Forcado,
+        Perda
+    }
+
     public sealed class ReplayOptions
     {
         public string InputPath { get; set; } = string.Empty;
@@ -19,6 +26,9 @@ namespace FlightCareer.TestPilot.Engine
         public string? Mission { get; set; }
         public string MissionPick { get; set; } = "melhor";
         public string Start { get; set; } = "auto";
+        public string Cut { get; set; } = "auto";
+        public string Expect { get; set; } = "auto";
+        public string? BlackboxDir { get; set; }
         public int Seed { get; set; } = 1;
         public string? OutDir { get; set; }
         public bool UseOutDirDirectly { get; set; }
@@ -90,5 +100,8 @@ namespace FlightCareer.TestPilot.Engine
         public string RunDirectory { get; set; } = string.Empty;
         public string? BlackboxPath { get; set; }
         public FlightTimeline? EffectiveTimeline { get; set; }
+        public ExpectedOutcome ExpectedOutcome { get; set; } = ExpectedOutcome.Concluido;
+        public string ExpectedOutcomeSource { get; set; } = "padrão (blackbox original não encontrado)";
+        public string? LegSummary { get; set; }
     }
 }

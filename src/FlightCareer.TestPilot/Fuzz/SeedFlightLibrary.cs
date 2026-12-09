@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -20,7 +21,9 @@ namespace FlightCareer.TestPilot.Fuzz
         string InputPath,
         FlightTimeline Timeline,
         string? AircraftTitle = null,
-        string? AircraftModel = null);
+        string? AircraftModel = null,
+        string Start = "auto",
+        string Expect = "auto");
 
     /// <summary>
     /// Carrega uma única vez os voos gravados usados como sementes pelo lote <c>fuzz</c>.
@@ -28,6 +31,7 @@ namespace FlightCareer.TestPilot.Fuzz
     public sealed class SeedFlightLibrary
     {
         private static readonly Regex InputSuffixRegex = new(@"-input\.jsonl(\.gz)?$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex StartSuffixRegex = new(@"^(auto|\d+([.,]\d+)?)$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         public IReadOnlyList<SeedFlight> Flights { get; }
 
@@ -45,11 +49,54 @@ namespace FlightCareer.TestPilot.Fuzz
         public static string DefaultSensorLogsDirectory =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FlightCareer", "sensor-logs");
 
+        public static (string Path, string Start) ParseFlightSpec(string rawSpec)
+        {
+            var (path, start, _) = ParseFlightSpecInternal(rawSpec);
+            return (path, start);
+        }
+
+        private static (string Path, string Start, bool HasAtSuffix) ParseFlightSpecInternal(string rawSpec)
+        {
+            if (string.IsNullOrWhiteSpace(rawSpec))
+            {
+                return (string.Empty, "auto", false);
+            }
+
+            string trimmed = rawSpec.Trim();
+            int atIdx = trimmed.LastIndexOf('@');
+            if (atIdx > 0)
+            {
+                string suffix = trimmed[(atIdx + 1)..];
+                if (StartSuffixRegex.IsMatch(suffix))
+                {
+                    string start = string.Equals(suffix, "auto", StringComparison.OrdinalIgnoreCase)
+                        ? "auto"
+                        : suffix;
+                    return (trimmed[..atIdx], start, true);
+                }
+            }
+
+            return (trimmed, "auto", false);
+        }
+
+        private static string NormalizeStartKey(string start)
+        {
+            if (string.IsNullOrWhiteSpace(start) || string.Equals(start, "auto", StringComparison.OrdinalIgnoreCase))
+            {
+                return "auto";
+            }
+
+            string normalized = start.Trim().Replace(',', '.');
+            return double.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out double seconds)
+                ? seconds.ToString("G", CultureInfo.InvariantCulture)
+                : normalized;
+        }
+
         public static Task<SeedFlightLibrary> LoadAsync(IEnumerable<string> paths)
         {
             ArgumentNullException.ThrowIfNull(paths);
 
-            var resolvedInputs = new List<(string InputPath, bool FromDirectory)>();
+            var resolvedInputs = new List<(string InputPath, string Start, bool FromDirectory)>();
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var rawPath in paths)
@@ -59,24 +106,31 @@ namespace FlightCareer.TestPilot.Fuzz
                     continue;
                 }
 
-                string full = Path.GetFullPath(rawPath);
+                var (parsedPath, start, hasAtSuffix) = ParseFlightSpecInternal(rawPath);
+                string full = Path.GetFullPath(parsedPath);
                 if (Directory.Exists(full))
                 {
+                    if (hasAtSuffix)
+                    {
+                        throw new ArgumentException($"Pasta de sementes não aceita sufixo '@início': '{rawPath}'.", nameof(paths));
+                    }
+
                     var files = Directory.EnumerateFiles(full, "*-input.jsonl.gz", SearchOption.TopDirectoryOnly)
                         .OrderBy(f => f, StringComparer.OrdinalIgnoreCase);
                     foreach (var file in files)
                     {
-                        if (seen.Add(file))
+                        if (seen.Add($"{file}|auto"))
                         {
-                            resolvedInputs.Add((file, true));
+                            resolvedInputs.Add((file, "auto", true));
                         }
                     }
                 }
                 else if (File.Exists(full))
                 {
-                    if (seen.Add(full))
+                    string key = $"{full}|{NormalizeStartKey(start)}";
+                    if (seen.Add(key))
                     {
-                        resolvedInputs.Add((full, false));
+                        resolvedInputs.Add((full, start, false));
                     }
                 }
                 else
@@ -90,30 +144,43 @@ namespace FlightCareer.TestPilot.Fuzz
                 throw new FileNotFoundException("Nenhum arquivo '*-input.jsonl.gz' encontrado nas sementes informadas.");
             }
 
+            var loadedTimelines = new Dictionary<string, (FlightTimeline Timeline, string? Title)>(StringComparer.OrdinalIgnoreCase);
             var seeds = new List<SeedFlight>(resolvedInputs.Count);
-            foreach (var (inputPath, fromDirectory) in resolvedInputs)
+            foreach (var (inputPath, start, fromDirectory) in resolvedInputs)
             {
                 try
                 {
-                    var inputLog = SimInputLogReader.Read(inputPath);
-                    var recPaths = ReplayRunner.ResolveRecPaths(inputPath, Array.Empty<string>());
-                    var frames = new List<SensorFrame>();
-                    foreach (var recPath in recPaths)
+                    if (!loadedTimelines.TryGetValue(inputPath, out var cached))
                     {
-                        frames.AddRange(SensorLogReader.ReadFrames(recPath));
+                        var inputLog = SimInputLogReader.Read(inputPath);
+                        var recPaths = ReplayRunner.ResolveRecPaths(inputPath, Array.Empty<string>());
+                        var frames = new List<SensorFrame>();
+                        foreach (var recPath in recPaths)
+                        {
+                            frames.AddRange(SensorLogReader.ReadFrames(recPath));
+                        }
+
+                        var timeline = FlightTimeline.Build(inputLog, frames);
+                        if (timeline.Events.Count == 0)
+                        {
+                            throw new InvalidOperationException($"A semente '{inputPath}' produziu uma linha do tempo vazia.");
+                        }
+
+                        cached = (timeline, ExtractFirstTelTitle(timeline));
+                        loadedTimelines[inputPath] = cached;
                     }
 
-                    var timeline = FlightTimeline.Build(inputLog, frames);
-                    if (timeline.Events.Count == 0)
-                    {
-                        throw new InvalidOperationException($"A semente '{inputPath}' produziu uma linha do tempo vazia.");
-                    }
+                    string baseName = ResolveFlightName(inputPath);
+                    string seedName = string.Equals(start, "auto", StringComparison.OrdinalIgnoreCase)
+                        ? baseName
+                        : $"{baseName}@{start}";
 
                     seeds.Add(new SeedFlight(
-                        ResolveFlightName(inputPath),
+                        seedName,
                         inputPath,
-                        timeline,
-                        ExtractFirstTelTitle(timeline)));
+                        cached.Timeline,
+                        cached.Title,
+                        Start: start));
                 }
                 catch (IOException ex) when (fromDirectory)
                 {

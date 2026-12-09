@@ -16,8 +16,8 @@ dotnet run --project src/FlightCareer.Replay -- board-report --radius-coverage [
 Executa voos gravados pelo pipeline real (`FlightMonitor` → `FlightService`, peças e panes) em processo único com relógio virtual, sobre uma cópia isolada do banco (sem alterar o original):
 
 ```bash
-dotnet run --project src/FlightCareer.TestPilot -- replay <input.jsonl.gz> [--rec <csv>]... [--db <banco>] [--pilot <nome|id>] [--aircraft <prefixo>] [--mission <subId>] [--mission-pick melhor|aleatoria] [--start auto|<segundos>] [--seed <n>] [--out <pasta>] [--keep-db] [--mutate <lista>] [--chaos <lista>] [--state <lista>]
-dotnet run --project src/FlightCareer.TestPilot -- fuzz [--runs <n>] [--seed <n>] [--flights <caminho>]... [--db <banco>] [--pilot <nome|id>] [--out <pasta>] [--db-mode memory|file] [--max-failures <n>] [--keep-failed-db] [--repro <caso.json>] [--keep-db]
+dotnet run --project src/FlightCareer.TestPilot -- replay <input.jsonl.gz> [--rec <csv>]... [--db <banco>] [--pilot <nome|id>] [--aircraft <prefixo>] [--mission <subId>] [--mission-pick melhor|aleatoria] [--start auto|<segundos>] [--cut auto|off] [--expect auto|concluido|forcado|perda] [--blackbox-dir <pasta>] [--seed <n>] [--out <pasta>] [--keep-db] [--mutate <lista>] [--chaos <lista>] [--state <lista>]
+dotnet run --project src/FlightCareer.TestPilot -- fuzz [--runs <n>] [--seed <n>] [--flights <caminho[@início]>]... [--db <banco>] [--blackbox-dir <pasta>] [--pilot <nome|id>] [--out <pasta>] [--db-mode memory|file] [--max-failures <n>] [--keep-failed-db] [--repro <caso.json>] [--keep-db]
 ```
 
 - `--rec`: arquivos CSV do REC (se omitido, descobre `<prefixo>.csv` e `<prefixo>-<N>.csv` irmãos do `-input.jsonl.gz`).
@@ -27,16 +27,20 @@ dotnet run --project src/FlightCareer.TestPilot -- fuzz [--runs <n>] [--seed <n>
 - `--mission`: `SubId` da missão desejada.
 - `--mission-pick`: `melhor` (padrão, prioriza destino/trajetória/recompensa) ou `aleatoria` (sorteio uniforme entre candidatas da origem pela semente).
 - `--start`: `auto` (2 s após o último reabastecimento no solo antes da decolagem, ou primeiro `tel` válido no solo) ou segundos a partir do início da gravação.
+- `--cut`: `auto` (padrão; recorta a linha do tempo no último `tel` até `--start` e no fim da perna — corte do motor parado no solo `< 5 kt`, antes de tela de carregamento/reinício/decolagem/teleporte) ou `off` (gravação inteira).
+- `--expect`: desfecho esperado na auditoria (`auto` padrão — lê o blackbox original em `--blackbox-dir`; `concluido`, `forcado`, `perda`).
+- `--blackbox-dir`: pasta dos blackboxes originais (padrão: `<pasta do --db>/logs/flights`).
 - `--seed`: semente determinística para `IRandomSource` e sorteio de cenários (padrão `1`).
 - `--out`: pasta base das execuções (padrão `<pasta do exe>/logs/test-pilot/<yyyyMMdd-HHmmss>/`, ou `fuzz-<yyyyMMdd-HHmmss>/` no `fuzz`).
 - `--keep-db`: copia o banco de trabalho para a pasta da execução antes de limpar a pasta temporária.
 - `--mutate`: mutações separadas por `;` (`vs`, `g`, `bank`, `tdspeed`, com valor opcional e `@n` do toque; `noflaps`, `nolights`; `engcut[=t]`; mutações de solo sem `@n`: `taxispeed[=k]`, `steer[=k]`, `brakes[=f]`, `skid[=s]`; mutações de ambiente sem `@n`: `lights[=PTBSN|0]`, `toflaps[=n]`, `ldgflaps[=n]`, `carbheat[=on|off|random|need]`, `carbice[=t]`, `weather[=claro|vento|chuva|neve|gelo|nevoeiro]`; mutações de rota e abastecimento: `divert[=nm]`, `offfield`, `stopgo[=min][@n]`, `groundfuel[=gal]`). Valor omitido é sorteado pela semente; `divert` e `offfield` são exclusivos.
 - `--chaos`: eventos de caos separados por `;` (`fuelzero[=t]`, `teleport[=t[,nm]]`, `slewair[=t[,dur]]`, `pause[=t[,dur]]`, `ctd[=t]`, `refinish`). Tempo omitido é sorteado no cruzeiro pela semente; `refinish` repete `ProcessFlightFinishAsync` após o fim para testar idempotência.
 - `--state`: mutações do estado inicial da carreira na cópia antes da foto `Before`, separadas por `;` (`wornparts[=n]`, `fullparts`, `balance[=valor]`, `inspdue`, `tbo`; `wornparts` e `fullparts` são exclusivos).
-- Saída do `replay` na pasta da execução: `execucao.log`, `relatorio.csv` (UTF-8 com BOM, `;`, inclui coluna `classe`) e `resumo.md` (semente, mutações/caos/rota efetivos e invariantes quebradas no topo). As invariantes incluem `saldo` (< 0,5 centavo), `horimetro_logbook`, `pecas_limites`, `custo_manutencao`, `contrato_pago_uma_vez`, `contrato_falho`, `combustivel_pago`, `cenario_refinish`, `cenario_divert`, `cenario_offfield` e `cenario_stopgo`.
+- Saída do `replay` na pasta da execução: `execucao.log`, `relatorio.csv` (UTF-8 com BOM, `;`, inclui coluna `classe`) e `resumo.md` (semente, perna recortada, desfecho esperado e fonte, mutações/caos/rota efetivos e invariantes quebradas no topo). As invariantes incluem `saldo` (< 0,5 centavo), `horimetro_logbook`, `pecas_limites`, `custo_manutencao`, `contrato_pago_uma_vez`, `contrato_falho`, `combustivel_pago`, `acidente` (em perda total), `cenario_refinish`, `cenario_divert`, `cenario_offfield` e `cenario_stopgo`, além de `desfecho` (`Esperado`, conferindo o `# Status Final:` do blackbox do replay).
 - Lote `fuzz`:
   - `--runs`: número de iterações (padrão `100`).
-  - `--flights`: arquivo `-input.jsonl.gz` ou pasta de sementes (repetível; padrão `%LOCALAPPDATA%\FlightCareer\sensor-logs`, ignorando com aviso arquivos em uso por outro processo na varredura de pasta).
+  - `--flights`: arquivo `-input.jsonl.gz` (com `@<início>` opcional, ex.: `arquivo.jsonl.gz@3290` ou `@auto`, para selecionar uma perna específica) ou pasta de sementes (repetível; padrão `%LOCALAPPDATA%\FlightCareer\sensor-logs`, ignorando com aviso arquivos em uso por outro processo na varredura de pasta).
+  - `--blackbox-dir`: pasta dos blackboxes originais usada para resolver o desfecho esperado de cada semente uma única vez antes do lote.
   - `--db-mode`: `memory` (padrão, mestre + clones isolados em memória com `Pooling=False`) ou `file` (cópia em arquivo por iteração).
   - `--max-failures`: interrompe o lote após N casos falhos (`0` = sem limite).
   - `--keep-failed-db`: salva `flightcareer.db` na pasta do caso falho.

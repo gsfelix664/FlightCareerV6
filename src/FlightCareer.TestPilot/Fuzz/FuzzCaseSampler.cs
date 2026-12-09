@@ -105,7 +105,9 @@ namespace FlightCareer.TestPilot.Fuzz
                 EscolhaMissao: missionPick,
                 Mutacoes: string.Join(";", mutations),
                 Caos: string.Join(";", chaos),
-                Estado: string.Join(";", state));
+                Estado: string.Join(";", state),
+                Inicio: string.IsNullOrWhiteSpace(seedFlight.Start) ? "auto" : seedFlight.Start,
+                Desfecho: string.IsNullOrWhiteSpace(seedFlight.Expect) ? "auto" : seedFlight.Expect);
         }
 
         private static int NextIndex(IRandomSource rng, int count)
