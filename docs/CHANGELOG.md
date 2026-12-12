@@ -4149,3 +4149,8 @@
 ## 2026-12-09 - B-9: ponta de asa de turboélice por geometria (Claude)
 - `wear_rules.json`: novas `touchdown_wingtip_strike_turboprop` (turboélice sem `highWing`: TBM, PC-12, King Air; 11/13/16°, ponta toca em ~12,4–13,5°) e `touchdown_wingtip_strike_highwing_turboprop` (turboélice com `highWing`: C208, DHC-6, C408, ATR 42/72, ES30, A400M; 14/17/20°, ponta toca em ~15° no A400M a ~21° no C208). O genérico `touchdown_wingtip_strike` (7/10/13,5°) passa a valer só para jato. Ângulo de toque = atan(altura da ponta ÷ (meia envergadura − meia bitola)); alturas de ponta estimadas (não constam nos POH).
 - `PontaDeAsa_LimitePorGeometria` com 4 casos de turboélice; cobertura passa a 52 regras por avião. 2.044 + 169 testes. Não testado no MSFS.
+
+## 2026-12-12 - B-6: resumo do blackbox mostra o pouso final (Claude)
+- O resumo gravava em "Touchdown FPM" o pior toque do voo (`FlightQualityService.TouchdownFPM`). Agora grava o pouso final (`LandingCycleTracker.TouchdownFpm`, com os quiques dele) e acrescenta `# Pior Toque: N fpm` só quando outro toque foi pior. A tela de logs mostra o pouso final e, na dica do cartão TOUCHDOWN, o pior toque.
+- A nota e o XP continuam pelo **pior** toque, de propósito (`xp-proficiencia.md`: a nota não pode ser "lavada" com um último pouso bom). Perda total não mudou. Blackboxes antigos continuam com o pior toque em "Touchdown FPM".
+- Teste novo no piloto de teste (toque e arremetida de 300 e de 100 fpm + pouso de 150): 2.044 + 171 testes. Replay do voo 1 de 06/12: 160 fpm no pouso final e 256 no pior toque (valores de 1 s, sem leitura rápida), nota 87% igual, auditoria 26 OK. Não testado no MSFS; dica da tela não conferida no app.

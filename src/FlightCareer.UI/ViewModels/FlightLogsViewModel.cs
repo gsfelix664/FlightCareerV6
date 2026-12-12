@@ -164,6 +164,12 @@ namespace FlightCareer.UI.ViewModels
                         if (double.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var d))
                             entry.TouchdownFpm = d;
                     }
+                    else if (line.StartsWith("# Pior Toque:"))
+                    {
+                        var s = line.Replace("# Pior Toque:", "").Replace("fpm", "").Trim();
+                        if (double.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var d))
+                            entry.WorstTouchdownFpm = d;
+                    }
                     else if (line.StartsWith("# Score de Qualidade:"))
                     {
                         var s = line.Replace("# Score de Qualidade:", "").Replace("%", "").Trim();

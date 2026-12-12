@@ -161,7 +161,11 @@ namespace FlightCareer.UI.Services
             }
         }
 
-        public void StopFlightLog(string summaryReason, double touchdownFpm = 0, double qualityScore = 100)
+        /// <summary>
+        /// Fecha o blackbox com o resumo. <paramref name="touchdownFpm"/> é o pouso final; <paramref name="worstTouchdownFpm"/>,
+        /// o pior toque do voo (o que vale para a nota), só aparece quando é pior que o pouso final (B-6).
+        /// </summary>
+        public void StopFlightLog(string summaryReason, double touchdownFpm = 0, double qualityScore = 100, double worstTouchdownFpm = 0)
         {
             lock (_lock)
             {
@@ -176,6 +180,10 @@ namespace FlightCareer.UI.Services
                     _writer.WriteLine($"# Status Final: {summaryReason}");
                     _writer.WriteLine($"# Duração Total: {totalMinutes.ToString("F1", inv)} min");
                     _writer.WriteLine($"# Touchdown FPM: {touchdownFpm.ToString("F0", inv)} fpm");
+                    if (Math.Round(worstTouchdownFpm) > Math.Round(touchdownFpm))
+                    {
+                        _writer.WriteLine($"# Pior Toque: {worstTouchdownFpm.ToString("F0", inv)} fpm");
+                    }
                     _writer.WriteLine($"# G-Force Range: {_minGForce.ToString("F2", inv)}G a {_maxGForce.ToString("F2", inv)}G");
                     _writer.WriteLine($"# Score de Qualidade: {qualityScore.ToString("F0", inv)}%");
                     _writer.WriteLine($"# Encerrado em: {_clock.Now:yyyy-MM-dd HH:mm:ss}");
