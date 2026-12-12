@@ -2151,7 +2151,7 @@ namespace FlightCareer.UI.Services
                 if (_pilot == null || _aircraft == null)
                 {
                     // Sem piloto/aeronave não há como saber se foi fora de pista: fecha o blackbox mesmo assim
-                    _telemetryLogger.StopFlightLog("VOO_CONCLUIDO", _qualityService.TouchdownFPM, _qualityService.GetQualityScore());
+                    _telemetryLogger.StopFlightLog("VOO_CONCLUIDO", _landingCycle.TouchdownFpm, _qualityService.GetQualityScore(), _qualityService.TouchdownFPM);
                     return;
                 }
 
@@ -2210,7 +2210,7 @@ namespace FlightCareer.UI.Services
                     AppErrorLog.Write("FlightMonitor.FinalizeFlightAsync (aeródromo do pouso)", ex);
                 }
 
-                _telemetryLogger.StopFlightLog(isOffFieldLanding ? "POUSO_FORCADO" : "VOO_CONCLUIDO", _qualityService.TouchdownFPM, _qualityService.GetQualityScore());
+                _telemetryLogger.StopFlightLog(isOffFieldLanding ? "POUSO_FORCADO" : "VOO_CONCLUIDO", _landingCycle.TouchdownFpm, _qualityService.GetQualityScore(), _qualityService.TouchdownFPM);
 
                 if (isOffFieldLanding)
                 {

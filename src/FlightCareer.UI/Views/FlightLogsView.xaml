@@ -206,7 +206,7 @@
                                     <Border Background="#141C24" CornerRadius="4" Padding="8,5" Margin="3,0">
                                         <StackPanel>
                                             <TextBlock Text="TOUCHDOWN" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Foreground="#8B9BAE" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding SelectedLog.TouchdownDisplay}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="#00E676" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                            <TextBlock Text="{Binding SelectedLog.TouchdownDisplay}" ToolTip="{Binding SelectedLog.TouchdownTooltip}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="#00E676" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Border>
                                     <Border Background="#141C24" CornerRadius="4" Padding="8,5" Margin="3,0">

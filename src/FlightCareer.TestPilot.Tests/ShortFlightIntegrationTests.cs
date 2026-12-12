@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using FlightCareer.Application.DTOs;
 using FlightCareer.Domain.Entities;
@@ -72,6 +74,50 @@ namespace FlightCareer.TestPilot.Tests
                 {
                     try { Directory.Delete(outDir, recursive: true); } catch { }
                 }
+            }
+        }
+
+        /// <summary>B-6: o resumo do blackbox traz o pouso final; o pior toque (o da nota) vai em linha própria só quando for outro.</summary>
+        [Theory]
+        [InlineData(300, "# Pior Toque: 300 fpm")]
+        [InlineData(100, null)]
+        public async Task TouchAndGo_BlackboxSummary_ShowsFinalLandingAndWorstTouchdown(double touchAndGoFpm, string? expectedWorstLine)
+        {
+            using var db = await TestCareerDatabase.CreateAsync();
+            string outDir = Path.Combine(Path.GetTempPath(), "FlightCareer-TestPilot-Out", Guid.NewGuid().ToString("N"));
+            try
+            {
+                var (inputs, frames) = ShortFlightScenario.Build(CreateDefaultSpec());
+                var jsonOptions = new JsonSerializerOptions
+                {
+                    IncludeFields = true,
+                    NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals
+                };
+
+                // Toque e arremetida de 5 s no meio do cruzeiro, bem longe da decolagem e do pouso final (150 fpm)
+                DateTime touchUtc = frames[frames.Count / 2].ReceivedUtc;
+                var withTouchAndGo = inputs.Select(i =>
+                {
+                    double sec = (i.Utc - touchUtc).TotalSeconds;
+                    if (i.Kind != "tel" || sec < 0 || sec >= 5) return i;
+                    var tel = i.Data.Deserialize<SimTelemetry>(jsonOptions);
+                    tel.OnGround = 1.0;
+                    tel.VerticalSpeed = sec < 1 ? -touchAndGoFpm : 0.0;
+                    return i with { Data = JsonSerializer.SerializeToElement(tel, jsonOptions) };
+                }).ToList();
+
+                var options = new ReplayOptions { DbPath = db.DbPath, OutDir = outDir, Seed = 7, Start = "auto" };
+                ReplayResult result = SingleThreadPump.Run(() => ReplayRunner.RunAsync(options, FlightTimeline.Build(withTouchAndGo, frames)));
+
+                Assert.True(result.Finished, "Voo não finalizou.");
+                string[] lines = File.ReadAllLines(result.BlackboxPath!);
+                Assert.Equal(2, lines.Count(l => l.Contains("TOQUE_1HZ")));
+                Assert.Contains("# Touchdown FPM: 150 fpm", lines);
+                Assert.Equal(expectedWorstLine, lines.SingleOrDefault(l => l.StartsWith("# Pior Toque:")));
+            }
+            finally
+            {
+                if (Directory.Exists(outDir)) { try { Directory.Delete(outDir, recursive: true); } catch { } }
             }
         }
 

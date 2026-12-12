@@ -1,17 +1,18 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-09 (94ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** **B-9 feita** (ponta de asa de turboélice por geometria em `wear_rules.json`: asa baixa 11/13/16°, asa alta 14/17/20°; o genérico de 7° fica só para jato; 2.044 + 169 testes). Antes: **B-11 feita** (toque pela telemetria de 1 s leva inclinação e nariz às peças: `SlowTouchdownEstimator.ContactBankDeg`/`ContactNoseUpDeg`; replay do voo 1 de 06/12 igual, 26 OK; 2.040 + 169 testes). Antes: **B-17 feita** (linha da pane no Hangar mostra o custo do clique: troca da peça ligada, não o preço da pane; `PilotAircraftWrapper.DefectRowRepairCost`). Antes: **H-4f feita** (spec do Claude, Gemini implementou, revisada com 2 correções e integrada; `docs/reviews/H-4f-revisao.md`). `replay --legs 2 [--refuel truck|none]` reproduz duas pernas seguidas no mesmo pipeline. O contrato vai da origem da perna 1 ao pouso da perna 2, e o caminhão do sim (`REQUEST_FUEL_KEY` injetado) cobra entre as pernas. A auditoria tem `p1.*`, `p2.*` e `cadeia_*` (contrato pago uma vez, horas somadas, combustível = gal × preço × mult., saldo, local). O `fuzz` sorteia cadeia em 15 % das sementes encadeáveis (hoje só `0542`). Corrigido junto: o preço do caminhão no `FlightMonitor` usava o relógio do PC (agora `IClock`). **Série H-4 completa (a–g).** Não testado no MSFS. **Não há P1 nem P2 no BACKLOG.**
+**Última atualização:** 2026-12-12 (95ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** **B-6 feita** (resumo do blackbox mostra o pouso final; `# Pior Toque` só quando outro toque foi pior; nota e XP seguem o pior toque, de propósito; 2.044 + 171 testes, replay do voo 1 de 06/12 com 26 OK). Antes: B-9, B-11, B-17 e a série H-4 completa (detalhes no CHANGELOG). Não testado no MSFS. **Não há P1 nem P2 no BACKLOG.**
 
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
-1. P3, na ordem: B-6, B-3, B-4. B-15 só se fecha com um voo de céu limpo no MSFS (gravado ou ao vivo): conferir `AMBIENT IN CLOUD`.
+1. P3, na ordem: B-3, B-4. B-15 só se fecha com um voo de céu limpo no MSFS (gravado ou ao vivo): conferir `AMBIENT IN CLOUD`.
 2. Dívida do piloto de teste (ver revisão da H-4f): `ReplayRunner.RunChainAsync` (~650 linhas) repete `RunAsync`; unificar antes de mexer de novo no fluxo de uma perna.
 
 ## Conferir no voo (MSFS)
+- B-6: voo com toque e arremetida: resumo do blackbox e tela de logs com o pouso final; pior toque na dica do cartão TOUCHDOWN.
 - B-9: turboélice (C208, TBM...) tocando com ~8–10° de inclinação não gera inspeção de ponta de asa.
 - B-11: voo com a leitura rápida parada: a linha `TOQUE_1HZ` do blackbox traz "inclinação X°, nariz Y°" plausíveis.
 - B-17: pane nativa ligada a peça quebrada: o botão da linha no Hangar = valor do diálogo de cobrança.
@@ -21,6 +22,7 @@ Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalida
 - H-4f: numa escala com o monitoramento desligado, chamar o caminhão pelo menu do MSFS; conferir a despesa "Combustível (caminhão do sim)" = galões × preço do dia e a perna seguinte iniciando sem "COMBUSTÍVEL DIVERGENTE".
 
 ## Notas
+- O `dotnet` pode responder em inglês: filtre testes também por `Passed!|Failed!` (o filtro do `AGENTS.md` § 3 só pega português e sai vazio).
 - Comandos do piloto de teste (`replay`, `fuzz`, `--repro`, `--start`, `--cut`, `--expect`, `--legs`, `--refuel`, `--state`, `--mutate`): `docs/agents/COMANDOS.md`; decisões no plano § 10.
 - `replay` num worktree precisa de `--db <banco do UI>` (o banco padrão e a pasta dos blackboxes originais são procurados ao lado dele).
 - Para exercitar cadeias no `fuzz`: `--flights "<sensor-logs>/20261208-0542-Cessna_C152-input.jsonl.gz@auto"` (com `--seed 7`, 2 cadeias em 20 casos).

@@ -54,6 +54,7 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private double _durationMinutes;
         [ObservableProperty] private string _status = "VOO_CONCLUIDO";
         [ObservableProperty] private double _touchdownFpm;
+        [ObservableProperty] private double _worstTouchdownFpm;
         [ObservableProperty] private double _qualityScore = 100;
         [ObservableProperty] private double _minGForce = 1.0;
         [ObservableProperty] private double _maxGForce = 1.0;
@@ -116,6 +117,9 @@ namespace FlightCareer.UI.ViewModels
 
         public string GForceRange => $"{MinGForce:F2}G a {MaxGForce:F2}G";
         public string TouchdownDisplay => $"{TouchdownFpm:F0} FPM";
+        public string TouchdownTooltip => WorstTouchdownFpm > TouchdownFpm
+            ? $"Pouso final: {TouchdownFpm:F0} FPM. Pior toque do voo: {WorstTouchdownFpm:F0} FPM (é o que vale para a nota)."
+            : $"Toque: {TouchdownFpm:F0} FPM.";
 
         public ObservableCollection<FlightTelemetryRecord> TelemetryRecords { get; } = new();
         [ObservableProperty] private ObservableCollection<PointLatLng> _mapRoutePoints = new();
