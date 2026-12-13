@@ -79,3 +79,35 @@ Os arquivos são gravados em `%LocalAppData%\FlightCareer\probe-logs\<yyyyMMdd-H
 - **`summary.txt`**: sumário executivo com contagens por status, aeronave, duração e lista explícita de SimVars rejeitadas.
 - **`values.csv`**: telemetria a cada 1 segundo das variáveis numéricas aceitas (`utc,sim_rate,marker,<slots...>`).
 - **`strings.csv`**: registro cronológico de mudanças em variáveis textuais (`utc,slot,valor`).
+
+---
+
+## 4. Modo `circuits` (Mapa Elétrico por Aeronave)
+
+Descobre automaticamente qual índice global (`circuit.N`) corresponde a cada tipo elétrico do MSFS (flap, GPS, piloto automático, luzes, pitot, transponder...) puxando e rearmando disjuntores e desconectando/reconectando circuitos no solo.
+
+### Pré-requisitos de segurança (validados antes de qualquer escrita)
+- Aeronave no solo (`SIM ON GROUND = 1`), parada (`GROUND VELOCITY < 1 kt`), freio de estacionamento acionado (`BRAKE PARKING POSITION = 1`) e todos os motores cortados (`GENERAL ENG COMBUSTION:1..4 = 0`). Caso contrário, encerra com código `2`.
+- Ligue bateria, aviônicos, luzes e aquecimento do pitot antes de iniciar para que as variáveis `CIRCUIT ... ON` / `LIGHT ... ON` gerem evidência.
+
+### Como rodar
+```bash
+# Varredura padrão (circuitos 1..60, métodos Breaker e Connection)
+dotnet run --project src/FlightCareer.SimVarProbe -- circuits
+
+# Apenas leitura: lista tipos declarados (ELECTRICAL CIRCUIT EXISTS) e estado dos circuitos
+dotnet run --project src/FlightCareer.SimVarProbe -- circuits --read-only
+
+# Teste interativo de um único disjuntor (para testar rearme no cockpit 3D; restaura ao sair)
+dotnet run --project src/FlightCareer.SimVarProbe -- circuits --pull 7
+
+# Ajustar limites e pular confirmação inicial
+dotnet run --project src/FlightCareer.SimVarProbe -- circuits --max-circuit 40 --settle-ms 800 --yes --out pasta/
+```
+
+### Saída e códigos de retorno
+Gravados em `%LocalAppData%\FlightCareer\probe-logs\<yyyyMMdd-HHmm>-circuits-<NOME_AERONAVE>\`:
+- **`circuits-report.csv`**: uma linha por circuito e método (`Breaker`, `Connection`) com aceitação, restauração, amperes antes/durante, tensão, chave, tipos, evidência e ruído.
+- **`electrical-map.json`**: bloco `electricalMap` pronto para o perfil da aeronave, além de listas `ambiguous` e `unmapped`.
+
+Códigos de saída: `0` concluído com restauração confirmada; `1` sem conexão com o MSFS ou erro de argumento; `2` condição de segurança não atendida; `3` alguma variável alterada não pôde ser confirmada como restaurada.

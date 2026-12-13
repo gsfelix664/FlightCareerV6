@@ -4178,3 +4178,10 @@
 - `MainViewModel` e `MissionsView.xaml`: aviso sticky `AEROPORTO FORA DO SIMULADOR` para contratos aceitos indisponíveis com devolução sem multa/pagamento, interceptação no `RemoveMission` e `EmptyBoardText` orientando translado quando a origem atual está fora do simulador.
 - Testes: 7 testes em `MissionAirportsTests.cs` e 11 testes em `SimAirportAvailabilityTests.cs`; `dotnet build src/FlightCareer.slnx` com 0 erros; `FlightCareer.Tests` (2.083/2.083) e `FlightCareer.TestPilot.Tests` (171/171) aprovados; `board-report --coverage --boards 5` com 0 missões fora do simulador. Não testado no MSFS; UI não vista na tela.
 - Revisão (Claude): APROVADO com 1 ajuste (`docs/reviews/F-2-revisao.md`): mensagem ao fim da devolução. Conferido com cópia do banco real: 0 missões para fora do simulador em 8 origens. Não conferido na tela; não testado no MSFS.
+
+
+## 2026-12-13 - Mapa de circuitos no SimVarProbe (F-3a) (Gemini)
+- `Domain/Sensors/Probe/Circuits/`: catálogo `CircuitTypeCatalog` (tipos `2..70`), modelos (`CircuitSnapshot`, `CircuitTrial`, resultados), analisador puro `CircuitMapAnalyzer`, construtor `ElectricalMapBuilder`, geradores `CircuitMapReportWriter` (`circuits-report.csv` e `electrical-map.json`) e trava `CircuitSafetyEvaluator`.
+- `SimVarProbe/CircuitMapSession.cs` e `Program.cs`: subcomando `circuits` com `--max-circuit`, `--settle-ms`, `--out`, `--read-only`, `--pull`, `--yes`, leitura `ONCE` fresca por rodada com uma definição por SimVar, escrita por `SetDataOnSimObject` e restauração obrigatória no `finally`/Ctrl+C.
+- Documentação atualizada em `tools/simvar_probe/README.md` e `docs/agents/COMANDOS.md`.
+- Testes novos em `src/FlightCareer.Tests/Sensors/Probe/CircuitMapTests.cs` (18 casos); `dotnet build src/FlightCareer.slnx` e `dotnet test src/FlightCareer.Tests` verdes após a última edição. Não testado no MSFS.
