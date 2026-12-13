@@ -76,10 +76,7 @@ namespace FlightCareer.Replay
             }
 
             bool simScenery = allAirports.Any(a => a.IsInSimulator);
-            if (simScenery)
-            {
-                allAirports = allAirports.Where(a => a.IsInSimulator).ToList();
-            }
+            allAirports = SimAirportAvailability.OnlyInSimulator(allAirports);
             Console.WriteLine($"[RADIUS-COVERAGE] {allAirports.Count:N0} aeroportos{(simScenery ? " (só cenário do simulador, como no app)" : "")}.");
 
             var byIcao = allAirports.ToDictionary(a => a.ICAO, StringComparer.OrdinalIgnoreCase);

@@ -79,11 +79,14 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private MissionSortOption _selectedSortOption = MissionSortOption.Pagamento;
         public IReadOnlyList<MissionSortOptionItem> SortOptions => MissionBoardSort.Options;
 
+        private const string DefaultEmptyBoardText = "Nenhuma missão encontrada para os filtros atuais. Tente expandir o raio de distância ou alternar os tipos de carga.";
         private AircraftLoadLimits? _activeAircraftLimits;
+        private readonly HashSet<Guid> _warnedUnavailableContracts = new();
         private readonly List<MissionDisplayItem> _allMissionDisplayItems = new();
         public ObservableCollection<MissionDisplayItem> FilteredMissions { get; } = new();
         public ObservableCollection<MissionDisplayItem> MapMissions { get; } = new();
         public ObservableCollection<MissionDisplayItem> BatchMissions { get; } = new();
+        [ObservableProperty] private string _emptyBoardText = DefaultEmptyBoardText;
         [ObservableProperty] private MissionBatchSummary _batchSummary = MissionBoardText.Batch(Array.Empty<MissionBatchEntry>());
         [ObservableProperty] private string _originWeatherDisplay = "METAR da origem: consultando...";
         [ObservableProperty] private string _activeAircraftSpecsDisplay = "Sem aeronave ativa";
@@ -695,6 +698,26 @@ namespace FlightCareer.UI.ViewModels
         {
             if (mission == null) return;
             if (!ActiveMissions.Contains(mission)) return;
+
+            bool isUnavailable = false;
+            try
+            {
+                var unavailable = await SimAirportAvailability.FindUnavailableContractsAsync(
+                    _context,
+                    new[] { mission },
+                    CurrentAirportICAO);
+                isUnavailable = unavailable.Count > 0;
+            }
+            catch (Exception ex)
+            {
+                Services.AppErrorLog.Write("MainViewModel.RemoveMission.CheckUnavailable", ex);
+            }
+
+            if (isUnavailable)
+            {
+                await ExecuteReturnUnavailableContractsAsync(new[] { mission.Id });
+                return;
+            }
 
             var missionDef = MissionCatalog.Shared.Get(mission.SubId);
             string missionGen = missionDef?.Generator ?? string.Empty;
@@ -1627,6 +1650,11 @@ namespace FlightCareer.UI.ViewModels
                 UpdateRemainingCapacity();
             });
 
+            if (!_flightMonitor.IsFlightActive)
+            {
+                await WarnUnavailableContractsAsync(acceptedMissions);
+            }
+
             var airport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == CurrentAirportICAO);
             if (airport != null)
             {
@@ -1650,6 +1678,14 @@ namespace FlightCareer.UI.ViewModels
 
                 var missions = await _missionGenerator.GenerateMissionsAsync(airport);
                 var missionList = missions.ToList();
+
+                string nextEmptyBoardText = (!airport.IsInSimulator && missionList.Count == 0)
+                    ? $"{airport.ICAO} não existe mais no simulador, então não há missões saindo daqui. Use o translado para levar o avião a outro aeroporto."
+                    : DefaultEmptyBoardText;
+                if (System.Windows.Application.Current?.Dispatcher != null)
+                    System.Windows.Application.Current.Dispatcher.Invoke(() => EmptyBoardText = nextEmptyBoardText);
+                else
+                    EmptyBoardText = nextEmptyBoardText;
 
                 bool boardUnchanged = preserveUiState
                     && string.Equals(previousAirport, CurrentAirportICAO, StringComparison.OrdinalIgnoreCase)
@@ -1709,10 +1745,153 @@ namespace FlightCareer.UI.ViewModels
             {
                 CurrentAirportName = "AEROPORTO NÃO LOCALIZADO";
                 OnPropertyChanged(nameof(CurrentLocation));
+                if (System.Windows.Application.Current?.Dispatcher != null)
+                    System.Windows.Application.Current.Dispatcher.Invoke(() => EmptyBoardText = DefaultEmptyBoardText);
+                else
+                    EmptyBoardText = DefaultEmptyBoardText;
             }
 
             // Atualizar dados da aeronave no briefing (para sincronizar localização/combustível)
             await RefreshBriefingAircraftAsync();
+        }
+
+        private async Task WarnUnavailableContractsAsync(IReadOnlyList<Mission> acceptedMissions)
+        {
+            try
+            {
+                if (acceptedMissions.Count == 0) return;
+
+                var unavailable = await SimAirportAvailability.FindUnavailableContractsAsync(
+                    _context,
+                    acceptedMissions,
+                    CurrentAirportICAO);
+
+                var toWarn = unavailable
+                    .Where(c => !_warnedUnavailableContracts.Contains(c.Mission.Id))
+                    .ToList();
+
+                if (toWarn.Count == 0) return;
+
+                foreach (var item in toWarn)
+                {
+                    _warnedUnavailableContracts.Add(item.Mission.Id);
+                }
+
+                string message;
+                if (toWarn.Count == 1)
+                {
+                    var only = toWarn[0];
+                    string title = string.IsNullOrWhiteSpace(only.Mission.Title) ? "Contrato" : only.Mission.Title.Trim();
+                    string icaos = string.Join(", ", only.MissingIcaos);
+                    message = $"O contrato \"{title}\" envolve aeroporto fora do simulador ({icaos}). Você pode devolver sem multa.";
+                }
+                else
+                {
+                    var lines = toWarn.Select(c =>
+                    {
+                        string title = string.IsNullOrWhiteSpace(c.Mission.Title) ? "Contrato" : c.Mission.Title.Trim();
+                        string icaos = string.Join(", ", c.MissingIcaos);
+                        return $"• {title} ({icaos})";
+                    });
+                    message = $"{toWarn.Count} contratos envolvem aeroportos fora do simulador:\n{string.Join("\n", lines)}\nVocê pode devolver sem multa.";
+                }
+
+                var ids = toWarn.Select(c => c.Mission.Id).ToList();
+                string actionLabel = toWarn.Count == 1 ? "Devolver contrato" : "Devolver contratos";
+                var actions = new List<AlertAction>
+                {
+                    new(actionLabel, () => _ = ExecuteReturnUnavailableContractsAsync(ids))
+                };
+
+                ShowFlightMessage("AEROPORTO FORA DO SIMULADOR", message, AlertKind.Warning, sticky: true, actions: actions);
+            }
+            catch (Exception ex)
+            {
+                Services.AppErrorLog.Write("MainViewModel.WarnUnavailableContracts", ex);
+            }
+        }
+
+        private async Task ExecuteReturnUnavailableContractsAsync(IReadOnlyCollection<Guid> ids)
+        {
+            try
+            {
+                await ReturnUnavailableContractsAsync(ids);
+            }
+            catch (Exception ex)
+            {
+                Services.AppErrorLog.Write("MainViewModel.ReturnUnavailableContracts", ex);
+            }
+        }
+
+        private async Task ReturnUnavailableContractsAsync(IReadOnlyCollection<Guid> ids)
+        {
+            if (ids == null || ids.Count == 0) return;
+
+            if (_flightMonitor.IsFlightActive)
+            {
+                Views.AppMessageBox.Show(
+                    "Há um voo em andamento. Termine ou cancele o monitoramento do voo antes de devolver contratos.",
+                    "Voo em andamento",
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Warning);
+                return;
+            }
+
+            string locationNote = string.IsNullOrWhiteSpace(CurrentAirportICAO)
+                ? "O avião permanece onde está."
+                : $"O avião fica em {CurrentAirportICAO}.";
+            string confirmMessage = ids.Count == 1
+                ? $"Devolver este contrato por aeroporto fora do simulador?\n\nO contrato será encerrado sem multa e sem pagamento. {locationNote}"
+                : $"Devolver os {ids.Count} contratos com aeroporto fora do simulador?\n\nOs contratos serão encerrados sem multa e sem pagamento. {locationNote}";
+
+            var confirm = Views.AppMessageBox.Show(
+                confirmMessage,
+                "Devolver Contrato",
+                System.Windows.MessageBoxButton.YesNo,
+                System.Windows.MessageBoxImage.Warning);
+
+            if (confirm != System.Windows.MessageBoxResult.Yes) return;
+
+            int returned = 0;
+            await using (var db = await _contextFactory.CreateDbContextAsync())
+            {
+                var pilot = await db.Pilots.AsNoTracking().FirstOrDefaultAsync(p => p.Name == PilotName);
+                if (pilot == null) return;
+
+                var idList = ids.Distinct().ToList();
+                var dbMissions = await db.Missions
+                    .Where(m => idList.Contains(m.Id) && m.IsAccepted && m.PilotId == pilot.Id)
+                    .ToListAsync();
+
+                if (dbMissions.Count > 0)
+                {
+                    var stillUnavailable = await SimAirportAvailability.FindUnavailableContractsAsync(
+                        db,
+                        dbMissions,
+                        CurrentAirportICAO);
+
+                    if (stillUnavailable.Count > 0)
+                    {
+                        foreach (var item in stillUnavailable)
+                        {
+                            db.Missions.Remove(item.Mission);
+                            _warnedUnavailableContracts.Remove(item.Mission.Id);
+                        }
+                        await db.SaveChangesAsync();
+                        returned = stillUnavailable.Count;
+                    }
+                }
+            }
+
+            await InitializeForPilotAsync(PilotName);
+
+            string doneMsg = returned switch
+            {
+                0 => "Nenhum contrato foi devolvido: o aeroporto voltou ao simulador ou o contrato já não está no manifesto.",
+                1 => "Contrato encerrado sem multa.",
+                _ => $"{returned} contratos encerrados sem multa."
+            };
+            Views.AppMessageBox.Show(doneMsg, "Devolver Contrato", returned > 0 ? Views.DialogKind.Success : Views.DialogKind.Info);
         }
 
         public async Task FetchRealMetarsForMissionsAsync()

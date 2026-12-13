@@ -96,6 +96,53 @@ namespace FlightCareer.Application.Services
                 await _context.SaveChangesAsync();
             }
 
+            // 1b. Com base sincronizada: remover do quadro missões que citam aeroporto fora do simulador
+            // e bloquear geração se a própria origem saiu do simulador (sem consumir _random)
+            if (await HasSimSceneryAsync())
+            {
+                var boardMissions = await _context.Missions
+                    .Where(m => m.OriginICAO == currentAirport.ICAO && !m.IsAccepted)
+                    .ToListAsync();
+
+                var identsToCheck = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                if (!string.IsNullOrWhiteSpace(currentAirport.ICAO))
+                {
+                    identsToCheck.Add(currentAirport.ICAO.Trim());
+                }
+
+                var airportsByMission = new List<(Mission Mission, IReadOnlyList<string> Airports)>(boardMissions.Count);
+                foreach (var m in boardMissions)
+                {
+                    var mAirports = MissionAirports.ForBoard(m);
+                    airportsByMission.Add((m, mAirports));
+                    foreach (var icao in mAirports)
+                    {
+                        identsToCheck.Add(icao);
+                    }
+                }
+
+                var missingIcaos = await SimAirportAvailability.FindMissingAsync(_context, identsToCheck);
+
+                if (missingIcaos.Count > 0 && boardMissions.Count > 0)
+                {
+                    var toRemoveMissing = airportsByMission
+                        .Where(x => x.Airports.Any(missingIcaos.Contains))
+                        .Select(x => x.Mission)
+                        .ToList();
+
+                    if (toRemoveMissing.Count > 0)
+                    {
+                        _context.Missions.RemoveRange(toRemoveMissing);
+                        await _context.SaveChangesAsync();
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(currentAirport.ICAO) && missingIcaos.Contains(currentAirport.ICAO.Trim()))
+                {
+                    return new List<Mission>();
+                }
+            }
+
             // 2. Simular Tráfego Virtual (Outros pilotos aceitando missões)
             // Se as missões existentes forem muito antigas, removemos algumas aleatoriamente
             var currentMktMissions = await _context.Missions
