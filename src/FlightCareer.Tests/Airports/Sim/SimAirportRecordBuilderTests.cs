@@ -46,6 +46,26 @@ namespace FlightCareer.Tests.Airports.Sim
             Assert.Equal(1640, result.Runways[0].LengthFt);
         }
 
+        [Theory]
+        [InlineData("SDNY", "Aeroclube de Ushuaia", "Aeroclube de Nova Iguaçu", "Nova Iguaçu")]
+        [InlineData("SDNY", "Nome Novo do Simulador", "Nome Novo do Simulador", "Nova Iguaçu")]
+        [InlineData("SAWO", "Aeroclube de Ushuaia", "Aeroclube de Ushuaia", "Aeroclube de Ushuaia")]
+        public void Builder_NomeTrocadoPelaTraducao_Corrige(string icao, string simName, string expectedName, string expectedCity)
+        {
+            var existing = new Airport { Id = Guid.NewGuid(), ICAO = icao, Name = "x", City = "Aeroclube de Ushuaia" };
+            var detail = new SimAirportDetail(
+                Ident: icao, Region: "SB", Name: simName, Latitude: -22.7, Longitude: -43.4, AltitudeM: 16,
+                Approaches: 0, Jetways: 0, TowerLatitude: 0, TowerLongitude: 0,
+                Runways: new List<SimRunwayData> { new(LengthM: 1050, WidthM: 28, SurfaceCode: 4, "", "") });
+
+            var result = SimAirportRecordBuilder.Build(
+                detail, "fp", existing, existingRunways: Array.Empty<Runway>(),
+                rules: s_rules, tagsFor: EmptyTags, nowUtc: DateTime.UtcNow);
+
+            Assert.Equal(expectedName, result!.Airport.Name);
+            Assert.Equal(expectedCity, result.Airport.City);
+        }
+
         [Fact]
         public void Builder_SemPista1000ft_RetornaNulo()
         {

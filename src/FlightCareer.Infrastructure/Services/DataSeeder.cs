@@ -178,7 +178,7 @@ namespace FlightCareer.Infrastructure.Services
 
         /// <summary>
         /// Corrige nomes e cidades com acentos quebrados (a base do Little Navmap traz parte dos textos do MSFS em UTF-8
-        /// lido como Latin-1). Idempotente: texto correto não muda. Devolve quantos aeroportos foram corrigidos.
+        /// lido como Latin-1) e nomes trocados pela tradução do MSFS (<see cref="AirportNameCorrections"/>). Idempotente: texto correto não muda. Devolve quantos aeroportos foram corrigidos.
         /// </summary>
         public async Task<int> RepairAirportTextAsync()
         {
@@ -191,15 +191,16 @@ namespace FlightCareer.Infrastructure.Services
             var updates = new List<(string Id, string Name, string City)>();
             using (var selectCmd = connection.CreateCommand())
             {
-                // Só linhas com caractere fora do ASCII
-                selectCmd.CommandText = "SELECT Id, Name, City FROM Airports WHERE Name GLOB '*[^ -~]*' OR City GLOB '*[^ -~]*';";
+                // Só linhas com caractere fora do ASCII ou com o nome trocado pela tradução do MSFS
+                selectCmd.CommandText = "SELECT Id, Name, City, ICAO FROM Airports WHERE Name GLOB '*[^ -~]*' OR City GLOB '*[^ -~]*' OR Name LIKE '%Ushuaia%' OR City LIKE '%Ushuaia%';";
                 using var reader = await selectCmd.ExecuteReaderAsync();
                 while (await reader.ReadAsync())
                 {
                     string name = reader.IsDBNull(1) ? "" : reader.GetString(1);
                     string city = reader.IsDBNull(2) ? "" : reader.GetString(2);
-                    string fixedName = MojibakeRepair.Fix(name);
-                    string fixedCity = MojibakeRepair.Fix(city);
+                    string icao = reader.IsDBNull(3) ? "" : reader.GetString(3);
+                    string fixedName = AirportNameCorrections.FixName(icao, MojibakeRepair.Fix(name));
+                    string fixedCity = AirportNameCorrections.FixCity(icao, MojibakeRepair.Fix(city));
                     if (fixedName != name || fixedCity != city) updates.Add((reader.GetString(0), fixedName, fixedCity));
                 }
             }

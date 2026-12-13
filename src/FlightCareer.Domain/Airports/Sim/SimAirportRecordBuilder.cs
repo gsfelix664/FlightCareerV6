@@ -107,7 +107,8 @@ namespace FlightCareer.Domain.Airports.Sim
             string finalName = !string.IsNullOrWhiteSpace(d.Name)
                 ? d.Name.Trim()
                 : (!string.IsNullOrWhiteSpace(existing?.Name) ? existing!.Name : "Aeródromo MSFS");
-            airport.Name = finalName;
+            airport.Name = AirportNameCorrections.FixName(d.Ident, finalName);
+            airport.City = AirportNameCorrections.FixCity(d.Ident, airport.City);
 
             airport.Latitude = d.Latitude;
             airport.Longitude = d.Longitude;
