@@ -14,6 +14,7 @@
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
 | B-15 | P3 | 08/12 (H-4d) | Conferir: `AMBIENT IN CLOUD` vem 1 em ~90 % dos pacotes dos 3 voos gravados, inclusive no solo (C152: 239 de 250) com visibilidade de 7 km. O usuário confirmou que havia nuvens (08/12), então pode estar certo; num voo de céu limpo, conferir se vai a 0 no solo e no ar (senão todo pouso ganha o bônus de XP "Condições IMC") | `FlightMonitor` (`_approachEnvHistory`), `XpCalculator.cs:134` |
+| B-21 | P3 | 13/12 (F-3a) | Teste intermitente (~1 em 12): a saúde da barra e o agregado das peças diferem em 0,01 (87,86 × 87,85) por arredondamento. Depende da semente (`aircraft.Id.GetHashCode()`, Guid sorteado no teste). Sem efeito visível no jogo; alinhar o arredondamento ou fixar o Guid no teste | `B16ProvisionedPartsAlignmentTests.cs` (`AssertAlignedAndStable`), `PartMigrationService.AlignComponentsToParts` |
 
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |
@@ -46,7 +47,7 @@
 | ID | Item | Onde |
 |---|---|---|
 | F-1 | **Piloto de teste sem interface**: H-1 e H-2 prontos (2026-12-06: `FlightCareer.TestPilot replay`, voo 1 pago e auditado). Faltam H-3 (mutações e caos com semente) e H-4 (gerador sintético e lote `fuzz`). A TP-0 fica só para ver o voo na tela | `plans/piloto-teste-automatico.md` § 10 |
-| F-3 | Panes por disjuntor/circuito, mapa elétrico, flap elétrico × mecânico | `plans/iluminacao-panes-disjuntor.md` |
+| F-3 | Panes por disjuntor/circuito, mapa elétrico, flap elétrico × mecânico. **F-3a pronta** (2026-12-13: `SimVarProbe circuits`); falta rodar no MSFS (C152, C172) e depois domínio (F-3b) e atuação (F-3c) | `plans/iluminacao-panes-disjuntor.md` |
 | F-4 | Perda de desempenho na faixa amarela (depende do teste § 3) | `plans/perda-desempenho-amarelo.md` § 2 |
 | F-5 | Peças: perda econômica F4.2b/F4.3; MEL, calendário 24 meses, cascatas, TBO, top overhaul | `plans/pecas-desgaste-falhas.md`, `pecas-sugestoes-usuario.md` |
 | F-6 | Taxas/solo F2–F4 (GPU, degelo, pushback) | `plans/taxas-aeroporto-servicos-solo.md` § 5 |
