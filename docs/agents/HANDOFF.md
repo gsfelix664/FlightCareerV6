@@ -1,14 +1,16 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-13 (98ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** **F-2 (AIRSIM-3) feita**: quadro e bots só usam aeroportos do simulador, e contrato aceito com aeroporto sumido é devolvido sem multa (2.083 + 171 testes; conferido com cópia do banco, não na tela). Antes: B-3, B-4, B-6, B-9, B-11, B-17, B-20 e a série H-4 (CHANGELOG). Não testado no MSFS. **Não há P1 nem P2 no BACKLOG.**
+**Última atualização:** 2026-12-13 (99ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** **F-3a feita**: `SimVarProbe circuits` descobre o mapa elétrico de cada avião (puxa e rearma cada disjuntor no solo). Não testado no MSFS. Antes: F-2, B-3 a B-20 e a série H-4 (CHANGELOG). **Não há P1 nem P2 no BACKLOG**; o teste B-21 falha às vezes (~1 em 12), não é regressão.
 
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
-1. Só resta o bug B-15 (P3), que se fecha com um voo de céu limpo no MSFS (gravado ou ao vivo): conferir `AMBIENT IN CLOUD`. Sem o voo, seguir para as funcionalidades do BACKLOG: a próxima é a F-3 (panes por disjuntor/circuito, `plans/iluminacao-panes-disjuntor.md`); ler o plano e separar o que não depende do MSFS.
+1. **No MSFS (usuário), C152 e C172 G1000:** solo, freio, motor cortado, bateria/aviônicos/luzes/pitot ligados: `dotnet run --project src/FlightCareer.SimVarProbe -- circuits --read-only`, depois sem `--read-only`; por fim `--pull <n>` num circuito mapeado, rearmando no cockpit 3D (ver se `Pulled` volta a 0). Saída em `%LocalAppData%\FlightCareer\probe-logs\`.
+   - Com os mapas: gravar `electricalMap` nos perfis e seguir para a F-3b/F-3c (`plans/iluminacao-panes-disjuntor.md`; todas as decisões tomadas na § 7).
+   - Sem o MSFS: F-3b só com lógica pura (estado do disjuntor, sorteio transitória × persistente, insistência no rearme) ou B-21. B-15 continua à espera de um voo de céu limpo.
 2. Dívida do piloto de teste (ver revisão da H-4f): `ReplayRunner.RunChainAsync` (~650 linhas) repete `RunAsync`; unificar antes de mexer de novo no fluxo de uma perna.
 
 ## Conferir no voo (MSFS)
@@ -36,4 +38,4 @@ Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalida
 - Permissão local (`.claude/settings.local.json`, fora do git): o Claude pode fazer commit/merge com `FC_ALLOW_PROTECTED=1` (liberado pelo usuário em 2026-12-09).
 - PC do escritório: 4 GB, sem MSFS. SDK 2024 em `C:\MSFS 2024 SDK`.
 - Logs: blackbox `src/FlightCareer.UI/bin/Debug/net10.0-windows/logs/flights/`; erros `.../logs/app-errors.log`; REC `%LocalAppData%\FlightCareer\sensor-logs\`.
-- Worktree do Gemini `C:/PROJETOS/FLIGHTCAREERV6-gemini` (branch `feat/f2-missoes-so-simulador`) já integrado: pode ser reaproveitado.
+- Worktree do Gemini `C:/PROJETOS/FLIGHTCAREERV6-gemini` (branch `feat/f3a-mapa-circuitos`) já integrado: pode ser reaproveitado.

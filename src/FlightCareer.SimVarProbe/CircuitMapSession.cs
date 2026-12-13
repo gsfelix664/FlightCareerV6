@@ -41,6 +41,9 @@ namespace FlightCareer.SimVarProbe
         private Thread? _messageLoopThread;
         private volatile bool _connected;
         private volatile bool _stopRequested;
+
+        // Durante a restauração final, o Ctrl+C não pode cancelar as leituras de conferência.
+        private volatile bool _restoring;
         private int _nextDefId = BaseDefId;
         private int _nextWriteDefId = BaseWriteDefId;
         private int _nextReqId = BaseReqId;
@@ -226,6 +229,7 @@ namespace FlightCareer.SimVarProbe
             };
             _messageLoopThread.Start();
 
+            int exitCode;
             bool restoreOk = true;
             try
             {
@@ -236,26 +240,26 @@ namespace FlightCareer.SimVarProbe
 
                 if (_config.ReadOnly)
                 {
-                    return RunReadOnly();
+                    exitCode = RunReadOnly();
                 }
-
                 // Trava de segurança obrigatória antes de qualquer escrita (inclusive --pull)
-                if (!CheckSafety(out int safetyExit))
+                else if (!CheckSafety())
                 {
-                    return safetyExit;
+                    exitCode = 2;
                 }
-
-                if (_config.PullCircuit.HasValue)
+                else if (_config.PullCircuit.HasValue)
                 {
-                    return RunPullSingle(_config.PullCircuit.Value);
+                    exitCode = RunPullSingle(_config.PullCircuit.Value);
                 }
-
-                return RunFullScan();
+                else
+                {
+                    exitCode = RunFullScan();
+                }
             }
             catch (OperationCanceledException)
             {
                 Console.WriteLine("\n[Circuits] Operação interrompida pelo usuário.");
-                return 0;
+                exitCode = 0;
             }
             finally
             {
@@ -270,6 +274,8 @@ namespace FlightCareer.SimVarProbe
                     Console.Error.WriteLine("[Circuits] ERRO: Nem todas as variáveis alteradas puderam ser confirmadas como restauradas (código 3).");
                 }
             }
+
+            return restoreOk ? exitCode : 3;
         }
 
         private int RunReadOnly()
@@ -349,13 +355,19 @@ namespace FlightCareer.SimVarProbe
 
             Console.WriteLine($"Estado inicial do circuito {circuit}: Pulled={FmtBool(origPulled)}, On={FmtBool(initial.Get(onSlot))}, Volts={FmtNum(initial.Get($"ELECTRICAL CIRCUIT VOLTAGE:{circuit}"), "F1")}, Amps={FmtNum(initial.Get(ampsSlot), "F2")}");
 
-            if (!ConfirmProceed("Certifique-se de que bateria, aviônicos, luzes e pitot estão ligados para observar o circuito."))
+            if (!ConfirmProceed("Certifique-se de que bateria, aviônicos, luzes e pitot estão ligados para observar o circuito e pressione Enter..."))
             {
                 return 0;
             }
 
+            // O piloto pode ter mexido no avião enquanto o console esperava o Enter.
+            if (!CheckSafety())
+            {
+                return 2;
+            }
+
             WriteAndTrack(breakerSlot, "Bool", origPulled.Value, 1.0);
-            Console.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] {breakerSlot} gravado para 1. Recompile/rearme no cockpit 3D e pressione Enter para restaurar e sair...");
+            Console.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] {breakerSlot} gravado para 1. Rearme no cockpit 3D para testar; Enter restaura e sai.");
 
             double? lastPulled = null;
             double? lastOn = null;
@@ -413,8 +425,8 @@ namespace FlightCareer.SimVarProbe
                 Thread.Sleep(100);
             }
 
-            bool restored = RestoreAndVerify(breakerSlot, origPulled.Value);
-            return restored ? 0 : 3;
+            // A restauração e o código 3 ficam no finally de Run (vale também para Ctrl+C).
+            return 0;
         }
 
         private int RunFullScan()
@@ -460,10 +472,16 @@ namespace FlightCareer.SimVarProbe
             Console.WriteLine($"Slots de evidência aceitos pelo simulador: {acceptedEvidenceSlots.Count}/{candidateEvidenceSlots.Count}");
 
             var trialResults = new List<CircuitTrialResult>();
-            bool restoreFailure = false;
+            int exitCode = 0;
 
             for (int n = 1; n <= _config.MaxCircuit && !_stopRequested && _connected; n++)
             {
+                if (!CheckSafety())
+                {
+                    exitCode = 2;
+                    break;
+                }
+
                 var circuitSlots = GetCircuitSlots(n);
                 var allRoundSlots = new List<(string Slot, string Unit)>(circuitSlots.Count + acceptedEvidenceSlots.Count);
                 allRoundSlots.AddRange(circuitSlots);
@@ -492,12 +510,11 @@ namespace FlightCareer.SimVarProbe
                         allRoundSlots);
                     trialResults.Add(res);
                     breakerAccepted = res.WriteAccepted;
-                    if (!res.Restored)
-                    {
-                        restoreFailure = true;
-                    }
-
                     PrintTrialLine(res);
+                    if (!EnsureRestored(res, $"CIRCUIT BREAKER PULLED:{n}", origPulled.Value))
+                    {
+                        break;
+                    }
                 }
                 else
                 {
@@ -537,12 +554,11 @@ namespace FlightCareer.SimVarProbe
                         beforeConn,
                         allRoundSlots);
                     trialResults.Add(res);
-                    if (!res.Restored)
-                    {
-                        restoreFailure = true;
-                    }
-
                     PrintTrialLine(res);
+                    if (!EnsureRestored(res, $"CIRCUIT CONNECTION ON:{n}", connNow.Value))
+                    {
+                        break;
+                    }
                 }
                 else
                 {
@@ -567,7 +583,33 @@ namespace FlightCareer.SimVarProbe
 
             PrintSummary(trialResults, buildResult, outputDir, csvPath, jsonPath);
 
-            return restoreFailure ? 3 : 0;
+            return exitCode;
+        }
+
+        /// <summary>
+        /// Se a variável não voltou, tenta de novo; se ainda assim não voltar, a varredura para
+        /// (não deixa outros disjuntores puxados). O código 3 sai da restauração final.
+        /// </summary>
+        private bool EnsureRestored(CircuitTrialResult result, string controlSlot, double originalValue)
+        {
+            if (result.Restored)
+            {
+                return true;
+            }
+
+            // Ctrl+C ou simulador fechado: quem restaura e confere é o finally de Run.
+            if (_stopRequested || !_connected)
+            {
+                return false;
+            }
+
+            if (RestoreAndVerify(controlSlot, originalValue))
+            {
+                return true;
+            }
+
+            Console.Error.WriteLine("[Circuits] Varredura interrompida: o simulador não aceitou restaurar o circuito.");
+            return false;
         }
 
         private CircuitTrialResult ExecuteSingleTrial(
@@ -618,7 +660,7 @@ namespace FlightCareer.SimVarProbe
         private void WaitUntilControlValue(string slot, bool expectedHigh, int timeoutMs)
         {
             var sw = Stopwatch.StartNew();
-            while (sw.ElapsedMilliseconds < timeoutMs && !_stopRequested && _connected)
+            while (sw.ElapsedMilliseconds < timeoutMs && (!_stopRequested || _restoring) && _connected)
             {
                 var snap = ReadSnapshotFresh(new[] { (slot, "Bool") }, 300);
                 double? val = snap.Get(slot);
@@ -633,6 +675,11 @@ namespace FlightCareer.SimVarProbe
         private void SleepInterruptible(int ms)
         {
             if (ms <= 0) return;
+            if (_restoring)
+            {
+                Thread.Sleep(ms);
+                return;
+            }
             try
             {
                 _stopCts.Token.WaitHandle.WaitOne(ms);
@@ -643,22 +690,20 @@ namespace FlightCareer.SimVarProbe
             }
         }
 
-        private bool CheckSafety(out int exitCode)
+        private bool CheckSafety()
         {
             var snap = ReadSnapshotFresh(CircuitSafetyEvaluator.RequiredSlots, 2000);
             var safety = CircuitSafetyEvaluator.Evaluate(snap);
             if (!safety.IsSafe)
             {
-                Console.Error.WriteLine("CONDIÇÃO DE SEGURANÇA NÃO ATENDIDA — nenhuma escrita foi feita:");
+                Console.Error.WriteLine("CONDIÇÃO DE SEGURANÇA NÃO ATENDIDA — nada mais será gravado:");
                 foreach (string reason in safety.Reasons)
                 {
                     Console.Error.WriteLine($"  - {reason}");
                 }
-                exitCode = 2;
                 return false;
             }
 
-            exitCode = 0;
             return true;
         }
 
@@ -789,7 +834,7 @@ namespace FlightCareer.SimVarProbe
                 }
             }
 
-            round.Wait(timeoutMs, _stopCts.Token);
+            round.Wait(timeoutMs, _restoring ? CancellationToken.None : _stopCts.Token);
 
             foreach (int reqId in reqIds)
             {
@@ -920,6 +965,7 @@ namespace FlightCareer.SimVarProbe
 
             Console.WriteLine();
             Console.WriteLine($"[Circuits] Restaurando {pending.Count} variável(is) pendente(s)...");
+            _restoring = true;
             bool allOk = true;
             foreach (var kvp in pending)
             {

@@ -1,6 +1,6 @@
 # Plano — Iluminação no Hangar e panes por disjuntor/circuito
 
-Criado em 2026-11-16 (Claude). **Estado (conferido em 2026-11-25):** parcial — lâmpadas como peças do grupo Iluminação e MEL noturna só com aviso (decisões 1–3 da § 7, 2026-11-17). Não implementado: panes por disjuntor/circuito e atuação no sim (§§ 3, 4 e F4), que dependem de teste no MSFS e das decisões 4 e 5 da § 7. Estado atual: `docs/sistemas/pecas.md`.
+Criado em 2026-11-16 (Claude). **Estado (conferido em 2026-11-25):** parcial — lâmpadas como peças do grupo Iluminação e MEL noturna só com aviso (decisões 1–3 da § 7, 2026-11-17). Não implementado: panes por disjuntor/circuito e atuação no sim (§§ 3, 4 e F4), que dependem do mapa de circuitos por avião (ferramenta pronta na F-3a; falta rodar no MSFS). Decisões da § 7 todas tomadas (2026-12-13). Estado atual: `docs/sistemas/pecas.md`.
 Origem: `docs/plans/sensor-research/variaveis-eletrica.md` (disjuntores, circuitos, linhas e relés graváveis no sistema elétrico v2) e a próxima fase do `AGENTS.md` › 7 ("Avaliar aviônicos: disjuntores por aeronave no MSFS 2024").
 
 ## 1. Objetivos
@@ -47,7 +47,11 @@ São duas panes diferentes, com causa, sintoma, procedimento e reparo diferentes
     "source":   "Electrical System Debug (Developer Mode) — C152 2026-11-xx"
   }
   ```
-- Levantamento: Developer Mode › Electrical System Debug + `ELECTRICAL CIRCUIT EXISTS:n` (o SimVarProbe pode listar os circuitos existentes). Começar pelo C152, C172 G1000, Baron, TBM.
+- **Como os índices funcionam (SDK 2024, conferido em 2026-12-13):**
+  - `ELECTRICAL CIRCUIT EXISTS:t`: `t` é o **tipo** do circuito (tabela Circuit Types do SDK: 3 = flap, 5 = piloto automático, 7 = pitot, 45 = GPS...), não o número do circuito.
+  - `CIRCUIT BREAKER PULLED:n`, `CIRCUIT CONNECTION ON:n` e `CIRCUIT SWITCH ON:n`: `n` é o índice **global** (`circuit.N` do `systems.cfg`). São graváveis pela documentação e, no sistema v2+, dispensam o barramento: não é preciso evento de toggle (a provar no sim).
+  - `CIRCUIT <TIPO> ON:k`: `k` é o índice **local ao tipo** (0 = todos do tipo).
+- Levantamento: `SimVarProbe circuits` (F-3a, 2026-12-13; uso em `tools/simvar_probe/README.md`): puxa cada disjuntor, vê qual tipo caiu e rearma. Conferência: Developer Mode › Electrical System Debug. Começar pelo C152, C172 G1000, Baron, TBM.
 - Aeronave sem o mapa: a pane cai no efeito atual (ou só no app, `effect: None`). Nunca chutar índice.
 
 ## 4. Atuação no sim (UI/Services)
@@ -87,7 +91,11 @@ São duas panes diferentes, com causa, sintoma, procedimento e reparo diferentes
 4. Flap: confirmar as duas panes (elétrica por disjuntor/fusível e mecânica por travamento), o rearme único e o sorteio transitória × persistente (§ 2.1).
 5. O piloto pode "rearmar" um disjuntor em pane uma vez (como na vida real, com risco) ou o watchdog sempre puxa de novo?
 
-**Decididas pelo usuário (2026-11-17):** 1. Iluminação = peças dentro do Elétrico. 2. Tudo halógena (sem campo LED). 3. MEL noturna só avisa por ora. 4 e 5 (flap elétrico × mecânico e rearme) continuam abertos.
+**Decididas pelo usuário (2026-11-17):** 1. Iluminação = peças dentro do Elétrico. 2. Tudo halógena (sem campo LED). 3. MEL noturna só avisa por ora. 4 e 5: decididas em 2026-12-13 (abaixo).
+
+**Decididas pelo usuário (2026-12-13):**
+- **4. Flap com duas panes** (§ 2.1 confirmada): elétrica (o disjuntor do motor do flap salta; reparo barato; só em avião com o circuito mapeado) e mecânica (travamento atual; reparo caro).
+- **5. Rearme conforme a causa:** sorteio; transitória = o rearme resolve; persistente = salta de novo em segundos; insistir depois disso traz risco de dano maior na fiação. Confirma a decisão de 2026-11-16 (`sensor-research/eventos-eletricos.md` § 4.1).
 
 ## 8. Testes previstos
 - `ElectricalMap_SemMapa_UsaEfeitoAtual`.

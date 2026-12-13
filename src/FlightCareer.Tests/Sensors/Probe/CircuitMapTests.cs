@@ -325,6 +325,25 @@ namespace FlightCareer.Tests.Sensors.Probe
         }
 
         [Fact]
+        public void Build_UmTipoComVariosIndicesLocais_ContinuaMapeado()
+        {
+            var gps = CircuitTypeCatalog.ByMapKey["gps"];
+            var trials = new[]
+            {
+                new CircuitTrialResult(
+                    12, CircuitTrialMethod.Breaker, true, true, 1.0, 0.0, 28.0, true,
+                    new[] { new CircuitTypeMatch(gps, 1), new CircuitTypeMatch(gps, 2) },
+                    new[] { "BREAKER GPS:1", "BREAKER GPS:2" },
+                    Array.Empty<string>())
+            };
+
+            var built = ElectricalMapBuilder.Build(trials);
+
+            Assert.Equal(12, built.Circuits["gps"]);
+            Assert.Empty(built.Ambiguous);
+        }
+
+        [Fact]
         public void Build_TipoExistenteSemCircuito_VaiParaUnmapped()
         {
             var gps = CircuitTypeCatalog.ByMapKey["gps"];

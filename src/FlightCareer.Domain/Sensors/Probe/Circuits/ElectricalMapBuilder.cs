@@ -37,7 +37,7 @@ namespace FlightCareer.Domain.Sensors.Probe.Circuits
                     continue;
                 }
 
-                if (mergedMatches.Count > 1)
+                if (mergedMatches.Select(m => m.Type.Number).Distinct().Count() > 1)
                 {
                     var typeKeys = mergedMatches
                         .Select(m => m.Type.MapKey)
@@ -55,8 +55,10 @@ namespace FlightCareer.Domain.Sensors.Probe.Circuits
                     continue;
                 }
 
+                // Um só tipo com vários índices locais continua sendo um tipo: o índice local é que fica indefinido.
                 var onlyMatch = mergedMatches[0];
-                unambiguous.Add(new CircuitCandidate(circuitGroup.Key, onlyMatch.Type, onlyMatch.LocalIndex));
+                int? localIndex = mergedMatches.Count == 1 ? onlyMatch.LocalIndex : null;
+                unambiguous.Add(new CircuitCandidate(circuitGroup.Key, onlyMatch.Type, localIndex));
             }
 
             // Atribui chaves (com, com2, com3...) por ordem de índice local e fallback pelo global.
