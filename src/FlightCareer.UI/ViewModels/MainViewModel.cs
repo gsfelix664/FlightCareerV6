@@ -141,6 +141,10 @@ namespace FlightCareer.UI.ViewModels
                         {
                             await System.Windows.Application.Current.Dispatcher.InvokeAsync(() => value.ApplyRealMetar(metar));
                         }
+                        else
+                        {
+                            await System.Windows.Application.Current.Dispatcher.InvokeAsync(() => value.ApplyMetarUnavailable());
+                        }
                     });
                 }
             }
@@ -1731,6 +1735,10 @@ namespace FlightCareer.UI.ViewModels
                         if (metars.TryGetValue(item.DestinationICAO, out var metar))
                         {
                             item.ApplyRealMetar(metar);
+                        }
+                        else if (!item.IsRealMetarLoaded) // falha passageira da NOAA não apaga o METAR já mostrado
+                        {
+                            item.ApplyMetarUnavailable();
                         }
                     }
 

@@ -1,4 +1,5 @@
 using FlightCareer.Domain.Missions;
+using FlightCareer.Domain.Weather;
 using CommunityToolkit.Mvvm.ComponentModel;
 using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
@@ -262,7 +263,7 @@ namespace FlightCareer.UI.ViewModels
             get
             {
                 if (string.IsNullOrWhiteSpace(RawMetar))
-                    return $"Consultando transmissão METAR oficial da NOAA para {DestinationICAO}...";
+                    return WeatherSummary;
 
                 if (IsNearestStationMetar)
                     return $"📡 METAR REAL VIA {WeatherStationIcao} (Estação mais próxima do destino):\n{RawMetar}";
@@ -282,6 +283,26 @@ namespace FlightCareer.UI.ViewModels
             IsNearestStationMetar = metar.IsNearestStation;
             WeatherStationIcao = metar.IsNearestStation ? (metar.NearestStationIcao ?? metar.Icao) : metar.Icao;
             DestWindDisplay = MissionBoardText.Wind(metar.WindDir, metar.WindSpeedKt, metar.WindGustKt);
+
+            OnPropertyChanged(nameof(WeatherDisplay));
+            OnPropertyChanged(nameof(WeatherBadgeBg));
+            OnPropertyChanged(nameof(WeatherBadgeBorder));
+            OnPropertyChanged(nameof(WeatherTooltip));
+            OnPropertyChanged(nameof(FlightRulesDisplay));
+            OnPropertyChanged(nameof(FlightRulesColor));
+        }
+
+        public void ApplyMetarUnavailable()
+        {
+            WeatherCategory = "---";
+            WeatherColor = "#8B9BAE";
+            WeatherIcon = "🌐";
+            RawMetar = string.Empty;
+            WeatherSummary = $"METAR indisponível (sem estação a até {NearestStationSearch.MaxDistanceNm:F0} NM ou NOAA fora do ar)";
+            IsNearestStationMetar = false;
+            WeatherStationIcao = string.Empty;
+            DestWindDisplay = "vento --";
+            IsRealMetarLoaded = false;
 
             OnPropertyChanged(nameof(WeatherDisplay));
             OnPropertyChanged(nameof(WeatherBadgeBg));

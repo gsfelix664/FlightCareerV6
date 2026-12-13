@@ -14,12 +14,12 @@
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
 | B-15 | P3 | 08/12 (H-4d) | Conferir: `AMBIENT IN CLOUD` vem 1 em ~90 % dos pacotes dos 3 voos gravados, inclusive no solo (C152: 239 de 250) com visibilidade de 7 km. O usuário confirmou que havia nuvens (08/12), então pode estar certo; num voo de céu limpo, conferir se vai a 0 no solo e no ar (senão todo pouso ganha o bônus de XP "Condições IMC") | `FlightMonitor` (`_approachEnvHistory`), `XpCalculator.cs:134` |
-| B-3 | P3 | 05/12 | METAR emprestado só procura nas estações já em cache (pode vir de longe) | `sistemas/missoes-quadro.md` |
 | B-4 | P3 | — | Dados sem fonte: SBST sem torre, `SDNY` = Ushuaia no MSFS, `SBJF` sem `mro` | — |
 
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |
 |---|---|---|
+| B-3 | METAR emprestado vem da estação mais próxima de verdade (`NearestStationSearch` + `MetarService`, 2026-12-13): busca por área na NOAA a 60 NM e depois 200 NM; além disso não empresta. Conferido ao vivo na API (SDCO → SBKP 34 NM) | No briefing e no quadro, destino sem estação mostra "Via XXXX (N NM)" com N ≤ 200; sem estação perto, "METAR indisponível" em vez de "Buscando..." para sempre |
 | B-6 | Resumo do blackbox mostra o pouso final; `# Pior Toque` só quando outro toque foi pior (2026-12-12). A nota segue o pior toque, de propósito. Conferir num voo com toque e arremetida: o resumo e a tela de logs (dica do cartão TOUCHDOWN) | CHANGELOG 2026-12-12 |
 | B-9 | Ponta de asa de turboélice por geometria (`wear_rules.json`, 2026-12-09): `touchdown_wingtip_strike_turboprop` (asa baixa: TBM, PC-12, King Air, 11/13/16°) e `_highwing_turboprop` (C208, DHC-6, C408, ATR, ES30, A400M, 14/17/20°); o limite genérico de 7° fica só para jato. Alturas de ponta estimadas | Num turboélice, toque com ~8–10° de inclinação não gera `WINGTIP_STRIKE_INSPECTION`; num jato, sim |
 | B-11 | Toque de 1 s (sem leitura rápida) leva a atitude às peças (`SlowTouchdownEstimator.ContactBankDeg`/`ContactNoseUpDeg`, 2026-12-09): pior valor entre o último quadro no ar e o 1º no solo, como o detector rápido; vale para ponta de asa, tail strike e quebra no pouso. Replay do voo 1 de 06/12: 3 toques com 1,6° a 4,8° de inclinação, carreira igual, 26 OK | Num voo com a leitura rápida parada (linha `TOQUE_1HZ` no blackbox), a linha mostra "inclinação X°, nariz Y°" com valores plausíveis |
