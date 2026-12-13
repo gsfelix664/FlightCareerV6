@@ -47,6 +47,42 @@ namespace FlightCareer.Tests.Airports.Sim
         }
 
         [Fact]
+        public void Builder_VooRegular_ContaNoTier()
+        {
+            // Dados do UWSB no MSFS 2024: sem o voo regular ficava com 15 pontos a menos e caía de tier (B-20)
+            SimAirportBuildResult Build(bool scheduled) => SimAirportRecordBuilder.Build(
+                new SimAirportDetail(
+                    Ident: "UWSB", Region: "UW", Name: "Teste", Latitude: 52.3, Longitude: 47.7, AltitudeM: 30,
+                    Approaches: 0, Jetways: 0, TowerLatitude: 0, TowerLongitude: 0,
+                    Runways: new List<SimRunwayData> { new(LengthM: 2500, WidthM: 45, SurfaceCode: 4, "", "") }),
+                "fp",
+                new Airport { Id = Guid.NewGuid(), ICAO = "UWSB", CsvType = "medium_airport", ScheduledService = scheduled },
+                existingRunways: Array.Empty<Runway>(), rules: s_rules, tagsFor: EmptyTags, nowUtc: DateTime.UtcNow)!;
+
+            Assert.Equal(s_rules.OurAirports.ScheduledService, Build(true).Airport.TierScore - Build(false).Airport.TierScore);
+        }
+
+        [Theory]
+        [InlineData("SDNY", "Aeroclube de Ushuaia", "Aeroclube de Nova Iguaçu", "Nova Iguaçu")]
+        [InlineData("SDNY", "Nome Novo do Simulador", "Nome Novo do Simulador", "Nova Iguaçu")]
+        [InlineData("SAWO", "Aeroclube de Ushuaia", "Aeroclube de Ushuaia", "Aeroclube de Ushuaia")]
+        public void Builder_NomeTrocadoPelaTraducao_Corrige(string icao, string simName, string expectedName, string expectedCity)
+        {
+            var existing = new Airport { Id = Guid.NewGuid(), ICAO = icao, Name = "x", City = "Aeroclube de Ushuaia" };
+            var detail = new SimAirportDetail(
+                Ident: icao, Region: "SB", Name: simName, Latitude: -22.7, Longitude: -43.4, AltitudeM: 16,
+                Approaches: 0, Jetways: 0, TowerLatitude: 0, TowerLongitude: 0,
+                Runways: new List<SimRunwayData> { new(LengthM: 1050, WidthM: 28, SurfaceCode: 4, "", "") });
+
+            var result = SimAirportRecordBuilder.Build(
+                detail, "fp", existing, existingRunways: Array.Empty<Runway>(),
+                rules: s_rules, tagsFor: EmptyTags, nowUtc: DateTime.UtcNow);
+
+            Assert.Equal(expectedName, result!.Airport.Name);
+            Assert.Equal(expectedCity, result.Airport.City);
+        }
+
+        [Fact]
         public void Builder_SemPista1000ft_RetornaNulo()
         {
             // Pista com 270m (~886ft): passa o filtro >= 800ft, mas maior pista < 1000ft -> retorna null

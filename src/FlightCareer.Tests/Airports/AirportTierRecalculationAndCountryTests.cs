@@ -135,6 +135,33 @@ SBOK,small_airport,Fazenda Antiga MT,800,SA,BR,BR-MT,Querência,no,SBOK,,SBOK,,,
         }
 
         [Fact]
+        public async Task RepairAirportText_NomeTrocadoPelaTraducaoDoMsfs_CorrigeSoOsConhecidos()
+        {
+            await using var connection = new SqliteConnection("Data Source=:memory:");
+            await connection.OpenAsync();
+            var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options;
+            await using var db = new AppDbContext(options);
+            await db.Database.EnsureCreatedAsync();
+            const string wrong = "Aeroclube de Ushuaia";
+            db.Airports.AddRange(
+                new Airport { Id = Guid.NewGuid(), ICAO = "SAWO", Name = wrong, City = wrong, Country = "AR" },
+                new Airport { Id = Guid.NewGuid(), ICAO = "SDNY", Name = wrong, City = wrong, Country = "BR" },
+                new Airport { Id = Guid.NewGuid(), ICAO = "SNJO", Name = wrong, City = wrong, Country = "BR" },
+                new Airport { Id = Guid.NewGuid(), ICAO = "SSAQ", Name = wrong, City = "Passo Fundo", Country = "BR" });
+            await db.SaveChangesAsync();
+
+            var seeder = new DataSeeder(db);
+            Assert.Equal(3, await seeder.RepairAirportTextAsync());
+            Assert.Equal(0, await seeder.RepairAirportTextAsync());
+
+            var rows = await db.Airports.AsNoTracking().ToDictionaryAsync(a => a.ICAO);
+            Assert.Equal((wrong, wrong), (rows["SAWO"].Name, rows["SAWO"].City));
+            Assert.Equal(("Aeroclube de Nova Iguaçu", "Nova Iguaçu"), (rows["SDNY"].Name, rows["SDNY"].City));
+            Assert.Equal(("Aeroclube da Paraíba", "João Pessoa"), (rows["SNJO"].Name, rows["SNJO"].City));
+            Assert.Equal(("Aeroclube de Passo Fundo", "Passo Fundo"), (rows["SSAQ"].Name, rows["SSAQ"].City));
+        }
+
+        [Fact]
         public async Task RecalculoTier_VersaoRegrasMudou_RecalculaTodos()
         {
             await using var connection = new SqliteConnection("Data Source=:memory:");
