@@ -145,7 +145,7 @@ namespace FlightCareer.Domain.Airports.Sim
                 LongestRunwayFt: airport.LongestRunwayFt,
                 LongestRunwayPaved: airport.LongestRunwayPaved,
                 CsvType: airport.CsvType,
-                ScheduledService: null,
+                ScheduledService: airport.ScheduledService,
                 IsMilitary: airport.IsMilitary
             );
 

@@ -4161,3 +4161,10 @@
 - `MissionDisplayItem.cs` e `MainViewModel.cs`: adicionado `ApplyMetarUnavailable()` e atualização de `WeatherTooltip`, chamando-o no quadro quando o destino não tem METAR nem estação a até 200 NM.
 - Testes: 16 casos novos em `src/FlightCareer.Tests/Weather/NearestStationSearchTests.cs`; `2.060` testes aprovados em `FlightCareer.Tests` e build `FlightCareer.slnx` com 0 erros. Não conferido na tela; não testado no MSFS.
 - Revisão (Claude): o quadro só mostra "METAR indisponível" quando o destino ainda não tinha METAR (falha passageira da NOAA não apaga o tempo já mostrado). Conferido ao vivo na NOAA com cópia do banco (SDCO → SBKP 34 NM, SWPI → SBIH 105 NM, NFCI → NFNL 108 NM).
+
+## 2026-12-13 - Dados de SBST, SDNY e SBJF (B-4) e voo regular no tier da importação (B-20) (Claude)
+- `AirportNameCorrections` (Domain): `SDNY` → Aeroclube de Nova Iguaçu, `SNJO` → Aeroclube da Paraíba (João Pessoa), `SSAQ` → Aeroclube de Passo Fundo. O MSFS chama os três de "Aeroclube de Ushuaia" (nome do SAWO); nomes reais do OurAirports (`airports.csv`). Aplicado em `SimAirportRecordBuilder` e em `DataSeeder.RepairAirportTextAsync`.
+- `SBJF` com `mro:geral`: cadastro da ANAC de 2026-12-07 lista MH8 (COM 202308-04) e Hangar 311 (COM 202011-31) certificadas no CEP 36033-560, a avenida do aeroporto. Perfis regenerados: só SBJF muda (antes da mudança, a geração deu o arquivo atual byte a byte).
+- SBST: sem mudança. O MSFS 2024 não tem torre lá; 118.650 é UNICOM.
+- **B-20 (achado ao medir o recálculo):** `SimAirportRecordBuilder` calculava o tier com `ScheduledService: null`, tirando 15 pontos dos 3.690 aeroportos com voo regular; 841 caíram de tier na sincronização de 03/12. Agora usa o valor do aeroporto. Regras de tier na versão 4 para recalcular o banco na abertura do app.
+- Conferido numa cópia do banco do usuário: 3 nomes corrigidos, 841 tiers (715 de 3→2, 121 de 2→1, 5 de 4→3). Testes: 2.065 + 171 aprovados, build com 0 erros. Não conferido na tela; não testado no MSFS.

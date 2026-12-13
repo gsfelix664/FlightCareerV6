@@ -14,11 +14,12 @@
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
 | B-15 | P3 | 08/12 (H-4d) | Conferir: `AMBIENT IN CLOUD` vem 1 em ~90 % dos pacotes dos 3 voos gravados, inclusive no solo (C152: 239 de 250) com visibilidade de 7 km. O usuário confirmou que havia nuvens (08/12), então pode estar certo; num voo de céu limpo, conferir se vai a 0 no solo e no ar (senão todo pouso ganha o bônus de XP "Condições IMC") | `FlightMonitor` (`_approachEnvHistory`), `XpCalculator.cs:134` |
-| B-4 | P3 | — | Dados sem fonte: SBST sem torre, `SDNY` = Ushuaia no MSFS, `SBJF` sem `mro` | — |
 
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |
 |---|---|---|
+| B-20 | Importação do simulador não descarta mais o voo regular no tier (`SimAirportRecordBuilder`, 2026-12-13): os 3.690 aeroportos com voo regular perdiam 15 pontos e 841 caíam de tier (ex.: EGFF e LPMA de 1 para 2). A regra versão 4 recalcula tudo na abertura do app. Conferido numa cópia do banco | Abrir o app: LPMA (Madeira) volta a Tier 1 e SBJF vai a Tier 2; depois de uma sincronização com o MSFS continuam assim |
+| B-4 | `SDNY`, `SNJO` e `SSAQ` deixam de se chamar "Aeroclube de Ushuaia" (erro de tradução do MSFS; `AirportNameCorrections`); `SBJF` ganhou `mro` (fonte: ANAC). SBST fica sem torre, de propósito: o MSFS traz 118.650 como rádio (UNICOM), não torre (2026-12-13) | No mapa/briefing: "Aeroclube de Nova Iguaçu", "Aeroclube da Paraíba", "Aeroclube de Passo Fundo" |
 | B-3 | METAR emprestado vem da estação mais próxima de verdade (`NearestStationSearch` + `MetarService`, 2026-12-13): busca por área na NOAA a 60 NM e depois 200 NM; além disso não empresta. Conferido ao vivo na API (SDCO → SBKP 34 NM) | No briefing e no quadro, destino sem estação mostra "Via XXXX (N NM)" com N ≤ 200; sem estação perto, "METAR indisponível" em vez de "Buscando..." para sempre |
 | B-6 | Resumo do blackbox mostra o pouso final; `# Pior Toque` só quando outro toque foi pior (2026-12-12). A nota segue o pior toque, de propósito. Conferir num voo com toque e arremetida: o resumo e a tela de logs (dica do cartão TOUCHDOWN) | CHANGELOG 2026-12-12 |
 | B-9 | Ponta de asa de turboélice por geometria (`wear_rules.json`, 2026-12-09): `touchdown_wingtip_strike_turboprop` (asa baixa: TBM, PC-12, King Air, 11/13/16°) e `_highwing_turboprop` (C208, DHC-6, C408, ATR, ES30, A400M, 14/17/20°); o limite genérico de 7° fica só para jato. Alturas de ponta estimadas | Num turboélice, toque com ~8–10° de inclinação não gera `WINGTIP_STRIKE_INSPECTION`; num jato, sim |

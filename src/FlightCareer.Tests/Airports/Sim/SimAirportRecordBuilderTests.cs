@@ -46,6 +46,22 @@ namespace FlightCareer.Tests.Airports.Sim
             Assert.Equal(1640, result.Runways[0].LengthFt);
         }
 
+        [Fact]
+        public void Builder_VooRegular_ContaNoTier()
+        {
+            // Dados do UWSB no MSFS 2024: sem o voo regular ficava com 15 pontos a menos e caía de tier (B-20)
+            SimAirportBuildResult Build(bool scheduled) => SimAirportRecordBuilder.Build(
+                new SimAirportDetail(
+                    Ident: "UWSB", Region: "UW", Name: "Teste", Latitude: 52.3, Longitude: 47.7, AltitudeM: 30,
+                    Approaches: 0, Jetways: 0, TowerLatitude: 0, TowerLongitude: 0,
+                    Runways: new List<SimRunwayData> { new(LengthM: 2500, WidthM: 45, SurfaceCode: 4, "", "") }),
+                "fp",
+                new Airport { Id = Guid.NewGuid(), ICAO = "UWSB", CsvType = "medium_airport", ScheduledService = scheduled },
+                existingRunways: Array.Empty<Runway>(), rules: s_rules, tagsFor: EmptyTags, nowUtc: DateTime.UtcNow)!;
+
+            Assert.Equal(s_rules.OurAirports.ScheduledService, Build(true).Airport.TierScore - Build(false).Airport.TierScore);
+        }
+
         [Theory]
         [InlineData("SDNY", "Aeroclube de Ushuaia", "Aeroclube de Nova Iguaçu", "Nova Iguaçu")]
         [InlineData("SDNY", "Nome Novo do Simulador", "Nome Novo do Simulador", "Nova Iguaçu")]
