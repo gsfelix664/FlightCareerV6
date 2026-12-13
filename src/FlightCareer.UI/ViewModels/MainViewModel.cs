@@ -1736,7 +1736,7 @@ namespace FlightCareer.UI.ViewModels
                         {
                             item.ApplyRealMetar(metar);
                         }
-                        else
+                        else if (!item.IsRealMetarLoaded) // falha passageira da NOAA não apaga o METAR já mostrado
                         {
                             item.ApplyMetarUnavailable();
                         }

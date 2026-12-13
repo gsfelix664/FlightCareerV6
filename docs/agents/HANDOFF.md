@@ -1,17 +1,18 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-12 (95ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** **B-6 feita** (resumo do blackbox mostra o pouso final; `# Pior Toque` só quando outro toque foi pior; nota e XP seguem o pior toque, de propósito; 2.044 + 171 testes, replay do voo 1 de 06/12 com 26 OK). Antes: B-9, B-11, B-17 e a série H-4 completa (detalhes no CHANGELOG). Não testado no MSFS. **Não há P1 nem P2 no BACKLOG.**
+**Última atualização:** 2026-12-13 (96ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** **B-3 feita** (METAR emprestado vem da estação mais próxima de verdade, busca por área na NOAA até 200 NM; conferido ao vivo na API, não na tela; 2.060 + 171 testes). Antes: B-6, B-9, B-11, B-17 e a série H-4 completa (detalhes no CHANGELOG). Não testado no MSFS. **Não há P1 nem P2 no BACKLOG.**
 
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
-1. P3, na ordem: B-3, B-4. B-15 só se fecha com um voo de céu limpo no MSFS (gravado ou ao vivo): conferir `AMBIENT IN CLOUD`.
+1. P3: B-4 (dados sem fonte: SBST, `SDNY`, `SBJF`). B-15 só se fecha com um voo de céu limpo no MSFS (gravado ou ao vivo): conferir `AMBIENT IN CLOUD`.
 2. Dívida do piloto de teste (ver revisão da H-4f): `ReplayRunner.RunChainAsync` (~650 linhas) repete `RunAsync`; unificar antes de mexer de novo no fluxo de uma perna.
 
 ## Conferir no voo (MSFS)
+- B-3 (só o app, sem voar): quadro e briefing com "Via XXXX (N NM)", N ≤ 200; sem estação perto, "METAR indisponível".
 - B-6: voo com toque e arremetida: resumo do blackbox e tela de logs com o pouso final; pior toque na dica do cartão TOUCHDOWN.
 - B-9: turboélice (C208, TBM...) tocando com ~8–10° de inclinação não gera inspeção de ponta de asa.
 - B-11: voo com a leitura rápida parada: a linha `TOQUE_1HZ` do blackbox traz "inclinação X°, nariz Y°" plausíveis.
@@ -33,4 +34,4 @@ Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalida
 - Permissão local (`.claude/settings.local.json`, fora do git): o Claude pode fazer commit/merge com `FC_ALLOW_PROTECTED=1` (liberado pelo usuário em 2026-12-09).
 - PC do escritório: 4 GB, sem MSFS. SDK 2024 em `C:\MSFS 2024 SDK`.
 - Logs: blackbox `src/FlightCareer.UI/bin/Debug/net10.0-windows/logs/flights/`; erros `.../logs/app-errors.log`; REC `%LocalAppData%\FlightCareer\sensor-logs\`.
-- Worktree do Gemini `C:/PROJETOS/FLIGHTCAREERV6-gemini` (branch `feat/h4f-cadeia-pernas`) já integrado: pode ser reaproveitado.
+- Worktree do Gemini `C:/PROJETOS/FLIGHTCAREERV6-gemini` (branch `fix/b3-metar-proximo`) já integrado: pode ser reaproveitado.
