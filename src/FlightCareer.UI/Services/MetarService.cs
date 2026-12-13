@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using FlightCareer.Domain.Weather;
 using FlightCareer.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -74,6 +77,7 @@ namespace FlightCareer.UI.Services
         private readonly HttpClient _httpClient;
         private readonly IDbContextFactory<AppDbContext> _contextFactory;
         private readonly ConcurrentDictionary<string, (MetarInfo Info, DateTime FetchedAt)> _cache = new(StringComparer.OrdinalIgnoreCase);
+        private readonly ConcurrentDictionary<string, DateTime> _noStationCache = new(StringComparer.OrdinalIgnoreCase);
         private readonly TimeSpan _cacheTtl = TimeSpan.FromMinutes(10);
 
         [ActivatorUtilitiesConstructor]
@@ -113,6 +117,7 @@ namespace FlightCareer.UI.Services
                 return result;
 
             var toFetch = new List<string>();
+            var skippedNoStation = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var now = DateTime.UtcNow;
 
             foreach (var icao in distinctIcaos)
@@ -121,68 +126,112 @@ namespace FlightCareer.UI.Services
                 {
                     result[icao] = entry.Info;
                 }
+                else if (_noStationCache.TryGetValue(icao, out var noStationAt) && (now - noStationAt) < _cacheTtl)
+                {
+                    skippedNoStation.Add(icao);
+                }
                 else
                 {
                     toFetch.Add(icao);
                 }
             }
 
+            var idsFailed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (toFetch.Any())
             {
                 // Dividir em lotes de 60 aeroportos por chamada
                 const int batchSize = 60;
                 for (int i = 0; i < toFetch.Count; i += batchSize)
                 {
+                    if (ct.IsCancellationRequested)
+                        break;
+
                     var batch = toFetch.Skip(i).Take(batchSize).ToList();
-                    await FetchBatchFromNoaaAsync(batch, result, ct);
+                    bool batchComplete = await FetchBatchFromNoaaAsync(batch, result, ct);
+                    if (!batchComplete)
+                    {
+                        foreach (var id in batch)
+                            idsFailed.Add(id);
+                    }
                 }
             }
 
             // Para os aeroportos solicitados que não foram retornados pela NOAA (pistas pequenas sem estação AWOS/METAR):
-            // Encontra a estação reportante real mais próxima no cache
-            var missingIcaos = distinctIcaos.Where(id => !result.ContainsKey(id)).ToList();
-            if (missingIcaos.Any())
+            // Busca estações reportantes reais por área ao redor do aeródromo (até 60 NM e depois 200 NM)
+            var missingIcaos = distinctIcaos
+                .Where(id => !result.ContainsKey(id) && !skippedNoStation.Contains(id))
+                .ToList();
+            if (missingIcaos.Any() && !ct.IsCancellationRequested)
             {
-                await ResolveNearestReportingStationsAsync(missingIcaos, result);
+                await ResolveNearestReportingStationsAsync(missingIcaos, idsFailed, result, ct);
             }
 
             return result;
         }
 
-        private async Task FetchBatchFromNoaaAsync(List<string> batch, Dictionary<string, MetarInfo> result, CancellationToken ct)
+        private async Task<bool> FetchBatchFromNoaaAsync(List<string> batch, Dictionary<string, MetarInfo> result, CancellationToken ct)
         {
+            string idsParam = string.Join(",", batch);
+            string url = $"https://aviationweather.gov/api/data/metar?ids={idsParam}&format=json";
+
+            var (stations, complete) = await FetchFromNoaaAsync(url, ct);
+            var now = DateTime.UtcNow;
+
+            foreach (var metar in stations)
+            {
+                _cache[metar.Icao] = (metar, now);
+                _noStationCache.TryRemove(metar.Icao, out _);
+                result[metar.Icao] = metar;
+            }
+
+            return complete;
+        }
+
+        private async Task<(List<MetarInfo> Stations, bool Complete)> FetchFromNoaaAsync(string url, CancellationToken ct)
+        {
+            var stations = new List<MetarInfo>();
             try
             {
-                string idsParam = string.Join(",", batch);
-                string url = $"https://aviationweather.gov/api/data/metar?ids={idsParam}&format=json";
-
-                var response = await _httpClient.GetAsync(url, ct);
+                using var response = await _httpClient.GetAsync(url, ct);
                 if (!response.IsSuccessStatusCode)
-                    return;
+                {
+                    Debug.WriteLine($"[METAR] NOAA retornou HTTP {(int)response.StatusCode} para {url}");
+                    return (stations, false);
+                }
+
+                if (response.StatusCode == HttpStatusCode.NoContent)
+                    return (stations, true);
 
                 string json = await response.Content.ReadAsStringAsync(ct);
                 if (string.IsNullOrWhiteSpace(json) || json.Trim() == "[]")
-                    return;
+                    return (stations, true);
 
                 using var doc = JsonDocument.Parse(json);
                 if (doc.RootElement.ValueKind != JsonValueKind.Array)
-                    return;
+                {
+                    Debug.WriteLine($"[METAR] Resposta inesperada da NOAA (JSON não é array) para {url}");
+                    return (stations, false);
+                }
 
-                var now = DateTime.UtcNow;
-
+                int rawCount = doc.RootElement.GetArrayLength();
                 foreach (var element in doc.RootElement.EnumerateArray())
                 {
                     var metar = ParseMetarElement(element);
                     if (metar != null && !string.IsNullOrWhiteSpace(metar.Icao))
-                    {
-                        _cache[metar.Icao] = (metar, now);
-                        result[metar.Icao] = metar;
-                    }
+                        stations.Add(metar);
                 }
+
+                return (stations, rawCount < NearestStationSearch.ApiResultLimit);
             }
-            catch
+            catch (OperationCanceledException)
             {
-                // Resiliente a falhas de rede temporárias
+                Debug.WriteLine($"[METAR] Consulta à NOAA cancelada: {url}");
+                return (stations, false);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[METAR] Falha ao consultar NOAA ({url}): {ex.Message}");
+                return (stations, false);
             }
         }
 
@@ -267,85 +316,196 @@ namespace FlightCareer.UI.Services
             }
         }
 
-        private async Task ResolveNearestReportingStationsAsync(List<string> missingIcaos, Dictionary<string, MetarInfo> result)
+        private async Task ResolveNearestReportingStationsAsync(
+            List<string> missingIcaos,
+            HashSet<string> idsFailed,
+            Dictionary<string, MetarInfo> result,
+            CancellationToken ct)
         {
             try
             {
-                // Obter coordenadas dos aeródromos sem METAR direto
-                await using var context = await _contextFactory.CreateDbContextAsync();
+                // Obter coordenadas dos aeródromos sem METAR direto (uma única consulta sem rastreamento)
+                await using var context = await _contextFactory.CreateDbContextAsync(ct);
                 var missingAirports = await context.Airports
+                    .AsNoTracking()
                     .Where(a => missingIcaos.Contains(a.ICAO))
-                    .ToDictionaryAsync(a => a.ICAO);
+                    .ToDictionaryAsync(a => a.ICAO, StringComparer.OrdinalIgnoreCase, ct);
 
-                // Estações ativas em cache que possuem coordenadas válidas
-                var reportingStations = _cache.Values
-                    .Select(v => v.Info)
-                    .Where(m => !m.IsNearestStation && Math.Abs(m.Latitude) > 0.01 && Math.Abs(m.Longitude) > 0.01)
-                    .ToList();
-
-                if (!reportingStations.Any())
-                    return;
-
-                var now = DateTime.UtcNow;
-
+                var targets = new List<GeoPoint>();
                 foreach (var icao in missingIcaos)
                 {
-                    if (!missingAirports.TryGetValue(icao, out var targetAirport))
-                        continue;
+                    if (missingAirports.TryGetValue(icao, out var airport) && HasValidCoordinates(airport.Latitude, airport.Longitude))
+                        targets.Add(new GeoPoint(icao, airport.Latitude, airport.Longitude));
+                }
 
-                    // Encontra a estação reportante mais próxima
-                    var closest = reportingStations
-                        .Select(s => new
-                        {
-                            Station = s,
-                            Distance = CalculateDistanceNm(targetAirport.Latitude, targetAirport.Longitude, s.Latitude, s.Longitude)
-                        })
-                        .OrderBy(x => x.Distance)
-                        .FirstOrDefault();
+                if (targets.Count == 0)
+                    return;
 
-                    if (closest != null)
+                // Etapa perto (60 NM)
+                var remainingForFar = new List<GeoPoint>();
+                foreach (var cluster in NearestStationSearch.Cluster(targets))
+                {
+                    if (ct.IsCancellationRequested)
+                        return;
+
+                    bool nearComplete = await FetchClusterAreaAsync(cluster, NearestStationSearch.NearRadiusNm, ct);
+                    if (!nearComplete)
                     {
-                        var derivedMetar = new MetarInfo
-                        {
-                            Icao = icao,
-                            RawMetar = closest.Station.RawMetar,
-                            FlightCategory = closest.Station.FlightCategory,
-                            WindDir = closest.Station.WindDir,
-                            WindSpeedKt = closest.Station.WindSpeedKt,
-                            WindGustKt = closest.Station.WindGustKt,
-                            TempC = closest.Station.TempC,
-                            DewpointC = closest.Station.DewpointC,
-                            AltimeterHpa = closest.Station.AltimeterHpa,
-                            ReportTime = closest.Station.ReportTime,
-                            VisibilityStr = closest.Station.VisibilityStr,
-                            Latitude = targetAirport.Latitude,
-                            Longitude = targetAirport.Longitude,
-                            IsNearestStation = true,
-                            NearestStationIcao = closest.Station.Icao,
-                            DistanceToStationNm = closest.Distance
-                        };
+                        remainingForFar.AddRange(cluster);
+                        continue;
+                    }
 
-                        _cache[icao] = (derivedMetar, now);
-                        result[icao] = derivedMetar;
+                    var now = DateTime.UtcNow;
+                    var (byIcao, candidatePoints) = BuildActiveCandidatePool(now);
+
+                    foreach (var target in cluster)
+                    {
+                        var match = NearestStationSearch.FindNearest(target, candidatePoints, NearestStationSearch.NearRadiusNm);
+                        if (match.HasValue)
+                        {
+                            var derivedMetar = CreateDerivedMetar(target, byIcao[match.Value.Station.Icao], match.Value.DistanceNm);
+                            result[target.Icao] = derivedMetar;
+
+                            if (!idsFailed.Contains(target.Icao))
+                            {
+                                _cache[target.Icao] = (derivedMetar, now);
+                                _noStationCache.TryRemove(target.Icao, out _);
+                            }
+                        }
+                        else
+                        {
+                            remainingForFar.Add(target);
+                        }
+                    }
+                }
+
+                if (remainingForFar.Count == 0 || ct.IsCancellationRequested)
+                    return;
+
+                // Etapa longe (200 NM) apenas para os que ficaram sem estação na etapa perto
+                foreach (var cluster in NearestStationSearch.Cluster(remainingForFar))
+                {
+                    if (ct.IsCancellationRequested)
+                        return;
+
+                    bool farComplete = await FetchClusterAreaAsync(cluster, NearestStationSearch.MaxDistanceNm, ct);
+                    var now = DateTime.UtcNow;
+                    var (byIcao, candidatePoints) = BuildActiveCandidatePool(now);
+
+                    foreach (var target in cluster)
+                    {
+                        var match = NearestStationSearch.FindNearest(target, candidatePoints, NearestStationSearch.MaxDistanceNm);
+                        if (match.HasValue)
+                        {
+                            var derivedMetar = CreateDerivedMetar(target, byIcao[match.Value.Station.Icao], match.Value.DistanceNm);
+                            result[target.Icao] = derivedMetar;
+
+                            if (farComplete && !idsFailed.Contains(target.Icao))
+                            {
+                                _cache[target.Icao] = (derivedMetar, now);
+                                _noStationCache.TryRemove(target.Icao, out _);
+                            }
+                        }
+                        else if (farComplete && !idsFailed.Contains(target.Icao))
+                        {
+                            _noStationCache[target.Icao] = now;
+                        }
                     }
                 }
             }
-            catch
+            catch (OperationCanceledException)
             {
-                // Resiliente
+                Debug.WriteLine("[METAR] Resolução de estações próximas cancelada.");
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[METAR] Falha ao resolver estações próximas: {ex.Message}");
             }
         }
 
-        private static double CalculateDistanceNm(double lat1, double lon1, double lat2, double lon2)
+        private async Task<bool> FetchClusterAreaAsync(IReadOnlyCollection<GeoPoint> cluster, double radiusNm, CancellationToken ct)
         {
-            var rlat1 = Math.PI * lat1 / 180.0;
-            var rlat2 = Math.PI * lat2 / 180.0;
-            var theta = lon1 - lon2;
-            var rtheta = Math.PI * theta / 180.0;
-            var dist = Math.Sin(rlat1) * Math.Sin(rlat2) + Math.Cos(rlat1) * Math.Cos(rlat2) * Math.Cos(rtheta);
-            dist = Math.Acos(Math.Min(1.0, Math.Max(-1.0, dist)));
-            dist = dist * 180.0 / Math.PI;
-            return dist * 60.0; // Milhas Náuticas
+            var boxes = NearestStationSearch.BuildBoxes(cluster, radiusNm);
+            bool allComplete = true;
+
+            foreach (var box in boxes)
+            {
+                if (ct.IsCancellationRequested)
+                    return false;
+
+                string url = $"https://aviationweather.gov/api/data/metar?format=json&bbox={box.ToQuery()}";
+                var (stations, complete) = await FetchFromNoaaAsync(url, ct);
+                if (!complete)
+                    allComplete = false;
+
+                var now = DateTime.UtcNow;
+                foreach (var station in stations)
+                {
+                    _cache[station.Icao] = (station, now);
+                    _noStationCache.TryRemove(station.Icao, out _);
+                }
+            }
+
+            return allComplete;
+        }
+
+        private (Dictionary<string, MetarInfo> ByIcao, List<GeoPoint> Points) BuildActiveCandidatePool(DateTime now)
+        {
+            var byIcao = new Dictionary<string, MetarInfo>(StringComparer.OrdinalIgnoreCase);
+            var points = new List<GeoPoint>();
+
+            foreach (var entry in _cache.Values)
+            {
+                if ((now - entry.FetchedAt) >= _cacheTtl)
+                    continue;
+
+                var info = entry.Info;
+                if (info.IsNearestStation || string.IsNullOrWhiteSpace(info.Icao))
+                    continue;
+
+                if (!HasValidCoordinates(info.Latitude, info.Longitude))
+                    continue;
+
+                if (byIcao.TryAdd(info.Icao, info))
+                    points.Add(new GeoPoint(info.Icao, info.Latitude, info.Longitude));
+            }
+
+            return (byIcao, points);
+        }
+
+        private static MetarInfo CreateDerivedMetar(GeoPoint target, MetarInfo station, double distanceNm)
+        {
+            if (string.Equals(station.Icao, target.Icao, StringComparison.OrdinalIgnoreCase))
+                return station;
+
+            return new MetarInfo
+            {
+                Icao = target.Icao,
+                RawMetar = station.RawMetar,
+                FlightCategory = station.FlightCategory,
+                WindDir = station.WindDir,
+                WindSpeedKt = station.WindSpeedKt,
+                WindGustKt = station.WindGustKt,
+                TempC = station.TempC,
+                DewpointC = station.DewpointC,
+                AltimeterHpa = station.AltimeterHpa,
+                ReportTime = station.ReportTime,
+                VisibilityStr = station.VisibilityStr,
+                Latitude = target.Latitude,
+                Longitude = target.Longitude,
+                IsNearestStation = true,
+                NearestStationIcao = station.Icao,
+                DistanceToStationNm = distanceNm
+            };
+        }
+
+        private static bool HasValidCoordinates(double lat, double lon)
+        {
+            return !double.IsNaN(lat)
+                && !double.IsNaN(lon)
+                && lat >= -90.0 && lat <= 90.0
+                && lon >= -180.0 && lon <= 180.0
+                && (Math.Abs(lat) > 0.01 || Math.Abs(lon) > 0.01);
         }
     }
 }
