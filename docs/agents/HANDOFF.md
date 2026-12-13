@@ -1,17 +1,18 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-13 (97ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** **B-4 e B-20 feitas** (nomes "Ushuaia", oficina em SBJF, e a importação do simulador que rebaixava 841 aeroportos; conferido numa cópia do banco, não na tela; 2.065 + 171 testes). Antes: B-3, B-6, B-9, B-11, B-17 e a série H-4 (CHANGELOG). Não testado no MSFS. **Não há P1 nem P2 no BACKLOG.**
+**Última atualização:** 2026-12-13 (98ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** **F-2 (AIRSIM-3) feita**: quadro e bots só usam aeroportos do simulador, e contrato aceito com aeroporto sumido é devolvido sem multa (2.083 + 171 testes; conferido com cópia do banco, não na tela). Antes: B-3, B-4, B-6, B-9, B-11, B-17, B-20 e a série H-4 (CHANGELOG). Não testado no MSFS. **Não há P1 nem P2 no BACKLOG.**
 
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
-1. Só resta o bug B-15 (P3), que se fecha com um voo de céu limpo no MSFS (gravado ou ao vivo): conferir `AMBIENT IN CLOUD`. Sem o voo, seguir para as funcionalidades do BACKLOG (F-2, AIRSIM-3, é a primeira ainda aberta que não depende de voo).
+1. Só resta o bug B-15 (P3), que se fecha com um voo de céu limpo no MSFS (gravado ou ao vivo): conferir `AMBIENT IN CLOUD`. Sem o voo, seguir para as funcionalidades do BACKLOG: a próxima é a F-3 (panes por disjuntor/circuito, `plans/iluminacao-panes-disjuntor.md`); ler o plano e separar o que não depende do MSFS.
 2. Dívida do piloto de teste (ver revisão da H-4f): `ReplayRunner.RunChainAsync` (~650 linhas) repete `RunAsync`; unificar antes de mexer de novo no fluxo de uma perna.
 
 ## Conferir no voo (MSFS)
+- F-2 (só o app): parado num aeroporto fora do simulador (ex.: KPBI), quadro vazio com o texto do translado; contrato aceito com aeroporto sumido mostra o alerta "Devolver contrato".
 - B-20/B-4 (só o app): na 1ª abertura os tiers são recalculados; LPMA em Tier 1, SBJF em Tier 2, `SDNY` = "Aeroclube de Nova Iguaçu". Depois de sincronizar com o MSFS, continuam assim.
 - B-3 (só o app, sem voar): quadro e briefing com "Via XXXX (N NM)", N ≤ 200; sem estação perto, "METAR indisponível".
 - B-6: voo com toque e arremetida: resumo do blackbox e tela de logs com o pouso final; pior toque na dica do cartão TOUCHDOWN.
@@ -35,4 +36,4 @@ Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalida
 - Permissão local (`.claude/settings.local.json`, fora do git): o Claude pode fazer commit/merge com `FC_ALLOW_PROTECTED=1` (liberado pelo usuário em 2026-12-09).
 - PC do escritório: 4 GB, sem MSFS. SDK 2024 em `C:\MSFS 2024 SDK`.
 - Logs: blackbox `src/FlightCareer.UI/bin/Debug/net10.0-windows/logs/flights/`; erros `.../logs/app-errors.log`; REC `%LocalAppData%\FlightCareer\sensor-logs\`.
-- Worktree do Gemini `C:/PROJETOS/FLIGHTCAREERV6-gemini` (branch `fix/b3-metar-proximo`) já integrado: pode ser reaproveitado.
+- Worktree do Gemini `C:/PROJETOS/FLIGHTCAREERV6-gemini` (branch `feat/f2-missoes-so-simulador`) já integrado: pode ser reaproveitado.

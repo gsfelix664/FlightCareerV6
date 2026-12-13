@@ -1852,6 +1852,7 @@ namespace FlightCareer.UI.ViewModels
 
             if (confirm != System.Windows.MessageBoxResult.Yes) return;
 
+            int returned = 0;
             await using (var db = await _contextFactory.CreateDbContextAsync())
             {
                 var pilot = await db.Pilots.AsNoTracking().FirstOrDefaultAsync(p => p.Name == PilotName);
@@ -1877,11 +1878,20 @@ namespace FlightCareer.UI.ViewModels
                             _warnedUnavailableContracts.Remove(item.Mission.Id);
                         }
                         await db.SaveChangesAsync();
+                        returned = stillUnavailable.Count;
                     }
                 }
             }
 
             await InitializeForPilotAsync(PilotName);
+
+            string doneMsg = returned switch
+            {
+                0 => "Nenhum contrato foi devolvido: o aeroporto voltou ao simulador ou o contrato já não está no manifesto.",
+                1 => "Contrato encerrado sem multa.",
+                _ => $"{returned} contratos encerrados sem multa."
+            };
+            Views.AppMessageBox.Show(doneMsg, "Devolver Contrato", returned > 0 ? Views.DialogKind.Success : Views.DialogKind.Info);
         }
 
         public async Task FetchRealMetarsForMissionsAsync()
