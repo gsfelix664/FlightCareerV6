@@ -4168,3 +4168,12 @@
 - SBST: sem mudança. O MSFS 2024 não tem torre lá; 118.650 é UNICOM.
 - **B-20 (achado ao medir o recálculo):** `SimAirportRecordBuilder` calculava o tier com `ScheduledService: null`, tirando 15 pontos dos 3.690 aeroportos com voo regular; 841 caíram de tier na sincronização de 03/12. Agora usa o valor do aeroporto. Regras de tier na versão 4 para recalcular o banco na abertura do app.
 - Conferido numa cópia do banco do usuário: 3 nomes corrigidos, 841 tiers (715 de 3→2, 121 de 2→1, 5 de 4→3). Testes: 2.065 + 171 aprovados, build com 0 erros. Não conferido na tela; não testado no MSFS.
+
+
+## 2026-12-13 - Missões só com aeroportos do simulador (F-2, AIRSIM-3) (Gemini)
+- `Domain/Missions/MissionAirports.cs`: extração pura de ICAOs de contrato no quadro (`ForBoard`) e aceito (`ForAccepted`, considerando escalas restantes e localização da aeronave; ignorando sobrevoos e JSON inválido).
+- `Application/Services/SimAirportAvailability.cs`: filtro `OnlyInSimulator` preservando ordem, consulta em lote `FindMissingAsync` sem `ToUpper()` na coluna, `FindUnavailableContractsAsync` e `CountOutsideSimulator`.
+- `MissionGenerator.GenerateMissionsAsync`: quando a base está sincronizada, remove do quadro missões não aceitas que citem aeroporto ausente e devolve quadro vazio se a origem está fora do simulador no banco (sem consumir `_random` e sem alterar missões aceitas).
+- `CareerProgressionSimulator`, `CareerSimulator`, `RadiusCoverageReporter` e `BoardReporter` (`--db`, pulando origem fora do simulador e reportando contagem fora do simulador no `--coverage`), além de `Program.cs` (`--help`).
+- `MainViewModel` e `MissionsView.xaml`: aviso sticky `AEROPORTO FORA DO SIMULADOR` para contratos aceitos indisponíveis com devolução sem multa/pagamento, interceptação no `RemoveMission` e `EmptyBoardText` orientando translado quando a origem atual está fora do simulador.
+- Testes: 7 testes em `MissionAirportsTests.cs` e 11 testes em `SimAirportAvailabilityTests.cs`; `dotnet build src/FlightCareer.slnx` com 0 erros; `FlightCareer.Tests` (2.083/2.083) e `FlightCareer.TestPilot.Tests` (171/171) aprovados; `board-report --coverage --boards 5` com 0 missões fora do simulador. Não testado no MSFS; UI não vista na tela.

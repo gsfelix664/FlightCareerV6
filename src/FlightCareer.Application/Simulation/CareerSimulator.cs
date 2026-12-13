@@ -156,6 +156,7 @@ namespace FlightCareer.Application.Simulation
             }
 
             var airportLookup = allAirports.ToDictionary(a => a.ICAO, a => a, StringComparer.OrdinalIgnoreCase);
+            allAirports = SimAirportAvailability.OnlyInSimulator(allAirports);
 
             // Determina hub inicial padrão se não fornecido
             Airport defaultHub;

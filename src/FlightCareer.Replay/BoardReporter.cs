@@ -23,6 +23,7 @@ namespace FlightCareer.Replay
         };
         public bool Coverage { get; set; }
         public int? Level { get; set; }
+        public string? DatabasePath { get; set; }
         public string OutputDirectory { get; set; } = ".";
     }
 
@@ -59,6 +60,10 @@ namespace FlightCareer.Replay
                 {
                     if (int.TryParse(args[++i], out int lvl)) options.Level = lvl;
                 }
+                else if (args[i].Equals("--db", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
+                {
+                    options.DatabasePath = args[++i];
+                }
                 else if (args[i].Equals("--out", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
                 {
                     options.OutputDirectory = args[++i];
@@ -74,21 +79,43 @@ namespace FlightCareer.Replay
                 Console.WriteLine($"Nível do piloto: {options.Level.Value}");
             }
             Console.WriteLine($"Aeroportos: {string.Join(", ", options.Airports)}");
+            Console.WriteLine($"Banco: {options.DatabasePath ?? "seed temporário"}");
             Console.WriteLine($"Diretório de saída: {options.OutputDirectory}");
             Console.WriteLine();
 
             var seedSw = System.Diagnostics.Stopwatch.StartNew();
-            Console.WriteLine("[BOARD-REPORT] Semeando banco temporário para dados de aeroportos e pistas...");
-            var (allAirports, allRunways) = LoadSeedData();
+            List<Airport> allAirports;
+            List<Runway> allRunways;
+            if (options.DatabasePath != null)
+            {
+                if (!File.Exists(options.DatabasePath))
+                {
+                    Console.WriteLine($"[ERRO] Banco não encontrado: {options.DatabasePath}");
+                    return 1;
+                }
+                Console.WriteLine($"[BOARD-REPORT] Carregando banco {options.DatabasePath}...");
+                (allAirports, allRunways) = LoadDatabase(options.DatabasePath);
+            }
+            else
+            {
+                Console.WriteLine("[BOARD-REPORT] Semeando banco temporário para dados de aeroportos e pistas...");
+                (allAirports, allRunways) = LoadSeedData();
+            }
             seedSw.Stop();
-            Console.WriteLine($"[BOARD-REPORT] Seed concluído em {seedSw.Elapsed.TotalSeconds:F2} s.");
+            Console.WriteLine($"[BOARD-REPORT] Carga concluída em {seedSw.Elapsed.TotalSeconds:F2} s.");
 
             var airportsByIcao = allAirports.ToDictionary(a => a.ICAO, StringComparer.OrdinalIgnoreCase);
+            bool hasSimScenery = allAirports.Any(a => a.IsInSimulator);
+            var simAirports = SimAirportAvailability.OnlyInSimulator(allAirports);
+            var missingIcaos = hasSimScenery
+                ? allAirports.Where(a => !a.IsInSimulator).Select(a => a.ICAO).ToHashSet(StringComparer.OrdinalIgnoreCase)
+                : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
             var catalog = MissionCatalog.Shared;
             var profileCatalog = AirportProfileCatalog.Shared;
             var random = new Random(options.Seed);
             var refTime = new DateTime(2026, 11, 24, 12, 0, 0, DateTimeKind.Utc);
-            var cache = new BoardCache(allAirports, allRunways);
+            var cache = new BoardCache(simAirports, allRunways);
 
             // Estruturas de agregação
             // 1. % de cada tipo por aeroporto
@@ -104,6 +131,8 @@ namespace FlightCareer.Replay
 
             // 4. Cobertura de destinos
             var destinationHits = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            int outsideSimulatorCount = 0;
+            var outsideSimulatorSamples = new List<string>();
 
             var simulationSw = System.Diagnostics.Stopwatch.StartNew();
             foreach (var icao in options.Airports)
@@ -111,6 +140,12 @@ namespace FlightCareer.Replay
                 if (!airportsByIcao.TryGetValue(icao, out var origin))
                 {
                     Console.WriteLine($"[AVISO] Aeroporto {icao} não encontrado no banco de seed. Pulando.");
+                    continue;
+                }
+
+                if (hasSimScenery && !origin.IsInSimulator)
+                {
+                    Console.WriteLine($"[AVISO] Aeroporto {icao} está fora do simulador. Pulando.");
                     continue;
                 }
 
@@ -123,7 +158,7 @@ namespace FlightCareer.Replay
                 {
                     var missions = MissionGenerator.GenerateMissionsInMemory(
                         origin,
-                        allAirports,
+                        simAirports,
                         null,
                         random,
                         refTime,
@@ -131,6 +166,23 @@ namespace FlightCareer.Replay
                         allRunways: allRunways,
                         cache: cache,
                         pilotLevel: options.Level);
+
+                    if (options.Coverage && missingIcaos.Count > 0)
+                    {
+                        outsideSimulatorCount += SimAirportAvailability.CountOutsideSimulator(missions, missingIcaos);
+                        if (outsideSimulatorSamples.Count < 10)
+                        {
+                            foreach (var m in missions)
+                            {
+                                var mMissing = MissionAirports.ForBoard(m).Where(missingIcaos.Contains).ToList();
+                                if (mMissing.Count > 0)
+                                {
+                                    outsideSimulatorSamples.Add($"{m.OriginICAO}->{m.DestinationICAO} [{m.SubId ?? "unknown"}] (ausentes: {string.Join(", ", mMissing)})");
+                                    if (outsideSimulatorSamples.Count >= 10) break;
+                                }
+                            }
+                        }
+                    }
 
                     foreach (var m in missions)
                     {
@@ -292,6 +344,20 @@ namespace FlightCareer.Replay
                 sb.AppendLine($"- **Alcançados como Destino:** {hitCount:N0} ({(hitCount * 100.0 / totalProfiles):F1}%)");
                 sb.AppendLine($"- **Com 0 Visitas:** {zeroCount:N0} ({(zeroCount * 100.0 / totalProfiles):F1}%)");
                 sb.AppendLine();
+                sb.AppendLine($"Missões para aeroportos fora do simulador: {outsideSimulatorCount} (tem de ser 0)");
+                if (outsideSimulatorSamples.Count > 0)
+                {
+                    foreach (var sample in outsideSimulatorSamples)
+                    {
+                        sb.AppendLine($"- `{sample}`");
+                    }
+                }
+                sb.AppendLine();
+                Console.WriteLine($"Missões para aeroportos fora do simulador: {outsideSimulatorCount} (tem de ser 0)");
+                foreach (var sample in outsideSimulatorSamples)
+                {
+                    Console.WriteLine($"  - {sample}");
+                }
 
                 var csv4 = new StringBuilder();
                 csv4.AppendLine("ICAO,DestinoHits,Motivo");
@@ -306,17 +372,18 @@ namespace FlightCareer.Replay
                     int hits = destinationHits.GetValueOrDefault(icao);
                     if (hits == 0)
                     {
-                        bool exists = airportsByIcao.TryGetValue(icao, out var a);
                         string motivo;
-                        if (!exists)
+                        if (!airportsByIcao.TryGetValue(icao, out var a))
                         {
                             motivo = "não cadastrado no banco de dados ativo";
                         }
                         else
                         {
                             // Verificar se está fora do raio de todas as origens testadas
-                            double minDist = options.Airports.Where(airportsByIcao.ContainsKey).Min(o =>
-                                MissionGenerator.CalculateDistance(airportsByIcao[o].Latitude, airportsByIcao[o].Longitude, a.Latitude, a.Longitude));
+                            var validOrigins = options.Airports.Where(airportsByIcao.ContainsKey).ToList();
+                            double minDist = validOrigins.Count > 0
+                                ? validOrigins.Min(o => MissionGenerator.CalculateDistance(airportsByIcao[o].Latitude, airportsByIcao[o].Longitude, a.Latitude, a.Longitude))
+                                : double.MaxValue;
                             if (minDist > 3000)
                             {
                                 motivo = $"distância extrema das origens testadas ({minDist:F0} NM)";

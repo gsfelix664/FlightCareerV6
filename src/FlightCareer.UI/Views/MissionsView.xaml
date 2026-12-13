@@ -660,7 +660,7 @@
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <TextBlock Text="🔍" FontSize="{StaticResource FontDisplay}" HorizontalAlignment="Center" Margin="0,0,0,12" Foreground="#526375"/>
                                 <TextBlock Text="Nenhum Contrato Encontrado" FontSize="{StaticResource FontCardTitle}" FontWeight="Bold" Foreground="#F0F4F8" HorizontalAlignment="Center" Margin="0,0,0,6" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                <TextBlock Text="Nenhuma missão encontrada para os filtros atuais. Tente expandir o raio de distância ou alternar os tipos de carga."
+                                <TextBlock Text="{Binding EmptyBoardText}"
                                            FontSize="{StaticResource FontCaption}" Foreground="#8B9BAE" TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,16" FontFamily="Inter, Segoe UI, sans-serif"/>
                                 <Button Content="RESETAR FILTROS" Command="{Binding ResetFiltersCommand}" HorizontalAlignment="Center" Padding="16,6"
                                         Background="#1F2B37" Foreground="#00E5FF" BorderBrush="#00E5FF" BorderThickness="1" Cursor="Hand" FontFamily="Inter, Segoe UI, sans-serif" FontWeight="Bold">
