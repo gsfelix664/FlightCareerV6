@@ -4186,3 +4186,10 @@
 - Documentação atualizada em `tools/simvar_probe/README.md` e `docs/agents/COMANDOS.md`.
 - Testes novos em `src/FlightCareer.Tests/Sensors/Probe/CircuitMapTests.cs` (18 casos); `dotnet build src/FlightCareer.slnx` e `dotnet test src/FlightCareer.Tests` verdes após a última edição. Não testado no MSFS.
 - Revisão (Claude): APROVADO com ajustes (`docs/reviews/F-3a-revisao.md`): Ctrl+C agora confirma a restauração, código 3 correto, varredura para se um circuito não voltar, segurança conferida a cada circuito, tipo único com vários índices locais é mapeado. Plano corrigido (`ELECTRICAL CIRCUIT EXISTS` usa o tipo) e decisões do flap e do rearme registradas. Teste intermitente antigo registrado como B-21.
+
+## 2026-12-14 - Análise do voo de 14/12 e 30 voos simulados de desgaste (Claude)
+
+- Voo real (C152, SDOI, 1 TGL, trechos em 4x) reproduzido no piloto de teste: 26 OK, mesmos toques (92 e 85 fpm) e mesmas inspeções do blackbox.
+- Duas séries de 30 voos encadeados (estado real do PR-NMS e todas as peças a 100 %), 3 idênticos e 27 com pequenas variações de RPM, velocidade, inclinação, toque e táxi. 60 de 60 sem falha de auditoria; 10,5 h e 60 pousos por série.
+- Desgaste natural de todas as peças confere com a vida útil do catálogo. Achados registrados no BACKLOG: B-22 a B-26. Nenhum código alterado; banco do usuário não alterado.
+- Bancos finais, planilhas por voo e blackboxes (fora do git): `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/30-voos-20261214/`.
