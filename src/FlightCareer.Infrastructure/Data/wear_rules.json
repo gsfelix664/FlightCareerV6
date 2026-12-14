@@ -23,7 +23,7 @@
       "bands": [
         {
           "name": "caution",
-          "threshold": 1.0,
+          "threshold": 1.03,
           "parts": [
             {
               "partId": "engine.cylinders",

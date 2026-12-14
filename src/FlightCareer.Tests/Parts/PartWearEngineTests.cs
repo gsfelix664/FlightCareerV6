@@ -396,8 +396,8 @@ namespace FlightCareer.Tests.Parts
 
             var sensorValues = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
             {
-                ["eng-rpm:1"] = 2600.0, // Acima de rpmRedline (2550)
-                ["eng-max-reached-rpm:1"] = 2600.0,
+                ["eng-rpm:1"] = 2640.0, // Acima de 1,03 x rpmRedline (2550)
+                ["eng-max-reached-rpm:1"] = 2640.0,
                 ["eng-cht:1"] = 180.0,
                 ["eng-max-cht"] = 180.0,
                 ["oil-temperature:1"] = 80.0,
@@ -521,8 +521,8 @@ namespace FlightCareer.Tests.Parts
 
             var sensorValues = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase)
             {
-                ["eng-rpm:1"] = 2600.0,
-                ["eng-max-reached-rpm:1"] = 2600.0,
+                ["eng-rpm:1"] = 2640.0,
+                ["eng-max-reached-rpm:1"] = 2640.0,
                 ["eng-rpm:2"] = 2700.0,
                 ["eng-max-reached-rpm:2"] = 2700.0,
                 ["af-airspeed-indicated"] = 120.0
@@ -536,7 +536,7 @@ namespace FlightCareer.Tests.Parts
 
             Assert.NotNull(ex1);
             Assert.NotNull(ex2);
-            Assert.Equal(2600.0, ex1.PeakValue);
+            Assert.Equal(2640.0, ex1.PeakValue);
             Assert.Equal(2700.0, ex2.PeakValue);
             Assert.Contains("(Motor 1)", ex1.Notes);
             Assert.Contains("(Motor 2)", ex2.Notes);
@@ -985,16 +985,16 @@ namespace FlightCareer.Tests.Parts
                 ["eng-max-reached-rpm:1"] = rpm
             }, DateTime.UtcNow, 1.0);
 
-            // 1. Entra acima do redline (2550)
-            var r1 = engine.ApplyTick(new[] { cylPart }, RpmFrame(2555.0), 1.0 / 3600.0, profile.Features, resolver, profile);
+            // 1. Entra acima do corte (2550 * 1.03 = 2626,5)
+            var r1 = engine.ApplyTick(new[] { cylPart }, RpmFrame(2630.0), 1.0 / 3600.0, profile.Features, resolver, profile);
             Assert.Contains(r1.Exceedances, e => e.RuleId == "piston_rpm_overspeed");
 
-            // 2. Oscila para 2545 RPM (ainda acima de 2550 * (1 - 0.02) = 2499): histerese mantém faixa ativa
-            var r2 = engine.ApplyTick(new[] { cylPart }, RpmFrame(2545.0), 1.0 / 3600.0, profile.Features, resolver, profile);
+            // 2. Oscila para 2600 RPM (abaixo do corte, mas dentro da banda de 2 %): histerese mantém faixa ativa
+            var r2 = engine.ApplyTick(new[] { cylPart }, RpmFrame(2600.0), 1.0 / 3600.0, profile.Features, resolver, profile);
             Assert.Contains(r2.Exceedances, e => e.RuleId == "piston_rpm_overspeed");
 
-            // 3. Cai abaixo de 2499 RPM (2490): sai da faixa
-            var r3 = engine.ApplyTick(new[] { cylPart }, RpmFrame(2490.0), 1.0 / 3600.0, profile.Features, resolver, profile);
+            // 3. Cai abaixo da banda (2550): sai da faixa
+            var r3 = engine.ApplyTick(new[] { cylPart }, RpmFrame(2550.0), 1.0 / 3600.0, profile.Features, resolver, profile);
             Assert.DoesNotContain(r3.Exceedances, e => e.RuleId == "piston_rpm_overspeed");
         }
     }

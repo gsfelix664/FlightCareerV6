@@ -10,7 +10,7 @@ using Xunit;
 
 namespace FlightCareer.Tests.Parts
 {
-    /// <summary>Correções da análise dos 30 voos de 2026-12-14 (B-22, B-23 e B-24).</summary>
+    /// <summary>Correções da análise dos 30 voos de 2026-12-14 (B-22, B-23, B-24 e B-26).</summary>
     public class WearFixes20261214Tests
     {
         private sealed class FixedRandom : IRandomSource
@@ -51,6 +51,7 @@ namespace FlightCareer.Tests.Parts
                 {
                     var r = engine.ApplyTick(parts, frame, 1.0 / 3600.0, C152Features, resolver, profile);
                     log.AddRange(r.Inspections.Select(i => i.DefectCode));
+                    if (r.Exceedances.Any(e => e.RuleId == "piston_rpm_overspeed")) log.Add("excedencia");
                 }
             }
 
@@ -77,6 +78,13 @@ namespace FlightCareer.Tests.Parts
         public void B22_InspecaoSaiCom10SegundosNaSevera(int seconds, int expected)
         {
             Assert.Equal(expected, RunRpm((Redline * 1.09, seconds)).Count(x => x == "ENGINE_OVERSPEED_INSPECTION"));
+        }
+
+        [Fact]
+        public void B26_SubidaAPlenoDoC152_NaoAbreExcedencia()
+        {
+            Assert.Empty(RunRpm((2618.0, 300)));
+            Assert.Contains("excedencia", RunRpm((2630.0, 5)));
         }
 
         private static PartFailureEngine Failures(double random) =>

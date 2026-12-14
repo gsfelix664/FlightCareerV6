@@ -43,7 +43,7 @@ namespace FlightCareer.Tests.Replay
         }
 
         [Fact]
-        public void Replay_C152Voo_RpmAcimaDoRedline_GeraExcedenciaNoMotor1()
+        public void Replay_C152Voo_SubidaAPleno_NaoGeraExcedenciaDeRpm()
         {
             var (partsCatalog, wearRuleCatalog, resolver, profile) = LoadCatalogAndProfile("Cessna C152");
             var frames = SensorLogReader.ReadFrames(GetFixturePath("c152-sbmt-snej-20261115.csv.gz"));
@@ -52,16 +52,8 @@ namespace FlightCareer.Tests.Replay
             var replayer = new FlightReplayer(partsCatalog, wearRuleCatalog, resolver);
             var result = replayer.Run(frames, touchdowns, profile, profile.Features, profile.EngineCount);
 
-            // Confere que houve excedência da regra piston_rpm_overspeed
-            var rpmExceedances = result.Exceedances
-                .Where(e => e.RuleId.Equals("piston_rpm_overspeed", StringComparison.OrdinalIgnoreCase))
-                .ToList();
-
-            Assert.NotEmpty(rpmExceedances);
-            // Deve conter alvo no motor 1 (:1)
-            Assert.Contains(rpmExceedances, e => e.TargetId.Contains(":1") || e.Notes.Contains("Motor 1"));
-            // Redline do C152 é 2550 RPM; pico no voo passou de 2600 RPM
-            Assert.True(rpmExceedances.Max(e => e.PeakValue) >= 2550.0);
+            // B-26: voo real com subida a pleno acima dos 2550 RPM do POH, mas abaixo de 1,03x: operação normal no MSFS
+            Assert.DoesNotContain(result.Exceedances, e => e.RuleId.Equals("piston_rpm_overspeed", StringComparison.OrdinalIgnoreCase));
         }
 
         [Fact]

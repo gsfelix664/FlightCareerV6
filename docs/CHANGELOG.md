@@ -4203,3 +4203,9 @@
 - B-26 fica aberto: a correção contraria a decisão do usuário de 21/11; testada e revertida.
 - 14 casos novos em `WearFixes20261214Tests.cs`. `FlightCareer.Tests` 2.116/2.116 e `FlightCareer.TestPilot.Tests` 171/171.
 - As 2 séries de 30 voos repetidas: inspeção de freio de 17 para 0 voos, de RPM de 4 para 0, freios em 1,0× o desgaste natural, horas 10,75 × 10,75. No estado real, o pneu do nariz furou no voo 15 (12,95 % ao decolar) e os principais no 16. Auditoria sem falha em 60 de 60; 4 avisos, todos do alerta de estouro de pneu. Não testado no MSFS.
+
+## 2026-12-14 - Alerta leve de RPM a partir de 1,03× a linha vermelha (B-26) (Claude)
+
+- `piston_rpm_overspeed` em `wear_rules.json`: faixa `caution` de 1,00 para 1,03 (decisão do usuário; substitui a de 2026-11-21). A subida a pleno do C152 no MSFS chega a ~1,027×. Vale para todos os aviões a pistão.
+- Testes que fixavam 1,00 atualizados e 1 novo; `FlightCareer.Tests` 2.117/2.117 e `FlightCareer.TestPilot.Tests` 171/171.
+- 30 voos do C152 repetidos (30 sem falha): a subida normal não abre mais o alerta; ele ainda abre em 24 voos, na descida com a manete a pleno. Válvulas com 2,45 % de desgaste (antes 3,22 %). Não testado no MSFS.
