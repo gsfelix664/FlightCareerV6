@@ -142,7 +142,8 @@ namespace FlightCareer.Application.Services
                 // 1. Atualizar Aeronave e Persistência de Danos / Condições
                 aircraft.FuelAmount = finalFuel;
                 aircraft.CurrentLocationICAO = destinationIcao;
-                double hours = outcome.FlightTimeMinutes / 60.0;
+                // B-25: tempo exato (o mesmo das peças); FlightTimeMinutes, inteiro, fica só para exibição
+                double hours = (flightDurationMinutes > 0 ? Math.Max(1.0, flightDurationMinutes) : durationMinutes) / 60.0;
                 aircraft.CurrentAirframeHours += hours;
 
                 aircraft.EngineCondition = engineCondition;

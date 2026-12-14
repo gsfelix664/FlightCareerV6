@@ -221,7 +221,7 @@
           "inspection": {
             "defectCode": "ENGINE_OVERSPEED_INSPECTION",
             "grounding": true,
-            "minSeconds": 5.0,
+            "minSeconds": 10.0,
             "description": "Inspeção mandatória por sobrevelocidade de rotação conforme Lycoming SB 369A / Continental SIL 03-3"
           }
         }
@@ -3567,7 +3567,11 @@
         "af-design-speed-vs0"
       ],
       "nativeOverstress": null,
-      "appliesTo": {},
+      "appliesTo": {
+        "none": [
+          "piston"
+        ]
+      },
       "source": "estimativa — revisar (referência usual: Airliner / Corporate Jet Brake Energy Limits)",
       "bands": [
         {
@@ -3620,6 +3624,104 @@
         {
           "name": "Grave (RTO / Parada de emergência de alta energia)",
           "threshold": 150.0,
+          "parts": [
+            {
+              "partId": "brakes.pads_discs",
+              "eventDamagePct": 4.5
+            },
+            {
+              "partId": "gear.wheels_bearings",
+              "eventDamagePct": 2.8
+            },
+            {
+              "partId": "tires.main",
+              "eventDamagePct": 3.5
+            },
+            {
+              "partId": "gear.antiskid_system",
+              "eventDamagePct": 1.2
+            }
+          ],
+          "inspection": {
+            "defectCode": "HIGH_ENERGY_BRAKING_INSPECTION",
+            "isGrounding": true,
+            "minSeconds": 0.0,
+            "description": "Inspeção de freios, rodas e pneus após frenagem de alta energia"
+          }
+        }
+      ]
+    },
+    {
+      "id": "brake_high_energy_light",
+      "description": "Frenagem de alta energia em avião leve a pistão (parada forte muito acima da velocidade normal de toque)",
+      "kind": "Event",
+      "limitKey": null,
+      "direction": null,
+      "metric": "brakeEnergyPctRef",
+      "sensors": [
+        "brake-left-position",
+        "brake-right-position",
+        "brake-parking-position",
+        "af-design-speed-vs0"
+      ],
+      "nativeOverstress": null,
+      "appliesTo": {
+        "all": [
+          "piston"
+        ]
+      },
+      "source": "estimativa — revisar (B-24, voo C152 de 2026-12-14: parada normal de 46 kt = 88 %; FAR 23.735 já exige absorver a parada de pouso a cada ciclo)",
+      "bands": [
+        {
+          "name": "Cautela (Frenagem moderada / aquecimento)",
+          "threshold": 130.0,
+          "parts": [
+            {
+              "partId": "brakes.pads_discs",
+              "eventDamagePct": 0.35
+            },
+            {
+              "partId": "gear.wheels_bearings",
+              "eventDamagePct": 0.2
+            },
+            {
+              "partId": "tires.main",
+              "eventDamagePct": 0.25
+            }
+          ],
+          "inspection": null
+        },
+        {
+          "name": "Alerta (Frenagem intensa no limite)",
+          "threshold": 180.0,
+          "parts": [
+            {
+              "partId": "brakes.pads_discs",
+              "eventDamagePct": 1.4
+            },
+            {
+              "partId": "gear.wheels_bearings",
+              "eventDamagePct": 0.8
+            },
+            {
+              "partId": "tires.main",
+              "eventDamagePct": 1.0
+            },
+            {
+              "partId": "gear.antiskid_system",
+              "eventDamagePct": 0.4
+            }
+          ],
+          "inspection": {
+            "defectCode": "HIGH_ENERGY_BRAKING_INSPECTION",
+            "isGrounding": false,
+            "minSeconds": 0.0,
+            "description": "Inspeção de freios, rodas e pneus após frenagem de alta energia"
+          }
+        },
+        {
+          "name": "Grave (RTO / Parada de emergência de alta energia)",
+          "threshold": 250.0,
           "parts": [
             {
               "partId": "brakes.pads_discs",

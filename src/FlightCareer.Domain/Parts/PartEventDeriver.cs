@@ -766,8 +766,9 @@ namespace FlightCareer.Domain.Parts
             }
             else
             {
-                // Durante a ocorrência: se no solo e freio aplicado, computar deceleração
-                if (currentVelocityMs < _prevBrakeVelocityMs)
+                // B-24: só conta a velocidade perdida com o freio aplicado. Entre pulsos (botão do controle, sem pressão
+                // gradual) a aeronave desacelera por arrasto e rolagem, que não aquecem o freio.
+                if (brakeAvg >= 0.10 && currentVelocityMs < _prevBrakeVelocityMs)
                 {
                     double deltaKinetic = (_prevBrakeVelocityMs * _prevBrakeVelocityMs - currentVelocityMs * currentVelocityMs) / 2.0;
                     _brakeEnergySum += deltaKinetic;

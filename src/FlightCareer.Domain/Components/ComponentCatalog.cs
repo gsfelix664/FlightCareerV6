@@ -339,6 +339,12 @@ namespace FlightCareer.Domain.Components
 
         /// <summary>Falhas/hora com saúde 0%.</summary>
         public double LambdaAtZero { get; set; } = 2.0;
+
+        /// <summary>B-23: chance de pane por pouso no limiar, para peças de vida em ciclos (trem, pneus, freios).</summary>
+        public double LandingChanceAtThreshold { get; set; } = 0.01;
+
+        /// <summary>B-23: chance de pane por pouso com a saúde em 0%.</summary>
+        public double LandingChanceAtZero { get; set; } = 1.0;
     }
 
     public class VisibilitySettings
