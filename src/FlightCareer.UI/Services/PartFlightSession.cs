@@ -27,6 +27,7 @@ namespace FlightCareer.UI.Services
         private PartFailureEngine? _failureEngine;
         private readonly object _frameLock = new();
         private SensorFrame? _lastFrame;
+        private bool _landingRollPending; // B-23: pouso ainda não avaliado no sorteio de pane por ciclo
 
         /// <summary>Excedências de cada tick (lista vazia = nenhuma faixa ativa), para o agrupador do blackbox.</summary>
         public event Action<IReadOnlyList<PartWearExceedance>>? OnExceedanceTick;
@@ -61,6 +62,7 @@ namespace FlightCareer.UI.Services
             {
                 _lastFrame = null;
             }
+            _landingRollPending = false;
             _tracker.Begin(copies, profile, features);
 
             var engineClass = profile?.Class?.ToLowerInvariant() switch
@@ -149,6 +151,7 @@ namespace FlightCareer.UI.Services
         public void ProcessTouchdown(double fpm, double? pitchDeg, double? bankDeg, double? lateralFps, bool isBounce)
         {
             var result = _tracker.ProcessTouchdown(fpm, pitchDeg, bankDeg, lateralFps, isBounce);
+            if (!isBounce) _landingRollPending = true;
             if (result.Inspections != null)
             {
                 foreach (var insp in result.Inspections)
@@ -205,7 +208,9 @@ namespace FlightCareer.UI.Services
                 return Array.Empty<PartFailure>();
             }
 
-            return _failureEngine.Evaluate(_tracker.Parts, dtSimHours, isInUse, alreadyFailed);
+            bool landed = _landingRollPending;
+            _landingRollPending = false;
+            return _failureEngine.Evaluate(_tracker.Parts, dtSimHours, isInUse, alreadyFailed, landed);
         }
 
         public void BreakPart(Guid partId)

@@ -4193,3 +4193,13 @@
 - Duas séries de 30 voos encadeados (estado real do PR-NMS e todas as peças a 100 %), 3 idênticos e 27 com pequenas variações de RPM, velocidade, inclinação, toque e táxi. 60 de 60 sem falha de auditoria; 10,5 h e 60 pousos por série.
 - Desgaste natural de todas as peças confere com a vida útil do catálogo. Achados registrados no BACKLOG: B-22 a B-26. Nenhum código alterado; banco do usuário não alterado.
 - Bancos finais, planilhas por voo e blackboxes (fora do git): `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/30-voos-20261214/`.
+
+## 2026-12-14 - Correções de desgaste dos 30 voos: B-22 a B-25 (Claude)
+
+- B-22: `PartWearEngine` conta o `minSeconds` por faixa (antes, o tempo na faixa leve já liberava a inspeção da severa). `ENGINE_OVERSPEED_INSPECTION` de 5 s para 10 s simulados (decisão do usuário).
+- B-23: o sorteio de pane rodava, mas por hora de uso, e o pneu só rola 1 a 2 min por voo. `PartFailureEngine` ganhou sorteio por pouso para pneus, freios e trem abaixo de 20 % (parâmetros em `component_catalog.json`), acionado por `PartFlightSession`. Peça em 0 % não quebra sozinha (decisão do usuário).
+- B-24: energia de frenagem só com freio aplicado; regra própria para pistão (`brake_high_energy_light`), com limites mais altos. Jatos e turboélices mantêm os limites.
+- B-25: horas de piloto, célula e logbook pelo tempo exato.
+- B-26 fica aberto: a correção contraria a decisão do usuário de 21/11; testada e revertida.
+- 14 casos novos em `WearFixes20261214Tests.cs`. `FlightCareer.Tests` 2.116/2.116 e `FlightCareer.TestPilot.Tests` 171/171.
+- As 2 séries de 30 voos repetidas: inspeção de freio de 17 para 0 voos, de RPM de 4 para 0, freios em 1,0× o desgaste natural, horas 10,75 × 10,75. No estado real, o pneu do nariz furou no voo 15 (12,95 % ao decolar) e os principais no 16. Auditoria sem falha em 60 de 60; 4 avisos, todos do alerta de estouro de pneu. Não testado no MSFS.

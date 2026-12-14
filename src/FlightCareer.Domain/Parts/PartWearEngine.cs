@@ -62,6 +62,8 @@ namespace FlightCareer.Domain.Parts
         private readonly Dictionary<string, double> _exceedanceDurations = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, double> _exceedancePeaks = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, int> _activeBandIndexByKey = new(StringComparer.OrdinalIgnoreCase);
+        // B-22: segundos com o valor de fato acima do corte de cada faixa ([i] = faixa i ou pior), para o minSeconds da inspeção
+        private readonly Dictionary<string, double[]> _bandSecondsByKey = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> _triggeredInspections = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<int, bool> _engineWasCombustion = new();
         private readonly Dictionary<int, double> _engineCombustionTimeSeconds = new();
@@ -88,6 +90,7 @@ namespace FlightCareer.Domain.Parts
             _exceedanceDurations.Clear();
             _exceedancePeaks.Clear();
             _activeBandIndexByKey.Clear();
+            _bandSecondsByKey.Clear();
             _triggeredInspections.Clear();
             _engineWasCombustion.Clear();
             _engineCombustionTimeSeconds.Clear();
@@ -159,6 +162,7 @@ namespace FlightCareer.Domain.Parts
                 _exceedanceDurations.Clear();
                 _exceedancePeaks.Clear();
                 _activeBandIndexByKey.Clear();
+                _bandSecondsByKey.Clear();
                 return new PartWearTickResult(exceedances, inspections, diagnostics);
             }
 
@@ -289,9 +293,7 @@ namespace FlightCareer.Domain.Parts
 
                         if (!engineReady)
                         {
-                            _exceedanceDurations.Remove(trackingKey);
-                            _exceedancePeaks.Remove(trackingKey);
-                            _activeBandIndexByKey.Remove(trackingKey);
+                            ClearTrackingKey(trackingKey);
                             continue;
                         }
                     }
@@ -319,6 +321,7 @@ namespace FlightCareer.Domain.Parts
                     WearRuleBand? activeBand = null;
                     double measuredVal = primarySensorValue;
                     int effectiveBandIdx = -1;
+                    int enteredBandIdx = -1;
 
                     if (!nativeOverstressActive && IsAirspeedLimitKey(rule.LimitKey))
                     {
@@ -326,9 +329,7 @@ namespace FlightCareer.Domain.Parts
                         if (measuredVal < 0.0 || measuredVal > maxPlausibleIas)
                         {
                             diagnostics.Add($"[PartWearEngine] Valor implausível de IAS ({measuredVal:F1} kt, teto {maxPlausibleIas:F1} kt) ignorado na regra '{rule.Id}'.");
-                            _exceedanceDurations.Remove(trackingKey);
-                            _exceedancePeaks.Remove(trackingKey);
-                            _activeBandIndexByKey.Remove(trackingKey);
+                            ClearTrackingKey(trackingKey);
                             continue;
                         }
                     }
@@ -338,12 +339,13 @@ namespace FlightCareer.Domain.Parts
                         // Ativa a faixa mais severa (vermelha/severe/warning) por reserva nativa
                         activeBand = rule.Bands.LastOrDefault();
                         effectiveBandIdx = rule.Bands.Count - 1;
+                        enteredBandIdx = effectiveBandIdx;
                     }
                     else if (rule.Activation == null || IsActivationGateSatisfied(rule.Activation, frame, engIdx))
                     {
                         // Avalia via sensor do addon contra o limite (com histerese se configurada)
                         int prevBandIdx = _activeBandIndexByKey.GetValueOrDefault(trackingKey, -1);
-                        activeBand = EvaluateActiveBand(rule, measuredVal, limitVal, prevBandIdx, out effectiveBandIdx);
+                        activeBand = EvaluateActiveBand(rule, measuredVal, limitVal, prevBandIdx, out effectiveBandIdx, out enteredBandIdx);
                     }
 
                     if (activeBand != null)
@@ -353,6 +355,7 @@ namespace FlightCareer.Domain.Parts
                         double prevDur = _exceedanceDurations.GetValueOrDefault(trackingKey, 0.0);
                         double currentDur = prevDur + dtSeconds;
                         _exceedanceDurations[trackingKey] = currentDur;
+                        double bandSeconds = AccumulateBandSeconds(trackingKey, rule.Bands.Count, effectiveBandIdx, enteredBandIdx, dtSeconds);
 
                         double prevPeak = _exceedancePeaks.GetValueOrDefault(trackingKey, measuredVal);
                         double currentPeak = rule.Direction == LimitDirection.Above
@@ -441,7 +444,7 @@ namespace FlightCareer.Domain.Parts
                         if (activeBand.Inspection != null)
                         {
                             var insp = activeBand.Inspection;
-                            bool minSecMet = !insp.MinSeconds.HasValue || currentDur >= insp.MinSeconds.Value;
+                            bool minSecMet = !insp.MinSeconds.HasValue || bandSeconds >= insp.MinSeconds.Value;
                             bool minExcessMet = !insp.MinExcessPct.HasValue || excessPct >= insp.MinExcessPct.Value;
 
                             string inspKey = engIdx.HasValue
@@ -466,9 +469,7 @@ namespace FlightCareer.Domain.Parts
                     else
                     {
                         // Sem excesso: zera acumulador de excedência contínua
-                        _exceedanceDurations.Remove(trackingKey);
-                        _exceedancePeaks.Remove(trackingKey);
-                        _activeBandIndexByKey.Remove(trackingKey);
+                        ClearTrackingKey(trackingKey);
                     }
                 }
 
@@ -767,16 +768,40 @@ namespace FlightCareer.Domain.Parts
 
         private void ClearRuleTracking(string ruleId, int engineCount)
         {
-            _exceedanceDurations.Remove(ruleId);
-            _exceedancePeaks.Remove(ruleId);
-            _activeBandIndexByKey.Remove(ruleId);
+            ClearTrackingKey(ruleId);
             for (int eng = 1; eng <= engineCount; eng++)
             {
-                string key = $"{ruleId}#{eng}";
-                _exceedanceDurations.Remove(key);
-                _exceedancePeaks.Remove(key);
-                _activeBandIndexByKey.Remove(key);
+                ClearTrackingKey($"{ruleId}#{eng}");
             }
+        }
+
+        private void ClearTrackingKey(string key)
+        {
+            _exceedanceDurations.Remove(key);
+            _exceedancePeaks.Remove(key);
+            _activeBandIndexByKey.Remove(key);
+            _bandSecondsByKey.Remove(key);
+        }
+
+        /// <summary>
+        /// Soma o tick nas faixas cujo corte o valor atingiu de fato (<paramref name="enteredIdx"/> e abaixo) e devolve
+        /// os segundos da faixa ativa. A histerese só impede que a contagem zere; sair da faixa (além dela) zera.
+        /// </summary>
+        private double AccumulateBandSeconds(string key, int bandCount, int activeIdx, int enteredIdx, double dtSeconds)
+        {
+            if (!_bandSecondsByKey.TryGetValue(key, out var seconds) || seconds.Length != bandCount)
+            {
+                seconds = new double[bandCount];
+                _bandSecondsByKey[key] = seconds;
+            }
+
+            for (int i = 0; i < bandCount; i++)
+            {
+                if (i <= enteredIdx) seconds[i] += dtSeconds;
+                else if (i > activeIdx) seconds[i] = 0.0;
+            }
+
+            return activeIdx >= 0 ? seconds[activeIdx] : 0.0;
         }
 
         private static bool IsAirspeedLimitKey(string? limitKey)
@@ -805,9 +830,10 @@ namespace FlightCareer.Domain.Parts
             return vne.HasValue && vne.Value > 0.0 ? vne.Value * 2.0 : Math.Abs(limitVal) * 2.5;
         }
 
-        private static WearRuleBand? EvaluateActiveBand(WearRule rule, double value, double limit, int previousBandIndex, out int activeIndex)
+        private static WearRuleBand? EvaluateActiveBand(WearRule rule, double value, double limit, int previousBandIndex, out int activeIndex, out int entryIndex)
         {
             activeIndex = -1;
+            entryIndex = -1;
             if (double.IsNaN(limit) || double.IsInfinity(limit) || limit == 0.0 || (limit < 0.0 && rule.Direction == LimitDirection.Above))
             {
                 return null;
@@ -846,6 +872,7 @@ namespace FlightCareer.Domain.Parts
                 }
             }
 
+            entryIndex = entryIdx;
             activeIndex = Math.Max(entryIdx, holdIdx);
             return activeIndex >= 0 ? orderedBands[activeIndex] : null;
         }
