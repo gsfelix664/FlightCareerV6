@@ -4209,3 +4209,11 @@
 - `piston_rpm_overspeed` em `wear_rules.json`: faixa `caution` de 1,00 para 1,03 (decisão do usuário; substitui a de 2026-11-21). A subida a pleno do C152 no MSFS chega a ~1,027×. Vale para todos os aviões a pistão.
 - Testes que fixavam 1,00 atualizados e 1 novo; `FlightCareer.Tests` 2.117/2.117 e `FlightCareer.TestPilot.Tests` 171/171.
 - 30 voos do C152 repetidos (30 sem falha): a subida normal não abre mais o alerta; ele ainda abre em 24 voos, na descida com a manete a pleno. Válvulas com 2,45 % de desgaste (antes 3,22 %). Não testado no MSFS.
+
+## 2026-12-14 - 30 voos simulados em cada avião a pistão do catálogo (Claude)
+
+- 18 aviões + C152 de referência: o voo real de 14/12 adaptado a cada um (velocidades entre Vs0 e Vne, RPM pela linha vermelha, CHT, elétrica, 2º motor, trem retrátil). 570 de 570 voos com auditoria 26 OK, nenhuma inspeção indevida, horas do piloto = horas das peças, desgaste igual ou mais próximo do natural que o do C152.
+- Controles em todos os 19: excesso de RPM proposital gera `ENGINE_OVERSPEED_INSPECTION`; pneus partindo de 22 % furam entre o 2º e o 8º voo.
+- Achados registrados no BACKLOG: B-27 (limite de classe + sinal nativo), B-28 (furo derruba os outros pneus) e B-29 (velas do DA62). Nenhum código alterado.
+- Limites: telemetria adaptada do C152, não gravada em cada avião; Vs0 estimada em 7 (V35, Bonanza, C188, C207T, C404, SR22, J-3). Não testado no MSFS.
+- Bancos finais e planilha (fora do git): `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/frota-pistao-20261214/`.
