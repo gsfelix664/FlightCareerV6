@@ -340,11 +340,11 @@ namespace FlightCareer.Tests.Parts
         [Fact]
         public void PistonRpm_SubidaAPlenoNoArcoVerde_SemPenalidade()
         {
-            // Decisão do usuário (2026-11-21): até a linha vermelha (arco verde do POH) não há desgaste acelerado;
-            // atenção a partir da vermelha e alerta a +4 %
+            // Decisão do usuário (2026-12-14, B-26; substitui a de 2026-11-21): atenção só a partir de +3 %, porque a subida
+            // a pleno do C152 no MSFS chega a ~1,027× a linha vermelha; alerta segue a +4 %
             var rule = Catalog.Find("piston_rpm_overspeed");
             Assert.NotNull(rule);
-            Assert.Equal(1.00, rule!.Bands[0].Threshold, 6);
+            Assert.Equal(1.03, rule!.Bands[0].Threshold, 6);
             Assert.Equal(1.04, rule.Bands[1].Threshold, 6);
         }
 
