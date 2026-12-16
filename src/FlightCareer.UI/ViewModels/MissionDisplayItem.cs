@@ -111,6 +111,8 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private bool _isOverweight;
         [ObservableProperty] private bool _isEligibleForPilot = true;
         [ObservableProperty] private string _ineligibilityReason = string.Empty;
+        /// <summary>Fase exigida, em texto curto, para o selo de cadeado e o botão de aceite.</summary>
+        public string PhaseLockText => $"FASE {(int)RequiredPhase}";
 
         public event Action<MissionDisplayItem, bool>? BatchSelectionChanged;
 

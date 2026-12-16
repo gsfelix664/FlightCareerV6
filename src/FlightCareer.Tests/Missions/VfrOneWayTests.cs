@@ -240,6 +240,39 @@ namespace FlightCareer.Tests.Missions
         }
 
         [Fact]
+        public void GenerateBoard_RodizioSegueRelogioDeCarreiraENaoDataDoPc()
+        {
+            var origin = new Airport { ICAO = "ORIG", Country = "Brazil", Tier = 3, Latitude = 0.0, Longitude = 0.0, ElevationFt = 1000 };
+            var candidates = Enumerable.Range(0, 20)
+                .Select(i => CreateCandidate($"A{i:00}", (32.0 + (i * 3.0)) / 60.0, 0.0, tier: 3, hasTower: false, runwayLength: 3000, surface: "ASPH"))
+                .ToList();
+            var tags = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var def = MissionCatalog.Shared.Get("navegacao_vfr_ida")!;
+            var iniciante = def.Profiles.First(p => p.Variant == "iniciante");
+            var dataPc = new DateTime(2026, 12, 16, 5, 0, 0);
+            var carreira = new DateTime(2026, 12, 6, 10, 0, 0);
+
+            string[] Pool(DateTime data) => VfrOneWayDestinations.BeginnerPool(
+                    origin, candidates, iniciante.RangeNm[0], iniciante.RangeNm[1], iniciante.RepeatPool!.Value,
+                    VfrOneWayDestinations.WeeklyRotationSeed(origin.ICAO, data), def.Destination)
+                .Select(c => c.Airport.ICAO).ToArray();
+
+            // Nível 1: só a variante iniciante, que usa o rodízio
+            string[] Sorteados(DateTime pc, DateTime? relogio) => MissionBoardCore.GenerateBoard(
+                    origin, candidates, tags, _ => tags, MissionCatalog.Shared, new Random(5), pc, 1500,
+                    seasonDate: relogio, pilotLevel: 1)
+                .Where(m => m.SubId == "navegacao_vfr_ida")
+                .Select(m => m.DestinationICAO).Distinct().OrderBy(x => x, StringComparer.Ordinal).ToArray();
+
+            Assert.NotEqual(Pool(dataPc), Pool(carreira));
+            Assert.Equal(Pool(carreira).OrderBy(x => x, StringComparer.Ordinal), Sorteados(dataPc, carreira));
+            // A data do PC avança uma semana com a carreira parada: mesmos destinos
+            Assert.Equal(Sorteados(dataPc, carreira), Sorteados(dataPc.AddDays(7), carreira));
+            // Sem relógio de carreira, cai na data de referência
+            Assert.Equal(Pool(dataPc).OrderBy(x => x, StringComparer.Ordinal), Sorteados(dataPc, null));
+        }
+
+        [Fact]
         public void BeginnerPool_ForaDoRaioOuOutroPais_Vazio()
         {
             var origin = new Airport { ICAO = "ORIG", Country = "Brazil", Tier = 3, Latitude = 0.0, Longitude = 0.0, ElevationFt = 1000 };

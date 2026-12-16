@@ -126,7 +126,8 @@ namespace FlightCareer.Application.Services
                     originRunway,
                     boardCache,
                     routes,
-                    pilotLevel);
+                    pilotLevel,
+                    seasonDate);
 
                 if (mission != null)
                 {
@@ -153,7 +154,8 @@ namespace FlightCareer.Application.Services
             Runway? originRunway = null,
             BoardCache? cache = null,
             AirlineRouteCatalog? routes = null,
-            int? pilotLevel = null)
+            int? pilotLevel = null,
+            DateTime? careerDate = null)
         {
             if (def == null || def.Profiles == null || def.Profiles.Count == 0) return null;
 
@@ -252,7 +254,7 @@ namespace FlightCareer.Application.Services
             if (def.Generator == "vfr_one_way")
             {
                 var oneWay = MissionGenerator.CreateVfrOneWayMissionSync(
-                    origin, def, random, referenceTime, candidates, payMultiplier, payTable, textCatalog, profile);
+                    origin, def, random, referenceTime, candidates, payMultiplier, payTable, textCatalog, profile, careerDate);
                 return oneWay != null ? WithPersonLuggage(oneWay, def, random) : null;
             }
 

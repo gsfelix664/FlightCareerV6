@@ -4271,3 +4271,14 @@
 - `IDataSeeder.EnsureReadyAsync` (novo): cria a base se vazia; senão, recalcula os tiers quando a versão mudou. `App.xaml.cs` passa a chamá-lo. Falha no recálculo não impede a abertura.
 - Cópia do banco do usuário: 823 aeroportos sobem de tier (118 de 2 para 1, 700 de 3 para 2, 5 de 4 para 3), nenhum desce; 1,5 s na 1ª abertura, 2ª sem trabalho. LPMA e EGFF em 1, SBJF em 2.
 - 1 teste novo da abertura com banco existente. `FlightCareer.Tests` 2.153/2.153 e `FlightCareer.TestPilot.Tests` 185/185. Não conferido na tela do app.
+
+## 2026-12-16 - Rodízio semanal da navegação VFR pelo relógio de carreira (Claude)
+
+- Os 6 destinos de `navegacao_vfr_ida` iniciante mudavam pela data do PC; agora mudam pela semana do `CareerClockUtc` (`CreateSingleMission` e `CreateVfrOneWayMissionSync` recebem `careerDate`; sem ela, vale a data de referência). A validade dos contratos continua pela data do PC.
+- Contratos já sorteados ficam no quadro até vencer. 1 teste novo em `VfrOneWayTests.cs`.
+
+## 2026-12-16 - Quadro mostra contratos bloqueados pela fase (QUADRO-FASES) (Claude)
+
+- `MainViewModel.ApplyMissionFilters`: contrato de fase acima da atual não é mais escondido (pedido do usuário; substitui a decisão de 2026-11-29). Novo filtro "Só da minha fase", desligado por padrão.
+- `MissionsView.xaml`: cartão esmaecido com selo "🔒 FASE n", caixa de seleção e "Adicionar ao voo" desativados; botão de aceite desativado com o motivo. "Marcar todos" ignora os bloqueados.
+- Não conferido na tela do app.
