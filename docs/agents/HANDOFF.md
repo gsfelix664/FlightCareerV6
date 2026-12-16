@@ -5,7 +5,6 @@
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
-
 ## Próxima tarefa
 0. Sem P1 nem P2 aberto. **Corrigir B-33 (P3)**, óleo do C152 sem aquecer (pode dar dano indevido em dia frio); depois B-34; depois B-32, efeito da pane sempre no motor 1: conferir no SDK os eventos e SimVars dos motores 2 a 4 (`SimFailureActuator` e `SimConnectService` são arquivos quentes); ou funcionalidade F-n. Bancos e planilhas em `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/` (`30-voos-20261214/` e `frota-pistao-20261214/`).
 1. **No MSFS (usuário), C152 e C172 G1000:** solo, freio, motor cortado, bateria/aviônicos/luzes/pitot ligados: `dotnet run --project src/FlightCareer.SimVarProbe -- circuits --read-only`, depois sem `--read-only`; por fim `--pull <n>` num circuito mapeado, rearmando no cockpit 3D (ver se `Pulled` volta a 0). Saída em `%LocalAppData%\FlightCareer\probe-logs\`. Com os mapas: gravar `electricalMap` nos perfis e seguir para a F-3b/F-3c (`plans/iluminacao-panes-disjuntor.md`; todas as decisões tomadas na § 7).
@@ -13,6 +12,7 @@ Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalida
 2. Dívida do piloto de teste (ver revisão da H-4f): `ReplayRunner.RunChainAsync` (~650 linhas) repete `RunAsync`; unificar antes de mexer de novo no fluxo de uma perna.
 
 ## Conferir no voo (MSFS)
+- QUADRO-FASES (só o app): quadro em fase 1 mostra todos os contratos, os bloqueados com "🔒 FASE n" e sem aceite; "Só da minha fase" os esconde. Rodízio VFR agora segue a semana da carreira.
 - B-31: peça gasta que quebrar em voo: o alerta fala da própria peça; aviônico ou porta quebrada não derruba o elétrico nem vira trinca. B-30: bimotor com ave ou bronzina: só um motor cai no Hangar. B-29: DA62, partida dos dois motores: velas dos motores 1 e 2 com a mesma perda no Hangar. B-27: SR22/Bonanza em voo normal sem inspeção de RPM ou CHT; gravar com o REC para medir `nw-overstress-rate-39` (degraus vieram só do C152).
 - B-28: pneu que furar ou murchar aparece sozinho como quebrado no Hangar; os outros mantêm a saúde.
 - B-22/B-23: C152, menos de 10 s simulados acima de ~2754 RPM não gera inspeção; pneu abaixo de 10 % fura em poucos pousos.

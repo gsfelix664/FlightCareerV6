@@ -484,6 +484,12 @@
                                             <TextBlock Text="Cabe a bordo" FontSize="{StaticResource FontBody}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
                                         </CheckBox.Content>
                                     </CheckBox>
+                                    <CheckBox IsChecked="{Binding FilterOnlyMyPhase, UpdateSourceTrigger=PropertyChanged}" VerticalAlignment="Center" Margin="14,0,0,0" Cursor="Hand"
+                                              ToolTip="Esconde os contratos bloqueados, que exigem uma fase acima da atual.">
+                                        <CheckBox.Content>
+                                            <TextBlock Text="Só da minha fase" FontSize="{StaticResource FontBody}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                        </CheckBox.Content>
+                                    </CheckBox>
                                 </WrapPanel>
                             </StackPanel>
                         </StackPanel>
@@ -531,6 +537,9 @@
                                                     <Trigger Property="IsMouseOver" Value="True">
                                                         <Setter Property="BorderBrush" Value="#3A4D63"/>
                                                     </Trigger>
+                                                    <DataTrigger Binding="{Binding IsEligibleForPilot}" Value="False">
+                                                        <Setter Property="Opacity" Value="0.6"/>
+                                                    </DataTrigger>
                                                     <DataTrigger Binding="{Binding IsSelectedForBatch}" Value="True">
                                                         <Setter Property="BorderBrush" Value="#00E676"/>
                                                     </DataTrigger>
@@ -552,9 +561,14 @@
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
 
-                                                <CheckBox Grid.Column="0" IsChecked="{Binding IsSelectedForBatch, UpdateSourceTrigger=PropertyChanged}" Margin="0,2,8,0" VerticalAlignment="Top" Cursor="Hand"/>
+                                                <CheckBox Grid.Column="0" IsChecked="{Binding IsSelectedForBatch, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsEligibleForPilot}" Margin="0,2,8,0" VerticalAlignment="Top" Cursor="Hand"/>
 
                                                 <WrapPanel Grid.Column="1" Margin="0,0,6,0" VerticalAlignment="Top">
+                                                    <Border Visibility="{Binding IsEligibleForPilot, Converter={StaticResource InverseBooleanToVisibilityConverter}}"
+                                                            Background="#1F2B37" BorderBrush="#8B9BAE" BorderThickness="1" CornerRadius="3" Padding="5,1.5" Margin="0,0,4,3"
+                                                            ToolTip="{Binding IneligibilityReason}">
+                                                        <TextBlock Text="{Binding PhaseLockText, StringFormat={}🔒 {0}}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#CBD5E1" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                                    </Border>
                                                     <Border Background="{Binding SemanticBadgeBackground}" BorderBrush="{Binding SemanticBorderBrush}" BorderThickness="1" CornerRadius="3" Padding="5,1.5" Margin="0,0,4,3">
                                                         <TextBlock Text="{Binding CategoryShortTag}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{Binding SemanticTextColor}" FontFamily="Inter, Segoe UI, sans-serif"/>
                                                     </Border>
@@ -1266,6 +1280,7 @@
                                 <Button Content="{Binding SelectedMissionBatchButtonText}"
                                         Command="{Binding ToggleMissionBatchCommand}"
                                         CommandParameter="{Binding SelectedMissionItem}"
+                                        ToolTipService.ShowOnDisabled="True"
                                         MinHeight="40" Cursor="Hand" FontSize="{StaticResource FontBody}" FontWeight="Bold" FontFamily="Inter, Segoe UI, sans-serif">
                                     <Button.Style>
                                         <Style TargetType="Button">
@@ -1296,6 +1311,10 @@
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding SelectedMissionItem}" Value="{x:Null}">
                                                     <Setter Property="IsEnabled" Value="False"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding SelectedMissionItem.IsEligibleForPilot}" Value="False">
+                                                    <Setter Property="IsEnabled" Value="False"/>
+                                                    <Setter Property="ToolTip" Value="{Binding SelectedMissionItem.IneligibilityReason}"/>
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
@@ -1411,7 +1430,7 @@
                                     <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal">
                                             <TextBlock Text="➕ " FontSize="{StaticResource FontCardTitle}" VerticalAlignment="Center"/>
-                                            <TextBlock Text="{Binding CtaButtonText}" FontSize="{StaticResource FontCardTitle}" FontWeight="ExtraBold" Foreground="#0B0F14" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
+                                            <TextBlock x:Name="ctaText" Text="{Binding CtaButtonText}" FontSize="{StaticResource FontCardTitle}" FontWeight="ExtraBold" Foreground="#0B0F14" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </Grid>
                                 </Border>
@@ -1422,6 +1441,7 @@
                                     <Trigger Property="IsEnabled" Value="False">
                                         <Setter TargetName="border" Property="Background" Value="#1F2B37"/>
                                         <Setter Property="Foreground" Value="#526375"/>
+                                        <Setter TargetName="ctaText" Property="Foreground" Value="#8B9BAE"/>
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>

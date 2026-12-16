@@ -73,6 +73,7 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private double _maxDistanceFilter = 1000.0;
         [ObservableProperty] private bool _filterOnlyCompatiblePayload = false;
         [ObservableProperty] private bool _filterOnlyFitsOnboard = false;
+        [ObservableProperty] private bool _filterOnlyMyPhase = false;
         [ObservableProperty] private string _mapAirportFilterIcao = string.Empty;
         [ObservableProperty] private bool _hasFilteredMissions = true;
         [ObservableProperty] private int _selectedBatchCount = 0;
@@ -106,13 +107,15 @@ namespace FlightCareer.UI.ViewModels
                     return $"ACEITAR {SelectedBatchCount} CONTRATOS & INICIAR BRIEFING";
                 if (SelectedBatchCount == 1)
                     return "ACEITAR 1 CONTRATO & INICIAR BRIEFING";
+                if (SelectedMissionItem?.IsEligibleForPilot == false)
+                    return $"BLOQUEADO: EXIGE {SelectedMissionItem.PhaseLockText}";
                 if (SelectedMissionItem != null)
                     return "ACEITAR CONTRATO & INICIAR BRIEFING";
                 return "SELECIONE UM CONTRATO";
             }
         }
 
-        public bool CanAcceptMission => SelectedBatchCount > 0 || SelectedMissionItem != null;
+        public bool CanAcceptMission => SelectedBatchCount > 0 || SelectedMissionItem?.IsEligibleForPilot == true;
         public string SelectedMissionBatchButtonText => SelectedMissionItem?.IsSelectedForBatch == true ? "− REMOVER DO VOO" : "+ ADICIONAR AO VOO";
 
         partial void OnSelectedCategoryFilterChanged(string value) => ApplyMissionFilters();
@@ -124,6 +127,7 @@ namespace FlightCareer.UI.ViewModels
         }
         partial void OnFilterOnlyCompatiblePayloadChanged(bool value) => ApplyMissionFilters();
         partial void OnFilterOnlyFitsOnboardChanged(bool value) => ApplyMissionFilters();
+        partial void OnFilterOnlyMyPhaseChanged(bool value) => ApplyMissionFilters();
         partial void OnMapAirportFilterIcaoChanged(string value) => ApplyMissionFilters();
         partial void OnSelectedSortOptionChanged(MissionSortOption value) => ApplyMissionFilters();
 
@@ -376,7 +380,7 @@ namespace FlightCareer.UI.ViewModels
             ToggleSelectAllBatchCommand = new RelayCommand(ToggleSelectAllBatch);
             ToggleMissionBatchCommand = new RelayCommand<MissionDisplayItem>(item =>
             {
-                if (item != null)
+                if (item != null && item.IsEligibleForPilot)
                     item.IsSelectedForBatch = !item.IsSelectedForBatch;
             });
             RemoveMissionFromBatchCommand = new RelayCommand<MissionDisplayItem>(item =>
@@ -835,8 +839,12 @@ namespace FlightCareer.UI.ViewModels
         public void ApplyMissionFilters(Guid? preferredSelectedId = null)
         {
             var query = _allMissionDisplayItems.AsEnumerable();
-            // QUADRO-MAPA-1: missão bloqueada pela fase não aparece (decisão do usuário 2026-11-29)
-            query = query.Where(m => m.IsEligibleForPilot);
+            // QUADRO-FASES: missão bloqueada pela fase aparece com cadeado, sem poder ser aceita
+            // (decisão do usuário 2026-12-16; substitui a de 2026-11-29, QUADRO-MAPA-1)
+            if (FilterOnlyMyPhase)
+            {
+                query = query.Where(m => m.IsEligibleForPilot);
+            }
 
             // 1. Categoria
             if (!string.IsNullOrWhiteSpace(SelectedCategoryFilter) && SelectedCategoryFilter != "TODOS")
@@ -955,13 +963,15 @@ namespace FlightCareer.UI.ViewModels
             MaxDistanceFilter = 1000.0;
             FilterOnlyCompatiblePayload = false;
             FilterOnlyFitsOnboard = false;
+            FilterOnlyMyPhase = false;
             MapAirportFilterIcao = string.Empty;
         }
 
         public void ToggleSelectAllBatch()
         {
-            bool anyUnselected = FilteredMissions.Any(m => !m.IsSelectedForBatch);
-            foreach (var m in FilteredMissions)
+            var selectable = FilteredMissions.Where(m => m.IsEligibleForPilot).ToList();
+            bool anyUnselected = selectable.Any(m => !m.IsSelectedForBatch);
+            foreach (var m in selectable)
             {
                 m.IsSelectedForBatch = anyUnselected;
             }
@@ -1720,7 +1730,7 @@ namespace FlightCareer.UI.ViewModels
                         destAirports.TryGetValue(m.DestinationICAO, out var dest);
                         var item = new MissionDisplayItem(m, dest, activeAircraft, pilotPhase, airport);
                         item.CareerClockUtc = pilot.CareerClockUtc;
-                        if (preserveUiState && previousBatchIds.Contains(m.Id))
+                        if (preserveUiState && item.IsEligibleForPilot && previousBatchIds.Contains(m.Id))
                         {
                             item.IsSelectedForBatch = true;
                         }
