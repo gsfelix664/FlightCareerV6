@@ -1638,7 +1638,7 @@
         1.0,
         2.0
       ],
-      "failureEffect": "Estouro, shimmy ou perda de pressão no pneu direcionalFreios (3)idPeçaAplica-se aVida (Real ÷ 4)Preço Base (Real ÷ 4)MO (h)Parada (h)NO-GOWAEfeito ao quebrar",
+      "failureEffect": "Estouro, shimmy ou perda de pressão no pneu direcional",
       "calendarLifeMonths": 12
     },
     {
@@ -3293,7 +3293,7 @@
         3.0,
         8.0
       ],
-      "failureEffect": "Perda de conversão AC/DC e isolamento de barramentoelectrical.external_lightingSistema de iluminação externa (pouso/strobes/nav)todas375 h (1500 h)250 (1.000)21–2nãonãoLuzes externas inoperantes (restrição para voo noturno)",
+      "failureEffect": "Perda de conversão AC/DC e isolamento de barramento",
       "lifeSource": "calibração do usuário 2026-11-19 (real ÷ 4)",
       "priceScalesWithAircraft": false,
       "lifeCycles": null,
@@ -3586,7 +3586,7 @@
         8.0,
         18.0
       ],
-      "failureEffect": "Desarme de pack de refrigeração / limitação de teto operacionalCabine (4)idPeçaAplica-se aVida (Real ÷ 4)Preço Base (Real ÷ 4)MO (h)Parada (h)NO-GOWAEfeito ao quebrar",
+      "failureEffect": "Desarme de pack de refrigeração / limitação de teto operacional",
       "lifeSource": "calibração do usuário 2026-11-19 (real ÷ 4)",
       "lifeCycles": null,
       "blocksFlightWhenBroken": false,
@@ -3612,7 +3612,7 @@
         2.0,
         6.0
       ],
-      "failureEffect": "Vazamento de cabine ou risco de sobrepressão estruturalFuselagem (9)idPeçaAplica-se aVida (Real ÷ 4)Preço Base (Real ÷ 4)MO (h)Parada (h)NO-GOWAEfeito ao quebrar",
+      "failureEffect": "Vazamento de cabine ou risco de sobrepressão estrutural",
       "lifeSource": "calibração do usuário 2026-11-19 (real ÷ 4)",
       "priceScalesWithAircraft": true,
       "lifeHours": null,
@@ -4382,7 +4382,7 @@
         1.0,
         2.0
       ],
-      "failureEffect": "Extintor portátil descarregado ou com validade vencida (NO-GO)Emergência (4)idPeçaAplica-se aVida (Real ÷ 4)Preço Base (Real ÷ 4)MO (h)Parada (h)NO-GOWAEfeito ao quebrar",
+      "failureEffect": "Extintor portátil descarregado ou com validade vencida (NO-GO)",
       "calendarLifeMonths": 12
     },
     {

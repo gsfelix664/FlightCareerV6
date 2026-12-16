@@ -9,6 +9,10 @@
   //   BrakeFailureOneSide, BrakeFailureTotal, HydraulicFailure
   // "damage" = dano imediato em % quando a pane acontece (no próprio componente ou em "damageKind").
   //   Em avião com peças (B-28): sem "damageKind", o dano fica só na peça que quebrou; com ele, atinge as peças desse grupo.
+  // "parts" = peças em que o modo pode ocorrer (B-31); sem a lista, vale para todas as do componente (caso do pneu murcho).
+  //   Peça sem nenhum modo aplicável gera uma pane com o nome e o "failureEffect" dela (parts_catalog.json), sem efeito no simulador.
+  //   Os pesos só competem entre os modos da mesma peça: modo grave sozinho numa peça = 100 % das panes dela.
+  // "partsOnly" = modo sorteado só em avião com peças; avião sem peças ignora.
 
   "hazard": {
     "threshold": 20.0,          // Acima disto: só desgaste, nunca pane por desgaste
@@ -273,12 +277,19 @@
       "minFullRepairCost": 6250,
       "failureModes": [
         { "id": "engine.power_loss", "name": "Perda parcial de potência", "weight": 50, "critical": false, "effect": "None", "damage": 5,
-          "description": "Desgaste interno reduz a potência disponível. Reduza a carga e pouse no aeródromo mais próximo." },
+          "parts": ["engine.cylinders", "engine.crankshaft", "engine.valves", "engine.carburetor", "engine.fuel_injectors", "engine.turbocharger", "engine.coolant_system", "engine.air_intake_filter", "engine.compressor", "engine.reduction_gearbox", "engine.fan", "engine.fadec_eec", "fuel.engine_pump", "fuel.fcu", "fuel.filter_gascolator", "fuel.selector_valve"],
+          "description": "A potência disponível caiu. Reduza a carga e pouse no aeródromo mais próximo." },
         { "id": "engine.rough_running", "name": "Funcionamento irregular", "weight": 30, "critical": false, "effect": "None", "damage": 3,
-          "description": "Vibração e queda de RPM intermitentes por desgaste de cilindros/válvulas." },
+          "parts": ["engine.cylinders", "engine.crankshaft", "engine.valves", "engine.carburetor", "engine.fuel_injectors", "engine.compressor", "engine.reduction_gearbox", "engine.fan", "engine.mounts_trusses", "propeller.blades", "propeller.governor", "propeller.pitch_feathering"],
+          "description": "Vibração e variação de RPM intermitentes. Ajuste a potência e pouse para inspeção." },
         { "id": "engine.ifsd", "name": "Apagamento em voo (IFSD)", "weight": 15, "critical": true, "effect": "EngineFailure", "damage": 10,
+          "parts": ["engine.cylinders", "engine.crankshaft", "engine.valves", "engine.compressor", "engine.reduction_gearbox", "engine.fan"],
           "description": "Colapso mecânico interno. Execute o checklist de pane de motor e pouso forçado." },
+        { "id": "engine.fuel_starvation", "name": "Apagamento por falta de combustível", "weight": 15, "critical": true, "effect": "EngineFailure", "partsOnly": true,
+          "parts": ["engine.carburetor", "engine.fuel_injectors", "fuel.engine_pump", "fuel.fcu", "fuel.filter_gascolator", "fuel.selector_valve"],
+          "description": "O combustível deixou de chegar ao motor. Execute o checklist de pane de motor e pouso forçado." },
         { "id": "engine.fire_fuel_line", "name": "Incêndio por ruptura de linha de combustível", "weight": 5, "critical": true, "effect": "EngineFire",
+          "parts": ["engine.carburetor", "engine.fuel_injectors", "fuel.engine_pump", "fuel.fcu", "fuel.filter_gascolator"],
           "description": "Conexão de combustível solta por vibração crônica entrou em ignição. Corte combustível imediatamente!" }
       ]
     },
@@ -299,10 +310,16 @@
       "minFullRepairCost": 250,
       "failureModes": [
         { "id": "oil.leak", "name": "Vazamento progressivo de óleo", "weight": 55, "critical": false, "effect": "OilLeak", "effectValue": 1.5,
+          "parts": ["oil.filter", "oil.turbine_filter", "oil.cooler", "oil.pump", "oil.turbine_pump"],
           "description": "Junta ou mangueira degradada. Pressão de óleo cairá progressivamente." },
         { "id": "oil.pressure_loss", "name": "Perda rápida de óleo", "weight": 30, "critical": true, "effect": "OilLeak", "effectValue": 5.0,
-          "description": "Válvula reguladora travada rompeu a vedação do circuito. Reduza potência e pouse o quanto antes." },
+          "parts": ["oil.filter", "oil.turbine_filter", "oil.cooler", "oil.pump", "oil.turbine_pump"],
+          "description": "A vedação do circuito de óleo rompeu. Reduza potência e pouse o quanto antes." },
+        { "id": "oil.degraded", "name": "Óleo degradado", "weight": 85, "critical": false, "effect": "None", "partsOnly": true,
+          "parts": ["oil.lubricant", "oil.turbine_oil"],
+          "description": "O óleo perdeu viscosidade e lubrifica mal. Reduza a potência e troque o óleo após o pouso." },
         { "id": "oil.bearing_seizure", "name": "Fusão de bronzina", "weight": 15, "critical": true, "effect": "EngineFailure", "damage": 30, "damageKind": "Engine",
+          "parts": ["oil.lubricant", "oil.turbine_oil", "oil.pump", "oil.turbine_pump"],
           "description": "Película de óleo colapsou e o motor travou. Pouso forçado." }
       ]
     },
@@ -323,10 +340,13 @@
       "minFullRepairCost": 1450,
       "failureModes": [
         { "id": "ignition.magneto_left", "name": "Pane no magneto esquerdo", "weight": 40, "critical": false, "effect": "MagnetoLeft",
+          "parts": ["ignition.magneto_left"],
           "description": "Motor operando em contingência no magneto direito." },
         { "id": "ignition.magneto_right", "name": "Pane no magneto direito", "weight": 40, "critical": false, "effect": "MagnetoRight",
+          "parts": ["ignition.magneto_right"],
           "description": "Motor operando em contingência no magneto esquerdo." },
         { "id": "ignition.plug_fouling", "name": "Velas encharcadas", "weight": 20, "critical": false, "effect": "None", "damage": 2,
+          "parts": ["ignition.spark_plugs"],
           "description": "Depósito de chumbo nas velas; queda acentuada no cheque de magnetos." }
       ]
     },
@@ -347,10 +367,13 @@
       "minFullRepairCost": 60000,
       "failureModes": [
         { "id": "hotsection.itt_margin_loss", "name": "Perda de margem de ITT", "weight": 60, "critical": false, "effect": "None", "damage": 5,
-          "description": "Palhetas degradadas: ITT sobe para a mesma potência. Reduza torque." },
+          "parts": ["hotsection.combustor", "hotsection.turbine_blades", "hotsection.ngv", "hotsection.fuel_nozzles"],
+          "description": "Seção quente degradada: ITT sobe para a mesma potência. Reduza torque." },
         { "id": "hotsection.flameout", "name": "Apagamento (flameout)", "weight": 30, "critical": true, "effect": "EngineFailure",
-          "description": "Instabilidade na câmara de combustão apagou o motor. Execute o checklist de pane e pouso." },
+          "parts": ["hotsection.combustor", "hotsection.turbine_blades", "hotsection.fuel_nozzles"],
+          "description": "A turbina apagou. Execute o checklist de pane e pouso." },
         { "id": "hotsection.fire", "name": "Incêndio na nacele", "weight": 10, "critical": true, "effect": "EngineFire",
+          "parts": ["hotsection.combustor", "hotsection.fuel_nozzles"],
           "description": "Ruptura estrutural da câmara de combustão. Corte a Condition Lever e a bomba de combustível!" }
       ]
     },
@@ -371,10 +394,16 @@
       "minFullRepairCost": 1500,
       "failureModes": [
         { "id": "electrical.alternator", "name": "Falha do alternador/gerador", "weight": 60, "critical": false, "effect": "AlternatorOff",
+          "parts": ["electrical.alternator", "electrical.starter_generator", "electrical.voltage_regulator", "electrical.idg"],
           "description": "Perda de geração elétrica. Barramento alimentado apenas pela bateria; reduza a carga elétrica." },
         { "id": "electrical.battery", "name": "Bateria fraca", "weight": 25, "critical": false, "effect": "None", "damage": 5,
+          "parts": ["electrical.battery"],
           "description": "Bateria com baixa capacidade; partidas e reserva em pane de gerador comprometidas." },
+        { "id": "electrical.bus_intermittent", "name": "Falha intermitente de barramento", "weight": 85, "critical": false, "effect": "None", "partsOnly": true,
+          "parts": ["electrical.wiring_harness", "electrical.circuit_breakers_relays"],
+          "description": "Mau contato na distribuição elétrica: equipamentos podem desligar e voltar. Reduza a carga elétrica." },
         { "id": "electrical.harness_fire", "name": "Curto no chicote elétrico", "weight": 15, "critical": true, "effect": "ElectricalFailure", "damage": 20, "damageKind": "Electrical",
+          "parts": ["electrical.wiring_harness", "electrical.circuit_breakers_relays"],
           "description": "Curto-circuito de alta corrente com fumaça. Sistema elétrico perdido: pouso imediato." }
       ]
     },
@@ -396,10 +425,13 @@
       "failureModes": [
         { "id": "instruments.vacuum_pump", "name": "Pane na bomba de vácuo", "weight": 45, "critical": false, "effect": "VacuumFailure",
           "appliesTo": [ "Piston" ],
+          "parts": ["instruments.vacuum_pump"],
           "description": "Rotor da bomba de vácuo quebrou. Horizonte artificial e giro direcional perderão a confiabilidade." },
         { "id": "instruments.pitot", "name": "Tubo de pitot obstruído", "weight": 35, "critical": true, "effect": "PitotBlockage",
+          "parts": ["instruments.pitot_tube"],
           "description": "Velocímetro não confiável. Voe por atitude e potência." },
         { "id": "instruments.static", "name": "Tomada estática obstruída", "weight": 20, "critical": false, "effect": "StaticBlockage",
+          "parts": ["instruments.static_ports"],
           "description": "Altímetro, velocímetro e VSI com indicação não confiável." }
       ]
     },
@@ -420,12 +452,21 @@
       "minFullRepairCost": 4000,
       "failureModes": [
         { "id": "gear.strut_leak", "name": "Amortecedor vazando", "weight": 50, "critical": false, "effect": "None", "damage": 5,
+          "parts": ["gear.main_struts", "gear.nose_strut"],
           "description": "Amortecedor sem nitrogênio/fluido: pousos mais duros e estresse na estrutura." },
         { "id": "gear.hydraulic", "name": "Vazamento hidráulico", "weight": 25, "critical": true, "effect": "HydraulicFailure",
           "appliesTo": [ "Turboprop", "Jet" ],
+          "parts": ["gear.actuator"],
           "description": "Perda de pressão hidráulica: trem e flaps podem exigir extensão alternativa." },
+        { "id": "gear.retract_fault", "name": "Falha no mecanismo do trem retrátil", "weight": 50, "critical": false, "effect": "None", "partsOnly": true,
+          "parts": ["gear.actuator"],
+          "description": "Atuador ou trava com folga: confirme as luzes de trem baixado e travado antes do pouso." },
+        { "id": "gear.fatigue_crack", "name": "Trinca no trem de pouso", "weight": 75, "critical": false, "effect": "None", "partsOnly": true,
+          "parts": ["gear.trunnions_side_stays", "gear.tailwheel_assembly"],
+          "description": "Trinca por fadiga ou folga excessiva. Evite toque duro e curvas rápidas no solo." },
         { "id": "gear.collapse", "name": "Colapso de perna do trem", "weight": 25, "critical": true, "effect": "None", "damage": 30, "damageKind": "Airframe",
-          "description": "Fratura de pino mestre/tesoura; a perna do trem cedeu." }
+          "parts": ["gear.main_struts", "gear.nose_strut", "gear.tailwheel_assembly", "gear.actuator", "gear.trunnions_side_stays"],
+          "description": "Uma perna do trem cedeu." }
       ]
     },
     {
@@ -446,7 +487,11 @@
       "failureModes": [
         { "id": "tires.low_pressure", "name": "Pneu murcho", "weight": 60, "critical": false, "effect": "None", "damage": 10,
           "description": "Perda de pressão; tendência direcional na rolagem." },
+        { "id": "tires.nose_blowout", "name": "Estouro do pneu dianteiro", "weight": 40, "critical": true, "effect": "None", "partsOnly": true,
+          "parts": ["tires.nose"],
+          "description": "Pneu dianteiro estourado: vibração forte e direção difícil no solo. Alivie o peso do nariz e pare em linha reta." },
         { "id": "tires.blowout", "name": "Estouro de pneu", "weight": 40, "critical": true, "effect": "BrakeFailureOneSide", "damage": 40,
+          "parts": ["tires.main"],
           "description": "Pneu estourado: a roda perdeu a frenagem e a aeronave puxa para um lado. Mantenha o eixo com leme." }
       ]
     },
@@ -467,8 +512,10 @@
       "minFullRepairCost": 600,
       "failureModes": [
         { "id": "brakes.fade", "name": "Freio fraco (fading)", "weight": 70, "critical": false, "effect": "None", "damage": 5,
-          "description": "Pastilhas no fim de vida; distância de parada maior." },
+          "parts": ["brakes.pads_discs", "brakes.master_cylinders"],
+          "description": "Frenagem reduzida; distância de parada maior." },
         { "id": "brakes.one_side", "name": "Perda de freio em um lado", "weight": 30, "critical": true, "effect": "BrakeFailureOneSide",
+          "parts": ["brakes.master_cylinders"],
           "description": "Vazamento de fluido em um cilindro; frenagem assimétrica." }
       ]
     },
@@ -489,8 +536,13 @@
       "minFullRepairCost": 5000,
       "failureModes": [
         { "id": "airframe.flap_jam", "name": "Flap travado", "weight": 55, "critical": false, "effect": "FlapJam",
+          "parts": ["airframe.flaps"],
           "description": "Fuso ou trilho do flap travado na posição atual." },
+        { "id": "airframe.hydraulic", "name": "Perda de pressão hidráulica", "weight": 100, "critical": true, "effect": "HydraulicFailure", "partsOnly": true,
+          "parts": ["hydraulic.pump", "hydraulic.lines_fittings"],
+          "description": "O sistema hidráulico perdeu pressão: trem, flaps e freios podem exigir o procedimento alternativo." },
         { "id": "airframe.structural_crack", "name": "Trinca estrutural", "weight": 45, "critical": true, "effect": "None", "damage": 10,
+          "parts": ["airframe.wing_structure", "wing.root_fittings", "wing.ribs_skin", "empennage.stabilizers", "fuselage.frames_bulkheads", "fuselage.pressure_bulkheads", "fuselage.longerons_stringers"],
           "description": "Trinca detectada por vibração/ruído. Reduza a velocidade, evite manobras e pouse." }
       ]
     }

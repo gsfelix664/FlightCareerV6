@@ -79,6 +79,17 @@ namespace FlightCareer.Domain.Parts
             return p;
         }
 
+        /// <summary>
+        /// Pane de peça sem modo no catálogo de componentes (B-31): nome e efeito da própria peça, sem efeito no simulador.
+        /// Não é crítica, então não abre discrepância; a interdição vem da peça quebrada (BlocksFlightWhenBroken).
+        /// </summary>
+        private static FailureModeDefinition OwnMode(PartDefinition def) => new()
+        {
+            Id = $"part.{def.Id}",
+            Name = def.Name,
+            Description = string.IsNullOrWhiteSpace(def.FailureEffect) ? "Peça inoperante." : def.FailureEffect
+        };
+
         public IReadOnlyList<PartFailure> Evaluate(
             IEnumerable<AircraftPart> parts,
             double dtHours,
@@ -111,8 +122,7 @@ namespace FlightCareer.Domain.Parts
 
                 if (p <= 0.0 || _random.NextDouble() >= p) continue;
 
-                var mode = FailureEngine.PickMode(compDef, _engineClass, _random);
-                if (mode == null) continue;
+                var mode = FailureEngine.PickModeForPart(compDef, _engineClass, def.Id, _random) ?? OwnMode(def);
 
                 _failedThisFlight.Add(kind.Value);
                 failures.Add(new PartFailure(part, kind.Value, mode, part.Health));
