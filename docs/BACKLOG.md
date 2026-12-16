@@ -17,6 +17,10 @@
 | B-32 | P3 | 16/12 (B-30) | Bimotor: o efeito da pane no simulador atinge sempre o motor 1 (`TOGGLE_ENGINE1_FAILURE`, fogo, óleo e alternador `:1`), mesmo quando a peça quebrada é do motor 2; a detecção de pane nativa também só lê o motor 1. Visto no código, não reproduzido em voo. Conferir no SDK os eventos dos motores 2 a 4 | `SimFailureActuator.Apply`, `SimConnectService` (`AddFailureDef`), `DefectCatalog`, `PersistentFailureService.DetectNative` |
 | B-33 | P3 | 16/12 (voo SDOI → SDLU) | Temperatura do óleo do C152 fica perto da ambiente: nos 4 voos gravados nunca passou de 29,2 °C, com CHT de até 222 °C (o C172 chega a 95 °C). Parece ser do C152 no simulador. Efeito: `oil_temperature_high` nunca dispara e, com ar frio, `engine_high_power_cold_oil` (padrão 24 °C; o C152 não tem `oilTempMin`) pode dar dano indevido ao motor; não ocorreu em 16/12. Ideia: ignorar o sensor quando o óleo não aquece com o CHT já quente | `PartEventDeriver.cs` (óleo frio, ~linha 968), `wear_rules.json` |
 | B-34 | P3 | 16/12 (voo SDOI → SDLU) | Duração na tela de logs usa o tempo real, não o simulado: com 16x mostrou 12,8 min num voo de 77 min simulados. Só exibição; logbook, horas e XP estão certos | `FlightTelemetryLogger.StopFlightLog` (`# Duração Total`), `FlightLogsViewModel.cs:155` |
+| B-35 | P2 | 16/12 (16 monomotores) | Revenda avalia o avião pelo ano da **compra**, não de fabricação: o usado vira "do ano" e perde o desconto de idade (até ~30 % a mais). Bonanza de 1987 comprado por US$ 491.849 foi revendido por US$ 712.979 líquidos depois de 1 voo; em 15 compras e vendas, 8 deram lucro (soma das 15: +US$ 441 mil). Falta guardar o ano em `PilotAircraft` (coluna nova + `EnsureSchemaUpdatedAsync`). Com o ano certo, 5 das 15 ainda dariam lucro, por anúncio abaixo do valor | `MarketViewModel.cs:321` e `:487`, `MarketSimulationService.cs:485`, `PlayerAircraftSaleItem.cs:45` |
+| B-36 | P3 | 16/12 (16 monomotores) | Mercado quase parado com o app fechado: `_lastTickUtc` é estático e nasce em "agora − 1 h", então cada abertura simula só 1 h; a recuperação de até 72 h prevista no código nunca acontece. Gravar o último tick no banco | `MarketSimulationService.cs:17` |
+| B-37 | P3 | 16/12 (16 monomotores) | Reposição do mercado conta como ativos os anúncios que acabou de remover por encalhe: numa cópia do banco, 78 ativos viraram 74, abaixo do alvo de 95 | `MarketSimulationService.cs` (`currentActive`) |
+| B-38 | P3 | 16/12 (16 monomotores) | Rótulo "EXCELENTE (MANTEIGA)" em pouso de até 350 fpm: com 294 fpm o rótulo diz manteiga e o XP aplica a penalidade de pouso duro (0,90×). No XP, manteiga é < 120 fpm | `FlightQualityService.GetRating`, `xp_rules.json` |
 
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |
@@ -68,6 +72,9 @@
 ## Decisões abertas (usuário)
 - `CargaMax` do `aircrafts.csv` já desconta os 170 lb do piloto?
 - Inspeções: com a anual escalada, 1 de 5 bots agressivos quebra no dia 691 (`career-stab`); aceitar ou suavizar?
+- Seguro (16/12): a cobertura usa o preço de catálogo, mesmo em usado. Pelo código (sinistro não executado), um Bonanza G36 comprado por US$ 530.768, com plano Total (US$ 1.877/mês), pagaria ~US$ 1.023.000 líquidos na perda total. Limitar ao valor de mercado?
+- XP sem entrega (16/12): pousar fora do destino paga o XP com o multiplicador do tipo de missão (carga, 1,35×: 456 XP com receita 0). Manter?
+- Bônus "Condições IMC" (+50 XP, 16/12): usa `AMBIENT VISIBILITY` < 4.828 m, que o SDK descreve como só a visibilidade das partículas do ar; em 08/12 ficou em 3,6–4,2 km nos toques, sem chuva nem nuvem. Conferir no MSFS com tempo bom.
 - Multipernas: prazo de entrega do contrato aceito (recomendação: não criar por ora).
 - Tarefas a autorizar: referências visuais (`navegacao-instrucao.md`), espaço aéreo fora do Brasil, relevo por célula.
 

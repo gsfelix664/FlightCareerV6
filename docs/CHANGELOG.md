@@ -4282,3 +4282,13 @@
 - `MainViewModel.ApplyMissionFilters`: contrato de fase acima da atual não é mais escondido (pedido do usuário; substitui a decisão de 2026-11-29). Novo filtro "Só da minha fase", desligado por padrão.
 - `MissionsView.xaml`: cartão esmaecido com selo "🔒 FASE n", caixa de seleção e "Adicionar ao voo" desativados; botão de aceite desativado com o motivo. "Marcar todos" ignora os bloqueados.
 - Não conferido na tela do app.
+
+## 2026-12-16 - 16 monomotores a pistão: compra, voo, venda, nível e fase (Claude)
+
+- Um voo em cada monomotor a pistão do catálogo, encadeados numa cópia do banco: comprar, segurar (plano Total), transladar, abastecer, voar SDOI → SDLU e vender (o C152 era o do usuário). Telemetria do voo real do C152 de 16/12 adaptada a cada modelo. 16 de 16 pagos, auditoria 26 OK em todos.
+- Progressão: XP 3.182 → 9.413, nível 4 → 6, 8,94 → 29,50 h. Saldo, horas e XP do piloto batem com as transações e o logbook.
+- Fase 2: mais 9 voos de C152 até 41 h (nível 7); missão de fase 2 bloqueada antes e aceita depois da homologação (US$ 35.000). Dois voos de fase 2: um pousou fora do destino (US$ 0, 456 XP), o outro foi pago.
+- Pouso e XP: 294 fpm 0,90×, 462 fpm 0,70×, 2.514 fpm perda total (XP 0, voo no logbook).
+- Achados no BACKLOG: B-35 a B-38 e 3 decisões abertas (seguro, XP sem entrega, bônus IMC). Nenhum código alterado; banco do usuário não alterado.
+- Limites: compra pelo serviço do app; seguro, translado, abastecimento, venda e homologação repetem no arnês as regras dos ViewModels, sem clicar na tela; C188, V35, PA-28 e C172 não tinham anúncio e ganharam um pelo gerador do app; nos 9 voos extras as peças foram mantidas em 100 % e a inspeção anual vencida do C152 foi retirada na cópia. Não testado no MSFS.
+- Bancos, planilhas e arnês (fora do git): `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/frota-mono-20261216/`.
