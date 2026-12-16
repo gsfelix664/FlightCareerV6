@@ -210,8 +210,13 @@ namespace FlightCareer.Domain.Components
             return life > 0 ? NaturalLossOverLife / life : 0.0;
         }
 
+        /// <summary>Modos do componente como um todo (avião sem peças individuais).</summary>
         public IEnumerable<FailureModeDefinition> ModesFor(EngineClass cls) =>
-            FailureModes.Where(m => m.AppliesTo == null || m.AppliesTo.Count == 0 || m.AppliesTo.Contains(cls));
+            FailureModes.Where(m => !m.PartsOnly && m.AppliesToClass(cls));
+
+        /// <summary>Modos que podem ocorrer na peça quebrada (B-31).</summary>
+        public IEnumerable<FailureModeDefinition> ModesForPart(EngineClass cls, string partId) =>
+            FailureModes.Where(m => m.AppliesToClass(cls) && m.AppliesToPart(partId));
     }
 
     public class FailureModeDefinition
@@ -222,6 +227,17 @@ namespace FlightCareer.Domain.Components
         public double Weight { get; set; } = 1.0;
         public bool Critical { get; set; }
         public List<EngineClass>? AppliesTo { get; set; }
+
+        /// <summary>Peças em que o modo pode ocorrer (B-31); vazio = todas as do componente.</summary>
+        public List<string>? Parts { get; set; }
+
+        /// <summary>Modo que só existe para avião com peças individuais.</summary>
+        public bool PartsOnly { get; set; }
+
+        public bool AppliesToClass(EngineClass cls) => AppliesTo == null || AppliesTo.Count == 0 || AppliesTo.Contains(cls);
+
+        public bool AppliesToPart(string partId) =>
+            Parts == null || Parts.Count == 0 || Parts.Contains(partId, StringComparer.OrdinalIgnoreCase);
 
         /// <summary>Efeito aplicado no simulador quando esta pane acontece.</summary>
         public FailureEffect Effect { get; set; } = FailureEffect.None;

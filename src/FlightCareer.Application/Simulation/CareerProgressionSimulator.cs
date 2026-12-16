@@ -727,7 +727,7 @@ namespace FlightCareer.Application.Simulation
 
                                             ApplyCollateralDamage(fail, parts, _partCatalog, mapping);
 
-                                            string? defectCode = DefectCatalog.CodeFor(fail.Mode.Effect, fail.Kind, critical: true);
+                                            string? defectCode = DefectCatalog.CodeFor(fail.Mode.Effect, fail.Kind, fail.Mode.Critical);
                                             if (!string.IsNullOrEmpty(defectCode))
                                             {
                                                 var defectSpec = DefectCatalog.Get(defectCode);

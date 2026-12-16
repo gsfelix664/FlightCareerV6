@@ -194,7 +194,9 @@ namespace FlightCareer.UI.Services
                 {
                     PartBreakSink?.Invoke(failure.Part.Id);
                     string partName = _partCatalog.Get(failure.Part.PartId)?.Name ?? failure.Part.PartId;
-                    string desc = $"{failure.Mode.Description} ({partName})";
+                    string desc = failure.Mode.Name == partName // pane da própria peça: o título já traz o nome
+                        ? failure.Mode.Description
+                        : $"{failure.Mode.Description} ({partName})";
                     ApplyMode(failure.Kind, failure.Mode, data, desc, failure.Mode.PartCollateralKind, failure.Part.EngineIndex);
                     _failedKindsInFlight.Add(failure.Kind);
                 }

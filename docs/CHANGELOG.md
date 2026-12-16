@@ -4249,3 +4249,12 @@
 - `CareerProgressionSimulator`: a correção do B-28 só tinha chegado a um dos três caminhos; voo local e translado ainda danificavam o grupo inteiro. Os três usam agora `ApplyCollateralDamage`.
 - 6 casos novos em `MultiEngineDamageTests.cs`, que falham sem a correção. `FlightCareer.Tests` 2.129/2.129 e `FlightCareer.TestPilot.Tests` 185/185. Sem replay de bimotor; não testado no MSFS.
 - Achado registrado no BACKLOG: B-32 (efeito da pane no simulador sempre no motor 1).
+
+## 2026-12-16 - Modo da pane combina com a peça quebrada (B-31) (Claude)
+
+- `component_catalog.json`: os modos ganham `parts` (peças em que podem ocorrer); `PartFailureEngine` sorteia só entre eles (`FailureEngine.PickModeForPart`). Antes o sorteio era pelo grupo: gravadores de voo davam curto no chicote e ailerons davam trinca estrutural.
+- Peça sem modo próprio (aviônicos, portas, cabine, comandos de voo...): pane com o nome e o `failureEffect` dela, sem efeito no simulador nem discrepância; peça NO-GO quebrada continua interditando.
+- 7 modos novos, só para avião com peças (`partsOnly`): falta de combustível, óleo degradado, barramento intermitente, mecanismo do trem retrátil, trinca no trem, estouro do pneu dianteiro (sem perda de freio) e perda de pressão hidráulica (bomba e linhas hidráulicas). Os modos leves evitam que chicote, óleo e munhões tivessem só o modo grave. Textos que citavam uma peça específica ficaram neutros.
+- `CareerProgressionSimulator`: usa a gravidade do modo em vez de tratar toda pane como crítica (pane de cabine interditava como trinca estrutural).
+- `parts_catalog.json`: 5 textos de `failureEffect` tinham cabeçalho de tabela colado no fim; removido.
+- 23 casos novos em `PartFailureModeTests.cs`. Não testado no MSFS nem com replay de voo.

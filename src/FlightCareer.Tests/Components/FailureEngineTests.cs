@@ -93,8 +93,9 @@ namespace FlightCareer.Tests.Components
             }
 
             var def = Catalog.Get(ComponentKind.Engine);
-            double totalWeight = def.FailureModes.Sum(m => m.Weight);
-            foreach (var mode in def.FailureModes)
+            var modes = def.ModesFor(EngineClass.Piston).ToList(); // sem os modos só de peças (B-31)
+            double totalWeight = modes.Sum(m => m.Weight);
+            foreach (var mode in modes)
             {
                 double expected = mode.Weight / totalWeight;
                 double actual = counts.GetValueOrDefault(mode.Id) / (double)trials;

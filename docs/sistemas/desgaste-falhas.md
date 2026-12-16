@@ -10,6 +10,7 @@
   - Regras de peças (`wear_rules.json`) são carregadas por `WearRuleCatalog` com desserialização estrita (`JsonUnmappedMemberHandling.Disallow`); regras contínuas suportam gate opcional `activation` (`sensors`, `minAbs`, `maxAbs`) avaliado por `PartWearEngine` apenas no caminho do sensor do addon (sem bloquear `nativeOverstress`).
   - Em aeronaves sem peças físicas (`PartComponentBridge.HasParts == false`), `WearEngine` e `FailureEngine` continuam operando diretamente.
   - Colunas legadas em `PilotAircraft` recebem o menor valor do grupo durante o voo e aplicam reconciliação fora de voo (`ReconcileFromLegacy`).
+  - Modo da pane por peça (B-31, 2026-12-16): em avião com peças, só concorrem os modos cuja lista `parts` tem a peça quebrada (lista vazia = todas do componente). Peça sem modo próprio gera uma pane com o nome e o `failureEffect` dela, não crítica, sem efeito no simulador e sem discrepância; a interdição vem de `blocksFlightWhenBroken`. `partsOnly` = modo ignorado em avião sem peças. Ao criar modo grave, confira se ele não fica sozinho numa peça (viraria 100 % das panes dela).
   - Novos efeitos no simulador exigem novo enum em `FailureEffect` e tratamento correspondente em `SimFailureActuator`.
   - Gelo no carburador (`CarbIcingMonitor`): o ar é úmido com chuva/neve (`AMBIENT PRECIP STATE` é máscara: 2 = nenhuma, 4 = chuva, 8 = neve; B-14, 2026-12-09) ou com temperatura externa na faixa `carbIcing` do catálogo (−5 a 25 °C).
 
