@@ -225,8 +225,8 @@ namespace FlightCareer.Domain.Parts
 
                 // Verifica reserva nativa (Regra 0.1 › 3):
                 // Só vale quando o limite daquele componente veio do padrão da classe (ClassDefault)
-                bool nativeOverstressActive = false;
-                bool simStressDisabled = false;
+                // O sinal abre a faixa mais leve e só sobe com a taxa (B-27); o sensor do addon pode abrir faixa pior
+                int nativeBandIdx = -1;
 
                 if (isClassDefault && rule.NativeOverstress != null)
                 {
@@ -244,17 +244,15 @@ namespace FlightCareer.Domain.Parts
                             // Taxa reportada > 0 com nível travado em 1.00 = dano por estresse desativado no sim
                             if (nativeRate > 0.0001 && Math.Abs(nativeLevel - 1.0) < 0.0001)
                             {
-                                simStressDisabled = true;
-                                diagnostics.Add($"[PartWearEngine] Chave anti-trapaça: Dano por estresse nativo desativado no simulador (taxa={nativeRate:F5}, nível=1.00). Regra '{rule.Id}' ativada em faixa vermelha.");
+                                diagnostics.Add($"[PartWearEngine] Chave anti-trapaça: Dano por estresse nativo desativado no simulador (taxa={nativeRate:F5}, nível=1.00). Regra '{rule.Id}' segue a taxa nativa.");
                             }
                         }
 
-                        if (nativeRate > rule.NativeOverstress.Threshold || simStressDisabled)
-                        {
-                            nativeOverstressActive = true;
-                        }
+                        nativeBandIdx = rule.NativeOverstress.BandIndexFor(nativeRate, rule.Bands.Count);
                     }
                 }
+
+                bool nativeOverstressActive = nativeBandIdx >= 0;
 
                 // Lista de índices de motor a avaliar para esta regra (1..engineCount para regras por motor, ou null para global)
                 var engineIndices = isPerEngineRule
@@ -323,29 +321,38 @@ namespace FlightCareer.Domain.Parts
                     int effectiveBandIdx = -1;
                     int enteredBandIdx = -1;
 
-                    if (!nativeOverstressActive && IsAirspeedLimitKey(rule.LimitKey))
+                    bool sensorPlausible = true;
+                    if (IsAirspeedLimitKey(rule.LimitKey))
                     {
                         double maxPlausibleIas = ResolveMaxPlausibleIas(limitVal, resolver, profile);
                         if (measuredVal < 0.0 || measuredVal > maxPlausibleIas)
                         {
                             diagnostics.Add($"[PartWearEngine] Valor implausível de IAS ({measuredVal:F1} kt, teto {maxPlausibleIas:F1} kt) ignorado na regra '{rule.Id}'.");
-                            ClearTrackingKey(trackingKey);
-                            continue;
+                            if (!nativeOverstressActive)
+                            {
+                                ClearTrackingKey(trackingKey);
+                                continue;
+                            }
+                            sensorPlausible = false;
                         }
                     }
 
-                    if (nativeOverstressActive)
-                    {
-                        // Ativa a faixa mais severa (vermelha/severe/warning) por reserva nativa
-                        activeBand = rule.Bands.LastOrDefault();
-                        effectiveBandIdx = rule.Bands.Count - 1;
-                        enteredBandIdx = effectiveBandIdx;
-                    }
-                    else if (rule.Activation == null || IsActivationGateSatisfied(rule.Activation, frame, engIdx))
+                    if (sensorPlausible && (rule.Activation == null || IsActivationGateSatisfied(rule.Activation, frame, engIdx)))
                     {
                         // Avalia via sensor do addon contra o limite (com histerese se configurada)
                         int prevBandIdx = _activeBandIndexByKey.GetValueOrDefault(trackingKey, -1);
                         activeBand = EvaluateActiveBand(rule, measuredVal, limitVal, prevBandIdx, out effectiveBandIdx, out enteredBandIdx);
+                    }
+
+                    if (nativeOverstressActive)
+                    {
+                        // Vale a pior faixa entre o sensor do addon e a reserva nativa
+                        enteredBandIdx = Math.Max(enteredBandIdx, nativeBandIdx);
+                        if (nativeBandIdx > effectiveBandIdx)
+                        {
+                            effectiveBandIdx = nativeBandIdx;
+                            activeBand = rule.Bands[nativeBandIdx];
+                        }
                     }
 
                     if (activeBand != null)

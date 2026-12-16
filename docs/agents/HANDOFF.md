@@ -1,18 +1,19 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-16 (102ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** B-28 (pane de uma peça danificava o grupo) corrigido e conferido no piloto de teste. B-22 a B-26 (desgaste, achados dos 30 voos) corrigidos e conferidos repetindo as séries no piloto de teste; não testados no MSFS. F-3a pronta, não testada no MSFS. O teste B-21 falha às vezes (~1 em 12), não é regressão.
+**Última atualização:** 2026-12-16 (102ª sessão, B-28 e B-27), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** B-28 (pane de uma peça danificava o grupo) e B-27 (estresse nativo abre só cautela) corrigidos e conferidos no piloto de teste. B-22 a B-26 (desgaste, achados dos 30 voos) corrigidos e conferidos repetindo as séries no piloto de teste; não testados no MSFS. F-3a pronta, não testada no MSFS. O teste B-21 falha às vezes (~1 em 12), não é regressão.
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
-0. **Corrigir B-27 (P2)**: antes, o usuário escolhe entre limites do POH e sinal nativo abrindo só `caution`. Depois B-29, B-30 e B-31 (P3). B-27 e B-29 são achados dos 30 voos em cada avião a pistão. Bancos e planilhas em `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/` (`30-voos-20261214/` e `frota-pistao-20261214/`).
+0. Sem P1 nem P2 aberto. **Corrigir B-29 (P3)**, depois B-30 e B-31 (ou funcionalidade F-n). B-29 é achado dos 30 voos em cada avião a pistão. Bancos e planilhas em `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/` (`30-voos-20261214/` e `frota-pistao-20261214/`).
 1. **No MSFS (usuário), C152 e C172 G1000:** solo, freio, motor cortado, bateria/aviônicos/luzes/pitot ligados: `dotnet run --project src/FlightCareer.SimVarProbe -- circuits --read-only`, depois sem `--read-only`; por fim `--pull <n>` num circuito mapeado, rearmando no cockpit 3D (ver se `Pulled` volta a 0). Saída em `%LocalAppData%\FlightCareer\probe-logs\`. Com os mapas: gravar `electricalMap` nos perfis e seguir para a F-3b/F-3c (`plans/iluminacao-panes-disjuntor.md`; todas as decisões tomadas na § 7).
    - Sem o MSFS: F-3b só com lógica pura (estado do disjuntor, sorteio transitória × persistente, insistência no rearme) ou B-21. B-15 continua à espera de um voo de céu limpo.
 2. Dívida do piloto de teste (ver revisão da H-4f): `ReplayRunner.RunChainAsync` (~650 linhas) repete `RunAsync`; unificar antes de mexer de novo no fluxo de uma perna.
 
 ## Conferir no voo (MSFS)
+- B-27: SR22/Bonanza em voo normal sem inspeção de RPM ou CHT; gravar com o REC para medir `nw-overstress-rate-39` (degraus vieram só do C152).
 - B-28: pneu que furar ou murchar aparece sozinho como quebrado no Hangar; os outros mantêm a saúde.
 - B-22 a B-25: C152, pouso com freio logo após o toque (sem inspeção de freio); pneu abaixo de 10 % fura em poucos pousos; horas do piloto = horas das peças.
 - F-2 (só o app): parado num aeroporto fora do simulador (ex.: KPBI), quadro vazio com o texto do translado; contrato aceito com aeroporto sumido mostra o alerta "Devolver contrato".
@@ -28,8 +29,7 @@ Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalida
 - H-4f: numa escala com o monitoramento desligado, chamar o caminhão pelo menu do MSFS; conferir a despesa "Combustível (caminhão do sim)" = galões × preço do dia e a perna seguinte iniciando sem "COMBUSTÍVEL DIVERGENTE".
 
 ## Notas
-- O `dotnet` pode responder em inglês: filtre testes também por `Passed!|Failed!` (o filtro do `AGENTS.md` § 3 só pega português e sai vazio).
-- Comandos do piloto de teste (`replay`, `fuzz`, `--repro`, `--start`, `--cut`, `--expect`, `--legs`, `--refuel`, `--state`, `--mutate`): `docs/agents/COMANDOS.md`; decisões no plano § 10.
+- O `dotnet` pode responder em inglês: filtre testes também por `Passed!|Failed!` (o filtro do `AGENTS.md` § 3 só pega português e sai vazio). - Comandos do piloto de teste (`replay`, `fuzz`, `--repro`, `--start`, `--cut`, `--expect`, `--legs`, `--refuel`, `--state`, `--mutate`): `docs/agents/COMANDOS.md`; decisões no plano § 10.
 - `replay` num worktree precisa de `--db <banco do UI>` (o banco padrão e a pasta dos blackboxes originais são procurados ao lado dele).
 - Para exercitar cadeias no `fuzz`: `--flights "<sensor-logs>/20261208-0542-Cessna_C152-input.jsonl.gz@auto"` (com `--seed 7`, 2 cadeias em 20 casos).
 - Sementes REC: 06/12 09h14 e 23h16 (acidente real), 07/12 06h33 e 08/12 05h42 (4 pernas: `--start` auto, 1240, 2440, 3290; a 3290 é a pane com pouso forçado; abastecimento real entre 1→2 e 3→4).
