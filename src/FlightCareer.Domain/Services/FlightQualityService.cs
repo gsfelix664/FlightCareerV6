@@ -160,7 +160,12 @@ namespace FlightCareer.Domain.Services
             if (TouchdownFPM >= 900) return "CRASH / COLAPSO ESTRUTURAL";
             if (TouchdownFPM > 600) return "POUSO DURO (MANUTENÇÃO)";
             double score = GetQualityScore();
-            if (score >= 90) return "EXCELENTE (MANTEIGA)";
+            if (score >= 90)
+            {
+                // Acima do pouso firme o XP já aplica penalidade: o rótulo não pode elogiar o toque (B-38)
+                if (TouchdownFPM > _rules.FirmFpmMax) return "BOM (TOQUE FORTE)";
+                return TouchdownFPM > 0 && TouchdownFPM < _rules.ButterFpmMax ? "EXCELENTE (MANTEIGA)" : "EXCELENTE";
+            }
             if (score >= 75) return "BOM";
             if (score >= 60) return "ACEITÁVEL";
             if (score >= 40) return "RUIM (RECLAMAÇÕES)";

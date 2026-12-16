@@ -108,7 +108,8 @@ namespace FlightCareer.Domain.Parts
             if (totalWeight <= 0) totalWeight = 1.0;
 
             double weighted = ((min * settings.MinWeight) + (avg * settings.AverageWeight)) / totalWeight;
-            return Math.Clamp(Math.Round(weighted, 2), 0.0, 100.0);
+            // Arredonda antes a 8 casas: a soma em double depende da ordem das peças e virava 0,01 no meio do caminho (B-21)
+            return Math.Clamp(Math.Round(Math.Round(weighted, 8), 2), 0.0, 100.0);
         }
 
         public static double AggregateHealth(IReadOnlyList<AircraftPart> parts, PartAggregationSettings? settings = null)

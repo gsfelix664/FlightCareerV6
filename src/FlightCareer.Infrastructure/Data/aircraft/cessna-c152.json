@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": 9,
+  "dataVersion": 10,
   "id": "Cessna C152",
   "class": "Piston",
   "engineCount": 1,
@@ -11,6 +11,7 @@
     "highWing",
     "noAvionicsMaster",
     "noseWheelSteering",
+    "oilTempUnreliable",
     "piston",
     "singleEngine"
   ],

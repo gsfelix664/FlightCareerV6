@@ -80,6 +80,8 @@ namespace FlightCareer.Domain.Parts
         public const string ConvertibleCabin = "convertibleCabin";
         /// <summary>Asa alta (ponta longe do solo): limite de ponta de asa no toque bem maior (B-8).</summary>
         public const string HighWing = "highWing";
+        /// <summary>O óleo quase não aquece neste modelo no MSFS: a leitura não serve para a regra de óleo frio (B-33).</summary>
+        public const string OilTempUnreliable = "oilTempUnreliable";
 
         /// <summary>
         /// Todas as características válidas no vocabulário fechado.
@@ -133,7 +135,8 @@ namespace FlightCareer.Domain.Parts
             Wipers,
             IceDetector,
             ConvertibleCabin,
-            HighWing
+            HighWing,
+            OilTempUnreliable
         };
 
         /// <summary>
