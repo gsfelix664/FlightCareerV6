@@ -252,5 +252,40 @@ SBOK,small_airport,Fazenda Antiga MT,800,SA,BR,BR-MT,Querência,no,SBOK,,SBOK,,,
                 Assert.Equal(currentRules.Version, sdao.TierRulesVersion);
             }
         }
+
+        /// <summary>B-20: na abertura do app com banco já criado, a versão nova das regras recalcula os tiers gravados.</summary>
+        [Fact]
+        public async Task AberturaDoApp_BancoExistenteComRegraAntiga_RecalculaTiers()
+        {
+            await using var connection = new SqliteConnection("Data Source=:memory:");
+            await connection.OpenAsync();
+            var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options;
+            int version = AirportTierRules.Default.Version;
+
+            await using (var db = new AppDbContext(options))
+            {
+                await db.Database.EnsureCreatedAsync();
+                db.Airports.Add(new Airport
+                {
+                    Id = Guid.NewGuid(), ICAO = "KJFK", Name = "John F Kennedy", Country = "US",
+                    Tier = 2, TierScore = 40, IlsEnds = 4, Approaches = 25, Gates = 50, CargoParking = 10,
+                    HasTower = true, LongestRunwayFt = 14511, LongestRunwayPaved = true,
+                    CsvType = "large_airport", ScheduledService = true, TierRulesVersion = version - 1
+                });
+                await db.SaveChangesAsync();
+            }
+
+            await using (var db = new AppDbContext(options))
+            {
+                await new DataSeeder(db).EnsureReadyAsync();
+            }
+
+            await using (var db = new AppDbContext(options))
+            {
+                var jfk = await db.Airports.SingleAsync();
+                Assert.Equal(1, jfk.Tier);
+                Assert.Equal(version, jfk.TierRulesVersion);
+            }
+        }
     }
 }

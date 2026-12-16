@@ -121,17 +121,14 @@ namespace FlightCareer.UI
                     }
 
                     var seeder = scope.ServiceProvider.GetRequiredService<IDataSeeder>();
-                    if (!seeder.IsSeeded())
+                    await seeder.EnsureReadyAsync((status, progress) =>
                     {
-                        await seeder.SeedAsync((status, progress) =>
+                        Dispatcher.Invoke(() =>
                         {
-                            Dispatcher.Invoke(() =>
-                            {
-                                splash.StatusLabel.Text = status;
-                                splash.ProgressBar.Value = progress * 100;
-                            });
+                            splash.StatusLabel.Text = status;
+                            splash.ProgressBar.Value = progress * 100;
                         });
-                    }
+                    });
 
                     // Bancos existentes: passageiros por aeronave sem o assento do piloto
                     await seeder.SyncAircraftSeatsAsync();
