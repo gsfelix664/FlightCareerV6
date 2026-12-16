@@ -1,18 +1,19 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-14 (101ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** B-22 a B-26 (desgaste, achados dos 30 voos) corrigidos e conferidos repetindo as séries no piloto de teste; não testados no MSFS. F-3a pronta, não testada no MSFS. O teste B-21 falha às vezes (~1 em 12), não é regressão.
+**Última atualização:** 2026-12-16 (102ª sessão), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** B-28 (pane de uma peça danificava o grupo) corrigido e conferido no piloto de teste. B-22 a B-26 (desgaste, achados dos 30 voos) corrigidos e conferidos repetindo as séries no piloto de teste; não testados no MSFS. F-3a pronta, não testada no MSFS. O teste B-21 falha às vezes (~1 em 12), não é regressão.
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
-0. **Corrigir B-28 e B-27 (P2)**, depois B-29: achados dos 30 voos em cada avião a pistão. Bancos e planilhas em `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/` (`30-voos-20261214/` e `frota-pistao-20261214/`).
+0. **Corrigir B-27 (P2)**: antes, o usuário escolhe entre limites do POH e sinal nativo abrindo só `caution`. Depois B-29, B-30 e B-31 (P3). B-27 e B-29 são achados dos 30 voos em cada avião a pistão. Bancos e planilhas em `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/` (`30-voos-20261214/` e `frota-pistao-20261214/`).
 1. **No MSFS (usuário), C152 e C172 G1000:** solo, freio, motor cortado, bateria/aviônicos/luzes/pitot ligados: `dotnet run --project src/FlightCareer.SimVarProbe -- circuits --read-only`, depois sem `--read-only`; por fim `--pull <n>` num circuito mapeado, rearmando no cockpit 3D (ver se `Pulled` volta a 0). Saída em `%LocalAppData%\FlightCareer\probe-logs\`. Com os mapas: gravar `electricalMap` nos perfis e seguir para a F-3b/F-3c (`plans/iluminacao-panes-disjuntor.md`; todas as decisões tomadas na § 7).
    - Sem o MSFS: F-3b só com lógica pura (estado do disjuntor, sorteio transitória × persistente, insistência no rearme) ou B-21. B-15 continua à espera de um voo de céu limpo.
 2. Dívida do piloto de teste (ver revisão da H-4f): `ReplayRunner.RunChainAsync` (~650 linhas) repete `RunAsync`; unificar antes de mexer de novo no fluxo de uma perna.
 
 ## Conferir no voo (MSFS)
+- B-28: pneu que furar ou murchar aparece sozinho como quebrado no Hangar; os outros mantêm a saúde.
 - B-22 a B-25: C152, pouso com freio logo após o toque (sem inspeção de freio); pneu abaixo de 10 % fura em poucos pousos; horas do piloto = horas das peças.
 - F-2 (só o app): parado num aeroporto fora do simulador (ex.: KPBI), quadro vazio com o texto do translado; contrato aceito com aeroporto sumido mostra o alerta "Devolver contrato".
 - B-20/B-4 (só o app): na 1ª abertura os tiers são recalculados; LPMA em Tier 1, SBJF em Tier 2, `SDNY` = "Aeroclube de Nova Iguaçu". Depois de sincronizar com o MSFS, continuam assim.

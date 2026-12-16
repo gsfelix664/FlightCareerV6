@@ -4217,3 +4217,12 @@
 - Achados registrados no BACKLOG: B-27 (limite de classe + sinal nativo), B-28 (furo derruba os outros pneus) e B-29 (velas do DA62). Nenhum código alterado.
 - Limites: telemetria adaptada do C152, não gravada em cada avião; Vs0 estimada em 7 (V35, Bonanza, C188, C207T, C404, SR22, J-3). Não testado no MSFS.
 - Bancos finais e planilha (fora do git): `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/frota-pistao-20261214/`.
+
+## 2026-12-16 - Pane de uma peça não danifica as outras do grupo (B-28) (Claude)
+
+- `ComponentFlightSession` aplicava o dano do modo de falha ao grupo inteiro depois de quebrar a peça sorteada. Agora só o dano colateral declarado em `damageKind` atinge outras peças (`FailureModeDefinition.PartCollateralKind`). Valia para todos os grupos: pneus, freios, trem, motor, ignição, elétrico, célula.
+- `electrical.harness_fire` ganhou `damageKind: Electrical` explícito: o curto com fumaça continua atingindo o grupo elétrico, como antes.
+- `CareerProgressionSimulator` segue a mesma regra; antes ele também ignorava o `damageKind` e aplicava o dano no grupo da peça.
+- 8 casos novos em `PartFailureCollateralTests.cs`. `FlightCareer.Tests` 2.117/2.117 e `FlightCareer.TestPilot.Tests` 179/179.
+- Piloto de teste (voo real do C152 de 14/12, peças sorteadas gastas, 4 sementes): pneu do nariz murchou e os principais ficaram em 42,22 %, igual às sementes sem pane de pneu. Auditoria sem falha nas 4. Não testado no MSFS.
+- Achados registrados no BACKLOG: B-30 (dano de grupo atinge os dois motores) e B-31 (modo da pane não combina com a peça).

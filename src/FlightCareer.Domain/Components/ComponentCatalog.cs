@@ -234,6 +234,12 @@ namespace FlightCareer.Domain.Components
 
         /// <summary>Componente que recebe o dano imediato (padrão: o próprio componente).</summary>
         public ComponentKind? DamageKind { get; set; }
+
+        /// <summary>
+        /// Grupo que recebe o dano quando a pane já quebrou uma peça individual (B-28): só o declarado em "damageKind".
+        /// Sem ele, o dano é do próprio componente, ou seja, da peça quebrada; as outras do grupo ficam como estão.
+        /// </summary>
+        public ComponentKind? PartCollateralKind => Damage > 0 ? DamageKind : null;
     }
 
     public class AircraftOverride
