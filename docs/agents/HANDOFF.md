@@ -17,7 +17,7 @@ Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalida
 - B-28: pneu que furar ou murchar aparece sozinho como quebrado no Hangar; os outros mantêm a saúde.
 - B-22/B-23: C152, menos de 10 s simulados acima de ~2754 RPM não gera inspeção; pneu abaixo de 10 % fura em poucos pousos.
 - F-2 (só o app): parado num aeroporto fora do simulador (ex.: KPBI), quadro vazio com o texto do translado; contrato aceito com aeroporto sumido mostra o alerta "Devolver contrato".
-- B-20/B-4 (só o app): na 1ª abertura os tiers são recalculados; LPMA em Tier 1, SBJF em Tier 2, `SDNY` = "Aeroclube de Nova Iguaçu". Depois de sincronizar com o MSFS, continuam assim.
+- B-20/B-4 (só o app): na 1ª abertura os tiers são recalculados (chamada que faltava, corrigida em 16/12); LPMA em Tier 1, SBJF em Tier 2, `SDNY` = "Aeroclube de Nova Iguaçu". Depois de sincronizar com o MSFS, continuam assim.
 - B-3 (só o app, sem voar): quadro e briefing com "Via XXXX (N NM)", N ≤ 200; sem estação perto, "METAR indisponível".
 - B-6: voo com toque e arremetida: resumo do blackbox e tela de logs com o pouso final; pior toque na dica do cartão TOUCHDOWN.
 - B-9: turboélice (C208, TBM...) tocando com ~8–10° de inclinação não gera inspeção de ponta de asa.

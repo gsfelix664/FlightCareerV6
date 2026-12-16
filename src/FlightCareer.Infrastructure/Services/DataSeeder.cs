@@ -44,6 +44,25 @@ namespace FlightCareer.Infrastructure.Services
             return _context.Airports.Any();
         }
 
+        public async Task EnsureReadyAsync(Action<string, double>? progressCallback = null)
+        {
+            if (!IsSeeded())
+            {
+                await SeedAsync(progressCallback);
+                return;
+            }
+
+            try
+            {
+                await EnsureTiersUpToDateAsync(progressCallback);
+            }
+            catch (Exception ex)
+            {
+                // Tier desatualizado não impede o uso do app; a próxima abertura tenta de novo
+                System.Diagnostics.Debug.WriteLine($"[DataSeeder] Falha ao recalcular tiers: {ex.Message}");
+            }
+        }
+
         /// <summary>
         /// Recalcula o Tier de todos os aeroportos a partir dos sinais estruturais gravados e etiquetas
         /// quando a versão do catálogo de regras (AirportTierRules.Default.Version) divergir da versão gravada.

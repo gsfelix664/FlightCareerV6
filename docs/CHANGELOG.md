@@ -4264,3 +4264,10 @@
 - Voo de 05:09 (77 min simulados, até 16x): blackbox, REC e banco coerentes; replay no piloto de teste com 26 OK e nenhuma falha. O replay usou outra missão (a original já saiu do banco), então o valor do contrato não foi recalculado.
 - Conferidos no MSFS e retirados do BACKLOG: B-24 (freio logo após o toque, sem inspeção), B-25 (horas do piloto = horas das peças), B-26 (2613 RPM sem alerta) e B-15 (`AMBIENT IN CLOUD` varia: 0 no solo e 1 em parte do voo em 16/12; 0 o voo todo em 14/12).
 - Registrados: B-33 (temperatura do óleo do C152 não passa de 29 °C) e B-34 (duração da tela de logs em tempo real). Só documentação, sem mudança de código.
+
+## 2026-12-16 - Recálculo dos tiers com banco existente (B-20) (Claude)
+
+- `EnsureTiersUpToDateAsync` só era chamado por `SeedAsync`, que roda apenas com o banco vazio: no banco do usuário, 38.282 de 38.674 aeroportos seguiam na regra versão 3.
+- `IDataSeeder.EnsureReadyAsync` (novo): cria a base se vazia; senão, recalcula os tiers quando a versão mudou. `App.xaml.cs` passa a chamá-lo. Falha no recálculo não impede a abertura.
+- Cópia do banco do usuário: 823 aeroportos sobem de tier (118 de 2 para 1, 700 de 3 para 2, 5 de 4 para 3), nenhum desce; 1,5 s na 1ª abertura, 2ª sem trabalho. LPMA e EGFF em 1, SBJF em 2.
+- 1 teste novo da abertura com banco existente. `FlightCareer.Tests` 2.153/2.153 e `FlightCareer.TestPilot.Tests` 185/185. Não conferido na tela do app.
