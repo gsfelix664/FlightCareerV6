@@ -347,6 +347,9 @@ namespace FlightCareer.UI.ViewModels
             });
             ShowMarketCommand = new AsyncRelayCommand(async () => {
                 await _marketViewModel.InitializeAsync(PilotName, Balance);
+                // O mercado pode ter vendido avião do piloto com o app fechado (B-36): reler o saldo creditado
+                await RefreshPilotBalanceAsync();
+                _marketViewModel.UserBalance = Balance;
                 CurrentView = "Market";
             });
             ShowHangarCommand = new AsyncRelayCommand(async () => {
