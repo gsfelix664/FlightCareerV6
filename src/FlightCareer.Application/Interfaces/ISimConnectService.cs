@@ -35,8 +35,8 @@ namespace FlightCareer.Application.Interfaces
         void SetFailure(string eventName);
         void SendEvent(string eventName, uint data = 0);
         void ClearSimFailures();
-        void SetEngineFire(bool isOnFire);
-        void SetOilLeakedPercent(double percent);
+        void SetEngineFire(bool isOnFire, int engineIndex = 1);
+        void SetOilLeakedPercent(double percent, int engineIndex = 1);
         void SetAlternatorConnected(int alternatorIndex, bool connected);
         void WriteFlapSurfacePercent(double fraction);
         void SetTurbineLosses(int engineIndex, Domain.Components.TurbineLosses losses);

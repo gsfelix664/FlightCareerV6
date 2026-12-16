@@ -98,6 +98,12 @@ namespace FlightCareer.Tests.Economy
                 fallback.OutOfProductionModels.OrderBy(m => m, StringComparer.OrdinalIgnoreCase),
                 fromJson.OutOfProductionModels.OrderBy(m => m, StringComparer.OrdinalIgnoreCase),
                 StringComparer.OrdinalIgnoreCase);
+            Assert.Equal(fallback.ProductionYears.Count, fromJson.ProductionYears.Count);
+            foreach (var (model, expectedRange) in fallback.ProductionYears)
+            {
+                Assert.True(fromJson.ProductionYears.TryGetValue(model, out var actualRange), $"Modelo ausente no JSON: {model}");
+                Assert.Equal(expectedRange, actualRange);
+            }
         }
 
         [Fact]

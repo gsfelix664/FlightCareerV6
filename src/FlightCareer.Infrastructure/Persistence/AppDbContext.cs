@@ -23,6 +23,7 @@ namespace FlightCareer.Infrastructure.Persistence
         public DbSet<AircraftLimitEntity> AircraftLimits { get; set; }
         public DbSet<SimSyncState> SimSyncStates { get; set; }
         public DbSet<SimAirportQueueItem> SimAirportQueue { get; set; }
+        public DbSet<MarketState> MarketStates { get; set; }
 
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
         {
@@ -89,6 +90,10 @@ namespace FlightCareer.Infrastructure.Persistence
             modelBuilder.Entity<SimAirportQueueItem>()
                 .ToTable("SimAirportQueue")
                 .HasKey(q => q.Ident);
+
+            modelBuilder.Entity<MarketState>()
+                .ToTable("MarketStates")
+                .HasKey(s => s.Id);
 
             modelBuilder.Entity<Pilot>()
                 .Ignore(p => p.CompanyTier);
@@ -294,11 +299,13 @@ namespace FlightCareer.Infrastructure.Persistence
                     IsGrounding INTEGER NOT NULL,
                     RepairCost REAL NOT NULL,
                     Parameter REAL NOT NULL,
+                    EngineIndex INTEGER NOT NULL DEFAULT 0,
                     DetectedAtUtc TEXT NOT NULL,
                     IsResolved INTEGER NOT NULL,
                     ResolvedAtUtc TEXT NULL
                 );",
                 "CREATE INDEX IF NOT EXISTS IX_AircraftDefects_PilotAircraftId_IsResolved ON AircraftDefects(PilotAircraftId, IsResolved);",
+                "ALTER TABLE AircraftDefects ADD COLUMN EngineIndex INTEGER NOT NULL DEFAULT 0;",
 
                 // Catálogo de limites de aeronaves
                 @"CREATE TABLE IF NOT EXISTS AircraftLimitProfiles (
@@ -402,6 +409,10 @@ namespace FlightCareer.Infrastructure.Persistence
                     Priority INTEGER NOT NULL DEFAULT 0,
                     Attempts INTEGER NOT NULL DEFAULT 0,
                     EnqueuedUtc TEXT NOT NULL
+                );",
+                @"CREATE TABLE IF NOT EXISTS MarketStates (
+                    Id INTEGER PRIMARY KEY,
+                    LastTickUtc TEXT NULL
                 );"
             };
 

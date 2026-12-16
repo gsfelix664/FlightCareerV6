@@ -4315,3 +4315,37 @@
 - Criados `src/FlightCareer.TestPilot/Engine/SimStateCursor.cs` (cursor de último estado por tipo de entrada, pré-recorte, avanço até `startUtc`, clone, injeção no pipeline e cálculo de combustível a bordo) e `src/FlightCareer.TestPilot/Engine/LegExecution.cs` (assinaturas do `FlightMonitor`, acumuladores de tempo simulado/virtual, entrega de eventos, dreno final de 6 s + timeout de 60 s, fecho da perna, `TakeSnapshotAsync` e busca de blackbox).
 - Refatorado `src/FlightCareer.TestPilot/Engine/ReplayRunner.cs` (`RunAsync`, `RunChainAsync` reduzido para 264 linhas, e `RunCtdRecoveryAsync`) com helpers privados `StartMonitoringFromDbAsync` e `FindInterLegFuelRise`, eliminando as duplicações preservando todas as diferenças entre perna única e cadeia.
 - Build (`0` erros), `FlightCareer.TestPilot.Tests` (186/186), `FlightCareer.Tests` (2191/2191) e prova de equivalência antes/depois (`fuzz --runs 20 --seed 7`, `replay --start auto` e `replay --start auto --legs 2`) verdes. Não testado no MSFS ao vivo.
+
+## 2026-12-16 - Panes no motor certo em aviões com mais de um motor (B-32) (Gemini)
+
+- Domínio e banco: adicionada a coluna `EngineIndex` em `AircraftDefect` e `AircraftDefects` (migração idempotente em `AppDbContext.EnsureSchemaUpdatedAsync` com teste em `ComponentPersistenceTests`); adicionados `IsPerEngine`, `EffectiveEngine`, `EngineFailureEvent`, `ToggleEventFor` e `TitleFor` em `DefectCatalog`.
+- `SimConnectService` e `ISimConnectService`: suporte por motor (1..4) para `SetEngineFire`, `SetOilLeakedPercent` e `WriteMagneto` (definições de escrita 2..4 adicionadas no fim de `DEFINITIONS`, sem alterar `SimTelemetry`/`SimFailureState`); rastreamento de `TOGGLE_ENGINE2..4_FAILURE` via `ReportEngineFailed` e `_untrackedToggles` com proteção contra duplo toggle; gancho `CommandTap` para testes sem simulador.
+- `SimFailureActuator` e `ComponentFlightSession`: estado por motor (1..4) para fogo, óleo, magneto e alternador, leitura dos motores 2..4 via `SensorFrame` (`UpdateSensorFrame`), remoção do atalho que fixava o motor 1 em `PickEventEngine` e sufixo `(motor n)` nas descrições de falha para motor >= 2.
+- `PersistentFailureService` e `FlightMonitor`: registro, reaplicação, vigilância, liberação no reparo e detecção nativa por borda (`dmg-eng-failed:n`, `dmg-eng-on-fire:n`, `dmg-general-eng-damage-percent:n`) por código + motor; `FlightMonitor` passa `failure.EngineIndex`, usa `EffectiveEngine(defect.EngineIndex)` em `OnDefectRecorded` e entrega o `SensorFrame` ao atuador.
+- Testes: `MultiEngineFailureEffectTests` (15 testes) e `BancoAntigo_DefeitoSemEngineIndex_MigraComZero` aprovados; não testado no MSFS.
+
+## 2026-12-16 - Mercado recupera o tempo com o app fechado e respeita o ano do modelo (B-36) (Gemini)
+
+- `MarketState` (`MarketStates`, `Id = 1`, `LastTickUtc`) em `Domain/Entities/MarketState.cs` e `AppDbContext` (com `CREATE TABLE IF NOT EXISTS` idempotente em `EnsureSchemaUpdatedAsync`).
+- `MarketSimulationService`: injeção opcional de `IClock` e `IRandomSource` (removidos `_lastTickUtc` estático, `new Random()` e chamadas diretas a `DateTime.UtcNow`/`Now`), recuperação persistida de até 72 h preservando minutos quebrados, tratamento de relógio retrocedido, lista única em memória durante o laço horário (evitando venda dupla e contando apenas ativos remanescentes após remoções por encalhe na reposição de 95–110) e gravação atômica de vendas, transações, reposições e `LastTickUtc` no mesmo `SaveChangesAsync`.
+- `aircraft_valuation.json` e `AircraftValuationRules`: bloco `productionYears` (com `productionYearsSource` indicando estimativas sem fonte conferida) e método `ProductionRange(model, currentYear)` para os 46 modelos de `aircrafts.csv`; novos anúncios sorteiam o ano dentro da faixa e `ReevaluateActiveNpcListingsAsync` corrige anos fora da faixa em anúncios NPC ativos sem alterar anúncios do jogador.
+- Testes em `MarketSimulationTickTests` (12 casos) e `AircraftValuationTests.Json_IgualAoFallback` atualizados; build e suíte de testes executados com 0 falhas.
+
+## 2026-12-16 - Correções P3 de voo e peças: B-21, B-33, B-34, B-38 (Claude)
+
+- B-21: `PartComponentBridge.AggregateHealth` arredonda a 8 casas antes de 2; a soma dependia da ordem das peças e o teste falhava às vezes.
+- B-33: característica `oilTempUnreliable` no C152; a regra `engine_high_power_cold_oil` a ignora (o óleo do C152 fica só ~6 a 8 °C acima do ar no simulador).
+- B-34: "# Duração Total" do blackbox em tempo simulado, mais "# Tempo Real".
+- B-38: rótulo "manteiga" só abaixo de 120 fpm (`FlightQualityRules`).
+- Testes: `BacklogP3Fixes20261216Tests`, `TelemetryLoggerDurationTests`. Não testado no MSFS.
+
+## 2026-12-16 - Disjuntor em lógica pura (F-3b) e teste do pouso fora do destino (Claude)
+
+- `CircuitBreakerFault` e bloco `circuitBreakers` no catálogo (valores estimados). Sem efeito no jogo até a F-3c.
+- Pouso em outro aeródromo: teste confirma XP, sem pagamento e sem concluir a missão. O código já cumpria a decisão.
+
+## 2026-12-16 - Revisão do mercado e das panes por motor (B-36, B-32) (Claude)
+
+- B-36: o saldo é relido ao abrir o Mercado, porque a venda com o app fechado credita por outro contexto.
+- B-32: a vigilância dos motores 2 a 4 só roda com leitura nova; com leitura velha reenviaria o TOGGLE e repararia o motor.
+- Vereditos em `docs/reviews/B-36-revisao.md` e `B-32-revisao.md`.

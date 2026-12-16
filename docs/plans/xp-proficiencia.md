@@ -189,3 +189,4 @@ Com ~250–500 XP/h, isso dá algo como 30 h até a fase 2, ~150 h até a 3 e ~1
 
 ## Decisão do usuário (2026-12-16): pouso fora do destino
 Pouso de emergência fora de aeródromo ou em outro aeródromo: **ganha XP, não recebe pagamento e não conclui a missão**. No teste de 16/12 (outro aeródromo) foi assim: US$ 0 e 456 XP; pelo `FlightAuditor`, o contrato deve continuar aceito. O multiplicador do tipo de missão (1,35× na carga) entra nesse XP e fica como está. Exceção existente, não tratada na decisão: fora de pista com transporte por terra até o destino, quando o contrato permite, conclui a missão (`ContractLifecycle.CanCompleteOffFieldByGround`).
+**Conferido no código (2026-12-16):** já era assim; o teste `Pouso_em_outro_aerodromo_da_XP_sem_pagar_nem_concluir` trava a regra. Fora de pista o XP vale metade (`OffFieldXpFactor` = 0,5).
