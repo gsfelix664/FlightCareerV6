@@ -1757,7 +1757,8 @@ namespace FlightCareer.Application.Services
             double payMultiplier = 1.0,
             MissionPayTable? payTable = null,
             MissionTextCatalog? textCatalog = null,
-            MissionProfileDefinition? profile = null)
+            MissionProfileDefinition? profile = null,
+            DateTime? careerDate = null)
         {
             if (candidates == null || candidates.Count == 0) return null;
 
@@ -1773,7 +1774,8 @@ namespace FlightCareer.Application.Services
             else
             {
                 int poolSize = profile?.RepeatPool ?? 3;
-                int rotationSeed = VfrOneWayDestinations.WeeklyRotationSeed(origin.ICAO, referenceTime);
+                // Rodízio pelo relógio de carreira; referenceTime (validade do contrato) é a data do PC no app
+                int rotationSeed = VfrOneWayDestinations.WeeklyRotationSeed(origin.ICAO, careerDate ?? referenceTime);
                 var pool = VfrOneWayDestinations.BeginnerPool(origin, candidates, minRange, maxRange, poolSize, rotationSeed, def.Destination);
                 dest = pool.Count > 0 ? pool[random.Next(pool.Count)] : null;
             }

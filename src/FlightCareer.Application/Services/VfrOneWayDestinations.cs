@@ -146,9 +146,9 @@ namespace FlightCareer.Application.Services
         /// Semente estável do rodízio semanal do pool de iniciante: mesma origem e mesma semana de
         /// carreira geram o mesmo conjunto de destinos ("rotas da escola"); a semana seguinte muda.
         /// </summary>
-        public static int WeeklyRotationSeed(string originIcao, DateTime referenceTime)
+        public static int WeeklyRotationSeed(string originIcao, DateTime careerDate)
         {
-            long week = (long)Math.Floor((referenceTime.Date - DateTime.UnixEpoch.Date).TotalDays / 7.0);
+            long week = (long)Math.Floor((careerDate.Date - DateTime.UnixEpoch.Date).TotalDays / 7.0);
             return FlightCareer.Domain.Missions.CargoKindCatalog.StableSeed("vfr_ida_pool", originIcao.ToUpperInvariant(), week.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
 
