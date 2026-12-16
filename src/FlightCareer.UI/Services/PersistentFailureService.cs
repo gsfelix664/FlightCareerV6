@@ -339,7 +339,6 @@ namespace FlightCareer.UI.Services
             }
 
             if (_simConnect.CurrentFailureState is { } state) Enforce(state);
-            else if (_lastSensorFrame?.Values != null) EnforceSecondaryEngines(_lastSensorFrame);
         }
 
         private void OnAircraftReloaded()
@@ -484,10 +483,9 @@ namespace FlightCareer.UI.Services
                         break;
                 }
             }
-
-            if (_lastSensorFrame?.Values != null) EnforceSecondaryEngines(_lastSensorFrame);
         }
 
+        // Só com quadro novo (OnSensorFrame): uma leitura velha reenviaria o TOGGLE e repararia o motor.
         private void EnforceSecondaryEngines(SensorFrame frame)
         {
             if (frame.Values == null) return;
