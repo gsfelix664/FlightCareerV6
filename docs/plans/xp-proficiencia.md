@@ -186,3 +186,6 @@ Calibrar na ECON-STAB junto com o pagamento: os bots precisam de nota fixa por p
 Com ~250–500 XP/h, isso dá algo como 30 h até a fase 2, ~150 h até a 3 e ~1.300–1.500 h até a 7. As horas regulatórias continuam como mínimo (40 / 150 / 500 / 1.500 h, a distribuir entre as 7 fases). Calibrar com a ECON-STAB contra a curva de economia D.
 
 **Decidido (2026-11-22):** as 7 fases **substituem** as 5 categorias e limitam **o aceite de missões**, não a compra de avião. Contratos por fase e impacto no código: `docs/plans/fases-carreira.md`. O arquivo do usuário `REGRAS_tiers.txt` (ainda não analisado, a pedido) provavelmente se relaciona com isto.
+
+## Decisão do usuário (2026-12-16): pouso fora do destino
+Pouso de emergência fora de aeródromo ou em outro aeródromo: **ganha XP, não recebe pagamento e não conclui a missão**. No teste de 16/12 (outro aeródromo) foi assim: US$ 0 e 456 XP; pelo `FlightAuditor`, o contrato deve continuar aceito. O multiplicador do tipo de missão (1,35× na carga) entra nesse XP e fica como está. Exceção existente, não tratada na decisão: fora de pista com transporte por terra até o destino, quando o contrato permite, conclui a missão (`ContractLifecycle.CanCompleteOffFieldByGround`).

@@ -33,6 +33,7 @@
 
 ## 4. Valores (recomendados pelo Claude e aprovados pelo usuário em 2026-11-29; dólar do jogo, em `insurance_plans.json`)
 - **RETA por mês, pela classe econômica** (`AircraftEconomyClass`, A–J; responsabilidade civil não acompanha o preço do avião): A 35 · B 55 · C 65 · D 55 · E 110 · F 220 · G 600 · H 1.200 · I 6.000 · J 12.000. Ordem de grandeza: seguro de responsabilidade real nos EUA (cerca de US$ 400–700/ano num monomotor leve; dezenas de milhares num jato de linha), dividido por 12.
+- **Base do casco mudou (usuário, 2026-12-16):** valor de tabela por ano de fabricação, não o preço de catálogo; ver `valor-mercado-seguro.md` (a implementar).
 - **Casco, somado ao RETA:** Padrão 1,5 %/ano do preço de catálogo (÷ 12), cobre 80 %, franquia 5 %. Total 2,5 %/ano (a taxa de hoje), cobre 95 %, franquia 2 %. Mínimo do casco: 50/mês (o `MIN_PREMIUM` de hoje).
 - Exemplo (C172SP, classe B, US$ 400 mil): Básico 55 · Padrão 55 + 500 = 555 · Total 55 + 833 = 888 por mês.
 - **Rever depois:** `career-stab` / simulador de carreira (o revisor roda) para ver se o custo fixo mensal não quebra a classe A no início.

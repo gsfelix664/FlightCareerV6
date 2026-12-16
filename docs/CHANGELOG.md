@@ -4292,3 +4292,9 @@
 - Achados no BACKLOG: B-35 a B-38 e 3 decisões abertas (seguro, XP sem entrega, bônus IMC). Nenhum código alterado; banco do usuário não alterado.
 - Limites: compra pelo serviço do app; seguro, translado, abastecimento, venda e homologação repetem no arnês as regras dos ViewModels, sem clicar na tela; C188, V35, PA-28 e C172 não tinham anúncio e ganharam um pelo gerador do app; nos 9 voos extras as peças foram mantidas em 100 % e a inspeção anual vencida do C152 foi retirada na cópia. Não testado no MSFS.
 - Bancos, planilhas e arnês (fora do git): `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/frota-mono-20261216/`.
+
+## 2026-12-16 - Decisões do usuário: seguro por tabela e XP sem entrega (Claude)
+
+- Seguro passa a valer por tabela de modelo e ano de fabricação: B-39 e plano `docs/plans/valor-mercado-seguro.md` (com o B-35). Só documentação; a implementar.
+- Pouso fora do destino dá XP, sem pagamento e sem concluir a missão (`plans/xp-proficiencia.md`). Bônus IMC adiado.
+- Depois, a pedido do usuário, os 16 voos (compras, seguros, vendas) foram gravados no banco real, com backup; o C152 foi mantido como avião ativo. Isso substitui o "banco do usuário não alterado" da entrada anterior.
