@@ -1,21 +1,21 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-16 (105ª sessão, B-31), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** B-31 (modo da pane combina com a peça), B-30 (dano por grupo só no motor atingido) e B-29 (velas aquecedoras por motor) corrigidos, conferidos só por teste automático. B-28 (pane de uma peça danificava o grupo) e B-27 (estresse nativo abre só cautela) corrigidos e conferidos no piloto de teste. B-22 a B-26 (desgaste, achados dos 30 voos) corrigidos e conferidos repetindo as séries no piloto de teste; não testados no MSFS. F-3a pronta, não testada no MSFS. O teste B-21 falha às vezes (~1 em 12), não é regressão.
+**Última atualização:** 2026-12-16 (106ª sessão, análise do voo de 16/12), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** voo de 16/12 (C152, SDOI → SDLU, até 16x) analisado: registro correto, replay 26 OK; B-15, B-24, B-25 e B-26 conferidos no MSFS e fechados; abertos B-33 (óleo do C152 não aquece) e B-34 (duração na tela de logs). B-31 (modo da pane combina com a peça), B-30 (dano por grupo só no motor atingido) e B-29 (velas aquecedoras por motor) corrigidos, conferidos só por teste automático. B-28 (pane de uma peça danificava o grupo) e B-27 (estresse nativo abre só cautela) corrigidos e conferidos no piloto de teste. B-22 e B-23 conferidos só no piloto de teste. F-3a pronta, não testada no MSFS. O teste B-21 falha às vezes (~1 em 12), não é regressão.
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
-0. Sem P1 nem P2 aberto. **Corrigir B-32 (P3)**, efeito da pane sempre no motor 1: conferir no SDK os eventos e SimVars dos motores 2 a 4 (`SimFailureActuator` e `SimConnectService` são arquivos quentes); ou funcionalidade F-n. Bancos e planilhas em `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/` (`30-voos-20261214/` e `frota-pistao-20261214/`).
+0. Sem P1 nem P2 aberto. **Corrigir B-33 (P3)**, óleo do C152 sem aquecer (pode dar dano indevido em dia frio); depois B-34; depois B-32, efeito da pane sempre no motor 1: conferir no SDK os eventos e SimVars dos motores 2 a 4 (`SimFailureActuator` e `SimConnectService` são arquivos quentes); ou funcionalidade F-n. Bancos e planilhas em `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/` (`30-voos-20261214/` e `frota-pistao-20261214/`).
 1. **No MSFS (usuário), C152 e C172 G1000:** solo, freio, motor cortado, bateria/aviônicos/luzes/pitot ligados: `dotnet run --project src/FlightCareer.SimVarProbe -- circuits --read-only`, depois sem `--read-only`; por fim `--pull <n>` num circuito mapeado, rearmando no cockpit 3D (ver se `Pulled` volta a 0). Saída em `%LocalAppData%\FlightCareer\probe-logs\`. Com os mapas: gravar `electricalMap` nos perfis e seguir para a F-3b/F-3c (`plans/iluminacao-panes-disjuntor.md`; todas as decisões tomadas na § 7).
-   - Sem o MSFS: F-3b só com lógica pura (estado do disjuntor, sorteio transitória × persistente, insistência no rearme) ou B-21. B-15 continua à espera de um voo de céu limpo.
+   - Sem o MSFS: F-3b só com lógica pura (estado do disjuntor, sorteio transitória × persistente, insistência no rearme) ou B-21.
 2. Dívida do piloto de teste (ver revisão da H-4f): `ReplayRunner.RunChainAsync` (~650 linhas) repete `RunAsync`; unificar antes de mexer de novo no fluxo de uma perna.
 
 ## Conferir no voo (MSFS)
 - B-31: peça gasta que quebrar em voo: o alerta fala da própria peça; aviônico ou porta quebrada não derruba o elétrico nem vira trinca. B-30: bimotor com ave ou bronzina: só um motor cai no Hangar. B-29: DA62, partida dos dois motores: velas dos motores 1 e 2 com a mesma perda no Hangar. B-27: SR22/Bonanza em voo normal sem inspeção de RPM ou CHT; gravar com o REC para medir `nw-overstress-rate-39` (degraus vieram só do C152).
 - B-28: pneu que furar ou murchar aparece sozinho como quebrado no Hangar; os outros mantêm a saúde.
-- B-22 a B-25: C152, pouso com freio logo após o toque (sem inspeção de freio); pneu abaixo de 10 % fura em poucos pousos; horas do piloto = horas das peças.
+- B-22/B-23: C152, menos de 10 s simulados acima de ~2754 RPM não gera inspeção; pneu abaixo de 10 % fura em poucos pousos.
 - F-2 (só o app): parado num aeroporto fora do simulador (ex.: KPBI), quadro vazio com o texto do translado; contrato aceito com aeroporto sumido mostra o alerta "Devolver contrato".
 - B-20/B-4 (só o app): na 1ª abertura os tiers são recalculados; LPMA em Tier 1, SBJF em Tier 2, `SDNY` = "Aeroclube de Nova Iguaçu". Depois de sincronizar com o MSFS, continuam assim.
 - B-3 (só o app, sem voar): quadro e briefing com "Via XXXX (N NM)", N ≤ 200; sem estação perto, "METAR indisponível".
@@ -32,7 +32,7 @@ Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalida
 - O `dotnet` pode responder em inglês: filtre testes também por `Passed!|Failed!` (o filtro do `AGENTS.md` § 3 só pega português e sai vazio). - Comandos do piloto de teste (`replay`, `fuzz`, `--repro`, `--start`, `--cut`, `--expect`, `--legs`, `--refuel`, `--state`, `--mutate`): `docs/agents/COMANDOS.md`; decisões no plano § 10.
 - `replay` num worktree precisa de `--db <banco do UI>` (o banco padrão e a pasta dos blackboxes originais são procurados ao lado dele).
 - Para exercitar cadeias no `fuzz`: `--flights "<sensor-logs>/20261208-0542-Cessna_C152-input.jsonl.gz@auto"` (com `--seed 7`, 2 cadeias em 20 casos).
-- Sementes REC: 06/12 09h14 e 23h16 (acidente real), 07/12 06h33 e 08/12 05h42 (4 pernas: `--start` auto, 1240, 2440, 3290; a 3290 é a pane com pouso forçado; abastecimento real entre 1→2 e 3→4).
+- Sementes REC: 06/12 09h14 e 23h16 (acidente real), 07/12 06h33, 16/12 05h08 (SDOI → SDLU, 16x) e 08/12 05h42 (4 pernas: `--start` auto, 1240, 2440, 3290; a 3290 é a pane com pouso forçado; abastecimento real entre 1→2 e 3→4).
 - Gravações reais começam com pacotes da tela de carregamento (posição 0/90, no ar): código que varre a linha do tempo deve ignorá-los.
 - Blackbox grava em horário local; REC/`-input` em UTC (a H-4g converte pelo fuso do PC).
 - O piloto de teste não escreve no banco do usuário. Com o app aberto, o build da UI falha por DLL travada: compile com `-p:OutDir=<pasta temporária>` ou num worktree.

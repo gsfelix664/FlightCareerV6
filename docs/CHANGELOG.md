@@ -4258,3 +4258,9 @@
 - `CareerProgressionSimulator`: usa a gravidade do modo em vez de tratar toda pane como crítica (pane de cabine interditava como trinca estrutural).
 - `parts_catalog.json`: 5 textos de `failureEffect` tinham cabeçalho de tabela colado no fim; removido.
 - 23 casos novos em `PartFailureModeTests.cs`. Não testado no MSFS nem com replay de voo.
+
+## 2026-12-16 - Análise do voo SDOI → SDLU (C152) (Claude)
+
+- Voo de 05:09 (77 min simulados, até 16x): blackbox, REC e banco coerentes; replay no piloto de teste com 26 OK e nenhuma falha. O replay usou outra missão (a original já saiu do banco), então o valor do contrato não foi recalculado.
+- Conferidos no MSFS e retirados do BACKLOG: B-24 (freio logo após o toque, sem inspeção), B-25 (horas do piloto = horas das peças), B-26 (2613 RPM sem alerta) e B-15 (`AMBIENT IN CLOUD` varia: 0 no solo e 1 em parte do voo em 16/12; 0 o voo todo em 14/12).
+- Registrados: B-33 (temperatura do óleo do C152 não passa de 29 °C) e B-34 (duração da tela de logs em tempo real). Só documentação, sem mudança de código.
