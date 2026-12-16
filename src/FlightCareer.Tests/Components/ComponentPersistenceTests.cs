@@ -130,6 +130,72 @@ namespace FlightCareer.Tests.Components
         }
 
         [Fact]
+        public async Task BancoAntigo_DefeitoSemEngineIndex_MigraComZero()
+        {
+            await using var connection = new SqliteConnection("Data Source=:memory:");
+            await connection.OpenAsync();
+            var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options;
+            var aircraftId = Guid.NewGuid();
+            var oldDefectId = Guid.NewGuid();
+
+            await using (var db = new AppDbContext(options))
+            {
+                await db.Database.EnsureCreatedAsync();
+                await db.Database.ExecuteSqlRawAsync("DROP TABLE AircraftDefects;");
+                await db.Database.ExecuteSqlRawAsync(@"CREATE TABLE AircraftDefects (
+                    Id TEXT NOT NULL PRIMARY KEY,
+                    PilotAircraftId TEXT NOT NULL,
+                    Code TEXT NOT NULL,
+                    Origin INTEGER NOT NULL,
+                    Title TEXT NOT NULL,
+                    Description TEXT NOT NULL,
+                    Cause TEXT NOT NULL,
+                    FlightPhase TEXT NOT NULL,
+                    IsGrounding INTEGER NOT NULL,
+                    RepairCost REAL NOT NULL,
+                    Parameter REAL NOT NULL,
+                    DetectedAtUtc TEXT NOT NULL,
+                    IsResolved INTEGER NOT NULL,
+                    ResolvedAtUtc TEXT NULL
+                );");
+                await db.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO AircraftDefects (Id, PilotAircraftId, Code, Origin, Title, Description, Cause, FlightPhase, IsGrounding, RepairCost, Parameter, DetectedAtUtc, IsResolved) " +
+                    "VALUES ({0}, {1}, 'ENGINE_FAILURE', 0, 'Motor #1 inoperante', '', 'teste', 'CRUZEIRO', 1, 8000, 0, '2026-12-01T12:00:00Z', 0)",
+                    oldDefectId, aircraftId);
+            }
+
+            await using (var db = new AppDbContext(options))
+            {
+                await db.EnsureSchemaUpdatedAsync();
+                await db.EnsureSchemaUpdatedAsync(); // idempotente
+
+                db.AircraftDefects.Add(new AircraftDefect
+                {
+                    Id = Guid.NewGuid(),
+                    PilotAircraftId = aircraftId,
+                    Code = "ENGINE_FAILURE",
+                    Origin = DefectOrigin.Addon,
+                    Title = "Motor #2 inoperante",
+                    Cause = "teste",
+                    FlightPhase = "CRUZEIRO",
+                    IsGrounding = true,
+                    RepairCost = 8000,
+                    EngineIndex = 2,
+                    DetectedAtUtc = DateTime.UtcNow
+                });
+                await db.SaveChangesAsync();
+            }
+
+            await using (var db = new AppDbContext(options))
+            {
+                var defects = await db.AircraftDefects.Where(d => d.PilotAircraftId == aircraftId).ToListAsync();
+                Assert.Equal(2, defects.Count);
+                Assert.Equal(0, defects.Single(d => d.Id == oldDefectId).EngineIndex);
+                Assert.Equal(2, defects.Single(d => d.Id != oldDefectId).EngineIndex);
+            }
+        }
+
+        [Fact]
         public async Task Banco_antigo_sem_FlaggedAirframeHours_recebe_coluna_e_grava_peca()
         {
             await using var connection = new SqliteConnection("Data Source=:memory:");

@@ -5,6 +5,7 @@ using FlightCareer.Application.Services;
 using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Parts;
+using FlightCareer.Domain.Sensors;
 
 namespace FlightCareer.UI.Services
 {
@@ -57,6 +58,7 @@ namespace FlightCareer.UI.Services
         public string LatestFailureSummary => _history.LastOrDefault(r => r.Source != "Excedência")?.Title ?? string.Empty;
         public bool IsEngineOnFire => _actuator.IsEngineOnFire;
         public bool CrashApplied => _crashApplied;
+        public void UpdateSensorFrame(SensorFrame frame) => _actuator.UpdateSensorFrame(frame);
         public bool PartsDriven { get; set; }
         public double HazardMultiplier { get; set; } = 1.0;
         /// <summary>Aplica dano nas peças: grupo, quantidade e motor atingido (0 = não é de um motor só).</summary>
@@ -80,15 +82,14 @@ namespace FlightCareer.UI.Services
         }
 
         /// <summary>
-        /// Motor atingido por um evento externo (B-30); 0 em monomotor ou quando o dano não é em sistema de motor.
-        /// Os efeitos no simulador atuam no motor 1 (SimFailureActuator), então o dano acompanha; sem efeito, sorteia.
+        /// Motor atingido por um evento externo (B-30/B-32); 0 em monomotor ou quando o dano não é em sistema de motor.
+        /// Sorteia um dos motores em multimotor e o efeito no simulador acompanha o motor sorteado.
         /// </summary>
         private int PickEventEngine(ExternalOutcome outcome)
         {
             if (!PartsDriven || PartEngineCount <= 1) return 0;
             if (outcome.Kind is not (ComponentKind.Engine or ComponentKind.Oil or ComponentKind.Ignition
                 or ComponentKind.HotSection or ComponentKind.Electrical)) return 0;
-            if (outcome.Effect != FailureEffect.None) return 1;
             return 1 + Math.Min(PartEngineCount - 1, (int)(_random.NextDouble() * PartEngineCount));
         }
 
@@ -216,7 +217,7 @@ namespace FlightCareer.UI.Services
                 int engineIndex = PickEventEngine(o);
                 string engineText = engineIndex > 0 ? $", motor {engineIndex}" : string.Empty;
                 ApplyDamage(o.Kind, ev.Damage, engineIndex);
-                _actuator.Apply(o.Effect, o.EffectValue, data);
+                _actuator.Apply(o.Effect, o.EffectValue, data, engineIndex);
                 Emit(new FlightFailureRecord
                 {
                     Title = o.Name.ToUpperInvariant(),
@@ -224,7 +225,8 @@ namespace FlightCareer.UI.Services
                     IsCritical = o.Critical,
                     Effect = o.Effect,
                     Kind = o.Kind,
-                    Source = "Evento externo"
+                    Source = "Evento externo",
+                    EngineIndex = engineIndex
                 });
             }
 
@@ -323,15 +325,16 @@ namespace FlightCareer.UI.Services
                 ApplyDamage(damageTarget.Value, mode.Damage, engineIndex);
             }
 
-            _actuator.Apply(mode.Effect, mode.EffectValue, data);
+            _actuator.Apply(mode.Effect, mode.EffectValue, data, engineIndex);
             Emit(new FlightFailureRecord
             {
                 Title = $"PANE: {mode.Name.ToUpperInvariant()}",
-                Description = customDescription,
+                Description = SimFailureActuator.AppendEngineSuffixIfNeeded(customDescription, engineIndex),
                 IsCritical = mode.Critical,
                 Effect = mode.Effect,
                 Kind = kind,
-                Source = "Desgaste"
+                Source = "Desgaste",
+                EngineIndex = engineIndex
             });
         }
 

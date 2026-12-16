@@ -187,8 +187,8 @@ namespace FlightCareer.Tests.Services
             public void SetFailure(string eventName) { }
             public void SendEvent(string eventName, uint data = 0) { }
             public void ClearSimFailures() { }
-            public void SetEngineFire(bool isOnFire) { }
-            public void SetOilLeakedPercent(double percent) { }
+            public void SetEngineFire(bool isOnFire, int engineIndex = 1) { }
+            public void SetOilLeakedPercent(double percent, int engineIndex = 1) { }
             public void SetAlternatorConnected(int alternatorIndex, bool connected) { }
             public void WriteFlapSurfacePercent(double fraction) { }
             public void SetTurbineLosses(int engineIndex, TurbineLosses losses) { }

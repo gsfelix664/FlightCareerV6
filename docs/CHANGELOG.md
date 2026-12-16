@@ -4309,3 +4309,11 @@
 - Reavaliação idempotente de anúncios NPC ativos em `MarketSimulationService.ProcessSimulationTicksAsync` (sem alterar anúncios do jogador).
 - Build (`0` erros) e testes (`FlightCareer.Tests` 2172/2172 e `FlightCareer.TestPilot.Tests` 185/185, incluindo 18 novos casos em `AircraftValuationTests`) verdes. Tela do app e MSFS não testados.
 - Revisão (Claude): aprovado; conferido numa cópia do banco real (`docs/reviews/B-35-revisao.md`).
+
+## 2026-12-16 - Panes no motor certo em aviões com mais de um motor (B-32) (Gemini)
+
+- Domínio e banco: adicionada a coluna `EngineIndex` em `AircraftDefect` e `AircraftDefects` (migração idempotente em `AppDbContext.EnsureSchemaUpdatedAsync` com teste em `ComponentPersistenceTests`); adicionados `IsPerEngine`, `EffectiveEngine`, `EngineFailureEvent`, `ToggleEventFor` e `TitleFor` em `DefectCatalog`.
+- `SimConnectService` e `ISimConnectService`: suporte por motor (1..4) para `SetEngineFire`, `SetOilLeakedPercent` e `WriteMagneto` (definições de escrita 2..4 adicionadas no fim de `DEFINITIONS`, sem alterar `SimTelemetry`/`SimFailureState`); rastreamento de `TOGGLE_ENGINE2..4_FAILURE` via `ReportEngineFailed` e `_untrackedToggles` com proteção contra duplo toggle; gancho `CommandTap` para testes sem simulador.
+- `SimFailureActuator` e `ComponentFlightSession`: estado por motor (1..4) para fogo, óleo, magneto e alternador, leitura dos motores 2..4 via `SensorFrame` (`UpdateSensorFrame`), remoção do atalho que fixava o motor 1 em `PickEventEngine` e sufixo `(motor n)` nas descrições de falha para motor >= 2.
+- `PersistentFailureService` e `FlightMonitor`: registro, reaplicação, vigilância, liberação no reparo e detecção nativa por borda (`dmg-eng-failed:n`, `dmg-eng-on-fire:n`, `dmg-general-eng-damage-percent:n`) por código + motor; `FlightMonitor` passa `failure.EngineIndex`, usa `EffectiveEngine(defect.EngineIndex)` em `OnDefectRecorded` e entrega o `SensorFrame` ao atuador.
+- Testes: `MultiEngineFailureEffectTests` (15 testes) e `BancoAntigo_DefeitoSemEngineIndex_MigraComZero` aprovados; não testado no MSFS.

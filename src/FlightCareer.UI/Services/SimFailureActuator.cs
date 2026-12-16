@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.Sensors;
+using FlightCareer.Domain.Services;
 
 namespace FlightCareer.UI.Services
 {
@@ -17,35 +20,62 @@ namespace FlightCareer.UI.Services
         public DateTime Timestamp { get; init; } = DateTime.Now;
         /// <summary>false = efeito transitório (ex.: gelo no carburador): não vira pane persistente.</summary>
         public bool Persistent { get; init; } = true;
+        /// <summary>Índice do motor atingido (1..4); 0 = não é de um motor só.</summary>
+        public int EngineIndex { get; init; }
     }
 
+    internal readonly record struct EngineReadings(
+        bool IsEngineRunning,
+        bool IsEngineOnFire,
+        double MixturePercent,
+        double ConditionLever,
+        double FuelPumpSwitch,
+        double OilLeakedPercent,
+        double LeftMagneto,
+        double RightMagneto,
+        double StarterActive);
+
     /// <summary>
-    /// Traduz efeitos de pane (FailureEffect) em ações no MSFS e mantém os efeitos contínuos:
-    /// - Eventos toggle do SDK (motor, elétrico, vácuo, pitot, estática, freios, hidráulico).
-    /// - Fogo progressivo (ENG ON FIRE:1): extinto com corte de combustível + bomba por 25 s; destrói o motor em 90 s.
-    /// - Vazamento de óleo progressivo (GENERAL ENG OIL LEAKED PERCENT:1, que no MSFS 2024 é o óleo restante).
-    /// - Enforcement de chaves sem evento nativo (magneto, alternador, flaps).
+    /// Traduz efeitos de pane (FailureEffect) em ações no MSFS e mantém os efeitos contínuos por motor (1..4):
+    /// - Eventos toggle do SDK (motor 1..4, elétrico, vácuo, pitot, estática, freios, hidráulico).
+    /// - Fogo progressivo (ENG ON FIRE:1..4): extinto com corte de combustível + bomba por 25 s; destrói o motor em 90 s.
+    /// - Vazamento de óleo progressivo (GENERAL ENG OIL LEAKED PERCENT:1..4, que no MSFS 2024 é o óleo restante).
+    /// - Enforcement de chaves sem evento nativo (magneto 1..4, alternador 1..4, flaps).
     /// </summary>
     public sealed class SimFailureActuator
     {
+        private sealed class EngineFailureState
+        {
+            public bool FireActive;
+            public bool DestroyedByFire;
+            public double FireBurnSeconds;
+            public double FireCoolingSeconds;
+            public double OilLeakedPercent;
+            public double OilLeakRatePerMin;
+            public double LastTransmittedLeak;
+            public DateTime LastMagnetoEnforcement = DateTime.MinValue;
+
+            public void Reset()
+            {
+                FireActive = false;
+                DestroyedByFire = false;
+                FireBurnSeconds = 0;
+                FireCoolingSeconds = 0;
+                OilLeakedPercent = 0;
+                OilLeakRatePerMin = 0;
+                LastTransmittedLeak = 0;
+                LastMagnetoEnforcement = DateTime.MinValue;
+            }
+        }
+
         private readonly SimConnectService _sim;
         private readonly IRandomSource _random;
-        private readonly HashSet<FailureEffect> _active = new();
-
-        // Fogo
-        private bool _fireActive;
-        private bool _engineDestroyedByFire;
-        private double _fireBurnSeconds;
-        private double _fireCoolingSeconds;
-
-        // Óleo
-        private double _oilLeakedPercent;
-        private double _oilLeakRatePerMin;
-        private double _lastTransmittedLeak;
+        private readonly HashSet<(FailureEffect Effect, int Engine)> _active = new();
+        private readonly EngineFailureState[] _engines = { new(), new(), new(), new() };
+        private SensorFrame? _lastSensorFrame;
 
         // Enforcement
         private double _lockedFlapSurfacePercent;
-        private DateTime _lastEnforcement = DateTime.MinValue;
 
         public event Action<FlightFailureRecord>? OnRecord;
 
@@ -55,57 +85,117 @@ namespace FlightCareer.UI.Services
             _random = random;
         }
 
-        public bool IsEngineOnFire => _fireActive;
-        public double OilLeakedPercent => _oilLeakedPercent;
-        public bool IsActive(FailureEffect effect) => _active.Contains(effect);
+        public bool IsEngineOnFire => _engines.Any(e => e.FireActive);
+        public double OilLeakedPercent => _engines.Max(e => e.OilLeakedPercent);
+        public bool IsActive(FailureEffect effect) => _active.Any(x => x.Effect == effect);
+        public bool IsActive(FailureEffect effect, int engineIndex) =>
+            _active.Contains((effect, DefectCatalog.EffectiveEngine(engineIndex)));
+
+        public void UpdateSensorFrame(SensorFrame frame) => _lastSensorFrame = frame;
+
+        internal EngineReadings ReadingsFor(int engine, SimTelemetry data)
+        {
+            if (engine <= 1)
+            {
+                return new EngineReadings(
+                    data.IsEngineRunning,
+                    data.IsEngineOnFire,
+                    data.MixturePercent,
+                    data.ConditionLever,
+                    data.FuelPumpSwitch,
+                    data.OilLeakedPercent,
+                    data.LeftMagneto,
+                    data.RightMagneto,
+                    data.StarterActive);
+            }
+
+            var values = _lastSensorFrame?.Values;
+            double Read(string key, double fallback) =>
+                values != null && values.TryGetValue($"{key}:{engine}", out double v) && !double.IsNaN(v) ? v : fallback;
+
+            double condRaw = Read("turb-condition-lever-position", double.NaN);
+            // No sensor_registry.json essa SimVar vem em enum (0=cut-off, 1=low idle, 2=high idle); em SimTelemetry é %
+            double condPercent = double.IsNaN(condRaw)
+                ? data.ConditionLever
+                : (condRaw < 0.5 ? 0.0 : (condRaw <= 2.5 ? condRaw * 50.0 : condRaw));
+
+            return new EngineReadings(
+                Read("eng-combustion", data.IsEngineRunning ? 1.0 : 0.0) > 0.5,
+                Read("dmg-eng-on-fire", data.IsEngineOnFire ? 1.0 : 0.0) > 0.5,
+                Read("eng-mixture-lever-position", data.MixturePercent),
+                condPercent,
+                Read("fuel-pump-switch", data.FuelPumpSwitch),
+                Read("oil-leaked-percent", data.OilLeakedPercent),
+                Read("eng-left-magneto", data.LeftMagneto),
+                Read("eng-right-magneto", data.RightMagneto),
+                Read("eng-starter-active", data.StarterActive));
+        }
+
+        internal static string AppendEngineSuffixIfNeeded(string description, int engineIndex)
+        {
+            if (engineIndex < 2) return description;
+            if (description.Contains($"motor {engineIndex}", StringComparison.OrdinalIgnoreCase) ||
+                description.Contains($"motor #{engineIndex}", StringComparison.OrdinalIgnoreCase))
+            {
+                return description;
+            }
+            return $"{description} (motor {engineIndex})";
+        }
 
         public void Reset(bool clearSimState)
         {
             if (clearSimState)
             {
                 _sim.ClearSimFailures();
-                if (_fireActive || _sim.CurrentData.IsEngineOnFire) _sim.SetEngineFire(false);
-                // Só desfaz o vazamento que o próprio app criou: a SimVar é o óleo restante (OilLevelSimVar),
-                // então desfazer = gravar 100 (cheio). Gravar 0 esvaziaria o motor.
-                if (_oilLeakedPercent > 0) _sim.SetOilLeakedPercent(OilLevelSimVar.ToSimValue(0.0));
-                if (_active.Contains(FailureEffect.AlternatorOff)) _sim.SetAlternatorConnected(1, true);
+                for (int engine = 1; engine <= 4; engine++)
+                {
+                    var st = _engines[engine - 1];
+                    if (st.FireActive || (engine == 1 && _sim.CurrentData.IsEngineOnFire))
+                        _sim.SetEngineFire(false, engine);
+                    // Só desfaz o vazamento que o próprio app criou: a SimVar é o óleo restante (OilLevelSimVar),
+                    // então desfazer = gravar 100 (cheio). Gravar 0 esvaziaria o motor.
+                    if (st.OilLeakedPercent > 0)
+                        _sim.SetOilLeakedPercent(OilLevelSimVar.ToSimValue(0.0), engine);
+                    if (_active.Contains((FailureEffect.AlternatorOff, engine)))
+                        _sim.SetAlternatorConnected(engine, true);
+                }
             }
 
             _active.Clear();
-            _fireActive = false;
-            _engineDestroyedByFire = false;
-            _fireBurnSeconds = 0;
-            _fireCoolingSeconds = 0;
-            _oilLeakedPercent = 0;
-            _oilLeakRatePerMin = 0;
-            _lastTransmittedLeak = 0;
+            foreach (var st in _engines) st.Reset();
             _lockedFlapSurfacePercent = 0;
-            _lastEnforcement = DateTime.MinValue;
         }
 
-        public void Apply(FailureEffect effect, double value, SimTelemetry data)
+        private static bool IsPerEngineEffect(FailureEffect effect) => effect is
+            FailureEffect.EngineFailure or FailureEffect.EngineFire or FailureEffect.OilLeak or
+            FailureEffect.AlternatorOff or FailureEffect.MagnetoLeft or FailureEffect.MagnetoRight;
+
+        public void Apply(FailureEffect effect, double value, SimTelemetry data, int engineIndex = 0)
         {
             if (effect == FailureEffect.None) return;
-            _active.Add(effect);
+            int engine = IsPerEngineEffect(effect) ? DefectCatalog.EffectiveEngine(engineIndex) : 0;
+            _active.Add((effect, engine));
 
             switch (effect)
             {
                 case FailureEffect.EngineFailure:
-                    _sim.SetFailure("TOGGLE_ENGINE1_FAILURE");
+                    _sim.SetFailure(DefectCatalog.EngineFailureEvent(engine));
                     break;
                 case FailureEffect.EngineFire:
-                    if (!_fireActive && !_engineDestroyedByFire)
+                    var fireState = _engines[engine - 1];
+                    if (!fireState.FireActive && !fireState.DestroyedByFire)
                     {
-                        _fireActive = true;
-                        _fireBurnSeconds = 0;
-                        _fireCoolingSeconds = 0;
-                        _sim.SetEngineFire(true);
+                        fireState.FireActive = true;
+                        fireState.FireBurnSeconds = 0;
+                        fireState.FireCoolingSeconds = 0;
+                        _sim.SetEngineFire(true, engine);
                     }
                     break;
                 case FailureEffect.OilLeak:
-                    _oilLeakRatePerMin = Math.Max(_oilLeakRatePerMin, value > 0 ? value : 1.5);
-                    _oilLeakedPercent = Math.Max(_oilLeakedPercent, 5.0);
-                    TransmitOilLeak(force: true);
+                    var oilState = _engines[engine - 1];
+                    oilState.OilLeakRatePerMin = Math.Max(oilState.OilLeakRatePerMin, value > 0 ? value : 1.5);
+                    oilState.OilLeakedPercent = Math.Max(oilState.OilLeakedPercent, 5.0);
+                    TransmitOilLeak(engine, oilState, force: true);
                     break;
                 case FailureEffect.ElectricalFailure:
                     _sim.SetFailure("TOGGLE_ELECTRICAL_FAILURE");
@@ -133,7 +223,7 @@ namespace FlightCareer.UI.Services
                     _sim.WriteFlapSurfacePercent(_lockedFlapSurfacePercent);
                     break;
                 case FailureEffect.AlternatorOff:
-                    _sim.SetAlternatorConnected(1, false);
+                    _sim.SetAlternatorConnected(engine, false);
                     break;
                 // MagnetoLeft/MagnetoRight: mantidos em Process (enforcement)
             }
@@ -142,7 +232,7 @@ namespace FlightCareer.UI.Services
         /// <summary>Recupera o motor apagado por gelo no carburador.</summary>
         public void RecoverEngineFailure()
         {
-            _active.Remove(FailureEffect.EngineFailure);
+            _active.Remove((FailureEffect.EngineFailure, 1));
             _sim.ClearFailure("TOGGLE_ENGINE1_FAILURE");
         }
 
@@ -154,109 +244,143 @@ namespace FlightCareer.UI.Services
             Enforce(data);
         }
 
-        private void ProcessFire(SimTelemetry data, double dtHours, AircraftComponent? engine)
+        private void ProcessFire(SimTelemetry data, double dtHours, AircraftComponent? engineComponent)
         {
-            if (!_fireActive || _engineDestroyedByFire) return;
             double dt = dtHours * 3600.0;
             bool isTurbine = data.EngineType == 1.0 || data.EngineType == 5.0;
-            bool fuelCutOff = (isTurbine ? data.ConditionLever < 5.0 : data.MixturePercent < 5.0) && data.FuelPumpSwitch <= 0.5;
 
-            if (fuelCutOff)
+            for (int engine = 1; engine <= 4; engine++)
             {
-                _fireCoolingSeconds += dt;
-                if (engine != null) engine.Health = Math.Max(1.0, engine.Health - 0.15 * dt);
+                var st = _engines[engine - 1];
+                if (!st.FireActive || st.DestroyedByFire) continue;
 
-                if (_fireCoolingSeconds >= 25.0)
+                var readings = ReadingsFor(engine, data);
+                bool fuelCutOff = (isTurbine ? readings.ConditionLever < 5.0 : readings.MixturePercent < 5.0)
+                                  && readings.FuelPumpSwitch <= 0.5;
+
+                if (fuelCutOff)
                 {
-                    _fireActive = false;
-                    _sim.SetEngineFire(false);
+                    st.FireCoolingSeconds += dt;
+                    if (engineComponent != null) engineComponent.Health = Math.Max(1.0, engineComponent.Health - 0.15 * dt);
+
+                    if (st.FireCoolingSeconds >= 25.0)
+                    {
+                        st.FireActive = false;
+                        _sim.SetEngineFire(false, engine);
+                        OnRecord?.Invoke(new FlightFailureRecord
+                        {
+                            Title = "INCÊNDIO EXTINTO (CORTE DE COMBUSTÍVEL)",
+                            Description = AppendEngineSuffixIfNeeded(
+                                "O corte de combustível e o vento relativo extinguiram o fogo. O motor ficou danificado. Não tente repartir.",
+                                engine),
+                            IsCritical = false,
+                            Effect = FailureEffect.EngineFire,
+                            Kind = ComponentKind.Engine,
+                            Source = "Operacional",
+                            EngineIndex = engine
+                        });
+                    }
+                    continue;
+                }
+
+                st.FireCoolingSeconds = Math.Max(0, st.FireCoolingSeconds - dt * 0.5);
+                st.FireBurnSeconds += dt;
+                if (engineComponent != null) engineComponent.Health = Math.Max(0.0, engineComponent.Health - 0.80 * dt);
+                if (!readings.IsEngineOnFire) _sim.SetEngineFire(true, engine);
+
+                if (st.FireBurnSeconds >= 90.0)
+                {
+                    st.FireActive = false;
+                    st.DestroyedByFire = true;
+                    if (engineComponent != null) engineComponent.Health = 0.0;
+                    _sim.SetEngineFire(false, engine);
+                    _active.Add((FailureEffect.EngineFailure, engine));
+                    _sim.SetFailure(DefectCatalog.EngineFailureEvent(engine));
                     OnRecord?.Invoke(new FlightFailureRecord
                     {
-                        Title = "INCÊNDIO EXTINTO (CORTE DE COMBUSTÍVEL)",
-                        Description = "O corte de combustível e o vento relativo extinguiram o fogo. O motor ficou danificado. Não tente repartir.",
-                        IsCritical = false,
-                        Effect = FailureEffect.EngineFire,
+                        Title = "MOTOR DESTRUÍDO PELO FOGO",
+                        Description = AppendEngineSuffixIfNeeded(
+                            "O incêndio não foi contido em 90 segundos (combustível não cortado). O motor foi destruído e o fogo se extinguiu após consumir o compartimento.",
+                            engine),
+                        IsCritical = true,
+                        Effect = FailureEffect.EngineFailure,
                         Kind = ComponentKind.Engine,
-                        Source = "Operacional"
+                        Source = "Operacional",
+                        EngineIndex = engine
                     });
                 }
-                return;
-            }
-
-            _fireCoolingSeconds = Math.Max(0, _fireCoolingSeconds - dt * 0.5);
-            _fireBurnSeconds += dt;
-            if (engine != null) engine.Health = Math.Max(0.0, engine.Health - 0.80 * dt);
-            if (!data.IsEngineOnFire) _sim.SetEngineFire(true);
-
-            if (_fireBurnSeconds >= 90.0)
-            {
-                _fireActive = false;
-                _engineDestroyedByFire = true;
-                if (engine != null) engine.Health = 0.0;
-                _sim.SetEngineFire(false);
-                _active.Add(FailureEffect.EngineFailure);
-                _sim.SetFailure("TOGGLE_ENGINE1_FAILURE");
-                OnRecord?.Invoke(new FlightFailureRecord
-                {
-                    Title = "MOTOR DESTRUÍDO PELO FOGO",
-                    Description = "O incêndio não foi contido em 90 segundos (combustível não cortado). O motor foi destruído e o fogo se extinguiu após consumir o compartimento.",
-                    IsCritical = true,
-                    Effect = FailureEffect.EngineFailure,
-                    Kind = ComponentKind.Engine,
-                    Source = "Operacional"
-                });
             }
         }
 
         private void ProcessOilLeak(SimTelemetry data, double dtHours, AircraftComponent? oil)
         {
-            // A SimVar é o óleo restante: 99,8 com motor são = 0,2 % a menos, não 99,8 % vazado.
-            double simLeaked = OilLevelSimVar.LeakedFromSim(data.OilLeakedPercent);
-            if (simLeaked > _oilLeakedPercent && _oilLeakRatePerMin > 0)
-                _oilLeakedPercent = simLeaked;
+            for (int engine = 1; engine <= 4; engine++)
+            {
+                var st = _engines[engine - 1];
+                if (st.OilLeakRatePerMin <= 0) continue;
 
-            if (_oilLeakRatePerMin <= 0) return;
+                var readings = ReadingsFor(engine, data);
+                // A SimVar é o óleo restante: 99,8 com motor são = 0,2 % a menos, não 99,8 % vazado.
+                double simLeaked = OilLevelSimVar.LeakedFromSim(readings.OilLeakedPercent);
+                if (simLeaked > st.OilLeakedPercent)
+                    st.OilLeakedPercent = simLeaked;
 
-            if (data.IsEngineRunning)
-                _oilLeakedPercent = Math.Min(100.0, _oilLeakedPercent + _oilLeakRatePerMin * dtHours * 60.0);
+                if (readings.IsEngineRunning)
+                    st.OilLeakedPercent = Math.Min(100.0, st.OilLeakedPercent + st.OilLeakRatePerMin * dtHours * 60.0);
 
-            TransmitOilLeak(force: false);
+                TransmitOilLeak(engine, st, force: false);
 
-            // Óleo que vazou é óleo que falta: a barra de óleo acompanha o nível
-            if (oil != null) oil.Health = Math.Min(oil.Health, Math.Max(0.0, 100.0 - _oilLeakedPercent));
+                // Óleo que vazou é óleo que falta: a barra de óleo acompanha o nível
+                if (oil != null) oil.Health = Math.Min(oil.Health, Math.Max(0.0, 100.0 - st.OilLeakedPercent));
+            }
         }
 
-        private void TransmitOilLeak(bool force)
+        private void TransmitOilLeak(int engine, EngineFailureState st, bool force)
         {
-            if (_oilLeakedPercent <= 0) return;
-            if (force || Math.Abs(_oilLeakedPercent - _lastTransmittedLeak) >= 0.2 || _oilLeakedPercent >= 100.0)
+            if (st.OilLeakedPercent <= 0) return;
+            if (force || Math.Abs(st.OilLeakedPercent - st.LastTransmittedLeak) >= 0.2 || st.OilLeakedPercent >= 100.0)
             {
-                _sim.SetOilLeakedPercent(OilLevelSimVar.ToSimValue(_oilLeakedPercent));
-                _lastTransmittedLeak = _oilLeakedPercent;
+                _sim.SetOilLeakedPercent(OilLevelSimVar.ToSimValue(st.OilLeakedPercent), engine);
+                st.LastTransmittedLeak = st.OilLeakedPercent;
             }
         }
 
         private void Enforce(SimTelemetry data)
         {
-            if ((DateTime.Now - _lastEnforcement).TotalSeconds < 2.0) return;
-
-            bool leftFailed = _active.Contains(FailureEffect.MagnetoLeft);
-            bool rightFailed = _active.Contains(FailureEffect.MagnetoRight);
-            if ((leftFailed || rightFailed) && data.IsEngineRunning && data.StarterActive <= 0.5)
+            var now = DateTime.Now;
+            for (int engine = 1; engine <= 4; engine++)
             {
-                bool failedOn = leftFailed ? data.LeftMagneto > 0.5 : data.RightMagneto > 0.5;
-                bool goodOn = leftFailed ? data.RightMagneto > 0.5 : data.LeftMagneto > 0.5;
+                bool leftFailed = _active.Contains((FailureEffect.MagnetoLeft, engine));
+                bool rightFailed = _active.Contains((FailureEffect.MagnetoRight, engine));
+                if (!leftFailed && !rightFailed) continue;
+
+                var st = _engines[engine - 1];
+                if ((now - st.LastMagnetoEnforcement).TotalSeconds < 2.0) continue;
+
+                var readings = ReadingsFor(engine, data);
+                if (!readings.IsEngineRunning || readings.StarterActive > 0.5) continue;
+
+                if (leftFailed && rightFailed)
+                {
+                    if (readings.LeftMagneto > 0.5 || readings.RightMagneto > 0.5)
+                    {
+                        _sim.SendEvent($"MAGNETO{engine}_OFF");
+                        st.LastMagnetoEnforcement = now;
+                    }
+                    continue;
+                }
+
+                bool failedOn = leftFailed ? readings.LeftMagneto > 0.5 : readings.RightMagneto > 0.5;
+                bool goodOn = leftFailed ? readings.RightMagneto > 0.5 : readings.LeftMagneto > 0.5;
                 if (failedOn && goodOn)
                 {
-                    _sim.SendEvent(leftFailed ? "MAGNETO1_RIGHT" : "MAGNETO1_LEFT");
-                    _lastEnforcement = DateTime.Now;
-                    return;
+                    _sim.SendEvent(leftFailed ? $"MAGNETO{engine}_RIGHT" : $"MAGNETO{engine}_LEFT");
+                    st.LastMagnetoEnforcement = now;
                 }
-                if (failedOn)
+                else if (failedOn)
                 {
-                    _sim.SendEvent("MAGNETO1_OFF");
-                    _lastEnforcement = DateTime.Now;
-                    return;
+                    _sim.SendEvent($"MAGNETO{engine}_OFF");
+                    st.LastMagnetoEnforcement = now;
                 }
             }
 

@@ -180,6 +180,7 @@ namespace FlightCareer.UI.Services
             _limitResolver = limitResolver;
             _parts = new PartFlightSession(partCatalog, wearRules, limitResolver, catalog, _random, _clock);
             sensorFrames.OnFrame += _parts.OnFrame;
+            sensorFrames.OnFrame += _failures.UpdateSensorFrame;
 
             _persistentFailures = new PersistentFailureService(simConnect, contextFactory, sensorFrames, _clock);
             _persistentFailures.OnDefectRecorded += OnDefectRecorded;
@@ -236,9 +237,6 @@ namespace FlightCareer.UI.Services
         public List<AircraftDefect> GetGroundingDefects(Guid aircraftId) =>
             _persistentFailures.LoadOpenDefects(aircraftId).Where(d => d.IsGrounding).ToList();
 
-        /// <summary>As panes nativas de motor são lidas só do motor 1 (ENG FAILED:1, ENG ON FIRE:1, GENERAL ENG DAMAGE PERCENT:1).</summary>
-        private const int NativeDefectEngine = 1;
-
         /// <summary>Pane nativa detectada no simulador: reflete o dano nos componentes.</summary>
         private void OnDefectRecorded(AircraftDefect defect)
         {
@@ -262,17 +260,18 @@ namespace FlightCareer.UI.Services
             {
                 if (_parts.IsActive)
                 {
+                    int defectEngine = DefectCatalog.EffectiveEngine(defect.EngineIndex);
                     switch (defect.Code)
                     {
                         case DefectCatalog.EngineFailure:
-                            _parts.ClampGroup(ComponentKind.Engine, 15.0, NativeDefectEngine);
+                            _parts.ClampGroup(ComponentKind.Engine, 15.0, defectEngine);
                             break;
                         case DefectCatalog.EngineFire:
-                            _parts.ClampGroup(ComponentKind.Engine, 5.0, NativeDefectEngine);
+                            _parts.ClampGroup(ComponentKind.Engine, 5.0, defectEngine);
                             _parts.DamageGroup(ComponentKind.Airframe, 20.0);
                             break;
                         case DefectCatalog.EngineDamage:
-                            _parts.ClampGroup(ComponentKind.Engine, 100.0 - defect.Parameter, NativeDefectEngine);
+                            _parts.ClampGroup(ComponentKind.Engine, 100.0 - defect.Parameter, defectEngine);
                             break;
                         case DefectCatalog.GearDamage:
                             _parts.DamageGroup(ComponentKind.LandingGear, 20.0);
@@ -505,14 +504,15 @@ namespace FlightCareer.UI.Services
                 if (!failure.Persistent)
                 {
                     // Efeito transitório (gelo no carburador): a borda de ENG FAILED que vem a seguir não é pane nativa nova
-                    if (failure.Effect == FailureEffect.EngineFailure) _persistentFailures.ExpectEngineFailureFromAddon();
+                    if (failure.Effect == FailureEffect.EngineFailure) _persistentFailures.ExpectEngineFailureFromAddon(failure.EngineIndex);
                 }
                 else if (DefectCatalog.CodeFor(failure.Effect, failure.Kind, failure.IsCritical) is { } code)
                 {
                     // Discrepância persistente: segue no avião até o reparo na oficina
                     _persistentFailures.Record(code, DefectOrigin.Addon, $"[{failure.Source}] {failure.Title}",
                         title: failure.Title, description: failure.Description,
-                        alreadyInjected: failure.Effect != FailureEffect.None);
+                        alreadyInjected: failure.Effect != FailureEffect.None,
+                        engineIndex: failure.EngineIndex);
                 }
 
                 // Excedências vão só para o blackbox: uma caixa modal a cada limite excedido atrapalharia o voo

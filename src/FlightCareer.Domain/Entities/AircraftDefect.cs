@@ -40,6 +40,9 @@ namespace FlightCareer.Domain.Entities
         /// <summary>Parâmetro específico da pane (ex.: índice em que o flap travou, % de dano do motor).</summary>
         public double Parameter { get; set; }
 
+        /// <summary>Índice do motor atingido (1..4); 0 = não é de um motor só ou registro antigo.</summary>
+        public int EngineIndex { get; set; }
+
         public DateTime DetectedAtUtc { get; set; }
         public bool IsResolved { get; set; }
         public DateTime? ResolvedAtUtc { get; set; }
