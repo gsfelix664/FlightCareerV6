@@ -54,6 +54,8 @@ São duas panes diferentes, com causa, sintoma, procedimento e reparo diferentes
 - Levantamento: `SimVarProbe circuits` (F-3a, 2026-12-13; uso em `tools/simvar_probe/README.md`): puxa cada disjuntor, vê qual tipo caiu e rearma. Conferência: Developer Mode › Electrical System Debug. Começar pelo C152, C172 G1000, Baron, TBM.
 - Aeronave sem o mapa: a pane cai no efeito atual (ou só no app, `effect: None`). Nunca chutar índice.
 
+- **F-3b entregue (2026-12-16):** `Domain/Components/CircuitBreakerFault.cs` (falha transitória ou persistente, salto em segundos, dano no chicote por rearme insistente) e bloco `circuitBreakers` em `component_catalog.json`. Só lógica pura: nada chama a classe ainda. Valores **estimados**, a confirmar pelo usuário: 50 % transitória, salta em 2 a 8 s, 25 % de dano por rearme além do 1º. Falta o `electricalMap` para a F-3c.
+
 ## 4. Atuação no sim (UI/Services)
 - Novos valores em `FailureEffect` (ex.: `CircuitOff`, `BreakerPulled`, `LineOpen`) com o alvo (chave do `electricalMap`). Tratamento no `SimFailureActuator`; persistência pelo `PersistentFailureService` (discrepância entre voos, modo vigia).
 - **Watchdog:** se o piloto rearmar o disjuntor (`CIRCUIT BREAKER PULLED:n` volta a 0) ou religar a chave, reaplicar no tick seguinte, como no magneto. Registrar no blackbox ("disjuntor rearmado pelo piloto; pane persiste").

@@ -4324,3 +4324,22 @@
 - `MarketSimulationService`: injeção opcional de `IClock` e `IRandomSource` (removidos `_lastTickUtc` estático, `new Random()` e chamadas diretas a `DateTime.UtcNow`/`Now`), recuperação persistida de até 72 h preservando minutos quebrados, tratamento de relógio retrocedido, lista única em memória durante o laço horário (evitando venda dupla e contando apenas ativos remanescentes após remoções por encalhe na reposição de 95–110) e gravação atômica de vendas, transações, reposições e `LastTickUtc` no mesmo `SaveChangesAsync`.
 - `aircraft_valuation.json` e `AircraftValuationRules`: bloco `productionYears` (com `productionYearsSource` indicando estimativas sem fonte conferida) e método `ProductionRange(model, currentYear)` para os 46 modelos de `aircrafts.csv`; novos anúncios sorteiam o ano dentro da faixa e `ReevaluateActiveNpcListingsAsync` corrige anos fora da faixa em anúncios NPC ativos sem alterar anúncios do jogador.
 - Testes em `MarketSimulationTickTests` (12 casos) e `AircraftValuationTests.Json_IgualAoFallback` atualizados; build e suíte de testes executados com 0 falhas.
+
+## 2026-12-16 - Correções P3 de voo e peças: B-21, B-33, B-34, B-38 (Claude)
+
+- B-21: `PartComponentBridge.AggregateHealth` arredonda a 8 casas antes de 2; a soma dependia da ordem das peças e o teste falhava às vezes.
+- B-33: característica `oilTempUnreliable` no C152; a regra `engine_high_power_cold_oil` a ignora (o óleo do C152 fica só ~6 a 8 °C acima do ar no simulador).
+- B-34: "# Duração Total" do blackbox em tempo simulado, mais "# Tempo Real".
+- B-38: rótulo "manteiga" só abaixo de 120 fpm (`FlightQualityRules`).
+- Testes: `BacklogP3Fixes20261216Tests`, `TelemetryLoggerDurationTests`. Não testado no MSFS.
+
+## 2026-12-16 - Disjuntor em lógica pura (F-3b) e teste do pouso fora do destino (Claude)
+
+- `CircuitBreakerFault` e bloco `circuitBreakers` no catálogo (valores estimados). Sem efeito no jogo até a F-3c.
+- Pouso em outro aeródromo: teste confirma XP, sem pagamento e sem concluir a missão. O código já cumpria a decisão.
+
+## 2026-12-16 - Revisão do mercado e das panes por motor (B-36, B-32) (Claude)
+
+- B-36: o saldo é relido ao abrir o Mercado, porque a venda com o app fechado credita por outro contexto.
+- B-32: a vigilância dos motores 2 a 4 só roda com leitura nova; com leitura velha reenviaria o TOGGLE e repararia o motor.
+- Vereditos em `docs/reviews/B-36-revisao.md` e `B-32-revisao.md`.
