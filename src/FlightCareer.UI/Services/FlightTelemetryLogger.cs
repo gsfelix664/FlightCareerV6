@@ -12,6 +12,7 @@ namespace FlightCareer.UI.Services
         private StreamWriter? _writer;
         private string? _currentFilePath;
         private DateTime _flightStartTime;
+        private double _simulatedSeconds;
         private DateTime _lastLogTime = DateTime.MinValue;
         private double _maxGForce = 1.0;
         private double _minGForce = 1.0;
@@ -31,6 +32,15 @@ namespace FlightCareer.UI.Services
             {
                 if (g > _maxGForce) _maxGForce = g;
                 if (g < _minGForce) _minGForce = g;
+            }
+        }
+
+        /// <summary>Soma o tempo simulado do voo (já multiplicado por SIMULATION RATE); é a duração do resumo (B-34).</summary>
+        public void AddSimulatedTime(double simSeconds)
+        {
+            lock (_lock)
+            {
+                if (_writer != null && simSeconds > 0) _simulatedSeconds += simSeconds;
             }
         }
 
@@ -57,6 +67,7 @@ namespace FlightCareer.UI.Services
                     _currentFilePath = Path.Combine(logDir, fileName);
 
                     _flightStartTime = _clock.Now;
+                    _simulatedSeconds = 0;
                     _lastLogTime = DateTime.MinValue;
                     _maxGForce = 1.0;
                     _minGForce = 1.0;
@@ -173,12 +184,14 @@ namespace FlightCareer.UI.Services
 
                 try
                 {
-                    double totalMinutes = Math.Round((_clock.Now - _flightStartTime).TotalMinutes, 1);
+                    double totalMinutes = Math.Round(_simulatedSeconds / 60.0, 1);
+                    double realMinutes = Math.Round((_clock.Now - _flightStartTime).TotalMinutes, 1);
                     var inv = CultureInfo.InvariantCulture;
 
                     _writer.WriteLine($"# --- RESUMO DE ENCERRAMENTO DA BLACKBOX ---");
                     _writer.WriteLine($"# Status Final: {summaryReason}");
                     _writer.WriteLine($"# Duração Total: {totalMinutes.ToString("F1", inv)} min");
+                    _writer.WriteLine($"# Tempo Real: {realMinutes.ToString("F1", inv)} min");
                     _writer.WriteLine($"# Touchdown FPM: {touchdownFpm.ToString("F0", inv)} fpm");
                     if (Math.Round(worstTouchdownFpm) > Math.Round(touchdownFpm))
                     {

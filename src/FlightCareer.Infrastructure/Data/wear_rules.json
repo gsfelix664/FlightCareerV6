@@ -4206,7 +4206,11 @@
         "eng-throttle-lever-position"
       ],
       "nativeOverstress": null,
-      "appliesTo": {},
+      "appliesTo": {
+        "none": [
+          "oilTempUnreliable"
+        ]
+      },
       "source": "estimativa — revisar (referência usuário: Lycoming Flyer Operations / Pratt & Whitney PT6A Cold Weather Procedures)",
       "bands": [
         {

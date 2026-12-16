@@ -92,7 +92,8 @@
           "wipers",
           "iceDetector",
           "convertibleCabin",
-          "highWing"
+          "highWing",
+          "oilTempUnreliable"
         ]
       }
     },

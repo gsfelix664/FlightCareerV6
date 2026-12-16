@@ -12,6 +12,7 @@ namespace FlightCareer.Domain.Services
     /// - Vento vertical (5 ft/s): corrente vertical atmosférica indicativa de turbulência.
     /// - Fração em turbulência (0,25): atenua penalidade de G/solavanco quando induzido pela atmosfera.
     /// - Pesos: 0,1 ponto/s (G, bank, pitch pax); 0,05 ponto/s (G carga, solavanco/slip pax); 0,025 (solavanco carga).
+    /// - Manteiga (< 120 fpm) e pouso firme (até 250 fpm): só o rótulo da nota; iguais a xp_rules.json › quality (B-38).
     /// </summary>
     public record FlightQualityRules(
         double MinGForce = 0.4,
@@ -29,6 +30,8 @@ namespace FlightCareer.Domain.Services
         double PaxJerkWeight = 0.05,
         double PaxSlipWeight = 0.05,
         double CargoGWeight = 0.05,
-        double CargoJerkWeight = 0.025
+        double CargoJerkWeight = 0.025,
+        double ButterFpmMax = 120.0,
+        double FirmFpmMax = 250.0
     );
 }

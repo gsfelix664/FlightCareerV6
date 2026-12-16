@@ -1485,6 +1485,7 @@ namespace FlightCareer.UI.Services
                 simDt = SimTimeStep.ToSimSeconds(dt, data.SimulationRate);
                 // Salto (pausa/travamento) limitado no tempo real, antes do sim rate (antes cortava em 1 s por pacote)
                 _simulatedFlightTimeSeconds += simDt;
+                _telemetryLogger.AddSimulatedTime(simDt);
             }
 
             // B-10: salto de posição impossível pela velocidade, sem slew (teleporte)
