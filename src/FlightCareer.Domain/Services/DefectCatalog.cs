@@ -129,6 +129,30 @@ namespace FlightCareer.Domain.Services
 
         public static bool IsInspection(string code) => code.EndsWith("_INSPECTION", StringComparison.Ordinal);
 
+        public static bool IsPerEngine(string code) => code is
+            EngineFailure or EngineFire or EngineDamage or OilLeak or Alternator or MagnetoLeft or MagnetoRight;
+
+        public static int EffectiveEngine(int engineIndex) =>
+            engineIndex <= 0 ? 1 : Math.Min(4, engineIndex);
+
+        public static string EngineFailureEvent(int engine) =>
+            $"TOGGLE_ENGINE{EffectiveEngine(engine)}_FAILURE";
+
+        public static string? ToggleEventFor(string code, int engineIndex) =>
+            code == EngineFailure ? EngineFailureEvent(engineIndex) : Get(code).ToggleEvent;
+
+        public static string TitleFor(string code, int engineIndex)
+        {
+            string baseTitle = Get(code).Title;
+            if (!IsPerEngine(code)) return baseTitle;
+
+            int n = EffectiveEngine(engineIndex);
+            if (baseTitle.Contains("#1", StringComparison.Ordinal))
+                return n == 1 ? baseTitle : baseTitle.Replace("#1", $"#{n}", StringComparison.Ordinal);
+
+            return n >= 2 ? $"{baseTitle} (motor {n})" : baseTitle;
+        }
+
         public static DefectSpec Get(string code)
         {
             if (Specs.TryGetValue(code, out var spec)) return spec;

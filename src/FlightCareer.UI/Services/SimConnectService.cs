@@ -2,6 +2,7 @@ using Microsoft.FlightSimulator.SimConnect;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -10,6 +11,7 @@ using FlightCareer.Domain.Connection;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Fuel;
 using FlightCareer.Domain.Integrity;
+using FlightCareer.Domain.Services;
 using FlightCareer.Application.Interfaces;
 
 namespace FlightCareer.UI.Services
@@ -33,7 +35,11 @@ namespace FlightCareer.UI.Services
         WriteFuelTankLeftTip, WriteFuelTankRightTip,
         WriteFuelTankCenter, WriteFuelTankCenter2, WriteFuelTankCenter3,
         IntegrityStateRead,
-        WeightStateRead
+        WeightStateRead,
+        EngineFireState2, EngineFireState3, EngineFireState4,
+        OilLeakState2, OilLeakState3, OilLeakState4,
+        WriteLeftMagneto2, WriteLeftMagneto3, WriteLeftMagneto4,
+        WriteRightMagneto2, WriteRightMagneto3, WriteRightMagneto4
     }
     public enum EVENTS { FailureEvent, CrashedEvent, FlightLoadedEvent, AircraftLoadedEvent, PauseEx1Event }
     public enum GROUPS : uint { Default = 1, MaskedPilotInputs = 2, ObservedPilotInputs = 3 }
@@ -121,6 +127,7 @@ namespace FlightCareer.UI.Services
         private SimConnect? _simConnect;
         internal SimConnect? Raw => _simConnect;
         internal event Action<SimConnect>? OnSimConnectReady;
+        internal event Action<string>? CommandTap;
         public string SimVersion { get; private set; } = string.Empty;
         private const int WM_USER_SIMCONNECT = 0x0402;
 
@@ -201,7 +208,7 @@ namespace FlightCareer.UI.Services
         internal void InjectDebugFailure(SimFailureState s) { if (!_debugMode) return; CurrentFailureState = s; OnFailureStateReceived?.Invoke(s); }
         internal void InjectDebugFast(SimFastFlightState s) { if (!_debugMode) return; OnFastFlightReceived?.Invoke(s); }
         internal void InjectDebugCrash() { if (!_debugMode) return; IsCrashed = true; OnCrashEvent?.Invoke(this, EventArgs.Empty); }
-        internal void InjectDebugReload() { if (!_debugMode) return; OnAircraftReloaded?.Invoke(); }
+        internal void InjectDebugReload() { if (!_debugMode) return; HandleAircraftReloaded(); }
         internal void InjectDebugPause(bool paused) { if (!_debugMode) return; IsSimPaused = paused; }
 
         internal void InjectDebugPilotEvent(string name, uint data, bool masked)
@@ -219,6 +226,7 @@ namespace FlightCareer.UI.Services
             _currentWeightState = default;
             _currentIntegrityState = default;
             CurrentFailureState = null;
+            _reportedEngineFailed.Clear();
         }
 
         private IntPtr _handle;
@@ -434,6 +442,15 @@ namespace FlightCareer.UI.Services
                 _simConnect.AddToDataDefinition(DEFINITIONS.OilLeakState, "GENERAL ENG OIL LEAKED PERCENT:1", "Percent", SIMCONNECT_DATATYPE.FLOAT64, 0.0f, SimConnect.SIMCONNECT_UNUSED);
                 _simConnect.RegisterDataDefineStruct<SimDoubleValue>(DEFINITIONS.OilLeakState);
 
+                // Definições de escrita para fogo, óleo e magnetos dos motores 2..4
+                for (int i = 2; i <= 4; i++)
+                {
+                    AddWriteDef((DEFINITIONS)((int)DEFINITIONS.EngineFireState2 + (i - 2)), $"ENG ON FIRE:{i}", "Bool");
+                    AddWriteDef((DEFINITIONS)((int)DEFINITIONS.OilLeakState2 + (i - 2)), $"GENERAL ENG OIL LEAKED PERCENT:{i}", "Percent");
+                    AddWriteDef((DEFINITIONS)((int)DEFINITIONS.WriteLeftMagneto2 + (i - 2)), $"RECIP ENG LEFT MAGNETO:{i}", "Bool");
+                    AddWriteDef((DEFINITIONS)((int)DEFINITIONS.WriteRightMagneto2 + (i - 2)), $"RECIP ENG RIGHT MAGNETO:{i}", "Bool");
+                }
+
                 // Definições de escrita para perdas de motor a turbina (motores 1..4)
                 for (int i = 1; i <= 4; i++)
                 {
@@ -528,16 +545,7 @@ namespace FlightCareer.UI.Services
                 {
                     if (e.uEventID == (uint)EVENTS.FlightLoadedEvent || e.uEventID == (uint)EVENTS.AircraftLoadedEvent)
                     {
-                        _untrackedToggles.Clear();
-                        foreach (var (index, tracker) in _alternatorTrackers)
-                        {
-                            if (tracker.OnSimReloaded())
-                            {
-                                SendEventEx("ELECTRICAL_BUS_TO_ALTERNATOR_CONNECTION_TOGGLE", 1, (uint)index);
-                            }
-                        }
-                        // Panes persistentes precisam ser reaplicadas depois que a aeronave terminar de carregar
-                        OnAircraftReloaded?.Invoke();
+                        HandleAircraftReloaded();
                     }
                 };
 
@@ -737,6 +745,7 @@ namespace FlightCareer.UI.Services
                 _currentWeightState = default;
                 _hasWeightState = false;
                 _untrackedToggles.Clear();
+                _reportedEngineFailed.Clear();
                 _alternatorTrackers.Clear();
                 _datumBySendId.Clear();
                 IsSimPaused = false;
@@ -766,6 +775,9 @@ namespace FlightCareer.UI.Services
         private static readonly string[] ToggleFailureEvents =
         {
             "TOGGLE_ENGINE1_FAILURE",
+            "TOGGLE_ENGINE2_FAILURE",
+            "TOGGLE_ENGINE3_FAILURE",
+            "TOGGLE_ENGINE4_FAILURE",
             "TOGGLE_VACUUM_FAILURE",
             "TOGGLE_PITOT_BLOCKAGE",
             "TOGGLE_STATIC_PORT_BLOCKAGE",
@@ -775,10 +787,35 @@ namespace FlightCareer.UI.Services
         // Toggles sem SimVar de estado (freios, hidráulico) enviados nesta sessão do simulador.
         // São desfeitos em ClearSimFailures; esquecidos quando o MSFS carrega um novo voo (FlightLoaded).
         private readonly HashSet<string> _untrackedToggles = new(StringComparer.OrdinalIgnoreCase);
+        // Última leitura de ENG FAILED dos motores 2..4 (chega pelo SensorFrame a ~1-2 Hz).
+        private readonly Dictionary<int, bool> _reportedEngineFailed = new();
+
+        public void ReportEngineFailed(int engine, bool failed)
+        {
+            if (engine < 2 || engine > 4) return;
+            _reportedEngineFailed[engine] = failed;
+        }
+
+        private void HandleAircraftReloaded()
+        {
+            _untrackedToggles.Clear();
+            _reportedEngineFailed.Clear();
+            foreach (var (index, tracker) in _alternatorTrackers)
+            {
+                if (tracker.OnSimReloaded())
+                {
+                    SendEventEx("ELECTRICAL_BUS_TO_ALTERNATOR_CONNECTION_TOGGLE", 1, (uint)index);
+                }
+            }
+            // Panes persistentes precisam ser reaplicadas depois que a aeronave terminar de carregar
+            OnAircraftReloaded?.Invoke();
+        }
 
         public void SendEvent(string eventName, uint data = 0)
         {
-            if (_simConnect == null || string.IsNullOrWhiteSpace(eventName)) return;
+            if (string.IsNullOrWhiteSpace(eventName)) return;
+            CommandTap?.Invoke($"EVT:{eventName}");
+            if (_simConnect == null) return;
             try
             {
                 uint id = GetOrMapEvent(eventName);
@@ -798,7 +835,9 @@ namespace FlightCareer.UI.Services
         /// </summary>
         public void SendEventEx(string eventName, uint p0 = 0, uint p1 = 0, uint p2 = 0, uint p3 = 0, uint p4 = 0)
         {
-            if (_simConnect == null || string.IsNullOrWhiteSpace(eventName)) return;
+            if (string.IsNullOrWhiteSpace(eventName)) return;
+            CommandTap?.Invoke($"EVT:{eventName}:{p0}:{p1}");
+            if (_simConnect == null) return;
             try
             {
                 uint id = GetOrMapEvent(eventName);
@@ -848,11 +887,14 @@ namespace FlightCareer.UI.Services
 
         /// <summary>
         /// Estado atual de uma falha do tipo toggle no simulador.
-        /// null = o simulador não expõe uma SimVar confiável para esse evento.
+        /// null = o simulador não expõe uma SimVar confiável para esse evento (ou leitura ainda não chegou).
         /// </summary>
         private bool? IsToggleFailureActive(string eventName) => eventName.ToUpperInvariant() switch
         {
             "TOGGLE_ENGINE1_FAILURE" => CurrentData.IsEngineFailed,
+            "TOGGLE_ENGINE2_FAILURE" => _reportedEngineFailed.TryGetValue(2, out var f2) ? f2 : null,
+            "TOGGLE_ENGINE3_FAILURE" => _reportedEngineFailed.TryGetValue(3, out var f3) ? f3 : null,
+            "TOGGLE_ENGINE4_FAILURE" => _reportedEngineFailed.TryGetValue(4, out var f4) ? f4 : null,
             "TOGGLE_VACUUM_FAILURE" => CurrentData.PartialPanelVacuum > 0.5,
             "TOGGLE_PITOT_BLOCKAGE" => CurrentData.PartialPanelPitot > 0.5,
             // Sem SimVar de estado da tomada estática no SDK: tratada como toggle não rastreado (_untrackedToggles)
@@ -861,16 +903,28 @@ namespace FlightCareer.UI.Services
             _ => null
         };
 
+        private static int? SecondaryEngineFromToggle(string eventName) => eventName.ToUpperInvariant() switch
+        {
+            "TOGGLE_ENGINE2_FAILURE" => 2,
+            "TOGGLE_ENGINE3_FAILURE" => 3,
+            "TOGGLE_ENGINE4_FAILURE" => 4,
+            _ => null
+        };
+
         public void SetFailure(string eventName)
         {
             // Evita que um segundo TOGGLE repare uma falha que o simulador já reporta como ativa
             bool? active = IsToggleFailureActive(eventName);
             if (active == true) return;
-            if (active == null)
+            int? secondaryEngine = SecondaryEngineFromToggle(eventName);
+            // Para motores 2..4 a leitura do SensorFrame atrasa até ~1 s: registrar também em _untrackedToggles
+            // impede que um segundo envio antes do próximo quadro repare a falha recém-injetada.
+            if (active == null || secondaryEngine.HasValue)
             {
-                if (_untrackedToggles.Contains(eventName)) return; // Já enviado nesta sessão do simulador
+                if (_untrackedToggles.Contains(eventName)) return;
                 _untrackedToggles.Add(eventName);
             }
+            if (secondaryEngine.HasValue) _reportedEngineFailed.Remove(secondaryEngine.Value);
             SendEvent(eventName);
         }
 
@@ -896,34 +950,29 @@ namespace FlightCareer.UI.Services
         public void ForceClearFailure(string eventName)
         {
             bool? active = IsToggleFailureActive(eventName);
-            if (active == true || (active == null && _untrackedToggles.Remove(eventName)))
+            bool wasTracked = _untrackedToggles.Remove(eventName);
+            if (active == false) return;
+            if (active == true || wasTracked)
             {
+                if (SecondaryEngineFromToggle(eventName) is int eng) _reportedEngineFailed.Remove(eng);
                 SendEvent(eventName);
             }
         }
 
         /// <summary>
         /// Desfaz no simulador as falhas toggle que ainda estão ativas (início de um novo voo).
-        /// Só re-envia o toggle quando a SimVar confirma a falha, para não criar uma falha nova.
+        /// Envia no máximo um toggle por evento e só quando há confirmação de falha ou envio prévio sem leitura de reparado.
         /// </summary>
         public void ClearSimFailures()
         {
-            if (_simConnect == null) return;
-            // Panes persistentes abertas (diferidas, ex.: pitot) continuam aplicadas no voo seguinte
-            foreach (var eventName in ToggleFailureEvents)
-            {
-                if (_persistentToggles.Contains(eventName)) continue;
-                if (IsToggleFailureActive(eventName) == true)
-                {
-                    SendEvent(eventName);
-                }
-            }
+            var candidates = new HashSet<string>(ToggleFailureEvents, StringComparer.OrdinalIgnoreCase);
+            foreach (var eventName in _untrackedToggles) candidates.Add(eventName);
 
-            foreach (var eventName in _untrackedToggles.ToList())
+            // Panes persistentes abertas (diferidas, ex.: pitot) continuam aplicadas no voo seguinte
+            foreach (var eventName in candidates)
             {
                 if (_persistentToggles.Contains(eventName)) continue;
-                SendEvent(eventName);
-                _untrackedToggles.Remove(eventName);
+                ForceClearFailure(eventName);
             }
         }
 
@@ -975,8 +1024,19 @@ namespace FlightCareer.UI.Services
             }
         }
 
-        public void WriteMagneto(bool left, bool on) =>
-            WriteSingle(left ? DEFINITIONS.WriteLeftMagneto : DEFINITIONS.WriteRightMagneto, on ? 1.0 : 0.0);
+        public void WriteMagneto(bool left, bool on, int engineIndex = 1)
+        {
+            int engine = DefectCatalog.EffectiveEngine(engineIndex);
+            CommandTap?.Invoke($"MAG:{engine}:{(left ? "L" : "R")}:{(on ? 1 : 0)}");
+            DEFINITIONS def = (left, engine) switch
+            {
+                (true, 1) => DEFINITIONS.WriteLeftMagneto,
+                (true, >= 2) => (DEFINITIONS)((int)DEFINITIONS.WriteLeftMagneto2 + (engine - 2)),
+                (false, 1) => DEFINITIONS.WriteRightMagneto,
+                _ => (DEFINITIONS)((int)DEFINITIONS.WriteRightMagneto2 + (engine - 2))
+            };
+            WriteSingle(def, on ? 1.0 : 0.0);
+        }
 
         public void WriteFlapsHandleIndex(double index) => WriteSingle(DEFINITIONS.WriteFlapsHandleIndex, index);
 
@@ -993,13 +1053,18 @@ namespace FlightCareer.UI.Services
             }
         }
 
-        public void SetEngineFire(bool isOnFire)
+        public void SetEngineFire(bool isOnFire, int engineIndex = 1)
         {
+            int engine = DefectCatalog.EffectiveEngine(engineIndex);
+            CommandTap?.Invoke($"FIRE:{engine}:{(isOnFire ? 1 : 0)}");
             if (_simConnect == null) return;
             try
             {
+                var def = engine == 1
+                    ? DEFINITIONS.EngineFireState
+                    : (DEFINITIONS)((int)DEFINITIONS.EngineFireState2 + (engine - 2));
                 var val = new SimDoubleValue { Value = isOnFire ? 1.0 : 0.0 };
-                _simConnect.SetDataOnSimObject(DEFINITIONS.EngineFireState, SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_DATA_SET_FLAG.DEFAULT, val);
+                _simConnect.SetDataOnSimObject(def, SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_DATA_SET_FLAG.DEFAULT, val);
             }
             catch (Exception ex)
             {
@@ -1007,13 +1072,19 @@ namespace FlightCareer.UI.Services
             }
         }
 
-        public void SetOilLeakedPercent(double percent)
+        public void SetOilLeakedPercent(double percent, int engineIndex = 1)
         {
+            int engine = DefectCatalog.EffectiveEngine(engineIndex);
+            double clamped = Math.Clamp(percent, 0.0, 100.0);
+            CommandTap?.Invoke($"OIL:{engine}:{clamped.ToString("F1", CultureInfo.InvariantCulture)}");
             if (_simConnect == null) return;
             try
             {
-                var val = new SimDoubleValue { Value = Math.Clamp(percent, 0.0, 100.0) };
-                _simConnect.SetDataOnSimObject(DEFINITIONS.OilLeakState, SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_DATA_SET_FLAG.DEFAULT, val);
+                var def = engine == 1
+                    ? DEFINITIONS.OilLeakState
+                    : (DEFINITIONS)((int)DEFINITIONS.OilLeakState2 + (engine - 2));
+                var val = new SimDoubleValue { Value = clamped };
+                _simConnect.SetDataOnSimObject(def, SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_DATA_SET_FLAG.DEFAULT, val);
             }
             catch (Exception ex)
             {

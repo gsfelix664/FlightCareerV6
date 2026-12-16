@@ -299,11 +299,13 @@ namespace FlightCareer.Infrastructure.Persistence
                     IsGrounding INTEGER NOT NULL,
                     RepairCost REAL NOT NULL,
                     Parameter REAL NOT NULL,
+                    EngineIndex INTEGER NOT NULL DEFAULT 0,
                     DetectedAtUtc TEXT NOT NULL,
                     IsResolved INTEGER NOT NULL,
                     ResolvedAtUtc TEXT NULL
                 );",
                 "CREATE INDEX IF NOT EXISTS IX_AircraftDefects_PilotAircraftId_IsResolved ON AircraftDefects(PilotAircraftId, IsResolved);",
+                "ALTER TABLE AircraftDefects ADD COLUMN EngineIndex INTEGER NOT NULL DEFAULT 0;",
 
                 // Catálogo de limites de aeronaves
                 @"CREATE TABLE IF NOT EXISTS AircraftLimitProfiles (
