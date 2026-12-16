@@ -134,8 +134,9 @@ namespace FlightCareer.Domain.Parts
         private readonly HashSet<double> _propDeiceThresholdsEmitted = new();
 
         // 4. Ciclos de aquecimento de velas aquecedoras em motor diesel (glowPlugCycles)
-        private int _glowPlugCycleCount;
-        private readonly HashSet<double> _glowPlugThresholdsEmitted = new();
+        // por motor: cada motor tem o próprio jogo de velas
+        private readonly Dictionary<int, int> _glowPlugCycleCountByEngine = new();
+        private readonly Dictionary<int, HashSet<double>> _glowPlugThresholdsByEngine = new();
 
         // 5. Operação de bomba de combustível a seco ou no solo sem motor (dryRunPumpMinutes)
         private double _dryRunPumpSec;
@@ -252,8 +253,8 @@ namespace FlightCareer.Domain.Parts
             _propDeiceCycleCount = 0;
             _propDeiceThresholdsEmitted.Clear();
 
-            _glowPlugCycleCount = 0;
-            _glowPlugThresholdsEmitted.Clear();
+            _glowPlugCycleCountByEngine.Clear();
+            _glowPlugThresholdsByEngine.Clear();
 
             _dryRunPumpSec = 0.0;
             _dryRunPumpOffSec = 0.0;
@@ -1341,13 +1342,21 @@ namespace FlightCareer.Domain.Parts
 
         private void CheckGlowPlugCycle(int eng, List<DerivedPartEvent> events)
         {
-            _glowPlugCycleCount++;
+            int currentCount = _glowPlugCycleCountByEngine.GetValueOrDefault(eng, 0) + 1;
+            _glowPlugCycleCountByEngine[eng] = currentCount;
+
+            if (!_glowPlugThresholdsByEngine.TryGetValue(eng, out var thresholdsEmitted))
+            {
+                thresholdsEmitted = new HashSet<double>();
+                _glowPlugThresholdsByEngine[eng] = thresholdsEmitted;
+            }
+
             double[] thresholds = { 1.0, 3.0, 5.0 };
             foreach (var th in thresholds)
             {
-                if (_glowPlugCycleCount >= th && !_glowPlugThresholdsEmitted.Contains(th))
+                if (currentCount >= th && !thresholdsEmitted.Contains(th))
                 {
-                    _glowPlugThresholdsEmitted.Add(th);
+                    thresholdsEmitted.Add(th);
                     events.Add(new DerivedPartEvent(WearRuleMetrics.GlowPlugCycles, th, eng));
                 }
             }
