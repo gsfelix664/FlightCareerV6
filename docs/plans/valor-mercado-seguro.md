@@ -1,6 +1,6 @@
 # Valor de mercado por ano de fabricação (revenda e seguro)
 
-> Criado em 2026-12-16 (Claude). Cobre o B-35 e a decisão do seguro. Nada implementado ainda.
+> Criado em 2026-12-16 (Claude). Cobre o B-35 e a decisão do seguro. **Implementado em 2026-12-16** (`reviews/B-35-revisao.md`); falta conferir nas telas e executar um sinistro. A § 2 descreve o estado anterior.
 
 ## 1. Decisão do usuário (2026-12-16)
 O seguro segue a vida real: o casco vale o que diz uma **tabela de referência por modelo e ano de fabricação** (como a FIPE dos carros), não o preço de catálogo de avião novo. Substitui a base "preço de catálogo" de `hangar-efb.md` § 4; taxas, cobertura e franquia dos planos continuam.
@@ -17,11 +17,14 @@ O seguro segue a vida real: o casco vale o que diz uma **tabela de referência p
 3. Revenda e anúncios: valor de tabela × estado das peças. Seguro (prêmio, franquia e cobertura): só o valor de tabela, sem o estado, como na FIPE.
 4. Testes: usado comprado e revendido sem voar não ganha pelo ano; indenização de usado abaixo da de novo; migração de banco existente.
 
-## 4. A resolver na spec
-- Aviões já no hangar não têm ano. Ver se o anúncio de origem ainda está no banco; se não, escolher um ano padrão e avisar o usuário.
-- Curva de idade: pesquisar preços reais de usados por ano (o 0,5 % ao ano atual não tem fonte registrada aqui).
-- Mesmo com o ano certo, 5 das 15 revendas do teste de 16/12 deram lucro, por anúncio abaixo do valor: decidir se é oportunidade aceitável.
-- Apólice ativa: recomendação é valer o valor novo na próxima renovação para o prêmio e já para a indenização; confirmar com o usuário.
+## 4. Decisões do usuário (2026-12-16, antes da spec)
+- **Curva realista**, para todas as classes: 92 % do novo com 1 ano, 77 % aos 5, 61 % aos 10, 47 % aos 20, 36 % aos 30, 28 % aos 40, piso de 20 % aos 50. Dados em `aircraft_valuation.json`.
+  - Base: monomotores a pistão 77/61/47 % aos 5/10/20 anos (análise da Windsock, lida só no resumo da busca: o site recusou o acesso); Aircraft Bluebook citado por AVweb/Flying: A36 1972 a US$ 190 mil (2022), B36TC 1985 a US$ 270 mil (2022) e B36TC 1990 a ~US$ 315 mil (2025), comparados com ~US$ 1 milhão do catálogo. Os pontos de 1 e 30 anos são estimados. Turboélices e jatos usam a mesma curva, sem fonte própria.
+- **Modelos fora de linha** (J-3, CAP-4, C152, C188, C207T, V35, Dakota, C404, DHC-6-300, A310): o preço do catálogo já é de usado, então não levam desconto de idade.
+- **Venda imediata paga 80 %** da avaliação (era 92 %), para não dar lucro na hora com anúncio novo (mínimo 82 %). Anúncio no mercado continua com 8 % de corretagem. Anúncio encalhado, com até 3 quedas de preço, ainda pode dar lucro na hora.
+- **Aviões sem ano gravado:** 1980 para modelo fora de linha (C152 PR-NMS) e 2012 para os demais (King Air PS-CIB). São valores escolhidos: o anúncio do PS-CIB não está em nenhum backup.
+- **Apólice ativa:** a indenização e a franquia usam o valor novo já; o prêmio muda na próxima renovação.
+- Anúncios NPC já gravados são reavaliados uma vez, mantendo a razão pedido/avaliação.
 
 ## 5. Conferência
 Repetir compra → venda com o arnês e `revenda.csv` de `frota-mono-20261216/` (pasta no HANDOFF) e comparar; executar também um sinistro, que não foi testado em 16/12.

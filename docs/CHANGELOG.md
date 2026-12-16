@@ -4308,3 +4308,4 @@
 - Seguro e venda: `PilotAircraftWrapper.HullValue` usa `AircraftValuation.TableValue`; venda imediata em `MarketViewModel`, `PlayerAircraftSaleItem` e `MarketView.xaml` atualizada para desconto de 20 % vindo da regra (anúncio aberto mantém 8 % de corretagem).
 - Reavaliação idempotente de anúncios NPC ativos em `MarketSimulationService.ProcessSimulationTicksAsync` (sem alterar anúncios do jogador).
 - Build (`0` erros) e testes (`FlightCareer.Tests` 2172/2172 e `FlightCareer.TestPilot.Tests` 185/185, incluindo 18 novos casos em `AircraftValuationTests`) verdes. Tela do app e MSFS não testados.
+- Revisão (Claude): aprovado; conferido numa cópia do banco real (`docs/reviews/B-35-revisao.md`).
