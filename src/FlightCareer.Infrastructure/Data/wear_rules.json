@@ -18,7 +18,8 @@
       ],
       "nativeOverstress": {
         "componentId": 39,
-        "threshold": 0.0001
+        "threshold": 0.0001,
+        "escalationRates": [ 0.002, 0.003 ]
       },
       "bands": [
         {

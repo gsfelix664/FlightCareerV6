@@ -44,10 +44,23 @@ namespace FlightCareer.Domain.Parts
     /// <summary>
     /// Sensor nativo de sobretensão/estresse (overstress) do MSFS 2024.
     /// Usado exclusivamente como reserva (fallback) quando o limite da aeronave for ClassDefault (Regra 0.1 › 3).
+    /// Threshold: taxa a partir da qual o sinal abre a faixa mais leve da regra (B-27).
+    /// EscalationRates: taxas que abrem a 2ª faixa, a 3ª etc. Sem elas, o sinal nunca passa da faixa mais leve;
+    /// o valor medido pelo addon continua podendo abrir uma faixa pior.
     /// </summary>
     public sealed record NativeOverstress(
         int ComponentId,
-        double Threshold);
+        double Threshold,
+        IReadOnlyList<double>? EscalationRates = null)
+    {
+        /// <summary>Índice da faixa aberta pela taxa nativa, ou -1 se ela não passa do limiar.</summary>
+        public int BandIndexFor(double rate, int bandCount)
+        {
+            if (bandCount <= 0 || !(rate > Threshold)) return -1;
+            int index = EscalationRates?.Count(r => rate >= r) ?? 0;
+            return Math.Min(index, bandCount - 1);
+        }
+    }
 
     /// <summary>
     /// Condição opcional de ativação para regras contínuas: a regra só avalia o limite quando

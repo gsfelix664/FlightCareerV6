@@ -143,6 +143,21 @@ namespace FlightCareer.Domain.Parts
                     {
                         throw new InvalidDataException($"Regra '{rule.Id}' tem NativeOverstress com Threshold inválido: {rule.NativeOverstress.Threshold}.");
                     }
+
+                    double previousRate = rule.NativeOverstress.Threshold;
+                    foreach (double rate in rule.NativeOverstress.EscalationRates ?? Array.Empty<double>())
+                    {
+                        if (!(rate > previousRate))
+                        {
+                            throw new InvalidDataException($"Regra '{rule.Id}' tem NativeOverstress com EscalationRates fora de ordem crescente: {rate}.");
+                        }
+                        previousRate = rate;
+                    }
+
+                    if (rule.NativeOverstress.EscalationRates?.Count > (rule.Bands?.Count ?? 0) - 1)
+                    {
+                        throw new InvalidDataException($"Regra '{rule.Id}' tem mais EscalationRates do que faixas acima da mais leve.");
+                    }
                 }
 
                 if (rule.EngineRunningDelaySeconds < 0)
@@ -354,7 +369,8 @@ namespace FlightCareer.Domain.Parts
                 ) : null,
                 r.NativeOverstress != null ? new NativeOverstress(
                     r.NativeOverstress.ComponentId,
-                    r.NativeOverstress.Threshold
+                    r.NativeOverstress.Threshold,
+                    r.NativeOverstress.EscalationRates
                 ) : null,
                 r.Source,
                 r.RequiresEngineRunning ?? false,
@@ -460,6 +476,7 @@ namespace FlightCareer.Domain.Parts
         {
             public int ComponentId { get; set; }
             public double Threshold { get; set; }
+            public List<double>? EscalationRates { get; set; }
         }
 
         private class AppliesToDto

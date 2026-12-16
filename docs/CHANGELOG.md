@@ -4226,3 +4226,11 @@
 - 8 casos novos em `PartFailureCollateralTests.cs`. `FlightCareer.Tests` 2.117/2.117 e `FlightCareer.TestPilot.Tests` 179/179.
 - Piloto de teste (voo real do C152 de 14/12, peças sorteadas gastas, 4 sementes): pneu do nariz murchou e os principais ficaram em 42,22 %, igual às sementes sem pane de pneu. Auditoria sem falha nas 4. Não testado no MSFS.
 - Achados registrados no BACKLOG: B-30 (dano de grupo atinge os dois motores) e B-31 (modo da pane não combina com a peça).
+
+## 2026-12-16 - Estresse nativo do MSFS abre só a faixa de cautela (B-27) (Claude)
+
+- `PartWearEngine`: em avião com limite `ClassDefault`, qualquer estresse nativo ia direto à faixa `severe`. Agora abre a mais leve e só sobe pela taxa (`nativeOverstress.escalationRates`, novo e opcional em `wear_rules.json`) ou pelo valor medido, que antes era ignorado enquanto o sinal estava ativo. Decisão do usuário.
+- Degraus só em `piston_rpm_overspeed` (0,002 e 0,003), tirados das gravações do C152. CHT, óleo, turbina e trem ficam no máximo em cautela pelo sinal nativo: sem medição, e o componente 39 não diz se o estresse é de RPM ou de CHT.
+- A chave "dano por estresse desligado no simulador" deixou de forçar a faixa severa; continua no diagnóstico.
+- 11 casos novos em `NativeOverstressBandTests.cs`. `FlightCareer.Tests` 2.128/2.128 e `FlightCareer.TestPilot.Tests` 179/179.
+- Piloto de teste, voo real do C152 de 14/12, antes × depois: no SR22 somem as inspeções de RPM e de CHT; no J-3 some a de CHT e fica a de RPM, correta (o voo chega a 2.600 RPM e o limite é 2.350). Auditoria 26 OK nos 4. Não testado no MSFS.
