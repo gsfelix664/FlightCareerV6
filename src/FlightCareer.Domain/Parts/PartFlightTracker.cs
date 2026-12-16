@@ -78,6 +78,9 @@ namespace FlightCareer.Domain.Parts
         public double LatestChtCoolingRate { get; private set; }
         public IReadOnlyList<AircraftPart> Parts => _parts;
 
+        /// <summary>Número de motores com peças próprias (0 quando nenhuma peça é por motor).</summary>
+        public int EngineCount => _parts.Count == 0 ? 0 : _parts.Max(p => p.EngineIndex);
+
         /// <summary>
         /// Ponto de teste para testes de mutação / fuzz: desativa a resolução de sensores com sufixo :n no motor.
         /// </summary>
@@ -470,25 +473,28 @@ namespace FlightCareer.Domain.Parts
             return 0;
         }
 
-        public void DamageGroup(ComponentKind kind, double amount)
+        /// <summary>Dano no grupo. Com engineIndex &gt; 0, só nas peças desse motor e nas compartilhadas (B-30).</summary>
+        public void DamageGroup(ComponentKind kind, double amount, int engineIndex = 0)
         {
             if (!IsActive || amount <= 0) return;
 
             foreach (var part in GetPartsByComponentKind(kind))
             {
-                if (part.IsBroken) continue;
+                if (part.IsBroken || !part.IsReachedByEngine(engineIndex)) continue;
                 var def = _partsCatalog.Get(part.PartId);
                 if (def != null && def.MinorPart) continue;
                 part.Health = Math.Clamp(part.Health - amount, 0.0, 100.0);
             }
         }
 
-        public void ClampGroup(ComponentKind kind, double max)
+        /// <summary>Teto de saúde no grupo. Com engineIndex &gt; 0, só nas peças desse motor e nas compartilhadas (B-30).</summary>
+        public void ClampGroup(ComponentKind kind, double max, int engineIndex = 0)
         {
             if (!IsActive) return;
 
             foreach (var part in GetPartsByComponentKind(kind))
             {
+                if (!part.IsReachedByEngine(engineIndex)) continue;
                 part.Health = Math.Min(part.Health, max);
             }
         }

@@ -482,7 +482,7 @@ namespace FlightCareer.Application.Simulation
                                                     fail.Part.Health = 0.0;
                                                     fail.Part.IsBroken = true;
                                                     fail.Part.BrokenAtUtc = simulatedDate;
-                                                    ApplyFailureDamage(fail.Kind, fail.Mode.Damage, parts, _partCatalog, mapping);
+                                                    ApplyCollateralDamage(fail, parts, _partCatalog, mapping);
                                                 }
                                                 SyncComponents(components, parts, _partCatalog, mapping);
                                             }
@@ -568,7 +568,7 @@ namespace FlightCareer.Application.Simulation
                                                 fail.Part.Health = 0.0;
                                                 fail.Part.IsBroken = true;
                                                 fail.Part.BrokenAtUtc = simulatedDate;
-                                                ApplyFailureDamage(fail.Kind, fail.Mode.Damage, parts, _partCatalog, mapping);
+                                                ApplyCollateralDamage(fail, parts, _partCatalog, mapping);
                                             }
                                             SyncComponents(components, parts, _partCatalog, mapping);
                                         }
@@ -725,9 +725,7 @@ namespace FlightCareer.Application.Simulation
                                             fail.Part.IsBroken = true;
                                             fail.Part.BrokenAtUtc = simulatedDate;
 
-                                            // B-28: só o dano colateral declarado (damageKind) atinge outras peças
-                                            if (fail.Mode.PartCollateralKind is ComponentKind collateral)
-                                                ApplyFailureDamage(collateral, fail.Mode.Damage, parts, _partCatalog, mapping);
+                                            ApplyCollateralDamage(fail, parts, _partCatalog, mapping);
 
                                             string? defectCode = DefectCatalog.CodeFor(fail.Mode.Effect, fail.Kind, critical: true);
                                             if (!string.IsNullOrEmpty(defectCode))
@@ -1140,22 +1138,22 @@ namespace FlightCareer.Application.Simulation
             }
         }
 
-        private static void ApplyFailureDamage(
-            ComponentKind kind,
-            double amount,
+        /// <summary>Só o dano colateral declarado (damageKind) atinge outras peças (B-28), e só no motor da peça quebrada (B-30).</summary>
+        private static void ApplyCollateralDamage(
+            PartFailure failure,
             IReadOnlyList<AircraftPart> parts,
             PartCatalog catalog,
             PartComponentMapping mapping)
         {
-            if (amount <= 0) return;
+            if (failure.Mode.PartCollateralKind is not ComponentKind kind) return;
             foreach (var p in parts)
             {
-                if (p.IsBroken) continue;
+                if (p.IsBroken || !p.IsReachedByEngine(failure.Part.EngineIndex)) continue;
                 var def = catalog.Get(p.PartId);
                 if (def == null || def.MinorPart) continue;
                 if (mapping.ResolveComponentKind(def.Group) == kind)
                 {
-                    p.Health = Math.Clamp(p.Health - amount, 0.0, 100.0);
+                    p.Health = Math.Clamp(p.Health - failure.Mode.Damage, 0.0, 100.0);
                     if (p.Health <= 0.0)
                     {
                         p.IsBroken = true;
