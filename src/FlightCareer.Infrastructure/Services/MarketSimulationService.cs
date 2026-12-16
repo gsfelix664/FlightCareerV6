@@ -87,6 +87,8 @@ namespace FlightCareer.Infrastructure.Services
             await _simulationLock.WaitAsync();
             try
             {
+                await ReevaluateActiveNpcListingsAsync();
+
                 DateTime nowUtc = DateTime.UtcNow;
                 TimeSpan elapsed = nowUtc - _lastTickUtc;
                 // Limita o processamento acumulado a no máximo 72 horas (3 dias), evitando reset total do mercado ou travamento se o jogador ficar 30 dias sem abrir o app
@@ -336,6 +338,7 @@ namespace FlightCareer.Infrastructure.Services
                     PilotId = pilot.Id,
                     AircraftTypeId = listing.AircraftTypeId,
                     PurchaseDate = DateTime.Now,
+                    YearOfManufacture = listing.YearOfManufacture,
                     Prefix = listing.Prefix,
                     EngineCondition = listing.EngineCondition,
                     TiresCondition = listing.TiresCondition,
@@ -482,7 +485,7 @@ namespace FlightCareer.Infrastructure.Services
                     return (false, "Esta aeronave já possui um anúncio ativo no mercado.", null);
                 }
 
-                int year = aircraft.PurchaseDate != default && aircraft.PurchaseDate.Year > 1900 ? aircraft.PurchaseDate.Year : 2018;
+                int year = FlightCareer.Domain.Economy.AircraftValuation.ResolveYear(aircraft);
                 double baseVal = CalculateBaseMarketValue(
                     aircraft.AircraftType,
                     aircraft.EngineCondition,
@@ -570,6 +573,44 @@ namespace FlightCareer.Infrastructure.Services
             finally
             {
                 _simulationLock.Release();
+            }
+        }
+
+        private async Task ReevaluateActiveNpcListingsAsync()
+        {
+            var npcListings = await _context.MarketListings
+                .Include(l => l.AircraftType)
+                .Where(l => !l.IsSold && !l.IsPlayerOwned)
+                .ToListAsync();
+
+            bool anyChanged = false;
+            foreach (var listing in npcListings)
+            {
+                if (listing.AircraftType == null || listing.BaseMarketValue <= 0.0)
+                    continue;
+
+                double newBase = CalculateBaseMarketValue(
+                    listing.AircraftType,
+                    listing.EngineCondition,
+                    listing.TiresCondition,
+                    listing.AirframeCondition,
+                    listing.AvionicsCondition,
+                    listing.YearOfManufacture,
+                    listing.AirframeHours);
+
+                if (Math.Abs(newBase - listing.BaseMarketValue) / listing.BaseMarketValue > 0.01)
+                {
+                    double ratio = newBase / listing.BaseMarketValue;
+                    listing.AskingPrice = Math.Round(listing.AskingPrice * ratio, 2);
+                    listing.OriginalAskingPrice = Math.Round(listing.OriginalAskingPrice * ratio, 2);
+                    listing.BaseMarketValue = newBase;
+                    anyChanged = true;
+                }
+            }
+
+            if (anyChanged)
+            {
+                await _context.SaveChangesAsync();
             }
         }
 

@@ -1262,7 +1262,7 @@
                             <Border Width="3" Height="14" Background="{StaticResource MkCyan}" CornerRadius="1.5" Margin="0,0,8,0"/>
                             <TextBlock Text="AVALIAÇÃO DE FROTA &amp; DESINVESTIMENTO" Style="{StaticResource MkCardTitle}"/>
                         </StackPanel>
-                        <TextBlock Text="Avaliação oficial pelo índice Bluebook com liquidação financeira imediata na conta da empresa. Taxa de corretagem padrão de 8% já deduzida no valor líquido."
+                        <TextBlock Text="Avaliação oficial pelo índice Bluebook com liquidação imediata na conta da empresa ou anúncio no mercado aberto. A venda imediata paga menos que anunciar no mercado."
                                    FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontBody}" Foreground="{StaticResource MkText2}"
                                    Margin="0,4,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
@@ -1439,7 +1439,7 @@
 
                                         <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="7" Padding="8,6" Margin="0,0,6,0">
                                             <StackPanel>
-                                                <TextBlock Text="CORRETAGEM (8%)" Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="{Binding InstantSaleDiscountText, StringFormat={}DESCONTO ({0})}" Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis"/>
                                                 <TextBlock Text="{Binding BrokerFee, StringFormat={}−${0:N2}}" Style="{StaticResource MkValue}" FontSize="{StaticResource FontBody}"
                                                            Foreground="{StaticResource MkRed}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                                             </StackPanel>
@@ -1473,7 +1473,7 @@
                                                 </Grid.RowDefinitions>
 
                                                 <StackPanel Grid.Row="0" Margin="0,0,0,8">
-                                                    <TextBlock Text="VENDA IMEDIATA À CORRETORA (−8%)" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
+                                                    <TextBlock Text="{Binding InstantSaleDiscountText, StringFormat={}VENDA IMEDIATA À CORRETORA (−{0})}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
                                                                FontWeight="Bold" Foreground="{StaticResource MkText2}" TextWrapping="Wrap"/>
                                                     <TextBlock Text="{Binding NetValue, StringFormat={}${0:N2}}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCardTitle}"
                                                                FontWeight="Black" Foreground="{StaticResource MkGreen}" Margin="0,5,0,0"/>

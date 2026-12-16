@@ -704,7 +704,9 @@ namespace FlightCareer.UI.ViewModels
         }
 
         // --- Seguro e custo operacional ---
-        public double HullValue => PurchasePrice;
+        public double HullValue => Aircraft.AircraftType != null
+            ? AircraftValuation.TableValue(Aircraft.AircraftType, AircraftValuation.ResolveYear(Aircraft))
+            : PurchasePrice;
         public InsurancePlan CurrentInsurancePlan => InsurancePolicy.ResolvePlan(_insuranceRules, Aircraft.InsurancePlanId);
         public InsurancePlan SelectedInsurancePlan => InsurancePolicy.ResolvePlan(_insuranceRules, SelectedPlanId);
         public double InsurancePremium => InsurancePolicy.MonthlyPremium(_insuranceRules, CurrentInsurancePlan.Id, _classKey, HullValue);
