@@ -59,21 +59,37 @@ namespace FlightCareer.UI.Services
         public bool CrashApplied => _crashApplied;
         public bool PartsDriven { get; set; }
         public double HazardMultiplier { get; set; } = 1.0;
-        public Action<ComponentKind, double>? PartDamageSink { get; set; }
+        /// <summary>Aplica dano nas peças: grupo, quantidade e motor atingido (0 = não é de um motor só).</summary>
+        public Action<ComponentKind, double, int>? PartDamageSink { get; set; }
+        /// <summary>Motores com peças próprias; só importa com PartsDriven.</summary>
+        public int PartEngineCount { get; set; }
         public Func<double, Func<ComponentKind, bool>, IReadOnlyCollection<ComponentKind>, IReadOnlyList<PartFailure>>? PartFailureSource { get; set; }
         public Action<Guid>? PartBreakSink { get; set; }
 
-        private void ApplyDamage(ComponentKind kind, double amount)
+        private void ApplyDamage(ComponentKind kind, double amount, int engineIndex)
         {
             if (PartsDriven && PartDamageSink != null)
             {
-                PartDamageSink(kind, amount);
+                PartDamageSink(kind, amount, engineIndex);
             }
             else
             {
                 var target = Get(kind);
                 if (target != null) target.Health = Math.Clamp(target.Health - amount, 0.0, 100.0);
             }
+        }
+
+        /// <summary>
+        /// Motor atingido por um evento externo (B-30); 0 em monomotor ou quando o dano não é em sistema de motor.
+        /// Os efeitos no simulador atuam no motor 1 (SimFailureActuator), então o dano acompanha; sem efeito, sorteia.
+        /// </summary>
+        private int PickEventEngine(ExternalOutcome outcome)
+        {
+            if (!PartsDriven || PartEngineCount <= 1) return 0;
+            if (outcome.Kind is not (ComponentKind.Engine or ComponentKind.Oil or ComponentKind.Ignition
+                or ComponentKind.HotSection or ComponentKind.Electrical)) return 0;
+            if (outcome.Effect != FailureEffect.None) return 1;
+            return 1 + Math.Min(PartEngineCount - 1, (int)(_random.NextDouble() * PartEngineCount));
         }
 
         /// <summary>Marca o crash como aplicado sem emitir falhas adicionais (evita perda total ou alertas duplicados).</summary>
@@ -179,7 +195,7 @@ namespace FlightCareer.UI.Services
                     PartBreakSink?.Invoke(failure.Part.Id);
                     string partName = _partCatalog.Get(failure.Part.PartId)?.Name ?? failure.Part.PartId;
                     string desc = $"{failure.Mode.Description} ({partName})";
-                    ApplyMode(failure.Kind, failure.Mode, data, desc, failure.Mode.PartCollateralKind);
+                    ApplyMode(failure.Kind, failure.Mode, data, desc, failure.Mode.PartCollateralKind, failure.Part.EngineIndex);
                     _failedKindsInFlight.Add(failure.Kind);
                 }
             }
@@ -195,12 +211,14 @@ namespace FlightCareer.UI.Services
             foreach (var ev in _external.Evaluate(_components, data, dtHours))
             {
                 var o = ev.Outcome;
-                ApplyDamage(o.Kind, ev.Damage);
+                int engineIndex = PickEventEngine(o);
+                string engineText = engineIndex > 0 ? $", motor {engineIndex}" : string.Empty;
+                ApplyDamage(o.Kind, ev.Damage, engineIndex);
                 _actuator.Apply(o.Effect, o.EffectValue, data);
                 Emit(new FlightFailureRecord
                 {
                     Title = o.Name.ToUpperInvariant(),
-                    Description = $"{o.Description} (dano em {ComponentName(o.Kind)})",
+                    Description = $"{o.Description} (dano em {ComponentName(o.Kind)}{engineText})",
                     IsCritical = o.Critical,
                     Effect = o.Effect,
                     Kind = o.Kind,
@@ -294,13 +312,13 @@ namespace FlightCareer.UI.Services
         }
 
         private void ApplyMode(ComponentKind kind, FailureModeDefinition mode, SimTelemetry data) =>
-            ApplyMode(kind, mode, data, $"{mode.Description} ({ComponentName(kind)})", mode.DamageKind ?? kind);
+            ApplyMode(kind, mode, data, $"{mode.Description} ({ComponentName(kind)})", mode.DamageKind ?? kind, engineIndex: 0);
 
-        private void ApplyMode(ComponentKind kind, FailureModeDefinition mode, SimTelemetry data, string customDescription, ComponentKind? damageTarget)
+        private void ApplyMode(ComponentKind kind, FailureModeDefinition mode, SimTelemetry data, string customDescription, ComponentKind? damageTarget, int engineIndex)
         {
             if (damageTarget.HasValue && mode.Damage > 0)
             {
-                ApplyDamage(damageTarget.Value, mode.Damage);
+                ApplyDamage(damageTarget.Value, mode.Damage, engineIndex);
             }
 
             _actuator.Apply(mode.Effect, mode.EffectValue, data);

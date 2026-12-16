@@ -1,19 +1,19 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-16 (103ª sessão, B-29), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** B-29 (velas aquecedoras por motor) corrigido, conferido só por teste unitário. B-28 (pane de uma peça danificava o grupo) e B-27 (estresse nativo abre só cautela) corrigidos e conferidos no piloto de teste. B-22 a B-26 (desgaste, achados dos 30 voos) corrigidos e conferidos repetindo as séries no piloto de teste; não testados no MSFS. F-3a pronta, não testada no MSFS. O teste B-21 falha às vezes (~1 em 12), não é regressão.
+**Última atualização:** 2026-12-16 (104ª sessão, B-30), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** B-30 (dano por grupo só no motor atingido) e B-29 (velas aquecedoras por motor) corrigidos, conferidos só por teste automático. B-28 (pane de uma peça danificava o grupo) e B-27 (estresse nativo abre só cautela) corrigidos e conferidos no piloto de teste. B-22 a B-26 (desgaste, achados dos 30 voos) corrigidos e conferidos repetindo as séries no piloto de teste; não testados no MSFS. F-3a pronta, não testada no MSFS. O teste B-21 falha às vezes (~1 em 12), não é regressão.
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 
 ## Próxima tarefa
-0. Sem P1 nem P2 aberto. **Corrigir B-30 (P3)**, depois B-31 (ou funcionalidade F-n). B-30 mexe em `ComponentFlightSession.cs` (arquivo quente): ler inteiro antes. Bancos e planilhas em `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/` (`30-voos-20261214/` e `frota-pistao-20261214/`).
+0. Sem P1 nem P2 aberto. **Corrigir B-31 (P3)**, modo da pane que não combina com a peça: precisa decidir que modos valem para cada peça (dado novo em `component_catalog.json`); depois B-32 (efeito da pane sempre no motor 1; conferir eventos no SDK) ou funcionalidade F-n. Bancos e planilhas em `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/` (`30-voos-20261214/` e `frota-pistao-20261214/`).
 1. **No MSFS (usuário), C152 e C172 G1000:** solo, freio, motor cortado, bateria/aviônicos/luzes/pitot ligados: `dotnet run --project src/FlightCareer.SimVarProbe -- circuits --read-only`, depois sem `--read-only`; por fim `--pull <n>` num circuito mapeado, rearmando no cockpit 3D (ver se `Pulled` volta a 0). Saída em `%LocalAppData%\FlightCareer\probe-logs\`. Com os mapas: gravar `electricalMap` nos perfis e seguir para a F-3b/F-3c (`plans/iluminacao-panes-disjuntor.md`; todas as decisões tomadas na § 7).
    - Sem o MSFS: F-3b só com lógica pura (estado do disjuntor, sorteio transitória × persistente, insistência no rearme) ou B-21. B-15 continua à espera de um voo de céu limpo.
 2. Dívida do piloto de teste (ver revisão da H-4f): `ReplayRunner.RunChainAsync` (~650 linhas) repete `RunAsync`; unificar antes de mexer de novo no fluxo de uma perna.
 
 ## Conferir no voo (MSFS)
-- B-29: DA62, partida dos dois motores: velas dos motores 1 e 2 com a mesma perda no Hangar. B-27: SR22/Bonanza em voo normal sem inspeção de RPM ou CHT; gravar com o REC para medir `nw-overstress-rate-39` (degraus vieram só do C152).
+- B-30: bimotor com ave ou bronzina: só um motor cai no Hangar. B-29: DA62, partida dos dois motores: velas dos motores 1 e 2 com a mesma perda no Hangar. B-27: SR22/Bonanza em voo normal sem inspeção de RPM ou CHT; gravar com o REC para medir `nw-overstress-rate-39` (degraus vieram só do C152).
 - B-28: pneu que furar ou murchar aparece sozinho como quebrado no Hangar; os outros mantêm a saúde.
 - B-22 a B-25: C152, pouso com freio logo após o toque (sem inspeção de freio); pneu abaixo de 10 % fura em poucos pousos; horas do piloto = horas das peças.
 - F-2 (só o app): parado num aeroporto fora do simulador (ex.: KPBI), quadro vazio com o texto do translado; contrato aceito com aeroporto sumido mostra o alerta "Devolver contrato".

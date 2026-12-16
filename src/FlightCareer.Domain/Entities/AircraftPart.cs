@@ -38,6 +38,13 @@ namespace FlightCareer.Domain.Entities
         /// <summary>Índice do motor para peças instaladas por motor (1..N); 0 para peças da célula/gerais.</summary>
         public int EngineIndex { get; set; } = 0;
 
+        /// <summary>
+        /// Indica se um dano no motor informado atinge esta peça (B-30): as do próprio motor e as compartilhadas (índice 0).
+        /// Com engineIndex 0 o dano não é de um motor só e atinge todas.
+        /// </summary>
+        public bool IsReachedByEngine(int engineIndex) =>
+            engineIndex <= 0 || EngineIndex == 0 || EngineIndex == engineIndex;
+
         /// <summary>Saúde oculta da peça de 0 a 100%. Nunca exibida numericamente ao piloto.</summary>
         public double Health { get; set; } = 100.0;
 

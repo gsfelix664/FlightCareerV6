@@ -4240,3 +4240,12 @@
 - `PartEventDeriver.CheckGlowPlugCycle`: contador e faixas emitidas passam a ser por motor. Com o contador único, no DA62 só o motor 1 levava o desgaste da partida e duas partidas contavam como quatro.
 - 1 teste novo em `WearRuleMetricCoverageTests.cs` (bimotor diesel, 3 partidas e `Reset`), que falha sem a correção. `FlightCareer.Tests` 2.129/2.129 e `FlightCareer.TestPilot.Tests` 179/179.
 - A série de 30 voos do DA62 não foi repetida (a telemetria adaptada de bimotor não foi guardada). Não testado no MSFS.
+
+## 2026-12-16 - Dano por grupo fica no motor atingido (B-30) (Claude)
+
+- `PartFlightTracker.DamageGroup` e `ClampGroup` aceitam o motor (`AircraftPart.IsReachedByEngine`): atingem as peças dele e as compartilhadas. Sem motor informado, o grupo todo, como antes.
+- `ComponentFlightSession`: o dano colateral da pane segue o motor da peça quebrada. Evento externo sorteia o motor, ou usa o 1 quando tem efeito no simulador (os efeitos só atuam no motor 1); o alerta passa a dizer "motor N". Monomotor não muda nem gasta sorteio a mais.
+- `FlightMonitor`: pane nativa de motor (lida só do motor 1) deixa de limitar a saúde do motor 2.
+- `CareerProgressionSimulator`: a correção do B-28 só tinha chegado a um dos três caminhos; voo local e translado ainda danificavam o grupo inteiro. Os três usam agora `ApplyCollateralDamage`.
+- 6 casos novos em `MultiEngineDamageTests.cs`, que falham sem a correção. `FlightCareer.Tests` 2.129/2.129 e `FlightCareer.TestPilot.Tests` 185/185. Sem replay de bimotor; não testado no MSFS.
+- Achado registrado no BACKLOG: B-32 (efeito da pane no simulador sempre no motor 1).

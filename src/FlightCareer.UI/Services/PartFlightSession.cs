@@ -183,11 +183,13 @@ namespace FlightCareer.UI.Services
         public int ApplyNativeFailed(int nativeWearId, ComponentKind? fallbackKind) =>
             _tracker.ApplyNativeFailed(nativeWearId, fallbackKind);
 
-        public void DamageGroup(ComponentKind kind, double amount) =>
-            _tracker.DamageGroup(kind, amount);
+        public int EngineCount => _tracker.EngineCount;
 
-        public void ClampGroup(ComponentKind kind, double max) =>
-            _tracker.ClampGroup(kind, max);
+        public void DamageGroup(ComponentKind kind, double amount, int engineIndex = 0) =>
+            _tracker.DamageGroup(kind, amount, engineIndex);
+
+        public void ClampGroup(ComponentKind kind, double max, int engineIndex = 0) =>
+            _tracker.ClampGroup(kind, max, engineIndex);
 
         public void ZeroAll() =>
             _tracker.ZeroAll();
