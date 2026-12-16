@@ -30,6 +30,7 @@ namespace FlightCareer.Domain.Components
         public List<ComponentDefinition> Components { get; set; } = new();
         public ExternalEventSettings ExternalEvents { get; set; } = new();
         public CarbIcingSettings CarbIcing { get; set; } = new();
+        public CircuitBreakerSettings CircuitBreakers { get; set; } = new();
         public TurbineDegradationConfig? TurbineDegradation { get; set; }
 
         /// <summary>Ajustes por modelo de aeronave (limites e classe do motor), casados por trecho do nome do modelo.</summary>
@@ -119,6 +120,11 @@ namespace FlightCareer.Domain.Components
                 if (def.FailureModes.Count == 0)
                     throw new InvalidDataException($"Componente {def.Kind} sem modos de falha.");
             }
+
+            var cb = CircuitBreakers;
+            if (cb.TransientChance is not (>= 0 and <= 1) || cb.HarnessDamageChance is not (>= 0 and <= 1)
+                || cb.RetripMinSeconds < 0 || cb.RetripMaxSeconds < cb.RetripMinSeconds)
+                throw new InvalidDataException("Configuração 'circuitBreakers' inválida: chances entre 0 e 1 e tempos em ordem crescente.");
 
             foreach (var over in AircraftOverrides)
             {

@@ -23,6 +23,7 @@ namespace FlightCareer.Infrastructure.Persistence
         public DbSet<AircraftLimitEntity> AircraftLimits { get; set; }
         public DbSet<SimSyncState> SimSyncStates { get; set; }
         public DbSet<SimAirportQueueItem> SimAirportQueue { get; set; }
+        public DbSet<MarketState> MarketStates { get; set; }
 
         public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
         {
@@ -89,6 +90,10 @@ namespace FlightCareer.Infrastructure.Persistence
             modelBuilder.Entity<SimAirportQueueItem>()
                 .ToTable("SimAirportQueue")
                 .HasKey(q => q.Ident);
+
+            modelBuilder.Entity<MarketState>()
+                .ToTable("MarketStates")
+                .HasKey(s => s.Id);
 
             modelBuilder.Entity<Pilot>()
                 .Ignore(p => p.CompanyTier);
@@ -404,6 +409,10 @@ namespace FlightCareer.Infrastructure.Persistence
                     Priority INTEGER NOT NULL DEFAULT 0,
                     Attempts INTEGER NOT NULL DEFAULT 0,
                     EnqueuedUtc TEXT NOT NULL
+                );",
+                @"CREATE TABLE IF NOT EXISTS MarketStates (
+                    Id INTEGER PRIMARY KEY,
+                    LastTickUtc TEXT NULL
                 );"
             };
 

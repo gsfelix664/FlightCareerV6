@@ -10,6 +10,9 @@ namespace FlightCareer.Domain.Economy
     /// <summary>Ponto da curva de depreciação por idade da aeronave.</summary>
     public sealed record AgeCurvePoint(int Age, double Factor);
 
+    /// <summary>Faixa de anos de produção de um modelo.</summary>
+    public sealed record ProductionYearRange(int First, int? Last);
+
     /// <summary>
     /// Regras e tabela de valor de mercado por idade e modelo carregadas de aircraft_valuation.json.
     /// </summary>
@@ -18,7 +21,8 @@ namespace FlightCareer.Domain.Economy
         double InstantSaleRate,
         int DefaultYear,
         int OutOfProductionDefaultYear,
-        IReadOnlySet<string> OutOfProductionModels)
+        IReadOnlySet<string> OutOfProductionModels,
+        IReadOnlyDictionary<string, ProductionYearRange> ProductionYears)
     {
         private static readonly JsonSerializerOptions JsonOpts = new()
         {
@@ -95,12 +99,27 @@ namespace FlightCareer.Domain.Economy
                     StringComparer.OrdinalIgnoreCase)
                 : fallback.OutOfProductionModels;
 
+            IReadOnlyDictionary<string, ProductionYearRange> productionYears = dto.ProductionYears is { Count: > 0 }
+                ? dto.ProductionYears
+                    .Where(kv => !string.IsNullOrWhiteSpace(kv.Key) && kv.Value != null && kv.Value.First > 1900)
+                    .ToDictionary(
+                        kv => kv.Key.Trim(),
+                        kv => new ProductionYearRange(kv.Value.First, kv.Value.Last),
+                        StringComparer.OrdinalIgnoreCase)
+                : fallback.ProductionYears;
+
+            if (productionYears.Count == 0)
+            {
+                productionYears = fallback.ProductionYears;
+            }
+
             return new AircraftValuationRules(
                 curve,
                 instantSaleRate,
                 defaultYear,
                 outOfProdDefaultYear,
-                outOfProdModels);
+                outOfProdModels,
+                productionYears);
         }
 
         public static AircraftValuationRules CreateFallback()
@@ -131,7 +150,79 @@ namespace FlightCareer.Domain.Economy
                 "A310"
             };
 
-            return new AircraftValuationRules(curve, 0.80, 2012, 1980, outOfProd);
+            var productionYears = new Dictionary<string, ProductionYearRange>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["A320neo"] = new(2016, null),
+                ["A330-200"] = new(1998, null),
+                ["A330-BelugaXL"] = new(2018, 2024),
+                ["747-8i"] = new(2011, 2017),
+                ["C172SP G1000"] = new(2005, null),
+                ["C208B"] = new(1990, null),
+                ["NXCub"] = new(2019, null),
+                ["DHC-6-300 Twin"] = new(1969, 1988),
+                ["Flight Design CT"] = new(1997, null),
+                ["ES30"] = new(2024, null),
+                ["PC-12 NGX"] = new(2020, null),
+                ["Piper PA28-236 Dakota"] = new(1979, 1994),
+                ["Robin DR400"] = new(1972, null),
+                ["Beechcraft Bonanza"] = new(1968, null),
+                ["Cessna C152"] = new(1977, 1985),
+                ["Cessna Citation CJ4"] = new(2010, null),
+                ["Beechcraft King Air"] = new(2009, null),
+                ["Asobo TBM 930"] = new(2016, 2019),
+                ["CAP-4"] = new(1940, 1948),
+                ["C400 Corvalis"] = new(2008, 2013),
+                ["737 Max 8"] = new(2017, null),
+                ["A400M"] = new(2013, null),
+                ["A321"] = new(1994, 2021),
+                ["A310"] = new(1983, 1998),
+                ["Beechcraft King Air C90GTx"] = new(2010, 2021),
+                ["Boeing 747-400 Global Supertanker"] = new(1989, 2009),
+                ["Boeing 747-400"] = new(1989, 2009),
+                ["Airbus A321LR"] = new(2018, null),
+                ["Airbus A330-300"] = new(1993, 2020),
+                ["Beechcraft King Air 250"] = new(2011, 2020),
+                ["Piper J-3 Cub"] = new(1938, 1947),
+                ["Diamond DA40NG"] = new(2010, null),
+                ["Diamond DA62"] = new(2015, null),
+                ["Beechcraft Bonanza G36"] = new(2006, null),
+                ["Cessna 188 AGTruck"] = new(1972, 1983),
+                ["Cessna 404 Titan"] = new(1976, 1982),
+                ["Cessna 408 SkyCourier"] = new(2022, null),
+                ["Boeing 787-10 Dreamliner"] = new(2018, null),
+                ["Cessna Citation Longitude"] = new(2019, null),
+                ["Cirrus SR22"] = new(2001, null),
+                ["Pilatus PC-24"] = new(2018, null),
+                ["ATR 42-600"] = new(2012, null),
+                ["ATR 72-600"] = new(2011, null),
+                ["Beechcraft Bonanza V35"] = new(1966, 1982),
+                ["Beechcraft Baron G58"] = new(2006, null),
+                ["Cessna 207T Stationair"] = new(1969, 1984)
+            };
+
+            return new AircraftValuationRules(curve, 0.80, 2012, 1980, outOfProd, productionYears);
+        }
+
+        public (int First, int Last) ProductionRange(string? model, int currentYear)
+        {
+            int first = 1975;
+            int last = currentYear;
+
+            if (!string.IsNullOrWhiteSpace(model) &&
+                ProductionYears.TryGetValue(model.Trim(), out var range))
+            {
+                first = range.First;
+                last = range.Last.HasValue
+                    ? Math.Min(range.Last.Value, currentYear)
+                    : currentYear;
+            }
+
+            if (first > last)
+            {
+                first = last;
+            }
+
+            return (first, last);
         }
 
         public bool IsOutOfProduction(string? model)
@@ -180,12 +271,20 @@ namespace FlightCareer.Domain.Economy
             public int DefaultYear { get; set; }
             public int OutOfProductionDefaultYear { get; set; }
             public List<string>? OutOfProductionModels { get; set; }
+            public string? ProductionYearsSource { get; set; }
+            public Dictionary<string, ProductionYearRangeDto>? ProductionYears { get; set; }
         }
 
         private sealed class AgeCurvePointDto
         {
             public int Age { get; set; }
             public double Factor { get; set; }
+        }
+
+        private sealed class ProductionYearRangeDto
+        {
+            public int First { get; set; }
+            public int? Last { get; set; }
         }
     }
 }

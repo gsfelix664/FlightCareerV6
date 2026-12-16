@@ -66,6 +66,31 @@ namespace FlightCareer.Tests.Missions
             }
         }
 
+        /// <summary>Decisão do usuário (2026-12-16): outro aeródromo dá XP, sem pagamento e sem concluir a missão.</summary>
+        [Fact]
+        public async Task Pouso_em_outro_aerodromo_da_XP_sem_pagar_nem_concluir()
+        {
+            await using var connection = new SqliteConnection("Data Source=:memory:");
+            await connection.OpenAsync();
+            var mission = new Mission { Id = Guid.NewGuid(), Title = "Carga", OriginICAO = "SBAA", DestinationICAO = "SBCC", RewardMoney = 1000, SubId = "2.3.1" };
+            var (options, pilotId, aircraftId) = await SetupAsync(connection, mission);
+            int xpBefore;
+
+            await using (var db = new AppDbContext(options))
+            {
+                xpBefore = (await db.Pilots.AsNoTracking().FirstAsync(p => p.Id == pilotId)).ExperiencePoints;
+                var m = await db.Missions.AsNoTracking().FirstAsync(x => x.Id == mission.Id);
+                await FinishAsync(db, pilotId, aircraftId, "SBBB", m, 0);
+            }
+            await using (var db = new AppDbContext(options))
+            {
+                Assert.True((await db.Pilots.FirstAsync(p => p.Id == pilotId)).ExperiencePoints > xpBefore);
+                Assert.DoesNotContain(await db.FinancialTransactions.ToListAsync(), t => t.Type == TransactionType.Income);
+                var m = await db.Missions.FirstAsync(x => x.Id == mission.Id);
+                Assert.True(m.IsAccepted);
+            }
+        }
+
         [Fact]
         public async Task Circuito_incompleto_no_destino_volta_ao_mercado_com_o_mesmo_valor()
         {
