@@ -4310,6 +4310,12 @@
 - Build (`0` erros) e testes (`FlightCareer.Tests` 2172/2172 e `FlightCareer.TestPilot.Tests` 185/185, incluindo 18 novos casos em `AircraftValuationTests`) verdes. Tela do app e MSFS não testados.
 - Revisão (Claude): aprovado; conferido numa cópia do banco real (`docs/reviews/B-35-revisao.md`).
 
+## 2026-12-16 - Fluxo único de perna no piloto de teste (H-4h) (Gemini)
+
+- Criados `src/FlightCareer.TestPilot/Engine/SimStateCursor.cs` (cursor de último estado por tipo de entrada, pré-recorte, avanço até `startUtc`, clone, injeção no pipeline e cálculo de combustível a bordo) e `src/FlightCareer.TestPilot/Engine/LegExecution.cs` (assinaturas do `FlightMonitor`, acumuladores de tempo simulado/virtual, entrega de eventos, dreno final de 6 s + timeout de 60 s, fecho da perna, `TakeSnapshotAsync` e busca de blackbox).
+- Refatorado `src/FlightCareer.TestPilot/Engine/ReplayRunner.cs` (`RunAsync`, `RunChainAsync` reduzido para 264 linhas, e `RunCtdRecoveryAsync`) com helpers privados `StartMonitoringFromDbAsync` e `FindInterLegFuelRise`, eliminando as duplicações preservando todas as diferenças entre perna única e cadeia.
+- Build (`0` erros), `FlightCareer.TestPilot.Tests` (186/186), `FlightCareer.Tests` (2191/2191) e prova de equivalência antes/depois (`fuzz --runs 20 --seed 7`, `replay --start auto` e `replay --start auto --legs 2`) verdes. Não testado no MSFS ao vivo.
+
 ## 2026-12-16 - Panes no motor certo em aviões com mais de um motor (B-32) (Gemini)
 
 - Domínio e banco: adicionada a coluna `EngineIndex` em `AircraftDefect` e `AircraftDefects` (migração idempotente em `AppDbContext.EnsureSchemaUpdatedAsync` com teste em `ComponentPersistenceTests`); adicionados `IsPerEngine`, `EffectiveEngine`, `EngineFailureEvent`, `ToggleEventFor` e `TitleFor` em `DefectCatalog`.
