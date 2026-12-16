@@ -4309,3 +4309,10 @@
 - Reavaliação idempotente de anúncios NPC ativos em `MarketSimulationService.ProcessSimulationTicksAsync` (sem alterar anúncios do jogador).
 - Build (`0` erros) e testes (`FlightCareer.Tests` 2172/2172 e `FlightCareer.TestPilot.Tests` 185/185, incluindo 18 novos casos em `AircraftValuationTests`) verdes. Tela do app e MSFS não testados.
 - Revisão (Claude): aprovado; conferido numa cópia do banco real (`docs/reviews/B-35-revisao.md`).
+
+## 2026-12-16 - Mercado recupera o tempo com o app fechado e respeita o ano do modelo (B-36) (Gemini)
+
+- `MarketState` (`MarketStates`, `Id = 1`, `LastTickUtc`) em `Domain/Entities/MarketState.cs` e `AppDbContext` (com `CREATE TABLE IF NOT EXISTS` idempotente em `EnsureSchemaUpdatedAsync`).
+- `MarketSimulationService`: injeção opcional de `IClock` e `IRandomSource` (removidos `_lastTickUtc` estático, `new Random()` e chamadas diretas a `DateTime.UtcNow`/`Now`), recuperação persistida de até 72 h preservando minutos quebrados, tratamento de relógio retrocedido, lista única em memória durante o laço horário (evitando venda dupla e contando apenas ativos remanescentes após remoções por encalhe na reposição de 95–110) e gravação atômica de vendas, transações, reposições e `LastTickUtc` no mesmo `SaveChangesAsync`.
+- `aircraft_valuation.json` e `AircraftValuationRules`: bloco `productionYears` (com `productionYearsSource` indicando estimativas sem fonte conferida) e método `ProductionRange(model, currentYear)` para os 46 modelos de `aircrafts.csv`; novos anúncios sorteiam o ano dentro da faixa e `ReevaluateActiveNpcListingsAsync` corrige anos fora da faixa em anúncios NPC ativos sem alterar anúncios do jogador.
+- Testes em `MarketSimulationTickTests` (12 casos) e `AircraftValuationTests.Json_IgualAoFallback` atualizados; build e suíte de testes executados com 0 falhas.

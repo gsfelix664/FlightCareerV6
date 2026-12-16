@@ -4,7 +4,10 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using FlightCareer.Application.Interfaces;
+using FlightCareer.Domain.Components;
+using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.Utils;
 using FlightCareer.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,14 +17,20 @@ namespace FlightCareer.Infrastructure.Services
     {
         private readonly AppDbContext _context;
         private readonly PartMigrationService? _partMigrationService;
-        private static DateTime _lastTickUtc = DateTime.UtcNow.AddHours(-1);
+        private readonly IClock _clock;
+        private readonly IRandomSource _random;
         private static readonly SemaphoreSlim _simulationLock = new(1, 1);
-        private readonly Random _random = new();
 
-        public MarketSimulationService(AppDbContext context, PartMigrationService? partMigrationService = null)
+        public MarketSimulationService(
+            AppDbContext context,
+            PartMigrationService? partMigrationService = null,
+            IClock? clock = null,
+            IRandomSource? random = null)
         {
             _context = context;
             _partMigrationService = partMigrationService;
+            _clock = clock ?? SystemClock.Instance;
+            _random = random ?? new SystemRandomSource();
         }
 
         public double CalculateBaseMarketValue(
@@ -33,14 +42,15 @@ namespace FlightCareer.Infrastructure.Services
             int year,
             double airframeHours)
         {
-            return FlightCareer.Domain.Economy.AircraftValuation.CalculateBaseMarketValue(
+            return AircraftValuation.CalculateBaseMarketValue(
                 type,
                 engineCond,
                 tiresCond,
                 airframeCond,
                 avionicsCond,
                 year,
-                airframeHours);
+                airframeHours,
+                referenceYear: _clock.UtcNow.Year);
         }
 
         public async Task EnsureMarketInitializedAsync()
@@ -61,19 +71,31 @@ namespace FlightCareer.Infrastructure.Services
                     return;
                 }
 
-                int targetCount = _random.Next(90, 111); // entre 90 e 110
+                DateTime nowUtc = _clock.UtcNow;
+                int targetCount = NextInt(90, 111); // entre 90 e 110
                 var newListings = new List<MarketListing>();
 
                 for (int i = 0; i < targetCount; i++)
                 {
-                    var type = aircraftTypes[_random.Next(aircraftTypes.Count)];
-                    var listing = CreateProceduralListing(type);
+                    var type = aircraftTypes[NextInt(0, aircraftTypes.Count)];
+                    var listing = CreateProceduralListing(type, nowUtc);
                     newListings.Add(listing);
                 }
 
                 await _context.MarketListings.AddRangeAsync(newListings);
+
+                var marketState = await _context.MarketStates.FirstOrDefaultAsync(s => s.Id == 1);
+                if (marketState == null)
+                {
+                    marketState = new MarketState { Id = 1, LastTickUtc = nowUtc };
+                    _context.MarketStates.Add(marketState);
+                }
+                else
+                {
+                    marketState.LastTickUtc = nowUtc;
+                }
+
                 await _context.SaveChangesAsync();
-                _lastTickUtc = DateTime.UtcNow;
             }
             finally
             {
@@ -89,8 +111,27 @@ namespace FlightCareer.Infrastructure.Services
             {
                 await ReevaluateActiveNpcListingsAsync();
 
-                DateTime nowUtc = DateTime.UtcNow;
-                TimeSpan elapsed = nowUtc - _lastTickUtc;
+                DateTime nowUtc = _clock.UtcNow;
+                var marketState = await _context.MarketStates.FirstOrDefaultAsync(s => s.Id == 1);
+                if (marketState == null)
+                {
+                    marketState = new MarketState { Id = 1 };
+                    _context.MarketStates.Add(marketState);
+                }
+
+                DateTime lastTickUtc = marketState.LastTickUtc.HasValue
+                    ? EnsureUtc(marketState.LastTickUtc.Value)
+                    : nowUtc.AddHours(-1);
+
+                // Se o relógio do PC voltou no tempo, grava agora e sai sem simular
+                if (lastTickUtc > nowUtc)
+                {
+                    marketState.LastTickUtc = nowUtc;
+                    await _context.SaveChangesAsync();
+                    return;
+                }
+
+                TimeSpan elapsed = nowUtc - lastTickUtc;
                 // Limita o processamento acumulado a no máximo 72 horas (3 dias), evitando reset total do mercado ou travamento se o jogador ficar 30 dias sem abrir o app
                 int simulationHours = (int)Math.Min(elapsed.TotalHours, 72);
                 if (simulationHours < 1)
@@ -99,34 +140,44 @@ namespace FlightCareer.Infrastructure.Services
                 }
 
                 // Se o tempo decorrido exceder 72h (ex: jogador ficou semanas sem abrir o app),
-                // alinha _lastTickUtc para o limite da janela de 72h em relação a nowUtc,
+                // alinha lastTickUtc para o limite da janela de 72h em relação a nowUtc,
                 // garantindo que não fique eternamente atrasado e preserve os minutos quebrados.
                 if (elapsed.TotalHours > 72)
                 {
-                    _lastTickUtc = nowUtc.AddHours(-simulationHours);
+                    lastTickUtc = nowUtc.AddHours(-simulationHours);
                 }
 
                 var aircraftTypes = await _context.AircraftTypes.ToListAsync();
                 if (aircraftTypes.Count == 0)
                 {
-                    _lastTickUtc = _lastTickUtc.AddHours(simulationHours);
+                    marketState.LastTickUtc = lastTickUtc.AddHours(simulationHours);
+                    await _context.SaveChangesAsync();
                     return;
                 }
 
+                var activeListings = await _context.MarketListings
+                    .Include(l => l.AircraftType)
+                    .Where(l => !l.IsSold)
+                    .ToListAsync();
+
+                // Corrige anúncios gravados com a categoria antiga
+                foreach (var listing in activeListings.Where(l => l.AircraftType != null))
+                    listing.CategoryBadge = DetermineCategoryBadge(listing.AircraftType!);
+
+                var soldDuringRun = new List<MarketListing>();
+
                 for (int h = 0; h < simulationHours; h++)
                 {
-                    var activeListings = await _context.MarketListings
-                        .Include(l => l.AircraftType)
-                        .Where(l => !l.IsSold)
-                        .ToListAsync();
-
-                    // Corrige anúncios gravados com a categoria antiga
-                    foreach (var listing in activeListings.Where(l => l.AircraftType != null))
-                        listing.CategoryBadge = DetermineCategoryBadge(listing.AircraftType!);
+                    DateTime tickUtc = lastTickUtc.AddHours(h + 1);
 
                     // 1. Saídas por Compra NPC
                     foreach (var listing in activeListings)
                     {
+                        if (listing.IsSold || EnsureUtc(listing.ListedAtUtc) > tickUtc)
+                        {
+                            continue;
+                        }
+
                         double asking = listing.AskingPrice > 0 ? listing.AskingPrice : 1.0;
                         double dealRatio = listing.BaseMarketValue / asking;
 
@@ -143,7 +194,8 @@ namespace FlightCareer.Infrastructure.Services
                         if (_random.NextDouble() < finalChance)
                         {
                             listing.IsSold = true;
-                            listing.SoldAtUtc = DateTime.UtcNow;
+                            listing.SoldAtUtc = tickUtc;
+                            soldDuringRun.Add(listing);
 
                             if (listing.IsPlayerOwned && listing.PilotId.HasValue)
                             {
@@ -160,7 +212,7 @@ namespace FlightCareer.Infrastructure.Services
                                     {
                                         Id = Guid.NewGuid(),
                                         PilotId = pilot.Id,
-                                        Date = DateTime.Now,
+                                        Date = tickUtc.ToLocalTime(),
                                         Amount = netAmount,
                                         Type = TransactionType.Income,
                                         Category = "Venda de Aeronave",
@@ -172,7 +224,7 @@ namespace FlightCareer.Infrastructure.Services
                                         var pa = await _context.PilotAircrafts
                                             .FirstOrDefaultAsync(a => a.Id == listing.PlayerAircraftId.Value);
 
-                                        if (pa != null)
+                                        if (pa != null && _context.Entry(pa).State != EntityState.Deleted)
                                         {
                                             if (pilot.ActiveAircraftId == pa.Id)
                                             {
@@ -186,61 +238,91 @@ namespace FlightCareer.Infrastructure.Services
                         }
                     }
 
+                    activeListings.RemoveAll(l => l.IsSold);
+
                     // 2. Vendedores NPC Impacientes (Redução de Preço)
-                    foreach (var listing in activeListings.Where(l => !l.IsSold && !l.IsPlayerOwned))
+                    var removedInTick = new List<MarketListing>();
+                    foreach (var listing in activeListings.Where(l => !l.IsPlayerOwned))
                     {
-                        double ageHours = (DateTime.UtcNow - listing.ListedAtUtc).TotalHours;
+                        DateTime listedAtUtc = EnsureUtc(listing.ListedAtUtc);
+                        if (listedAtUtc > tickUtc)
+                        {
+                            continue;
+                        }
+
+                        double ageHours = (tickUtc - listedAtUtc).TotalHours;
 
                         if (ageHours >= 72.0 && listing.PriceDropsCount < 3)
                         {
                             bool canDrop = listing.LastPriceDropAtUtc == null ||
-                                           (DateTime.UtcNow - listing.LastPriceDropAtUtc.Value).TotalHours >= 24.0;
+                                           (tickUtc - EnsureUtc(listing.LastPriceDropAtUtc.Value)).TotalHours >= 24.0;
 
                             if (canDrop)
                             {
                                 double dropPercent = 0.03 + (_random.NextDouble() * 0.04); // 3% a 7%
                                 listing.AskingPrice = Math.Round(listing.AskingPrice * (1.0 - dropPercent), 2);
                                 listing.PriceDropsCount++;
-                                listing.LastPriceDropAtUtc = DateTime.UtcNow;
+                                listing.LastPriceDropAtUtc = tickUtc;
                             }
                         }
                         else if (listing.PriceDropsCount >= 3 && ageHours >= 360.0) // 15 dias encalhado
                         {
                             _context.MarketListings.Remove(listing);
+                            removedInTick.Add(listing);
                         }
                     }
 
-                    // 3. Reposição de Estoque (Manter entre 90 e 110)
-                    int currentActive = activeListings.Count(l => !l.IsSold);
+                    if (removedInTick.Count > 0)
+                    {
+                        foreach (var removed in removedInTick)
+                        {
+                            activeListings.Remove(removed);
+                        }
+                    }
+
+                    // 3. Reposição de Estoque (Manter entre 95 e 110)
+                    int currentActive = activeListings.Count;
                     if (currentActive < 95)
                     {
-                        int toAdd = _random.Next(95 - currentActive, 110 - currentActive + 1);
-                        var replenishments = new List<MarketListing>();
+                        int targetCount = NextInt(95, 111);
+                        int toAdd = targetCount - currentActive;
+                        var replenishments = new List<MarketListing>(toAdd);
                         for (int i = 0; i < toAdd; i++)
                         {
-                            var type = aircraftTypes[_random.Next(aircraftTypes.Count)];
-                            replenishments.Add(CreateProceduralListing(type));
+                            var type = aircraftTypes[NextInt(0, aircraftTypes.Count)];
+                            replenishments.Add(CreateProceduralListing(type, tickUtc));
                         }
                         await _context.MarketListings.AddRangeAsync(replenishments);
+                        activeListings.AddRange(replenishments);
                     }
                 }
 
                 // 4. Limpeza de Fantasmas Antigos
                 // Manter apenas até 5 aeronaves vendidas nas últimas 24h para exibição na UI; deletar vendidas mais antigas
-                var cutoff24h = DateTime.UtcNow.AddHours(-24);
-                var oldSold = await _context.MarketListings
-                    .Where(l => l.IsSold && (l.SoldAtUtc == null || l.SoldAtUtc < cutoff24h))
+                var cutoff24h = nowUtc.AddHours(-24);
+                var dbSold = await _context.MarketListings
+                    .Where(l => l.IsSold)
                     .ToListAsync();
+
+                var allSold = dbSold
+                    .Concat(soldDuringRun)
+                    .GroupBy(l => l.Id)
+                    .Select(g => g.First())
+                    .ToList();
+
+                var oldSold = allSold
+                    .Where(l => l.SoldAtUtc == null || EnsureUtc(l.SoldAtUtc.Value) < cutoff24h)
+                    .ToList();
 
                 if (oldSold.Count > 0)
                 {
                     _context.MarketListings.RemoveRange(oldSold);
                 }
 
-                var recentSold = await _context.MarketListings
-                    .Where(l => l.IsSold && l.SoldAtUtc >= cutoff24h)
-                    .OrderByDescending(l => l.SoldAtUtc)
-                    .ToListAsync();
+                var recentSold = allSold
+                    .Where(l => l.SoldAtUtc != null && EnsureUtc(l.SoldAtUtc.Value) >= cutoff24h)
+                    .OrderByDescending(l => EnsureUtc(l.SoldAtUtc!.Value))
+                    .ToList();
 
                 if (recentSold.Count > 5)
                 {
@@ -248,9 +330,9 @@ namespace FlightCareer.Infrastructure.Services
                     _context.MarketListings.RemoveRange(excessSold);
                 }
 
-                await _context.SaveChangesAsync();
                 // Avança o LastTickUtc apenas pelas horas inteiras consumidas (preserva os minutos quebrados para o próximo tick)
-                _lastTickUtc = _lastTickUtc.AddHours(simulationHours);
+                marketState.LastTickUtc = lastTickUtc.AddHours(simulationHours);
+                await _context.SaveChangesAsync();
             }
             finally
             {
@@ -269,7 +351,7 @@ namespace FlightCareer.Infrastructure.Services
 
         public async Task<List<MarketListing>> GetRecentlySoldListingsAsync(int count = 5)
         {
-            var cutoff24h = DateTime.UtcNow.AddHours(-24);
+            var cutoff24h = _clock.UtcNow.AddHours(-24);
             return await _context.MarketListings
                 .Include(l => l.AircraftType)
                 .Where(l => l.IsSold && l.SoldAtUtc >= cutoff24h)
@@ -337,7 +419,7 @@ namespace FlightCareer.Infrastructure.Services
                     Id = Guid.NewGuid(),
                     PilotId = pilot.Id,
                     AircraftTypeId = listing.AircraftTypeId,
-                    PurchaseDate = DateTime.Now,
+                    PurchaseDate = _clock.Now,
                     YearOfManufacture = listing.YearOfManufacture,
                     Prefix = listing.Prefix,
                     EngineCondition = listing.EngineCondition,
@@ -390,7 +472,7 @@ namespace FlightCareer.Infrastructure.Services
                 {
                     Id = Guid.NewGuid(),
                     PilotId = pilot.Id,
-                    Date = DateTime.Now,
+                    Date = _clock.Now,
                     Amount = listing.AskingPrice,
                     Type = TransactionType.Expense,
                     Category = "Aeronave",
@@ -413,7 +495,7 @@ namespace FlightCareer.Infrastructure.Services
                         {
                             Id = Guid.NewGuid(),
                             PilotId = seller.Id,
-                            Date = DateTime.Now,
+                            Date = _clock.Now,
                             Amount = netSellerAmount,
                             Type = TransactionType.Income,
                             Category = "Venda de Aeronave",
@@ -439,7 +521,7 @@ namespace FlightCareer.Infrastructure.Services
 
                 // 5. Marcar listing como vendida
                 listing.IsSold = true;
-                listing.SoldAtUtc = DateTime.UtcNow;
+                listing.SoldAtUtc = _clock.UtcNow;
 
                 await _context.SaveChangesAsync();
 
@@ -518,7 +600,7 @@ namespace FlightCareer.Infrastructure.Services
                     AskingPrice = finalAskingPrice,
                     OriginalAskingPrice = finalAskingPrice,
                     PriceDropsCount = 0,
-                    ListedAtUtc = DateTime.UtcNow,
+                    ListedAtUtc = _clock.UtcNow,
                     IsSold = false,
                     IsPlayerOwned = true,
                     PlayerAircraftId = playerAircraftId,
@@ -583,20 +665,35 @@ namespace FlightCareer.Infrastructure.Services
                 .Where(l => !l.IsSold && !l.IsPlayerOwned)
                 .ToListAsync();
 
+            int currentYear = _clock.UtcNow.Year;
+            var rules = AircraftValuationRules.Default;
             bool anyChanged = false;
+
             foreach (var listing in npcListings)
             {
-                if (listing.AircraftType == null || listing.BaseMarketValue <= 0.0)
+                if (listing.AircraftType == null)
                     continue;
 
-                double newBase = CalculateBaseMarketValue(
+                var (firstYear, lastYear) = rules.ProductionRange(listing.AircraftType.Model, currentYear);
+                int clampedYear = Math.Clamp(listing.YearOfManufacture, firstYear, lastYear);
+                if (clampedYear != listing.YearOfManufacture)
+                {
+                    listing.YearOfManufacture = clampedYear;
+                    anyChanged = true;
+                }
+
+                if (listing.BaseMarketValue <= 0.0)
+                    continue;
+
+                double newBase = AircraftValuation.CalculateBaseMarketValue(
                     listing.AircraftType,
                     listing.EngineCondition,
                     listing.TiresCondition,
                     listing.AirframeCondition,
                     listing.AvionicsCondition,
                     listing.YearOfManufacture,
-                    listing.AirframeHours);
+                    listing.AirframeHours,
+                    referenceYear: currentYear);
 
                 if (Math.Abs(newBase - listing.BaseMarketValue) / listing.BaseMarketValue > 0.01)
                 {
@@ -614,15 +711,16 @@ namespace FlightCareer.Infrastructure.Services
             }
         }
 
-        private MarketListing CreateProceduralListing(AircraftType type)
+        private MarketListing CreateProceduralListing(AircraftType type, DateTime referenceUtc)
         {
-            double engine = _random.Next(40, 101);
-            double tires = _random.Next(35, 101);
-            double airframe = _random.Next(50, 101);
-            double avionics = _random.Next(45, 101);
+            double engine = NextInt(40, 101);
+            double tires = NextInt(35, 101);
+            double airframe = NextInt(50, 101);
+            double avionics = NextInt(45, 101);
 
-            int year = _random.Next(1975, DateTime.UtcNow.Year - 1);
-            double hours = _random.Next(120, 9500);
+            var (firstYear, lastYear) = AircraftValuationRules.Default.ProductionRange(type.Model, referenceUtc.Year);
+            int year = NextInt(firstYear, lastYear + 1);
+            double hours = NextInt(120, 9500);
 
             double tbo = (type.FuelType?.Contains("JET", StringComparison.OrdinalIgnoreCase) == true ||
                           type.Type?.Contains("Turboprop", StringComparison.OrdinalIgnoreCase) == true) ? 900.0 : 500.0;
@@ -637,7 +735,8 @@ namespace FlightCareer.Infrastructure.Services
                 _ => "Sem histórico de incidentes estruturais"
             };
 
-            double baseValue = CalculateBaseMarketValue(type, engine, tires, airframe, avionics, year, hours);
+            double baseValue = AircraftValuation.CalculateBaseMarketValue(
+                type, engine, tires, airframe, avionics, year, hours, referenceYear: referenceUtc.Year);
 
             // Variação de ágio/deságio (0.82 a 1.25)
             double markupRatio = 0.82 + (_random.NextDouble() * (1.25 - 0.82));
@@ -663,7 +762,7 @@ namespace FlightCareer.Infrastructure.Services
                 AskingPrice = askingPrice,
                 OriginalAskingPrice = askingPrice,
                 PriceDropsCount = 0,
-                ListedAtUtc = DateTime.UtcNow.AddHours(-_random.Next(1, 120)),
+                ListedAtUtc = referenceUtc.AddHours(-NextInt(1, 120)),
                 IsSold = false,
                 SoldAtUtc = null,
                 IsPlayerOwned = false,
@@ -708,8 +807,34 @@ namespace FlightCareer.Infrastructure.Services
         {
             string[] brPrefixes = { "PP-", "PT-", "PR-", "PS-" };
             string chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-            string letters = new string(Enumerable.Repeat(chars, 3).Select(s => s[_random.Next(s.Length)]).ToArray());
-            return brPrefixes[_random.Next(brPrefixes.Length)] + letters;
+            string letters = new string(Enumerable.Repeat(chars, 3).Select(s => s[NextInt(0, s.Length)]).ToArray());
+            return brPrefixes[NextInt(0, brPrefixes.Length)] + letters;
         }
+
+        private int NextInt(int minInclusive, int maxExclusive)
+        {
+            if (maxExclusive <= minInclusive)
+                return minInclusive;
+
+            double sample = _random.NextDouble();
+            if (double.IsNaN(sample) || sample <= 0.0)
+                return minInclusive;
+            if (sample >= 1.0)
+                return maxExclusive - 1;
+
+            int range = maxExclusive - minInclusive;
+            int offset = (int)(sample * range);
+            if (offset >= range)
+                offset = range - 1;
+
+            return minInclusive + offset;
+        }
+
+        private static DateTime EnsureUtc(DateTime value) => value.Kind switch
+        {
+            DateTimeKind.Utc => value,
+            DateTimeKind.Local => value.ToUniversalTime(),
+            _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+        };
     }
 }
