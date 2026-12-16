@@ -42,13 +42,12 @@ namespace FlightCareer.UI.Models
 
         public double BluebookValue => GrossValue;
         public string BaseLocation => string.IsNullOrWhiteSpace(Aircraft?.CurrentLocationICAO) ? "Desconhecida" : Aircraft!.CurrentLocationICAO;
-        public int YearOfManufacture => Aircraft != null && Aircraft.PurchaseDate != default && Aircraft.PurchaseDate.Year > 1900 ? Aircraft.PurchaseDate.Year : 2018;
-        
-        // Taxa de corretagem padrão da corretora aeronáutica (8%)
-        public double BrokerFee => Math.Round(GrossValue * 0.08, 2);
-        
-        // Valor líquido estimado ao vender pelo valor justo
-        public double NetValue => Math.Round(GrossValue - BrokerFee, 2);
+        public int YearOfManufacture => AircraftValuation.ResolveYear(Aircraft);
+
+        // Desconto da venda imediata conforme regra em aircraft_valuation.json
+        public string InstantSaleDiscountText => $"{AircraftValuationRules.Default.InstantSaleDiscountPercent}%";
+        public double NetValue => AircraftValuation.InstantSaleNet(GrossValue);
+        public double BrokerFee => Math.Round(GrossValue - NetValue, 2);
 
         // Preço pedido anunciado no Mercado
         public double AskingPrice { get; set; }

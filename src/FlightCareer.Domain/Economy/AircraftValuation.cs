@@ -9,6 +9,26 @@ namespace FlightCareer.Domain.Economy
     /// </summary>
     public static class AircraftValuation
     {
+        public static double TableValue(AircraftType? type, int year, int? referenceYear = null)
+        {
+            if (type == null || type.PurchasePrice <= 0.0) return 0.0;
+
+            var rules = AircraftValuationRules.Default;
+            int safeYear = year > 1900 ? year : rules.DefaultYearFor(type.Model);
+            int refYear = referenceYear ?? DateTime.UtcNow.Year;
+            double factor = rules.AgeFactor(type.Model, safeYear, refYear);
+
+            return Math.Round(type.PurchasePrice * factor, 2);
+        }
+
+        public static int ResolveYear(PilotAircraft? aircraft)
+        {
+            if (aircraft != null && aircraft.YearOfManufacture > 1900)
+                return aircraft.YearOfManufacture;
+
+            return AircraftValuationRules.Default.DefaultYearFor(aircraft?.AircraftType?.Model);
+        }
+
         public static double CalculateBaseMarketValue(
             AircraftType? type,
             double engineCond,
@@ -16,33 +36,18 @@ namespace FlightCareer.Domain.Economy
             double airframeCond,
             double avionicsCond,
             int year,
-            double airframeHours)
+            double airframeHours,
+            int? referenceYear = null)
         {
-            if (type == null) return 0.0;
-            return CalculateBaseMarketValue(type.PurchasePrice, engineCond, tiresCond, airframeCond, avionicsCond, year, airframeHours);
-        }
-
-        public static double CalculateBaseMarketValue(
-            double purchasePrice,
-            double engineCond,
-            double tiresCond,
-            double airframeCond,
-            double avionicsCond,
-            int year,
-            double airframeHours)
-        {
-            if (purchasePrice <= 0.0) return 0.0;
+            double tableValue = TableValue(type, year, referenceYear);
+            if (tableValue <= 0.0) return 0.0;
 
             double cMotor = Math.Clamp(engineCond, 0.0, 100.0) / 100.0;
             double cAvionics = Math.Clamp(avionicsCond, 0.0, 100.0) / 100.0;
             double cEstrutura = ((Math.Clamp(airframeCond, 0.0, 100.0) + Math.Clamp(tiresCond, 0.0, 100.0)) / 2.0) / 100.0;
 
-            int currentYear = DateTime.UtcNow.Year;
-            int safeYear = year > 1900 ? year : 1995;
-            double fAno = Math.Clamp(1.0 - ((currentYear - safeYear) * 0.005), 0.70, 1.05);
-
             double weightedCondition = (0.45 * cMotor) + (0.30 * cAvionics) + (0.25 * cEstrutura);
-            double baseValue = purchasePrice * fAno * weightedCondition;
+            double baseValue = tableValue * weightedCondition;
 
             // Bônus Overhaul Zero Hora
             if (engineCond >= 95.0)
@@ -57,6 +62,12 @@ namespace FlightCareer.Domain.Economy
             }
 
             return Math.Round(Math.Max(5000.0, baseValue), 2);
+        }
+
+        public static double InstantSaleNet(double marketValue)
+        {
+            if (marketValue <= 0.0) return 0.0;
+            return Math.Round(marketValue * AircraftValuationRules.Default.InstantSaleRate, 2);
         }
     }
 }

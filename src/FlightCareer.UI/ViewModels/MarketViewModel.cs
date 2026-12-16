@@ -2,6 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FlightCareer.Application.Interfaces;
 using FlightCareer.Domain.Components;
+using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Parts;
 using FlightCareer.Domain.Repositories;
@@ -318,7 +319,7 @@ namespace FlightCareer.UI.ViewModels
                     var saleItems = new List<PlayerAircraftSaleItem>();
                     foreach (var a in pilot.Hangar)
                     {
-                        int year = a.PurchaseDate != default && a.PurchaseDate.Year > 1900 ? a.PurchaseDate.Year : 2018;
+                        int year = AircraftValuation.ResolveYear(a);
                         double baseVal = a.AircraftType != null
                             ? _marketService.CalculateBaseMarketValue(
                                 a.AircraftType,
@@ -484,7 +485,7 @@ namespace FlightCareer.UI.ViewModels
                 return;
             }
 
-            int year = aircraft.PurchaseDate != default && aircraft.PurchaseDate.Year > 1900 ? aircraft.PurchaseDate.Year : 2018;
+            int year = AircraftValuation.ResolveYear(aircraft);
             double grossValue = aircraft.AircraftType != null
                 ? _marketService.CalculateBaseMarketValue(
                     aircraft.AircraftType,
@@ -503,13 +504,14 @@ namespace FlightCareer.UI.ViewModels
                 grossValue = Math.Round(basePrice * (avgCondition / 100.0) * 0.9, 2);
             }
 
-            double brokerFee = Math.Round(grossValue * 0.08, 2);
-            double netAmount = Math.Round(grossValue - brokerFee, 2);
+            double netAmount = AircraftValuation.InstantSaleNet(grossValue);
+            double discount = Math.Round(grossValue - netAmount, 2);
+            int discountPct = AircraftValuationRules.Default.InstantSaleDiscountPercent;
 
             var confirm = Views.AppMessageBox.Show(
                 $"Confirmar a LIQUIDAÇÃO IMEDIATA da aeronave {aircraft.AircraftType?.Model} ({aircraft.Prefix})?\n\n" +
                 $"• Avaliação de Mercado Justo: ${grossValue:N2}\n" +
-                $"• Taxa de Corretagem (8%): -${brokerFee:N2}\n" +
+                $"• Desconto da venda imediata ({discountPct}%): -${discount:N2}\n" +
                 $"• Valor Líquido a Receber: ${netAmount:N2}\n\n" +
                 $"A aeronave será removida da frota da sua empresa com crédito imediato em conta.",
                 "Confirmação de Venda de Aeronave",

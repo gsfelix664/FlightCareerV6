@@ -4298,3 +4298,13 @@
 - Seguro passa a valer por tabela de modelo e ano de fabricação: B-39 e plano `docs/plans/valor-mercado-seguro.md` (com o B-35). Só documentação; a implementar.
 - Pouso fora do destino dá XP, sem pagamento e sem concluir a missão (`plans/xp-proficiencia.md`). Bônus IMC adiado.
 - Depois, a pedido do usuário, os 16 voos (compras, seguros, vendas) foram gravados no banco real, com backup; o C152 foi mantido como avião ativo. Isso substitui o "banco do usuário não alterado" da entrada anterior.
+
+
+## 2026-12-16 - Valor e seguro por ano de fabricação (B-35/B-39) (Gemini)
+
+- Tabela de avaliação por modelo e ano em `Infrastructure/Data/aircraft_valuation.json` e `Domain/Economy/AircraftValuationRules` (curva de idade até 50 anos com interpolação linear, fator 1,0 para modelos fora de linha, `instantSaleRate` 0,80 e anos padrão 1980 / 2012).
+- `AircraftValuation`: adicionados `TableValue`, `ResolveYear` e `InstantSaleNet`; `CalculateBaseMarketValue` passou a usar `TableValue` (removida a sobrecarga por `double purchasePrice`).
+- Banco: coluna `PilotAircraft.YearOfManufacture` (`DEFAULT 0`) com migração idempotente em `AppDbContext.EnsureSchemaUpdatedAsync` e preenchimento na compra (`MarketSimulationService`) e no C152 inicial (`CreatePilotViewModel`).
+- Seguro e venda: `PilotAircraftWrapper.HullValue` usa `AircraftValuation.TableValue`; venda imediata em `MarketViewModel`, `PlayerAircraftSaleItem` e `MarketView.xaml` atualizada para desconto de 20 % vindo da regra (anúncio aberto mantém 8 % de corretagem).
+- Reavaliação idempotente de anúncios NPC ativos em `MarketSimulationService.ProcessSimulationTicksAsync` (sem alterar anúncios do jogador).
+- Build (`0` erros) e testes (`FlightCareer.Tests` 2172/2172 e `FlightCareer.TestPilot.Tests` 185/185, incluindo 18 novos casos em `AircraftValuationTests`) verdes. Tela do app e MSFS não testados.

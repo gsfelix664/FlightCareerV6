@@ -1,0 +1,27 @@
+{
+  "ageCurve": [
+    { "age": 0, "factor": 1.00 },
+    { "age": 1, "factor": 0.92 },
+    { "age": 5, "factor": 0.77 },
+    { "age": 10, "factor": 0.61 },
+    { "age": 20, "factor": 0.47 },
+    { "age": 30, "factor": 0.36 },
+    { "age": 40, "factor": 0.28 },
+    { "age": 50, "factor": 0.20 }
+  ],
+  "instantSaleRate": 0.80,
+  "defaultYear": 2012,
+  "outOfProductionDefaultYear": 1980,
+  "outOfProductionModels": [
+    "Piper J-3 Cub",
+    "CAP-4",
+    "Cessna C152",
+    "Cessna 188 AGTruck",
+    "Cessna 207T Stationair",
+    "Beechcraft Bonanza V35",
+    "Piper PA28-236 Dakota",
+    "Cessna 404 Titan",
+    "DHC-6-300 Twin",
+    "A310"
+  ]
+}

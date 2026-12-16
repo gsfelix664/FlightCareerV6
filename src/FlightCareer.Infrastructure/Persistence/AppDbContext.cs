@@ -34,6 +34,10 @@ namespace FlightCareer.Infrastructure.Persistence
                 .Property(a => a.InsurancePlanId)
                 .HasDefaultValue("basic");
 
+            modelBuilder.Entity<PilotAircraft>()
+                .Property(a => a.YearOfManufacture)
+                .HasDefaultValue(0);
+
             modelBuilder.Entity<Pilot>()
                 .HasMany(p => p.Flights)
                 .WithOne(f => f.Pilot)
@@ -168,6 +172,7 @@ namespace FlightCareer.Infrastructure.Persistence
                 "ALTER TABLE PilotAircrafts ADD COLUMN Configuration TEXT DEFAULT 'Passageiro';",
                 "ALTER TABLE PilotAircrafts ADD COLUMN AvionicsCondition REAL DEFAULT 100.0;",
                 "ALTER TABLE PilotAircrafts ADD COLUMN InsurancePlanId TEXT DEFAULT 'basic';",
+                "ALTER TABLE PilotAircrafts ADD COLUMN YearOfManufacture INTEGER DEFAULT 0;",
                 "ALTER TABLE PilotAircrafts ADD COLUMN HoursUntilNext500hInspection REAL DEFAULT 500.0;",
                 "ALTER TABLE PilotAircrafts ADD COLUMN MagnetosCondition REAL DEFAULT 100.0;",
                 "ALTER TABLE PilotAircrafts ADD COLUMN OilCondition REAL DEFAULT 100.0;",

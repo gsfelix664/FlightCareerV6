@@ -90,6 +90,7 @@ namespace FlightCareer.UI.ViewModels
                     PilotId = pilot.Id,
                     AircraftTypeId = c152.Id,
                     PurchaseDate = DateTime.Now,
+                    YearOfManufacture = FlightCareer.Domain.Economy.AircraftValuationRules.Default.DefaultYearFor(c152.Model),
                     CurrentAirframeHours = CareerStart.DefaultStartingAirframeHours, // C152 padrão começa com horas
                     Prefix = generatedPrefix,
                     EngineCondition = 100,

@@ -10,6 +10,7 @@ namespace FlightCareer.Domain.Entities
         public Guid AircraftTypeId { get; set; }
         public AircraftType? AircraftType { get; set; }
         public DateTime PurchaseDate { get; set; }
+        public int YearOfManufacture { get; set; } = 0;
         public double CurrentAirframeHours { get; set; }
         public string Prefix { get; set; } = string.Empty;
         public double EngineCondition { get; set; } = 100;
