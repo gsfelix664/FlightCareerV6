@@ -249,6 +249,15 @@
     "recoverySeconds": 30.0
   },
 
+  // Pane por disjuntor (F-3b): causa sorteada; transitória = o rearme resolve, persistente = salta de novo.
+  // Valores estimados, a calibrar. Ainda sem efeito no jogo: falta o mapa elétrico por aeronave (F-3c).
+  "circuitBreakers": {
+    "transientChance": 0.5,
+    "retripMinSeconds": 2.0,
+    "retripMaxSeconds": 8.0,
+    "harnessDamageChance": 0.25   // por rearme além do primeiro
+  },
+
   "turbineDegradation": {
     "startHealthPct": 60,
     "maxN1LossPct": 5,
