@@ -725,8 +725,9 @@ namespace FlightCareer.Application.Simulation
                                             fail.Part.IsBroken = true;
                                             fail.Part.BrokenAtUtc = simulatedDate;
 
-                                            // Roteia dano do modo de falha para as peças do grupo (DamageGroup)
-                                            ApplyFailureDamage(fail.Kind, fail.Mode.Damage, parts, _partCatalog, mapping);
+                                            // B-28: só o dano colateral declarado (damageKind) atinge outras peças
+                                            if (fail.Mode.PartCollateralKind is ComponentKind collateral)
+                                                ApplyFailureDamage(collateral, fail.Mode.Damage, parts, _partCatalog, mapping);
 
                                             string? defectCode = DefectCatalog.CodeFor(fail.Mode.Effect, fail.Kind, critical: true);
                                             if (!string.IsNullOrEmpty(defectCode))

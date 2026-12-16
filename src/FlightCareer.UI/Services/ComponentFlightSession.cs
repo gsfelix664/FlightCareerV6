@@ -179,7 +179,7 @@ namespace FlightCareer.UI.Services
                     PartBreakSink?.Invoke(failure.Part.Id);
                     string partName = _partCatalog.Get(failure.Part.PartId)?.Name ?? failure.Part.PartId;
                     string desc = $"{failure.Mode.Description} ({partName})";
-                    ApplyMode(failure.Kind, failure.Mode, data, desc);
+                    ApplyMode(failure.Kind, failure.Mode, data, desc, failure.Mode.PartCollateralKind);
                     _failedKindsInFlight.Add(failure.Kind);
                 }
             }
@@ -294,13 +294,13 @@ namespace FlightCareer.UI.Services
         }
 
         private void ApplyMode(ComponentKind kind, FailureModeDefinition mode, SimTelemetry data) =>
-            ApplyMode(kind, mode, data, $"{mode.Description} ({ComponentName(kind)})");
+            ApplyMode(kind, mode, data, $"{mode.Description} ({ComponentName(kind)})", mode.DamageKind ?? kind);
 
-        private void ApplyMode(ComponentKind kind, FailureModeDefinition mode, SimTelemetry data, string customDescription)
+        private void ApplyMode(ComponentKind kind, FailureModeDefinition mode, SimTelemetry data, string customDescription, ComponentKind? damageTarget)
         {
-            if (mode.Damage > 0)
+            if (damageTarget.HasValue && mode.Damage > 0)
             {
-                ApplyDamage(mode.DamageKind ?? kind, mode.Damage);
+                ApplyDamage(damageTarget.Value, mode.Damage);
             }
 
             _actuator.Apply(mode.Effect, mode.EffectValue, data);

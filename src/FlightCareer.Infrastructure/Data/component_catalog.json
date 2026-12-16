@@ -8,6 +8,7 @@
   //   AlternatorOff, ElectricalFailure, VacuumFailure, PitotBlockage, StaticBlockage, FlapJam,
   //   BrakeFailureOneSide, BrakeFailureTotal, HydraulicFailure
   // "damage" = dano imediato em % quando a pane acontece (no próprio componente ou em "damageKind").
+  //   Em avião com peças (B-28): sem "damageKind", o dano fica só na peça que quebrou; com ele, atinge as peças desse grupo.
 
   "hazard": {
     "threshold": 20.0,          // Acima disto: só desgaste, nunca pane por desgaste
@@ -373,7 +374,7 @@
           "description": "Perda de geração elétrica. Barramento alimentado apenas pela bateria; reduza a carga elétrica." },
         { "id": "electrical.battery", "name": "Bateria fraca", "weight": 25, "critical": false, "effect": "None", "damage": 5,
           "description": "Bateria com baixa capacidade; partidas e reserva em pane de gerador comprometidas." },
-        { "id": "electrical.harness_fire", "name": "Curto no chicote elétrico", "weight": 15, "critical": true, "effect": "ElectricalFailure", "damage": 20,
+        { "id": "electrical.harness_fire", "name": "Curto no chicote elétrico", "weight": 15, "critical": true, "effect": "ElectricalFailure", "damage": 20, "damageKind": "Electrical",
           "description": "Curto-circuito de alta corrente com fumaça. Sistema elétrico perdido: pouso imediato." }
       ]
     },
