@@ -4234,3 +4234,9 @@
 - A chave "dano por estresse desligado no simulador" deixou de forçar a faixa severa; continua no diagnóstico.
 - 11 casos novos em `NativeOverstressBandTests.cs`. `FlightCareer.Tests` 2.128/2.128 e `FlightCareer.TestPilot.Tests` 179/179.
 - Piloto de teste, voo real do C152 de 14/12, antes × depois: no SR22 somem as inspeções de RPM e de CHT; no J-3 some a de CHT e fica a de RPM, correta (o voo chega a 2.600 RPM e o limite é 2.350). Auditoria 26 OK nos 4. Não testado no MSFS.
+
+## 2026-12-16 - Velas aquecedoras contadas por motor (B-29) (Claude)
+
+- `PartEventDeriver.CheckGlowPlugCycle`: contador e faixas emitidas passam a ser por motor. Com o contador único, no DA62 só o motor 1 levava o desgaste da partida e duas partidas contavam como quatro.
+- 1 teste novo em `WearRuleMetricCoverageTests.cs` (bimotor diesel, 3 partidas e `Reset`), que falha sem a correção. `FlightCareer.Tests` 2.129/2.129 e `FlightCareer.TestPilot.Tests` 179/179.
+- A série de 30 voos do DA62 não foi repetida (a telemetria adaptada de bimotor não foi guardada). Não testado no MSFS.

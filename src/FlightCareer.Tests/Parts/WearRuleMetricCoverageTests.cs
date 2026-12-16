@@ -340,6 +340,44 @@ namespace FlightCareer.Tests.Parts
         }
 
         [Fact]
+        public void GlowPlugCycles_TwinDiesel_CountsEachEngineSeparately()
+        {
+            // B-29: no DA62 o contador era um só; o motor 2 ficava sem desgaste e 2 partidas contavam como 4
+            var deriver = new PartEventDeriver();
+            var features = new[] { AircraftFeatures.Piston, AircraftFeatures.Diesel };
+
+            List<DerivedPartEvent> StartBothEngines()
+            {
+                var events = new List<DerivedPartEvent>();
+                void Step(double comb1, double start1, double comb2, double start2) =>
+                    events.AddRange(deriver.Update(CreateBaseFrame(new()
+                    {
+                        ["eng-combustion:1"] = comb1, ["eng-starter:1"] = start1,
+                        ["eng-combustion:2"] = comb2, ["eng-starter:2"] = start2
+                    }), 1.0, features));
+
+                Step(0, 0, 0, 0);
+                Step(0, 1, 0, 0);
+                Step(1, 1, 0, 0);
+                Step(1, 0, 0, 1);
+                Step(1, 0, 1, 1);
+                Step(1, 0, 1, 0);
+                return events.Where(e => e.MetricKey == WearRuleMetrics.GlowPlugCycles).ToList();
+            }
+
+            var bothAtOne = new[] { (1.0, (int?)1), (1.0, (int?)2) };
+            var bothAtThree = new[] { (3.0, (int?)1), (3.0, (int?)2) };
+
+            Assert.Equal(bothAtOne, StartBothEngines().Select(e => (e.Value, e.EngineIndex)));
+            Assert.Empty(StartBothEngines());
+            Assert.Equal(bothAtThree, StartBothEngines().Select(e => (e.Value, e.EngineIndex)));
+
+            // Reset zera os dois motores
+            deriver.Reset();
+            Assert.Equal(bothAtOne, StartBothEngines().Select(e => (e.Value, e.EngineIndex)));
+        }
+
+        [Fact]
         public void DryRunPumpMinutes_ThresholdsAndReset()
         {
             var deriver = new PartEventDeriver();
