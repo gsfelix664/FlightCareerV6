@@ -115,6 +115,18 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _gatekeeperSummaryBadgeBorder = "#1B4D3E";
         [ObservableProperty] private string _gatekeeperSummaryTextColor = "#00E676";
 
+        private double _simMtowLbs;
+        private AircraftWeightSpec? _lastPlanningWeights;
+
+        /// <summary>Peso vazio e MTOW do avião do Hangar (os do simulador só quando é o mesmo avião).</summary>
+        private AircraftWeightSpec PlanningWeights => AircraftWeightSpecs.ForPlanning(
+            _activeAircraftType != null
+                ? AircraftWeightSpecs.GetSpec(_activeAircraftType.Model, _activeAircraftType)
+                : new AircraftWeightSpec(HangarAircraftMtow > 0 ? HangarAircraftMtow : 2500.0, 1400.0),
+            IsAircraftMatching(AircraftTitle, HangarAircraftModel),
+            EmptyWeight,
+            _simMtowLbs);
+
         // Envelope W&B Dedicado
         [ObservableProperty] private double _towPercentage;
         public double TowMarginLbs => Math.Max(0, HangarAircraftMtow - CalculatedTotalWeight);
@@ -505,12 +517,20 @@ namespace FlightCareer.UI.ViewModels
                     GroundSpeed = data.GroundSpeed;
                     CurrentLocation = $"{data.Latitude:F4}, {data.Longitude:F4}";
 
-                    if (data.MaxGrossWeightLbs > 500)
-                    {
-                        HangarAircraftMtow = Math.Round(data.MaxGrossWeightLbs, 0);
-                    }
+                    _simMtowLbs = data.MaxGrossWeightLbs;
+                    bool sameAircraft = IsAircraftMatching(AircraftTitle, HangarAircraftModel);
+                    var planning = PlanningWeights;
+                    HangarAircraftMtow = planning.MtowLbs;
 
-                    CalculatedTotalWeight = TotalManifestWeight + FuelWeightLbs + data.EmptyWeightLbs;
+                    double plannedFuelLbs = sameAircraft ? FuelWeightLbs : HangarAircraftFuel * 6.0;
+                    CalculatedTotalWeight = TotalManifestWeight + plannedFuelLbs + planning.EmptyWeightLbs;
+
+                    // O aviso de MTOW é montado com as pernas: refaz quando os pesos mudam.
+                    if (planning != _lastPlanningWeights && !IsMonitoring)
+                    {
+                        _lastPlanningWeights = planning;
+                        _ = RebuildItineraryAndValidateAsync();
+                    }
                     UpdateConnectionStatus();
                     ValidatePreFlightConditions();
 
@@ -824,12 +844,11 @@ namespace FlightCareer.UI.ViewModels
 
                     double legPayload = (onboardPax * 170.0) + onboardCargo + 170.0; // +170 lbs Piloto
 
-                    double emptyW = EmptyWeight > 0
-                        ? EmptyWeight
-                        : (_activeAircraftType != null ? AircraftWeightSpecs.GetEmptyWeight(_activeAircraftType.Model, _activeAircraftType) : 1400.0);
+                    var weights = PlanningWeights;
+                    double emptyW = weights.EmptyWeightLbs;
                     double fuelW = HangarAircraftFuel > 0 ? (HangarAircraftFuel * 6.0) : 0.0;
                     double tow = emptyW + fuelW + legPayload;
-                    double mtow = HangarAircraftMtow > 0 ? HangarAircraftMtow : 2500.0;
+                    double mtow = weights.MtowLbs;
                     double mtowPct = Math.Round((tow / mtow) * 100.0, 1);
 
                     landings.Add(new BriefingLandingInput(
@@ -1705,12 +1724,11 @@ Localização: {HangarAircraftLocation}
 
         private void UpdateSelectedLegWbAndFuel()
         {
-            double oew = EmptyWeight > 0
-                ? EmptyWeight
-                : (_activeAircraftType != null ? AircraftWeightSpecs.GetEmptyWeight(_activeAircraftType.Model, _activeAircraftType) : 1400.0);
+            var weights = PlanningWeights;
+            double oew = weights.EmptyWeightLbs;
             double fuelGal = Math.Max(0.0, HangarAircraftFuel);
             double fuelLbs = Math.Round(fuelGal * 6.0, 0);
-            double mtow = HangarAircraftMtow > 0 ? HangarAircraftMtow : 2500.0;
+            double mtow = weights.MtowLbs;
             double payloadLbs = SelectedLeg?.LegPayloadLbs ?? TotalManifestWeight;
             double towLbs = oew + fuelLbs + payloadLbs;
 
