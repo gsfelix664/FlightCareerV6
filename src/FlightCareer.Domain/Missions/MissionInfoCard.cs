@@ -85,7 +85,7 @@ namespace FlightCareer.Domain.Missions
             string title = mission.Title?.Trim() ?? string.Empty;
             string storyText = string.IsNullOrWhiteSpace(mission.Description)
                 ? "Sem descrição do contrato."
-                : mission.Description.Trim();
+                : WithoutTypePrefix(mission.Description.Trim(), typeDisplay);
 
             string aircraftLine = FormatAircraft(aircraftPrefix, aircraftModel);
             string originLine = FormatAirport(mission.OriginICAO, originName);
@@ -117,6 +117,24 @@ namespace FlightCareer.Domain.Missions
                 DeadlineLine: deadlineLine);
         }
 
+        /// <summary>Título que só repete o nome do tipo, com ou sem o destino: "Tipo" ou "Tipo (SBGP)".</summary>
+        public static bool TitleRepeatsType(string? title, string? typeDisplay, string? destinationIcao)
+        {
+            string t = title?.Trim() ?? string.Empty;
+            string type = typeDisplay?.Trim() ?? string.Empty;
+            return t.Length == 0
+                || string.Equals(t, type, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(t, $"{type} ({destinationIcao?.Trim()})", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string WithoutTypePrefix(string text, string typeDisplay)
+        {
+            string prefix = typeDisplay + ":";
+            if (!text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return text;
+            string rest = text[prefix.Length..].TrimStart();
+            return rest.Length == 0 ? text : char.ToUpper(rest[0], PtBr) + rest[1..];
+        }
+
         private static string FormatAircraft(string? prefix, string? model)
         {
             string trimmedPrefix = prefix?.Trim() ?? string.Empty;
@@ -126,6 +144,9 @@ namespace FlightCareer.Domain.Missions
             string trimmedModel = model?.Trim() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(trimmedModel) || trimmedModel == "---")
                 return trimmedPrefix;
+
+            // O nome vindo do Hangar já pode trazer o prefixo: "Cessna C152 (PR-NMS)".
+            trimmedModel = trimmedModel.Replace($"({trimmedPrefix})", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
 
             return $"{trimmedPrefix} · {trimmedModel}";
         }

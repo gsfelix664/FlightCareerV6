@@ -214,7 +214,7 @@
                                                                 Background="#141C24" BorderBrush="#263545" BorderThickness="1" CornerRadius="6" Padding="8,7">
                                                             <StackPanel>
                                                                 <TextBlock Text="INFORMAÇÃO" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,0,0,5"/>
-                                                                <TextBlock Text="{Binding InfoCard.Title}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#F0F4F8" FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                                                                <TextBlock Visibility="{Binding ShowCardTitle, Converter={StaticResource BooleanToVisibilityConverter}}" Text="{Binding InfoCard.Title}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#F0F4F8" FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap" Margin="0,0,0,4"/>
                                                                 <TextBlock Text="{Binding InfoCard.StoryText}" TextWrapping="Wrap" FontSize="{StaticResource FontBody}" Foreground="#CBD5E1" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,0,0,7"/>
                                                                 <Border BorderBrush="#1F2B37" BorderThickness="0,1,0,0" Padding="0,6,0,0">
                                                                     <StackPanel>

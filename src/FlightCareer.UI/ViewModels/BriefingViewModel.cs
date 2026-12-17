@@ -787,7 +787,8 @@ namespace FlightCareer.UI.ViewModels
                     int onboardPax = plan.Onboard.Sum(m => m.PassengerCount);
                     double onboardCargo = plan.Onboard.Sum(m => m.CargoWeightLbs + m.LuggageWeightLbs);
                     int deliveredPax = plan.Delivered.Sum(m => m.PassengerCount);
-                    double deliveredCargo = plan.Delivered.Sum(m => m.CargoWeightLbs + m.LuggageWeightLbs);
+                    double deliveredCargo = plan.Delivered.Sum(m => m.CargoWeightLbs);
+                    double deliveredLuggage = plan.Delivered.Sum(m => m.LuggageWeightLbs);
                     decimal reward = plan.Delivered.Sum(m => (decimal)m.RewardMoney);
                     string fallbackTitle = "Escala Técnica / Translado";
 
@@ -810,12 +811,13 @@ namespace FlightCareer.UI.ViewModels
                     else
                     {
                         // Navigation
-                        if (deliveredPax > 0 && deliveredCargo > 0)
-                            actionText = $"↳ Desembarque: {deliveredPax} PAX e {deliveredCargo:N0} lbs carga em {plan.To}";
-                        else if (deliveredPax > 0)
-                            actionText = $"↳ Desembarque: {deliveredPax} PAX em {plan.To}";
+                        string loadText = MissionInfoCardBuilder.Load(deliveredCargo, deliveredLuggage, null);
+                        if (deliveredPax > 0)
+                            actionText = $"↳ Desembarque em {plan.To}: {deliveredPax} PAX · {loadText}";
                         else if (deliveredCargo > 0)
-                            actionText = $"↳ Entrega: {deliveredCargo:N0} lbs de carga em {plan.To}";
+                            actionText = $"↳ Entrega em {plan.To} · {loadText}";
+                        else if (plan.Delivered.Count > 0)
+                            actionText = $"↳ Chegada em {plan.To} · {loadText}";
                         else
                             actionText = $"↳ Escala técnica / Trânsito em {plan.To}";
                     }

@@ -163,6 +163,30 @@ public class MissionInfoCardTests
         Assert.Equal("Validade do contrato até 30/11/2026 14:00", card.DeadlineLine);
     }
 
+    [Fact]
+    public void Build_NaoRepeteTipoNemPrefixo()
+    {
+        var mission = CreateSampleMission();
+        mission.SubId = "translado_manutencao";
+        mission.Description = "Translado para Manutenção / Revisão: voo de SDLU para SBGP.";
+
+        var card = MissionInfoCardBuilder.Build(mission, "PR-NMS", "Cessna C152 (PR-NMS)", 110, null, null);
+
+        Assert.Equal("Voo de SDLU para SBGP.", card.StoryText);
+        Assert.Equal("PR-NMS · Cessna C152", card.AircraftLine);
+    }
+
+    [Theory]
+    [InlineData("Translado", true)]
+    [InlineData("Translado (SBGP)", true)]
+    [InlineData("", true)]
+    [InlineData("Translado urgente", false)]
+    [InlineData("Translado (SBSP)", false)]
+    public void TitleRepeatsType_SoQuandoNaoAcrescentaNada(string title, bool expected)
+    {
+        Assert.Equal(expected, MissionInfoCardBuilder.TitleRepeatsType(title, "Translado", "SBGP"));
+    }
+
     private static Mission CreateSampleMission() => new()
     {
         Id = Guid.NewGuid(),

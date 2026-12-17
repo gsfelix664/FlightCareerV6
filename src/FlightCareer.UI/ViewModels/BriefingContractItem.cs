@@ -20,6 +20,7 @@ namespace FlightCareer.UI.ViewModels
         public string DestinationICAO => Mission.DestinationDisplayIdent;
         public string WeightDisplay { get; }
         public string SummaryLine { get; }
+        public bool ShowCardTitle { get; }
         public string RewardDisplay => Mission.RewardMoney.ToString("C0");
         public MissionInfoCard? InfoCard { get; }
         public IReadOnlyList<MissionCoordinatePoint> CoordinatePoints { get; }
@@ -40,9 +41,12 @@ namespace FlightCareer.UI.ViewModels
             Mission = mission;
             FlightTypeDisplay = flightTypeDisplay;
             WeightDisplay = string.Create(PtBr, $"{mission.PayloadLbs:N0} lbs");
+            bool titleRepeatsType = MissionInfoCardBuilder.TitleRepeatsType(mission.Title, flightTypeDisplay, mission.DestinationICAO);
             SummaryLine = !string.IsNullOrWhiteSpace(mission.CargoName)
                 ? mission.CargoName
-                : (!string.IsNullOrWhiteSpace(mission.Title) ? mission.Title : flightTypeDisplay);
+                : (!titleRepeatsType ? mission.Title : infoCard?.LoadLine ?? flightTypeDisplay);
+            // O tipo já está na etiqueta e o título pode já estar na linha de resumo.
+            ShowCardTitle = !titleRepeatsType && SummaryLine != mission.Title;
             InfoCard = infoCard;
             CoordinatePoints = coordinatePoints ?? Array.Empty<MissionCoordinatePoint>();
             _isExpanded = isExpanded;

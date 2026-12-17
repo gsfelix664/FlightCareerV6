@@ -4361,3 +4361,9 @@
 - O quadro deixa de ter número fixo: varia ±1/6 por aeroporto e por dia, em todos os tiers (`MissionBoardSize`). Tier 3: de 50 a 70.
 - Saíram do quadro os botões "✓" (marcar todos) e "METAR", a pedido do usuário. O METAR continua automático, a cada 5 minutos e ao recarregar o quadro.
 - Não conferido na tela.
+
+## 2026-12-17 - Textos de carga, bagagem e contrato aceito (Claude)
+
+- Quadro, chip da missão e perna do briefing usam o mesmo texto do cartão de informações (`MissionInfoCardBuilder.Load`): carga e bagagem separadas. Antes, 15 lb de bagagem da tripulação apareciam como "0 lbs Carga Útil", "15 lbs Carga" e "Entrega: 15 lbs de carga".
+- Contrato aceito: o nome do tipo aparece só na etiqueta quando título e descrição apenas o repetem; o prefixo da aeronave não sai mais duas vezes.
+- Pesos e cálculos não mudaram. Telas não conferidas no app.
