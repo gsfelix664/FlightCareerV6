@@ -163,7 +163,7 @@ public class ManifestRulesTests
     }
 
     [Fact]
-    public void Catalogo_ExclusiveCabin_Exatamente22Ids()
+    public void Catalogo_ExclusiveCabin_Exatamente24Ids()
     {
         var expected = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -188,7 +188,9 @@ public class ManifestRulesTests
             "uti_inter_hospitalar",
             "medevac_remoto",
             "uti_longa_distancia",
-            "paraquedismo"
+            "paraquedismo",
+            "translado_manutencao",
+            "ferry_permit"
         };
 
         var actual = MissionCatalog.Shared.Missions.Values
@@ -196,8 +198,37 @@ public class ManifestRulesTests
             .Select(m => m.Id)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        Assert.Equal(22, actual.Count);
+        Assert.Equal(24, actual.Count);
         Assert.True(expected.SetEquals(actual));
+    }
+
+    [Theory]
+    [InlineData("translado_manutencao", "ferry_posicionamento", true)] // caso real: SDLU → SBGP + SDLU → SDAM
+    [InlineData("ferry_posicionamento", "ferry_posicionamento", true)]
+    [InlineData("translado_manutencao", "carga_paletizada", true)]
+    [InlineData("ferry_permit", "carga_paletizada", true)]
+    [InlineData("ferry_posicionamento", "carga_paletizada", false)]
+    public void CheckLegs_Translados_BloqueiaCombinacaoIncompativel(string subA, string subB, bool blocked)
+    {
+        var a = MakeMission(subId: subA, title: "A", pax: 0, payloadLbs: 15, origin: "SDLU", dest: "SBGP");
+        var b = MakeMission(subId: subB, title: "B", pax: 0, payloadLbs: 13, origin: "SDLU", dest: "SDAM");
+        var limits = AircraftLoadLimits.From(maxPax: 1, maxPayloadLbs: 530, configuration: null, hasConvertibleCabin: false);
+
+        var issues = ManifestRules.CheckLegs(BriefingLegPlanner.Plan(new[] { a, b }, "SDLU"), limits);
+
+        Assert.Equal(blocked, ManifestRules.Blocking(issues).Count > 0);
+        Assert.DoesNotContain(issues, i => i.Message.Contains("instrução"));
+    }
+
+    [Theory]
+    [InlineData("translado_manutencao")]
+    [InlineData("ferry_permit")]
+    [InlineData("ferry_posicionamento")]
+    public void CheckLoad_TransladoSozinho_SemAviso(string subId)
+    {
+        var limits = AircraftLoadLimits.From(maxPax: 1, maxPayloadLbs: 530, configuration: null, hasConvertibleCabin: false);
+
+        Assert.Empty(ManifestRules.CheckLoad(new[] { MakeMission(subId: subId, pax: 0, payloadLbs: 15) }, limits));
     }
 
     [Fact]
@@ -431,7 +462,7 @@ public class ManifestRulesTests
     }
 
     [Fact]
-    public void Catalogo_ExclusiveBlocking_Exatamente9Ids()
+    public void Catalogo_ExclusiveBlocking_Exatamente11Ids()
     {
         var expected = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -443,7 +474,9 @@ public class ManifestRulesTests
             "adaptacao_noturna",
             "cheque",
             "instrucao_stol",
-            "check_flight"
+            "check_flight",
+            "translado_manutencao",
+            "ferry_permit"
         };
 
         var blockingDefs = MissionCatalog.Shared.Missions.Values
@@ -452,7 +485,7 @@ public class ManifestRulesTests
 
         var actual = blockingDefs.Select(m => m.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        Assert.Equal(9, actual.Count);
+        Assert.Equal(11, actual.Count);
         Assert.True(expected.SetEquals(actual));
         Assert.All(blockingDefs, m => Assert.True(m.ExclusiveCabin, $"{m.Id} deveria também ter ExclusiveCabin=true"));
     }

@@ -4367,3 +4367,15 @@
 - Quadro, chip da missão e perna do briefing usam o mesmo texto do cartão de informações (`MissionInfoCardBuilder.Load`): carga e bagagem separadas. Antes, 15 lb de bagagem da tripulação apareciam como "0 lbs Carga Útil", "15 lbs Carga" e "Entrega: 15 lbs de carga".
 - Contrato aceito: o nome do tipo aparece só na etiqueta quando título e descrição apenas o repetem; o prefixo da aeronave não sai mais duas vezes.
 - Pesos e cálculos não mudaram. Telas não conferidas no app.
+
+## 2026-12-17 - Aviso falso de MTOW com outro avião no simulador (Claude)
+
+- O briefing somava o peso vazio do avião carregado no MSFS (C172) ao planejamento do avião do Hangar (C152) e comparava com o MTOW errado. Agora `AircraftWeightSpecs.ForPlanning` só usa os pesos do simulador quando é o mesmo avião; senão, os oficiais.
+- O aviso é refeito quando os pesos mudam (antes ficava o texto antigo), exceto durante o monitoramento.
+- Testes: `PlanningWeightsTests`. Não testado no MSFS.
+
+## 2026-12-17 - Translados não dividem o mesmo voo (Claude)
+
+- Decisão do usuário: translado para manutenção e translado com restrição técnica não aceitam outro contrato junto; posicionamento aceita passageiros e carga, mas não outro translado. Bloqueia no aceite e ao iniciar o voo.
+- A janela de bloqueio passa a se chamar "Contratos Incompatíveis (NO-GO)", porque não é mais só instrução.
+- Pares já aceitos continuam na lista, mas o voo só inicia depois de descartar um deles. Não testado na tela nem no MSFS.

@@ -1061,8 +1061,8 @@ namespace FlightCareer.UI.ViewModels
                     if (blocking.Count > 0)
                     {
                         Views.AppMessageBox.Show(
-                            $"{ManifestRules.FormatWarning(blocking)}\n\nVoe a instrução separada dos contratos de passageiro ou carga.",
-                            "Voo de Instrução (NO-GO)",
+                            $"{ManifestRules.FormatWarning(blocking)}\n\nVoe esses contratos separadamente.",
+                            "Contratos Incompatíveis (NO-GO)",
                             System.Windows.MessageBoxButton.OK,
                             System.Windows.MessageBoxImage.Error);
                         return;
@@ -1256,8 +1256,8 @@ namespace FlightCareer.UI.ViewModels
                     if (flightBlocking.Count > 0)
                     {
                         Views.AppMessageBox.Show(
-                            $"{ManifestRules.FormatWarning(flightBlocking)}\n\nVoe a instrução separada dos contratos de passageiro ou carga.",
-                            "Voo de Instrução (NO-GO)",
+                            $"{ManifestRules.FormatWarning(flightBlocking)}\n\nVoe esses contratos separadamente.",
+                            "Contratos Incompatíveis (NO-GO)",
                             System.Windows.MessageBoxButton.OK,
                             System.Windows.MessageBoxImage.Error);
                         return;
