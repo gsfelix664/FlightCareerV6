@@ -175,9 +175,12 @@ namespace FlightCareer.UI.ViewModels
         public string RequiredPhaseTooltip => RequiredPhase.GetDisplayName();
 
         // Metadados Formatados para a Tabela e Cards Operacionais
+        // Mesmo texto do cartão de informações: carga e bagagem aparecem separadas.
+        private string LoadText => MissionInfoCardBuilder.Load(CargoWeightLbs, LuggageWeightLbs, null);
+
         public string PayloadFormatted => PassengerCount > 0 
             ? $"{PassengerCount} PAX • {PayloadLbs:N0} lbs" 
-            : $"{PayloadLbs:N0} lbs Carga";
+            : LoadText;
 
         public string MinRunwayDisplay => DestTier switch
         {
@@ -193,8 +196,8 @@ namespace FlightCareer.UI.ViewModels
         public string FlightRulesColor => WeatherCategory == "IFR" ? "#FF5252" : "#00E676";
 
         public string CargoPaxDetailChip => PassengerCount > 0 
-            ? $"👥 {PassengerCount} Passageiro(s) • {LuggageWeightLbs:N0} lbs bagagem" 
-            : $"📦 {CargoWeightLbs:N0} lbs Carga Útil";
+            ? $"👥 {PassengerCount} Passageiro(s) • {LoadText}" 
+            : $"📦 {LoadText}";
 
         // Estimativas de Pré-Despacho (calculadas com a aeronave ativa)
         [ObservableProperty] private string _eteFormatted = "--";
