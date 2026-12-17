@@ -4355,3 +4355,9 @@
 - `SimVarProbe circuits` rodado pelo simulador: C152 (33 circuitos) e C172 G1000 (44). Mapas e pendências em `plans/iluminacao-panes-disjuntor.md` § 3. Sem mudança de código.
 - C172 G1000: o disjuntor do flap salta no cockpit, o flap para e o clique do piloto é lido em `CIRCUIT BREAKER PULLED:10`. C152: o usuário não conseguiu ver nem mexer no disjuntor.
 - Decisão do usuário: avião sem disjuntor clicável não tem rearme; a pane dura até o reparo no Hangar.
+
+## 2026-12-17 - Quantidade variável de contratos e botões do quadro (COTA-QUADRO) (Claude)
+
+- O quadro deixa de ter número fixo: varia ±1/6 por aeroporto e por dia, em todos os tiers (`MissionBoardSize`). Tier 3: de 50 a 70.
+- Saíram do quadro os botões "✓" (marcar todos) e "METAR", a pedido do usuário. O METAR continua automático, a cada 5 minutos e ao recarregar o quadro.
+- Não conferido na tela.

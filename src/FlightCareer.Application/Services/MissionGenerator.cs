@@ -185,15 +185,8 @@ namespace FlightCareer.Application.Services
             if (currentAirport.Tier < 1 || currentAirport.Tier > 4)
                 return currentMktMissions;
 
-            // Cota de missões visíveis proporcional ao porte do aeroporto
-            int targetCount = currentAirport.Tier switch
-            {
-                1 => 200, // Grandes Hubs Internacionais (mínimo de 200 missões ativas)
-                2 => 120, // Regionais Médios / Capitais Estaduais / Polos de Instrução
-                3 => 60,  // Municipais / Interior / Aeroclubes Locais
-                4 => 25,  // Pistas Remotas / Não Pavimentadas / Fazendas
-                _ => 25
-            };
+            // Cota do dia: média pelo porte do aeroporto, com variação por aeroporto e dia
+            int targetCount = MissionBoardSize.ForDay(currentAirport.ICAO, currentAirport.Tier, now);
 
             if (currentMktMissions.Count < targetCount)
             {
@@ -2758,14 +2751,7 @@ namespace FlightCareer.Application.Services
                 return new List<Mission>();
 
             hubService ??= new HubDataService();
-            int targetCount = countOverride ?? currentAirport.Tier switch
-            {
-                1 => 200,
-                2 => 120,
-                3 => 60,
-                4 => 25,
-                _ => 25
-            };
+            int targetCount = countOverride ?? MissionBoardSize.Average(currentAirport.Tier);
 
             IReadOnlyList<AirportCandidate> candidates;
             Runway? originRunway;
