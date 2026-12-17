@@ -4349,3 +4349,9 @@
 - B-36: o saldo é relido ao abrir o Mercado, porque a venda com o app fechado credita por outro contexto.
 - B-32: a vigilância dos motores 2 a 4 só roda com leitura nova; com leitura velha reenviaria o TOGGLE e repararia o motor.
 - Vereditos em `docs/reviews/B-36-revisao.md` e `B-32-revisao.md`.
+
+## 2026-12-17 - Mapa elétrico do C152 e do C172 G1000 no MSFS (F-3) (Claude)
+
+- `SimVarProbe circuits` rodado pelo simulador: C152 (33 circuitos) e C172 G1000 (44). Mapas e pendências em `plans/iluminacao-panes-disjuntor.md` § 3. Sem mudança de código.
+- C172 G1000: o disjuntor do flap salta no cockpit, o flap para e o clique do piloto é lido em `CIRCUIT BREAKER PULLED:10`. C152: o usuário não conseguiu ver nem mexer no disjuntor.
+- Decisão do usuário: avião sem disjuntor clicável não tem rearme; a pane dura até o reparo no Hangar.

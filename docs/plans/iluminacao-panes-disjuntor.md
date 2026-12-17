@@ -55,6 +55,12 @@ São duas panes diferentes, com causa, sintoma, procedimento e reparo diferentes
 - Aeronave sem o mapa: a pane cai no efeito atual (ou só no app, `effect: None`). Nunca chutar índice.
 
 - **F-3b entregue (2026-12-16):** `Domain/Components/CircuitBreakerFault.cs` (falha transitória ou persistente, salto em segundos, dano no chicote por rearme insistente) e bloco `circuitBreakers` em `component_catalog.json`. Só lógica pura: nada chama a classe ainda. Valores **estimados**, a confirmar pelo usuário: 50 % transitória, salta em 2 a 8 s, 25 % de dano por rearme além do 1º. Falta o `electricalMap` para a F-3c.
+- **Levantamento do C152 padrão (MSFS 2024, 2026-12-17):** 33 circuitos; `CIRCUIT BREAKER PULLED:n` gravável em 18 e `CIRCUIT CONNECTION ON:n` nos 33; tudo restaurado. Mapa: generalPanel 1, flapMotor 5, navLight 6, beacon 7, landingLight 8, taxiLight 9, strobe 10, panelLight 11, cabinLight 15, transponder 18, markerBeacon 19, nav 20, com 21, nav2 24, com2 25, adfDme 28, autopilot 30. Pendentes: 17, 22 e 23 (ambíguos) e o pitot (não identificado). Dados em `%LocalAppData%\FlightCareer\probe-logs\20261217-0631-circuits-Cessna_C152`.
+- **Disjuntor do cockpit no C152:** com `--pull 5` a SimVar ficou em 1, mas o usuário não viu o disjuntor saltado nem conseguiu mexer nele. A provar ainda: se o flap para mesmo com o circuito 5 aberto.
+- **Levantamento do C172 G1000 (`C172SP G1000 Passengers`, 2026-12-17):** 44 circuitos; breaker gravável em 15, connection nos 44; tudo restaurado. Mapa: gearMotor 1 (o C172 tem trem fixo: não usar), generalPanel 7, flapMotor 10, navLight 13/14/15, beacon 16, landingLight 17, taxiLight 18, strobe 19/20, cabinLight 27/28, pedestalLight 29, avionics 30/31, transponder 32, markerBeacon 33, nav 34, nav2 35, com 36, com2 37, autopilot 39. Breaker gravável: 3, 4, 6, 8, 10, 11, 16, 17, 32, 35, 36, 37, 38, 39, 41 (nos outros, só connection). Pendentes: PFD, MFD, ADC/AHRS (pitot e bomba: abaixo). **O usuário viu os disjuntores do cockpit saltarem** durante a varredura; rearme por clique provado (abaixo). Dados em `%LocalAppData%\FlightCareer\probe-logs\20261217-0643-circuits-C172SP_G1000_Passengers`.
+- **Rearme provado no C172 G1000 (`--pull 10`, 2026-12-17):** com o disjuntor saltado o flap não se moveu; o clique do usuário no cockpit levou `CIRCUIT BREAKER PULLED:10` de 1 a 0 e o flap voltou (~5,9 A). Logo, a SimVar serve para detectar o rearme do piloto. No C152 o corte do flap pelo circuito 5 continua sem teste.
+- **C172 G1000, circuitos achados pelas chaves (só leitura, 2026-12-17):** pitotHeat 8 (estava ligado com o pitot e desligado sem ele), fuelPump 11. Uma chave AVIONICS BUS (pelo conjunto, a BUS 2) corta 3, 31, 32, 33, 35, 37, 38, 39 e 40; a outra não foi registrada. O `elecAvionicsCircuitIndex` 3 do perfil fica nesse barramento: serve como sensor de "aviônicos ligados", mas não é o circuito do tipo AVIONICS (30 e 31); não usar o 3 como alvo de pane.
+- **Limite da sonda:** a varredura não identifica pitot (a evidência `CIRCUIT PITOT HEAT ON` não mudou ao abrir o circuito) nem bomba, PFD, MFD e ADC/AHRS (sem SimVar de evidência no `CircuitTypeCatalog`). Alternativa que funcionou: `--read-only` repetido, mexendo em uma chave por vez. Fazer isso no C152 para o pitot.
 
 ## 4. Atuação no sim (UI/Services)
 - Novos valores em `FailureEffect` (ex.: `CircuitOff`, `BreakerPulled`, `LineOpen`) com o alvo (chave do `electricalMap`). Tratamento no `SimFailureActuator`; persistência pelo `PersistentFailureService` (discrepância entre voos, modo vigia).
@@ -98,6 +104,9 @@ São duas panes diferentes, com causa, sintoma, procedimento e reparo diferentes
 **Decididas pelo usuário (2026-12-13):**
 - **4. Flap com duas panes** (§ 2.1 confirmada): elétrica (o disjuntor do motor do flap salta; reparo barato; só em avião com o circuito mapeado) e mecânica (travamento atual; reparo caro).
 - **5. Rearme conforme a causa:** sorteio; transitória = o rearme resolve; persistente = salta de novo em segundos; insistir depois disso traz risco de dano maior na fiação. Confirma a decisão de 2026-11-16 (`sensor-research/eventos-eletricos.md` § 4.1).
+
+**Decidida pelo usuário (2026-12-17):**
+- **6. Avião sem disjuntor clicável no cockpit (ex.: C152 padrão): sem rearme.** Nada de botão no HUD; a pane elétrica dura até o reparo no Hangar, sem o sorteio transitória × persistente. A decisão 5 vale só onde o disjuntor do cockpit funciona; o perfil da aeronave precisa dizer qual é o caso.
 
 ## 8. Testes previstos
 - `ElectricalMap_SemMapa_UsaEfeitoAtual`.

@@ -1,12 +1,13 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-16 (109ª sessão, pendências P3 do backlog), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** nenhum bug aberto no BACKLOG. Feitos hoje: B-21, B-32, B-33, B-34, B-36, B-37, B-38, B-40, F-3b (disjuntor só em lógica pura, sem efeito no jogo) e H-4h. Testes 2204 + 201; nada testado no MSFS nem nas telas. O banco real migra na próxima abertura do app (tabela `MarketStates`, coluna `AircraftDefects.EngineIndex`, anos dos anúncios NPC). Banco real antes dos 16 voos: `flightcareer-backup-20261216-antes-16-voos.db`, ao lado do banco do UI.
+**Última atualização:** 2026-12-17 (110ª sessão, mapa elétrico no MSFS), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** nenhum bug aberto no BACKLOG. Em 17/12 só documentos: C152 e C172 G1000 mapeados no MSFS (F-3). Feitos em 16/12: B-21, B-32, B-33, B-34, B-36, B-37, B-38, B-40, F-3b (disjuntor só em lógica pura, sem efeito no jogo) e H-4h. Testes 2204 + 201; nada testado no MSFS nem nas telas. O banco real migra na próxima abertura do app (tabela `MarketStates`, coluna `AircraftDefects.EngineIndex`, anos dos anúncios NPC). Banco real antes dos 16 voos: `flightcareer-backup-20261216-antes-16-voos.db`, ao lado do banco do UI.
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 ## Próxima tarefa
-1. **No MSFS (usuário), C152 e C172 G1000:** solo, freio, motor cortado, bateria/aviônicos/luzes/pitot ligados: `dotnet run --project src/FlightCareer.SimVarProbe -- circuits --read-only`, depois sem `--read-only`; por fim `--pull <n>` num circuito mapeado, rearmando no cockpit 3D (ver se `Pulled` volta a 0). Saída em `%LocalAppData%\FlightCareer\probe-logs\`. Com os mapas: gravar `electricalMap` nos perfis e seguir para a F-3c (`plans/iluminacao-panes-disjuntor.md`; todas as decisões tomadas na § 7).
+1. **F-3c (código, Opus para a spec):** `electricalMap` nos perfis do C152 e do C172 G1000, campo que diz se o disjuntor do cockpit é clicável (C172 sim, C152 não) e atuação no `SimFailureActuator` usando o `CircuitBreakerFault`. Mapas, limites e decisões: `plans/iluminacao-panes-disjuntor.md` §§ 3, 4 e 7. No C152 não há rearme (decisão 6).
+   **No MSFS, quando der (usuário):** C152, ver se o flap para com `--pull 5` e achar o circuito do pitot (ligar/desligar a chave com `circuits --read-only`).
 2. **Confirmar com o usuário (estimativas, sem fonte conferida):** anos de produção por modelo (`aircraft_valuation.json` › `productionYears`) e valores do disjuntor (`component_catalog.json` › `circuitBreakers`: 50 % transitória, salta em 2 a 8 s, 25 % de dano por rearme além do 1º).
 3. Sem o MSFS: só funcionalidades (`F-n` do BACKLOG) ou as decisões abertas do fim do BACKLOG.
 ## Conferir no voo (MSFS)

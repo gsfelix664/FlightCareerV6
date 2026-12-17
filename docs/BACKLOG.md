@@ -58,7 +58,7 @@
 | ID | Item | Onde |
 |---|---|---|
 | F-1 | **Piloto de teste sem interface**: H-1 e H-2 prontos (2026-12-06: `FlightCareer.TestPilot replay`, voo 1 pago e auditado). Faltam H-3 (mutações e caos com semente) e H-4 (gerador sintético e lote `fuzz`). A TP-0 fica só para ver o voo na tela | `plans/piloto-teste-automatico.md` § 10 |
-| F-3 | Panes por disjuntor/circuito, mapa elétrico, flap elétrico × mecânico. **F-3a pronta** (2026-12-13: `SimVarProbe circuits`); **F-3b pronta** (2026-12-16: disjuntor só em lógica pura, sem efeito no jogo; valores estimados); falta rodar o `circuits` no MSFS (C152, C172) e a atuação (F-3c) | `plans/iluminacao-panes-disjuntor.md` |
+| F-3 | Panes por disjuntor/circuito, mapa elétrico, flap elétrico × mecânico. **F-3a pronta** (2026-12-13: `SimVarProbe circuits`); **F-3b pronta** (2026-12-16: disjuntor só em lógica pura, sem efeito no jogo; valores estimados); **C152 e C172 G1000 mapeados no MSFS** (2026-12-17, § 3 do plano); falta a atuação com o `electricalMap` nos perfis (F-3c) | `plans/iluminacao-panes-disjuntor.md` |
 | F-4 | Perda de desempenho na faixa amarela (depende do teste § 3) | `plans/perda-desempenho-amarelo.md` § 2 |
 | F-5 | Peças: perda econômica F4.2b/F4.3; MEL, calendário 24 meses, cascatas, TBO, top overhaul | `plans/pecas-desgaste-falhas.md`, `pecas-sugestoes-usuario.md` |
 | F-6 | Taxas/solo F2–F4 (GPU, degelo, pushback) | `plans/taxas-aeroporto-servicos-solo.md` § 5 |
