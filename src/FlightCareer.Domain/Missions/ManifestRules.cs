@@ -80,6 +80,21 @@ public static class ManifestRules
         return (catalog ?? MissionCatalog.Shared).Get(m.SubId)?.ExclusiveBlocking == true;
     }
 
+    /// <summary>
+    /// Translado: o contrato entrega a própria aeronave (posicionamento, oficina ou permissão especial),
+    /// por isso dois translados não cabem no mesmo voo.
+    /// </summary>
+    public static bool IsFerry(Mission m, MissionCatalog? catalog = null)
+    {
+        if (m == null || string.IsNullOrWhiteSpace(m.SubId))
+            return false;
+
+        var def = (catalog ?? MissionCatalog.Shared).Get(m.SubId);
+        return def != null
+            && string.Equals(def.PayFamily, "translado", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(def.Generator, "check_flight", StringComparison.OrdinalIgnoreCase);
+    }
+
     public static IReadOnlyList<ManifestIssue> CheckLoad(
         IReadOnlyList<Mission> onboard,
         AircraftLoadLimits limits,
@@ -146,7 +161,14 @@ public static class ManifestRules
             if (firstBlocking != null)
             {
                 string titulo = string.IsNullOrWhiteSpace(firstBlocking.Title) ? "Contrato" : firstBlocking.Title.Trim();
-                string msg = $"{prefix}'{titulo}' é voo de instrução/cheque e não pode levar passageiros nem carga de outros contratos.";
+                string msg = IsFerry(firstBlocking, catalog)
+                    ? $"{prefix}'{titulo}' entrega a própria aeronave e não pode dividir o voo com outros contratos."
+                    : $"{prefix}'{titulo}' é voo de instrução/cheque e não pode levar passageiros nem carga de outros contratos.";
+                issues.Add(new ManifestIssue(ManifestIssueKind.ExclusiveCabin, legNumber, safeFrom, safeTo, msg, IsBlocking: true));
+            }
+            else if (items.Count(m => IsFerry(m, catalog)) >= 2)
+            {
+                string msg = $"{prefix}dois translados não cabem no mesmo voo: cada um entrega a própria aeronave no destino.";
                 issues.Add(new ManifestIssue(ManifestIssueKind.ExclusiveCabin, legNumber, safeFrom, safeTo, msg, IsBlocking: true));
             }
             else

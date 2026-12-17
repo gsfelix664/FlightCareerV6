@@ -4373,3 +4373,9 @@
 - O briefing somava o peso vazio do avião carregado no MSFS (C172) ao planejamento do avião do Hangar (C152) e comparava com o MTOW errado. Agora `AircraftWeightSpecs.ForPlanning` só usa os pesos do simulador quando é o mesmo avião; senão, os oficiais.
 - O aviso é refeito quando os pesos mudam (antes ficava o texto antigo), exceto durante o monitoramento.
 - Testes: `PlanningWeightsTests`. Não testado no MSFS.
+
+## 2026-12-17 - Translados não dividem o mesmo voo (Claude)
+
+- Decisão do usuário: translado para manutenção e translado com restrição técnica não aceitam outro contrato junto; posicionamento aceita passageiros e carga, mas não outro translado. Bloqueia no aceite e ao iniciar o voo.
+- A janela de bloqueio passa a se chamar "Contratos Incompatíveis (NO-GO)", porque não é mais só instrução.
+- Pares já aceitos continuam na lista, mas o voo só inicia depois de descartar um deles. Não testado na tela nem no MSFS.
