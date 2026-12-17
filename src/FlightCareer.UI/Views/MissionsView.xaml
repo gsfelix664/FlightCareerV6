@@ -170,21 +170,6 @@
                                     <Border Width="3" Height="14" Background="#00E5FF" CornerRadius="1.5" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                     <TextBlock Text="CONTRATOS" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center"/>
                                 </StackPanel>
-
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                    <Button Command="{Binding ToggleSelectAllBatchCommand}" ToolTip="Marcar / Desmarcar todos" Background="Transparent" BorderThickness="0" Cursor="Hand" Padding="6,2" Margin="0,0,6,0" VerticalAlignment="Center">
-                                        <TextBlock Text="✓" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="#00E5FF"/>
-                                    </Button>
-                                    <Button Content="🔄 METAR" Command="{Binding RefreshMetarsCommand}" ToolTip="Atualizar METARs reais ao vivo da NOAA" Background="#141C24" Foreground="#00E5FF" BorderBrush="#00E5FF" BorderThickness="1" Padding="8,4" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Cursor="Hand" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center">
-                                        <Button.Template>
-                                            <ControlTemplate TargetType="Button">
-                                                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
-                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                </Border>
-                                            </ControlTemplate>
-                                        </Button.Template>
-                                    </Button>
-                                </StackPanel>
                             </Grid>
 
                             <TextBlock Margin="0,6,0,0" FontSize="{StaticResource FontCaption}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap">

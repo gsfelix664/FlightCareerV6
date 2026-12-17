@@ -281,8 +281,6 @@ namespace FlightCareer.UI.ViewModels
         public ObservableCollection<Flight> RecentFlights { get; } = new();
         public ObservableCollection<Mission> AvailableMissions { get; } = new();
 
-        public IAsyncRelayCommand RefreshMetarsCommand { get; }
-
         public MainViewModel(IPilotRepository pilotRepository, 
             IMissionGenerator missionGenerator, 
             MarketViewModel marketViewModel,
@@ -312,8 +310,6 @@ namespace FlightCareer.UI.ViewModels
             _briefingViewModel = new BriefingViewModel(_simConnect, ActiveMissions, _context, _contextFactory, _metarService);
             _financeViewModel = new FinanceViewModel(_context);
             ActiveMissions.CollectionChanged += (_, _) => OnActiveMissionsChanged();
-
-            RefreshMetarsCommand = new AsyncRelayCommand(FetchRealMetarsForMissionsAsync);
 
             // Timer para atualização periódica de METAR a cada 5 minutos
             _metarRefreshTimer = new System.Timers.Timer(TimeSpan.FromMinutes(5).TotalMilliseconds);
@@ -380,7 +376,6 @@ namespace FlightCareer.UI.ViewModels
             SetCategoryFilterCommand = new RelayCommand<string>(SetCategoryFilter);
             ResetFiltersCommand = new RelayCommand(ResetFilters);
             ClearMapAirportFilterCommand = new RelayCommand(() => MapAirportFilterIcao = string.Empty);
-            ToggleSelectAllBatchCommand = new RelayCommand(ToggleSelectAllBatch);
             ToggleMissionBatchCommand = new RelayCommand<MissionDisplayItem>(item =>
             {
                 if (item != null && item.IsEligibleForPilot)
@@ -559,7 +554,6 @@ namespace FlightCareer.UI.ViewModels
         public IRelayCommand<string> SetCategoryFilterCommand { get; }
         public IRelayCommand ResetFiltersCommand { get; }
         public IRelayCommand ClearMapAirportFilterCommand { get; }
-        public IRelayCommand ToggleSelectAllBatchCommand { get; }
         public IRelayCommand<MissionDisplayItem> ToggleMissionBatchCommand { get; }
         public IRelayCommand<MissionDisplayItem> RemoveMissionFromBatchCommand { get; }
         public IRelayCommand RemoveMissionCommand { get; }
@@ -968,17 +962,6 @@ namespace FlightCareer.UI.ViewModels
             FilterOnlyFitsOnboard = false;
             FilterOnlyMyPhase = false;
             MapAirportFilterIcao = string.Empty;
-        }
-
-        public void ToggleSelectAllBatch()
-        {
-            var selectable = FilteredMissions.Where(m => m.IsEligibleForPilot).ToList();
-            bool anyUnselected = selectable.Any(m => !m.IsSelectedForBatch);
-            foreach (var m in selectable)
-            {
-                m.IsSelectedForBatch = anyUnselected;
-            }
-            UpdateBatchCount();
         }
 
         public async Task AcceptSelectedMissionsAsync()
