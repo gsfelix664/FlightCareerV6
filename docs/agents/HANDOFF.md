@@ -1,7 +1,7 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-17 (111ª sessão, quantidade de contratos no quadro), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** nenhum bug aberto no BACKLOG. Em 17/12: quantidade de contratos varia por aeroporto e dia, e saíram os botões "✓" e "METAR" do quadro (COTA-QUADRO); C152 e C172 G1000 mapeados no MSFS (F-3, só documentos). Feitos em 16/12: B-21, B-32, B-33, B-34, B-36, B-37, B-38, B-40, F-3b (disjuntor só em lógica pura, sem efeito no jogo) e H-4h. Testes 2209 + 201; nada testado no MSFS e telas por conferir. O banco real já migrou em 17/12 (tabela `MarketStates`, coluna `AircraftDefects.EngineIndex`; anos dos anúncios NPC não conferidos). Banco real antes dos 16 voos: `flightcareer-backup-20261216-antes-16-voos.db`, ao lado do banco do UI.
+**Última atualização:** 2026-12-17 (112ª sessão, textos de carga, MTOW e translados), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** nenhum bug aberto no BACKLOG. Em 17/12: quantidade de contratos varia por aeroporto e dia, e saíram os botões "✓" e "METAR" do quadro (COTA-QUADRO); C152 e C172 G1000 mapeados no MSFS (F-3, só documentos). Feitos em 16/12: B-21, B-32, B-33, B-34, B-36, B-37, B-38, B-40, F-3b (disjuntor só em lógica pura, sem efeito no jogo) e H-4h. Também em 17/12: textos de carga e bagagem unificados, MTOW do avião do Hangar e translados exclusivos. Testes 2226 + 201; nada testado no MSFS e telas por conferir. O banco real já migrou em 17/12 (tabela `MarketStates`, coluna `AircraftDefects.EngineIndex`; anos dos anúncios NPC não conferidos). Banco real antes dos 16 voos: `flightcareer-backup-20261216-antes-16-voos.db`, ao lado do banco do UI.
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
@@ -11,6 +11,7 @@ Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalida
 2. **Confirmar com o usuário (estimativas, sem fonte conferida):** anos de produção por modelo (`aircraft_valuation.json` › `productionYears`) e valores do disjuntor (`component_catalog.json` › `circuitBreakers`: 50 % transitória, salta em 2 a 8 s, 25 % de dano por rearme além do 1º).
 3. Sem o MSFS: só funcionalidades (`F-n` do BACKLOG) ou as decisões abertas do fim do BACKLOG.
 ## Conferir no voo (MSFS)
+- 17/12 (só o app): SDLU → SBGP mostra "Bagagem: 15 lb" no quadro, no chip e no roteiro, e o nome do tipo só na etiqueta. Com C172 no MSFS e C152 no Hangar, o W&B mostra MTOW 1.670 e nenhum aviso de sobrepeso. Aceitar ou iniciar dois translados juntos abre "Contratos Incompatíveis (NO-GO)"; o par SBGP + SDAM já aceito exige descartar um.
 - B-32: bimotor, pane no motor 2: cai só o 2; fogo no 2 apaga cortando o combustível do 2; reparo no Hangar libera o 2. Os comandos dos motores 2 a 4 nunca foram vistos agindo no simulador.
 - B-36 (só o app): fechar por algumas horas e abrir o Mercado: anúncios mudam, 95 a 110 ativos, saldo certo se o avião do piloto foi vendido. B-33, B-34 e B-38: ver BACKLOG.
 - B-35/B-39 (só o app): Mercado com usados antigos bem mais baratos; venda com "Ano 1980" no C152, "Ano 2012" no King Air e "DESCONTO (20%)"; Hangar com "Valor segurado" do King Air ≈ US$ 4,38 milhões.
