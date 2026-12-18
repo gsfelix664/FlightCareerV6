@@ -902,7 +902,7 @@ namespace FlightCareer.UI.ViewModels
             var list = MissionBoardSort.Apply(
                 mapFilter.Length > 0 && !mapFilterInvalid ? mapItems.Where(Touches) : mapItems,
                 SelectedSortOption,
-                m => new MissionSortKeys(m.RewardMoney, m.DistanceNM, m.ExperienceGain, m.ExpirationTime));
+                m => new MissionSortKeys(m.RewardMoney, m.DistanceNM, m.EstimatedXp, m.ExpirationTime));
 
             FilteredMissions.Clear();
             foreach (var item in list)
