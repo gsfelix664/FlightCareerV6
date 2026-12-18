@@ -272,7 +272,19 @@ namespace FlightCareer.UI.ViewModels
         public FlightLogsViewModel FlightLogs => _flightLogsViewModel;
         public CareerViewModel Career { get; } = new();
 
-        private void UpdateCareerProgress() => Career.Update(CareerPhase, ExperiencePoints, TotalHours, Balance);
+        /// <summary>
+        /// O timer do mundo vivo (60 s) recarrega o piloto fora da thread da UI, e as listas do painel só podem mudar nela.
+        /// </summary>
+        private void UpdateCareerProgress()
+        {
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher != null && !dispatcher.CheckAccess())
+            {
+                dispatcher.BeginInvoke(UpdateCareerProgress);
+                return;
+            }
+            Career.Update(CareerPhase, ExperiencePoints, TotalHours, Balance);
+        }
         partial void OnExperiencePointsChanged(int value) => UpdateCareerProgress();
         partial void OnTotalHoursChanged(double value) => UpdateCareerProgress();
         partial void OnBalanceChanged(double value) => UpdateCareerProgress();

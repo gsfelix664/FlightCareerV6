@@ -154,6 +154,9 @@ namespace FlightCareer.UI.ViewModels
 
         public void Update(CareerPhase currentPhase, long xp, double hours, double balance)
         {
+            // Recarga sem mudança (a cada 60 s): não recria a trilha, para não perder o foco do teclado
+            if (_hasSelection && currentPhase == _currentPhase && xp == _xp && hours == _hours && balance == _balance) return;
+
             _currentPhase = currentPhase;
             _xp = xp;
             _hours = hours;
@@ -167,8 +170,8 @@ namespace FlightCareer.UI.ViewModels
             LevelProgressPercent = PilotLevel.ProgressPercent(xp);
             long xpToNext = PilotLevel.XpToNextLevel(xp);
             XpToNextLevelText = $"{xpToNext.ToString("N0", culture)} XP para o nível {CurrentLevel + 1}";
-            RingToolTip = $"{Math.Max(0L, xp).ToString("N0", culture)} XP · {Math.Max(0.0, hours).ToString("N1", culture)} h de voo";
-            CareerSummaryText = $"Nível {CurrentLevel} · {Math.Max(0L, xp).ToString("N0", culture)} XP · {Math.Max(0.0, hours).ToString("N1", culture)} h";
+            RingToolTip = $"{Math.Max(0L, xp).ToString("N0", culture)} XP · {FloorTenth(hours).ToString("N1", culture)} h de voo";
+            CareerSummaryText = $"Nível {CurrentLevel} · {Math.Max(0L, xp).ToString("N0", culture)} XP · {FloorTenth(hours).ToString("N1", culture)} h";
 
             CurrentPhaseShortName = currentDef.ShortName;
             CurrentPhaseCounterText = $"{(int)currentPhase}/7";
@@ -378,7 +381,7 @@ namespace FlightCareer.UI.ViewModels
             PhaseRequirement req,
             CultureInfo culture)
         {
-            double curFloor = Math.Floor(Math.Max(0.0, req.Current) * 10.0 + 1e-9) / 10.0;
+            double curFloor = FloorTenth(req.Current);
             if (!req.IsMet && curFloor >= req.Required)
             {
                 curFloor = Math.Max(0.0, Math.Floor((req.Required - 0.1) * 10.0 + 1e-9) / 10.0);
@@ -486,6 +489,8 @@ namespace FlightCareer.UI.ViewModels
                 ? $"$ {req.Required.ToString("N0", culture)}"
                 : $"$ {curFloor.ToString("N0", culture)} / $ {req.Required.ToString("N0", culture)}";
         }
+
+        private static double FloorTenth(double value) => Math.Floor(Math.Max(0.0, value) * 10.0 + 1e-9) / 10.0;
 
         private static string FormatDecimal(double value, CultureInfo culture)
             => value.ToString("#,##0.#", culture);
