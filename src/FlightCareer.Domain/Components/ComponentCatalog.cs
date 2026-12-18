@@ -18,6 +18,7 @@ namespace FlightCareer.Domain.Components
         public VisibilitySettings Visibility { get; set; } = new();
         public LandingSettings Landing { get; set; } = new();
         public ImpactSettings Impact { get; set; } = new();
+        public SlewSettings Slew { get; set; } = new();
 
         /// <summary>Abaixo deste valor o componente começa a apresentar sintomas (pré-pane).</summary>
         public double SymptomThreshold { get; set; } = 30.0;
@@ -480,6 +481,16 @@ namespace FlightCareer.Domain.Components
 
         /// <summary>Comprimento mínimo da maior pista (ft) para aplicar o raio ampliado.</summary>
         public int LargeAirportRunwayFt { get; set; } = 8000;
+    }
+
+    /// <summary>Tolerância do slew para pequenos ajustes no solo, dentro do aeródromo (carregada de 'slew').</summary>
+    public class SlewSettings
+    {
+        /// <summary>Distância acumulada por slew em cada permanência no solo (m). 1.000 m = 0,54 NM.</summary>
+        public double MaxDistanceMeters { get; set; } = 1000.0;
+
+        /// <summary>Altura máxima acima do solo durante o slew (ft).</summary>
+        public double MaxHeightFt { get; set; } = 100.0;
     }
 
     /// <summary>Configuração de dano frontal proporcional em colisão com obstáculo (carregada de 'impact').</summary>

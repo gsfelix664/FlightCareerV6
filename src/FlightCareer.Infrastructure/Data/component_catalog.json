@@ -92,6 +92,12 @@
     "largeAirportRunwayFt": 8000
   },
 
+  // Slew tolerado só para pequenos ajustes no solo, dentro do aeródromo (SlewMonitor): 1.000 m = 0,54 NM por permanência no solo
+  "slew": {
+    "maxDistanceMeters": 1000.0,
+    "maxHeightFt": 100.0
+  },
+
   // Dano frontal proporcional em colisão com obstáculo (ImpactDamageModel): 60 kt = gravidade máxima
   "impact": {
     "fullDamageKnots": 60.0,

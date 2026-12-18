@@ -13,6 +13,7 @@
 ## Aberto (bugs)
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
+| B-48 | P2 | Voo do usuário, 18/12 (SBWM, `inspecao_linhas`) | Ponto do traçado não conta e o HUD não diz por quê: passou a 0,21 NM do L1 (limite 0,5), mas a 5.556 ft com teto de 3.900 ft. No modo `route` o HUD mostra distância e desvio, não o teto. Além disso, a 16x o pacote de 1 s anda ~0,4 NM e a checagem por amostra pode pular o círculo (medir o trecho entre amostras). O traçado é sorteado, não é ferrovia real | `ContractProgressFormatter`, `AerialWorkTracker.UpdateRoute`, `MissionGenerator.CreateLineInspectionMissionSync` |
 | — | | | Nenhum bug aberto em 2026-12-18 | |
 
 ## Feito — conferir no voo

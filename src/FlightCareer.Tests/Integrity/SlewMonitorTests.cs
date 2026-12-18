@@ -1,4 +1,5 @@
 using System;
+using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Integrity;
 using Xunit;
 
@@ -6,140 +7,160 @@ namespace FlightCareer.Tests.Integrity
 {
     public class SlewMonitorTests
     {
-        private const double DegreesPerMeterAtEquator = 1.0 / 111120.0;
+        private const double BaseLat = -23.0;
+        private const double BaseLon = -46.0;
+        private const double GroundFt = 2500.0;
+        private const double DegreesPerMeter = 1.0 / 111120.0;
 
-        [Fact]
-        public void Slew_NoSoloDentroDoLimite_Permitido()
+        private static SlewVerdict Step(SlewMonitor m, bool slew, double meters, double heightFt = 0.0, bool inside = true, bool? onGround = null) =>
+            m.Update(slew, onGround ?? heightFt <= 0.0, inside, BaseLat + meters * DegreesPerMeter, BaseLon, GroundFt + heightFt);
+
+        private static void Fly(SlewMonitor m, int samples)
         {
-            var monitor = new SlewMonitor(maxGroundSlewMeters: 1000.0);
-
-            // Início do slew
-            var v1 = monitor.Update(slewActive: true, onGround: true, hasTakenOff: false, latDeg: 0.0, lonDeg: 0.0);
-            Assert.True(v1.Allowed);
-            Assert.False(v1.Invalidated);
-            Assert.Equal(0.0, v1.GroundSlewMeters);
-
-            // Deslocamento de 300 m em slew no solo
-            double lat300m = 300.0 * DegreesPerMeterAtEquator;
-            var v2 = monitor.Update(slewActive: true, onGround: true, hasTakenOff: false, latDeg: lat300m, lonDeg: 0.0);
-            Assert.True(v2.Allowed);
-            Assert.False(v2.Invalidated);
-            Assert.InRange(v2.GroundSlewMeters, 299.0, 301.0);
-
-            // Desativa o slew
-            var v3 = monitor.Update(slewActive: false, onGround: true, hasTakenOff: false, latDeg: lat300m, lonDeg: 0.0);
-            Assert.True(v3.Allowed);
-            Assert.False(v3.Invalidated);
-            Assert.InRange(v3.GroundSlewMeters, 299.0, 301.0);
-            Assert.True(v3.UsageCompleted);
-            Assert.InRange(v3.UsageMeters, 299.0, 301.0);
+            for (int i = 0; i < samples; i++) Step(m, slew: false, meters: 0, heightFt: 500.0);
         }
 
         [Fact]
-        public void Slew_NoSoloAcimaDoLimite_Invalida()
+        public void Catalogo_TrazOsLimitesDoSlew()
         {
-            var monitor = new SlewMonitor(maxGroundSlewMeters: 1000.0);
-
-            // Primeiro uso: 600 metros
-            monitor.Update(slewActive: true, onGround: true, hasTakenOff: false, latDeg: 0.0, lonDeg: 0.0);
-            double lat600m = 600.0 * DegreesPerMeterAtEquator;
-            monitor.Update(slewActive: true, onGround: true, hasTakenOff: false, latDeg: lat600m, lonDeg: 0.0);
-            var vEnd1 = monitor.Update(slewActive: false, onGround: true, hasTakenOff: false, latDeg: lat600m, lonDeg: 0.0);
-
-            Assert.True(vEnd1.Allowed);
-            Assert.False(vEnd1.Invalidated);
-            Assert.InRange(vEnd1.GroundSlewMeters, 599.0, 601.0);
-            Assert.True(vEnd1.UsageCompleted);
-
-            // Segundo uso: mais 600 metros (total 1.200 m)
-            monitor.Update(slewActive: true, onGround: true, hasTakenOff: false, latDeg: lat600m, lonDeg: 0.0);
-            double lat1200m = 1200.0 * DegreesPerMeterAtEquator;
-            var vEnd2 = monitor.Update(slewActive: true, onGround: true, hasTakenOff: false, latDeg: lat1200m, lonDeg: 0.0);
-
-            Assert.False(vEnd2.Allowed);
-            Assert.True(vEnd2.Invalidated);
-            Assert.Contains("slew", vEnd2.Reason, StringComparison.OrdinalIgnoreCase);
-            Assert.True(monitor.IsInvalidated);
+            var s = ComponentCatalog.LoadDefault().Slew;
+            Assert.Equal(1000.0, s.MaxDistanceMeters);
+            Assert.Equal(100.0, s.MaxHeightFt);
         }
 
         [Fact]
-        public void Slew_NoAr_Invalida()
+        public void Slew_CurtoNoSolo_PermitidoERegistrado()
         {
-            var monitor = new SlewMonitor();
+            var m = new SlewMonitor();
+            Step(m, false, 0);
+            Assert.True(Step(m, true, 0).Allowed);
+            Assert.True(Step(m, true, 300).Allowed);
 
-            var verdict = monitor.Update(slewActive: true, onGround: false, hasTakenOff: false, latDeg: -23.0, lonDeg: -46.0);
+            var end = Step(m, false, 300);
 
-            Assert.False(verdict.Allowed);
-            Assert.True(verdict.Invalidated);
-            Assert.Contains("slew", verdict.Reason, StringComparison.OrdinalIgnoreCase);
-            Assert.True(monitor.IsInvalidated);
+            Assert.True(end.Allowed);
+            Assert.True(end.UsageCompleted);
+            Assert.InRange(end.UsageMeters, 298.0, 302.0);
         }
 
         [Fact]
-        public void Slew_DepoisDaDecolagem_NoSolo_Invalida()
+        public void Slew_DistanciaAcumuladaAcimaDoLimite_Invalida()
         {
-            var monitor = new SlewMonitor();
+            var m = new SlewMonitor();
+            Step(m, true, 0);
+            Step(m, true, 600);
+            Assert.True(Step(m, false, 600).Allowed);
+            Step(m, true, 600);
 
-            // Pousou (onGround: true), mas já decolou (hasTakenOff: true) e usou slew
-            var verdict = monitor.Update(slewActive: true, onGround: true, hasTakenOff: true, latDeg: -23.0, lonDeg: -46.0);
+            var v = Step(m, true, 1200);
 
-            Assert.False(verdict.Allowed);
-            Assert.True(verdict.Invalidated);
-            Assert.Contains("slew", verdict.Reason, StringComparison.OrdinalIgnoreCase);
-            Assert.True(monitor.IsInvalidated);
+            Assert.True(v.Invalidated);
+            Assert.Contains("slew", v.Reason, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("0.54 NM", v.Reason);
+        }
+
+        [Fact]
+        public void Slew_SaltoAntesDaFlagChegar_ContaNaDistancia()
+        {
+            var m = new SlewMonitor();
+            Step(m, false, 0);
+
+            Assert.True(Step(m, true, 1500).Invalidated);
+        }
+
+        [Theory]
+        [InlineData(90.0, false)]
+        [InlineData(150.0, true)]
+        public void Slew_AlturaAcimaDoSolo_SoInvalidaAcimaDoLimite(double heightFt, bool invalidated)
+        {
+            var m = new SlewMonitor();
+            Step(m, false, 0);
+            Step(m, true, 0);
+
+            Assert.Equal(invalidated, Step(m, true, 50, heightFt).Invalidated);
+        }
+
+        [Fact]
+        public void Slew_FlagAtrasadaUmPacote_AindaPermitido()
+        {
+            var m = new SlewMonitor();
+            Step(m, false, 0);
+            Step(m, false, 5, heightFt: 20);
+
+            Assert.True(Step(m, true, 10, heightFt: 30).Allowed);
+        }
+
+        [Fact]
+        public void Slew_LigadoEmVoo_InvalidaMesmoBaixo()
+        {
+            var m = new SlewMonitor();
+            Step(m, false, 0);
+            Fly(m, 60);
+            Step(m, false, 0, heightFt: 50);
+
+            Assert.True(Step(m, true, 0, heightFt: 50).Invalidated);
+        }
+
+        [Fact]
+        public void Slew_DepoisDoPouso_PermitidoComLimiteNovo()
+        {
+            var m = new SlewMonitor();
+            Step(m, true, 0);
+            Step(m, true, 800);
+            Step(m, false, 800);
+            Fly(m, 60);
+            Step(m, false, 0);
+            Step(m, true, 0);
+
+            Assert.True(Step(m, true, 800).Allowed);
+            Assert.True(Step(m, true, 1100).Invalidated);
+        }
+
+        [Fact]
+        public void Slew_ForaDoAerodromo_Invalida()
+        {
+            var m = new SlewMonitor();
+            Step(m, false, 0, inside: false);
+
+            var v = Step(m, true, 10, inside: false);
+
+            Assert.True(v.Invalidated);
+            Assert.Contains("aeródromo", v.Reason);
         }
 
         [Fact]
         public void Slew_Inativo_NaoSomaDistancia()
         {
-            var monitor = new SlewMonitor();
+            var m = new SlewMonitor();
+            Step(m, false, 0);
 
-            monitor.Update(slewActive: false, onGround: true, hasTakenOff: false, latDeg: 0.0, lonDeg: 0.0);
-            double lat2000m = 2000.0 * DegreesPerMeterAtEquator;
-            var verdict = monitor.Update(slewActive: false, onGround: true, hasTakenOff: false, latDeg: lat2000m, lonDeg: 0.0);
+            var v = Step(m, false, 2000, inside: false);
 
-            Assert.True(verdict.Allowed);
-            Assert.False(verdict.Invalidated);
-            Assert.Equal(0.0, verdict.GroundSlewMeters);
-            Assert.False(verdict.UsageCompleted);
+            Assert.True(v.Allowed);
+            Assert.Equal(0.0, v.GroundSlewMeters);
+            Assert.False(v.UsageCompleted);
         }
 
         [Fact]
-        public void Freeze_EmVoo_Invalida()
+        public void Slew_TelaDeCarregamento_Ignorada()
         {
-            var monitor = new SlewMonitor();
+            var m = new SlewMonitor();
+            m.Update(false, false, false, 0.0, 90.0, 0.0);
+            Step(m, false, 0);
 
-            // Congelamento de altitude ativo em voo
-            var verdict = monitor.CheckFreeze(
-                altitudeFreeze: true,
-                attitudeFreeze: false,
-                latLonFreeze: false,
-                onGround: false,
-                hasTakenOff: true
-            );
-
-            Assert.False(verdict.Allowed);
-            Assert.True(verdict.Invalidated);
-            Assert.Contains("congelamento", verdict.Reason, StringComparison.OrdinalIgnoreCase);
+            Assert.True(Step(m, true, 20).Allowed);
         }
 
-        [Fact]
-        public void Freeze_NoSoloAntesDaDecolagem_Permitido()
+        [Theory]
+        [InlineData(false, true, true)]
+        [InlineData(true, true, true)]
+        [InlineData(true, false, false)]
+        public void Freeze_SoToleradoNoSoloAntesDaDecolagem(bool onGround, bool hasTakenOff, bool invalidated)
         {
-            var monitor = new SlewMonitor();
+            var v = new SlewMonitor().CheckFreeze(true, false, false, onGround, hasTakenOff);
 
-            // Congelamento no solo antes de decolar é permitido/tolerado
-            var verdict = monitor.CheckFreeze(
-                altitudeFreeze: true,
-                attitudeFreeze: true,
-                latLonFreeze: true,
-                onGround: true,
-                hasTakenOff: false
-            );
-
-            Assert.True(verdict.Allowed);
-            Assert.False(verdict.Invalidated);
-            Assert.Null(verdict.Reason);
+            Assert.Equal(invalidated, v.Invalidated);
+            if (invalidated) Assert.Contains("congelamento", v.Reason);
         }
     }
 }

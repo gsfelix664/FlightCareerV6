@@ -45,7 +45,7 @@ namespace FlightCareer.Domain.Integrity
             double simulationRate,
             bool slewActive)
         {
-            if (!double.IsFinite(latDeg) || !double.IsFinite(lonDeg) || IsLoadingScreenPosition(latDeg, lonDeg))
+            if (IsInvalidPosition(latDeg, lonDeg))
             {
                 return new PositionJumpVerdict(false, 0.0, 0.0, wallDtSeconds);
             }
@@ -82,6 +82,10 @@ namespace FlightCareer.Domain.Integrity
 
             return new PositionJumpVerdict(detected, distance, allowed, wallDtSeconds);
         }
+
+        /// <summary>Posição não finita ou da tela de carregamento (0/0, 0/±90, polos).</summary>
+        internal static bool IsInvalidPosition(double latDeg, double lonDeg) =>
+            !double.IsFinite(latDeg) || !double.IsFinite(lonDeg) || IsLoadingScreenPosition(latDeg, lonDeg);
 
         private static bool IsLoadingScreenPosition(double latDeg, double lonDeg)
         {
