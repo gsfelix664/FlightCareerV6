@@ -14,6 +14,7 @@ using FlightCareer.TestPilot.Engine;
 using FlightCareer.TestPilot.Scenarios;
 using FlightCareer.TestPilot.Scenarios.Mutations;
 using Xunit;
+using FlightCareer.UI.Services;
 
 namespace FlightCareer.TestPilot.Tests
 {
@@ -128,6 +129,56 @@ namespace FlightCareer.TestPilot.Tests
             }
 
             Assert.True(sawTouchdown);
+        }
+
+        /// <summary>B-46: o quique entra na janela do pouso, venha da telemetria de 1 s ou só da leitura rápida.</summary>
+        [Theory]
+        [InlineData("tel")]
+        [InlineData("fast")]
+        public void Mutate_Vs_CoversBounceButNotLaterContact(string bounceKind)
+        {
+            var jsonOpts = new JsonSerializerOptions { IncludeFields = true };
+            var startUtc = new DateTime(2026, 12, 16, 8, 0, 0, DateTimeKind.Utc);
+            var inputs = new List<SimInputEntry>();
+
+            void Add(double t, string kind, bool onGround)
+            {
+                object state = kind == "tel"
+                    ? new SimTelemetry { Title = "C152", Latitude = -23.0, Longitude = -46.0, OnGround = onGround ? 1.0 : 0.0, VerticalSpeed = -100.0 }
+                    : new SimFastFlightState { OnGround = onGround ? 1.0 : 0.0, VerticalSpeed = -100.0, TouchdownNormalVelocity = 3.0 };
+                inputs.Add(new SimInputEntry(t, kind, JsonSerializer.SerializeToElement(state, state.GetType(), jsonOpts))
+                {
+                    Utc = startUtc.AddSeconds(t)
+                });
+            }
+
+            // Toque em t=15; no ar de 15,5 a 18 (quique em t=18); salto de 1 s com contato em t=40, fora da sequência.
+            for (int t = 0; t <= 50; t++)
+            {
+                bool inBounce = t is 16 or 17;
+                Add(t, "tel", t == 0 || (t >= 15 && t != 39 && !(inBounce && bounceKind == "tel")));
+                if (bounceKind == "fast")
+                {
+                    Add(t + 0.01, "fast", t == 0 || (t >= 15 && t != 39 && !inBounce));
+                }
+            }
+
+            var timeline = FlightTimeline.Build(inputs, Array.Empty<SensorFrame>());
+            var td = Assert.Single(TouchdownWindows.Find(timeline));
+            Assert.Equal(startUtc.AddSeconds(15), td.TouchdownUtc);
+
+            var mutated = TimelineMutator.Apply(timeline, MutationSpec.Parse("vs=0.5"), new SystemRandomSource(1)).Timeline;
+            double VsAt(double t)
+            {
+                var input = mutated.Events.Single(e => e.Input is { } i && i.Kind == bounceKind && e.Utc == startUtc.AddSeconds(t)).Input!;
+                return bounceKind == "tel" ? input.As<SimTelemetry>().VerticalSpeed : input.As<SimFastFlightState>().VerticalSpeed;
+            }
+
+            double offset = bounceKind == "fast" ? 0.01 : 0.0;
+            Assert.Equal(-50.0, VsAt(15 + offset), precision: 4);
+            Assert.Equal(-50.0, VsAt(18 + offset), precision: 4);
+            Assert.Equal(-100.0, VsAt(20 + offset), precision: 4);
+            Assert.Equal(-100.0, VsAt(40 + offset), precision: 4);
         }
 
         [Fact]
