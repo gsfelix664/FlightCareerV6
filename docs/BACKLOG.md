@@ -13,6 +13,13 @@
 ## Aberto (bugs)
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
+| B-41 | P2 | Simulação C152, 17/12 | Hangar cobra combustível sem olhar o tier do aeroporto; briefing, quadro e caminhão olham (Tier 4 = +22 %). Reproduzir: avião em SILL, comparar o preço do Hangar com o do briefing | `reviews/simulacao-c152-20261217.md`; `PilotAircraftWrapper.FuelPricePerGallon`, `RefuelViewModel`, `FerryFlightViewModel` |
+| B-42 | P2 | Simulação C152, 17/12 | Troca de óleo (US$ 212,50) também renova bomba e radiador de óleo. Reproduzir: trocar o óleo e ver a saúde da bomba subir a 100 % | `reviews/simulacao-c152-20261217.md`; `HangarViewModel.Perform50hInspection` |
+| B-43 | P2 | Simulação C152, 17/12 | Voo local com menos de 13,5 min ganha +30 XP de "Prazo Cumprido", que o quadro não oferece. Reproduzir: `circuito_tgl` de 10 min | `reviews/simulacao-c152-20261217.md`; `FlightMonitor` (ETE) × `XpDeadline.Compute` |
+| B-44 | P3 | Simulação C152, 17/12 | "Maior XP" ordena por `ExperienceGain` (valor antigo), não pelo XP estimado do cartão | `reviews/simulacao-c152-20261217.md`; `MainViewModel.ApplyMissionFilters` |
+| B-45 | P3 | Simulação C152, 17/12 | Vender ou descartar avião deixa as panes dele em `AircraftDefects` (8 no banco real, 5 abertas); sem efeito visível | `reviews/simulacao-c152-20261217.md` |
+| B-46 | P3 | Simulação C152, 17/12 | Ferramenta de teste, não o app: as mutações de toque (`vs`, `g`, `bank`, `tdspeed`) acabam 1 s depois do toque e o quique escapa. Reproduzir: `replay` do voo de 16/12 05h08 com `--mutate vs=0.5` e ver o 2º toque em 182 fpm | `reviews/simulacao-c152-20261217.md`; `TouchdownWindows.PostWindowSeconds` |
+| B-47 | P3 | Simulação C152, 17/12 | O logbook, as transações e as panes resolvidas gravam a hora do PC (`DateTime.Now`/`UtcNow` em `FlightService`, `HangarViewModel` e `ComponentMaintenance.Inspect`), não o relógio do voo nem o da carreira. Reproduzir: cadeia do piloto de teste; os 11 voos aparecem no logbook com quase o mesmo horário | `reviews/simulacao-c152-20261217.md` |
 
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |

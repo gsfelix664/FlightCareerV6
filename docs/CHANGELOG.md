@@ -4379,3 +4379,9 @@
 - Decisão do usuário: translado para manutenção e translado com restrição técnica não aceitam outro contrato junto; posicionamento aceita passageiros e carga, mas não outro translado. Bloqueia no aceite e ao iniciar o voo.
 - A janela de bloqueio passa a se chamar "Contratos Incompatíveis (NO-GO)", porque não é mais só instrução.
 - Pares já aceitos continuam na lista, mas o voo só inicia depois de descartar um deles. Não testado na tela nem no MSFS.
+
+## 2026-12-17 - Simulação de carreira no C152: 11 voos no banco real (Claude)
+
+- 11 voos sintéticos encadeados (SDLU → SBWM, 12,04 h), com contratos do quadro e telemetria de 14/12 e 16/12 adaptada a cada rota. Gravados no banco real a pedido do usuário, com backup `flightcareer-backup-20261217-antes-cadeia-c152.db`.
+- Saldo +US$ 16.898,01, XP +3.016 (nível 7), piloto com 41,54 h. Auditoria: 26 OK em cada voo, sem falha.
+- Achados no BACKLOG: B-41 a B-47. Nenhum código alterado. Relatório: `docs/reviews/simulacao-c152-20261217.md`. Não testado no MSFS.
