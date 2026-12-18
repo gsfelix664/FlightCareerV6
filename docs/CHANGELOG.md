@@ -4391,3 +4391,8 @@
 - O Hangar cobrava o preço de Tier 3 em todo aeroporto; o briefing, o quadro e o caminhão do simulador já usavam o tier (Tier 4 = +22 %). Agora o `PilotAircraftWrapper` recebe o tier do aeroporto onde o avião está (`AirportTier`, lido no `HangarViewModel.LoadFleetAsync`; padrão 3 se o aeroporto não existir). Vale para o preço, o custo do abastecimento e o custo por hora (DOC).
 - O translado usa o tier da origem; a `RefuelViewModel` (sem uso hoje) passa a pegar o preço do Hangar.
 - Build 0 erros, 2226 testes OK. Não testado na tela nem no MSFS.
+
+## 2026-12-18 - Troca de óleo renova só óleo e filtro (B-42) (Claude)
+
+- A troca de óleo do Hangar (US$ 212,50) renovava todas as peças do grupo Óleo, inclusive a bomba (US$ 550 + 8 h de mão de obra) e o radiador. Agora só `oil.lubricant`, `oil.filter` e os equivalentes da turbina (`OilChangeParts`, no Domain). O `CareerProgressionSimulator` usa a mesma lista (o filtro por nome dele também pegava bomba e radiador, porque todo id começa com `oil.`).
+- Testes novos em `OilChangePartsTests`. Build 0 erros, 2228 + 201 testes OK. Não testado na tela nem no MSFS.
