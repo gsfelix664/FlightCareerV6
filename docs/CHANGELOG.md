@@ -4441,3 +4441,9 @@
 - O deslocamento entre a telemetria e a chegada da flag de slew (até 1 s) entra na distância.
 - `FlightMonitor` (quente): durante o slew não contam decolagem, toque/acidente da leitura rápida, toque e arremetida, infrações nem distância voada.
 - Não testado no MSFS.
+
+## 2026-12-18 - Inspeção de linhas: teto no HUD e pontos com aceleração (B-48) (Claude)
+
+- No voo de 18/12 (SBWM) o piloto passou a 0,21 NM do L1 e o ponto não contou: estava a 5.556 ft com teto de 3.900 ft, e o HUD do modo `route` não mostrava o teto. Agora mostra "máx. 3.900 ft: acima/ok", e o motivo de contrato incompleto traz a distância, o teto e a ordem.
+- `AerialWorkTracker`: ponto, setor e alvo SAR contam pela menor distância ao trecho entre duas amostras válidas seguidas (até 2 NM). Antes só valia a posição da amostra, e a 16x (~0,4 NM por pacote) dava para atravessar o círculo sem contar. Limites de distância e altura iguais.
+- Não testado no MSFS.

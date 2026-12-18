@@ -20,7 +20,11 @@ namespace FlightCareer.Domain.Missions
     {
         private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
 
+        /// <summary>Maior trecho entre duas amostras tratado como voo contínuo (NM); acima disso, só vale a posição da amostra.</summary>
+        private const double MaxSegmentNm = 2.0;
+
         private AerialWorkContractData? _data;
+        private (double Lat, double Lon)? _prevValidPosition; // amostra anterior, se válida (altitude, IAS, no ar)
         private readonly HashSet<string> _visitedSectors = new(StringComparer.OrdinalIgnoreCase);
         private int _routeIndex;
         private int _searchLegIndex;
@@ -55,6 +59,7 @@ namespace FlightCareer.Domain.Missions
         public void Reset()
         {
             _data = null;
+            _prevValidPosition = null;
             _visitedSectors.Clear();
             _routeIndex = 0;
             _searchLegIndex = 0;
@@ -113,7 +118,37 @@ namespace FlightCareer.Domain.Missions
                     break;
             }
 
+            _prevValidPosition = isValidSample ? (lat, lon) : null;
+
             UpdateFailureReason();
+        }
+
+        /// <summary>
+        /// Menor distância (NM) do ponto ao trecho voado desde a amostra anterior. Com sim rate alto o avião anda
+        /// ~0,4 NM ou mais por pacote e a posição da amostra, sozinha, pularia o círculo do ponto (B-48).
+        /// </summary>
+        private double ClosestDistanceNm(double lat, double lon, double pointLat, double pointLon)
+        {
+            double distance = OverflyTracker.CalculateDistanceNM(lat, lon, pointLat, pointLon);
+            if (_prevValidPosition is not { } prev
+                || OverflyTracker.CalculateDistanceNM(prev.Lat, prev.Lon, lat, lon) > MaxSegmentNm)
+            {
+                return distance;
+            }
+
+            // Plano local centrado no ponto (NM)
+            double cosLat = Math.Cos(pointLat * Math.PI / 180.0);
+            double ax = Math.IEEERemainder(prev.Lon - pointLon, 360.0) * 60.0 * cosLat;
+            double ay = (prev.Lat - pointLat) * 60.0;
+            double dx = (Math.IEEERemainder(lon - pointLon, 360.0) * 60.0 * cosLat) - ax;
+            double dy = ((lat - pointLat) * 60.0) - ay;
+            double lengthSq = (dx * dx) + (dy * dy);
+            if (lengthSq < 1e-12) return distance;
+
+            double t = Math.Clamp(-((ax * dx) + (ay * dy)) / lengthSq, 0.0, 1.0);
+            double cx = ax + (t * dx);
+            double cy = ay + (t * dy);
+            return Math.Min(distance, Math.Sqrt((cx * cx) + (cy * cy)));
         }
 
         private void UpdateSectors(bool isValidSample, double lat, double lon)
@@ -127,7 +162,7 @@ namespace FlightCareer.Domain.Missions
                     var pt = _data.Points[i];
                     if (_visitedSectors.Contains(pt.Ident)) continue;
 
-                    double d = OverflyTracker.CalculateDistanceNM(lat, lon, pt.Lat, pt.Lon);
+                    double d = ClosestDistanceNm(lat, lon, pt.Lat, pt.Lon);
                     if (d <= _data.PointRadiusNm)
                     {
                         _visitedSectors.Add(pt.Ident);
@@ -193,7 +228,7 @@ namespace FlightCareer.Domain.Missions
                         lat, lon);
                 }
 
-                if (isValidSample && DistanceToNextNm <= _data.PointRadiusNm)
+                if (isValidSample && ClosestDistanceNm(lat, lon, targetPt.Lat, targetPt.Lon) <= _data.PointRadiusNm)
                 {
                     _routeIndex++;
                     CompletedPoints = _routeIndex;
@@ -246,7 +281,7 @@ namespace FlightCareer.Domain.Missions
             if (_data == null) return;
 
             // 1. Verificação do alvo a qualquer momento
-            double distTarget = OverflyTracker.CalculateDistanceNM(lat, lon, _data.TargetLat, _data.TargetLon);
+            double distTarget = ClosestDistanceNm(lat, lon, _data.TargetLat, _data.TargetLon);
             if (isValidSample && distTarget <= _data.TargetRadiusNm)
             {
                 TargetFound = true;
@@ -262,7 +297,7 @@ namespace FlightCareer.Domain.Missions
                     DistanceToNextNm = OverflyTracker.CalculateDistanceNM(lat, lon, pt.Lat, pt.Lon);
                     NextPointIdent = pt.Ident;
 
-                    if (isValidSample && DistanceToNextNm <= _data.PointRadiusNm)
+                    if (isValidSample && ClosestDistanceNm(lat, lon, pt.Lat, pt.Lon) <= _data.PointRadiusNm)
                     {
                         _searchLegIndex++;
                         CompletedPoints = _searchLegIndex;
@@ -338,7 +373,7 @@ namespace FlightCareer.Domain.Missions
                     string ident = (nextIdx <= (_data.Points?.Count ?? 0))
                         ? _data.Points![nextIdx - 1].Ident
                         : $"L{nextIdx}";
-                    FailureReason = $"Traçado incompleto: ponto {ident} de {_data.Points?.Count ?? 0} não inspecionado";
+                    FailureReason = $"Traçado incompleto: ponto {ident} de {_data.Points?.Count ?? 0} não inspecionado (passe a até {_data.PointRadiusNm.ToString("N1", PtBr)} NM e {maxAlt.ToString("N0", PtBr)} ft, na ordem)";
                     break;
 
                 case "orbit":

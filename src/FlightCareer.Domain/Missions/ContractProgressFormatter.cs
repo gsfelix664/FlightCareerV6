@@ -213,27 +213,7 @@ namespace FlightCareer.Domain.Missions
                         if (!string.IsNullOrEmpty(aw.NextPointIdent))
                         {
                             line += $" · {aw.NextPointIdent} {aw.DistanceToNextNm.ToString("N1", PtBr)} NM";
-                            if (aw.ContractData != null)
-                            {
-                                double refElev = aw.ContractData.RefElevationFt;
-                                double minAgl = aw.ContractData.MinAglFt;
-                                double maxAgl = aw.ContractData.MaxAglFt;
-                                if (minAgl > 0.0)
-                                {
-                                    string estado = aw.AltitudeState switch
-                                    {
-                                        AerialWorkAltitudeState.Below => "abaixo",
-                                        AerialWorkAltitudeState.Above => "acima",
-                                        _ => "na faixa"
-                                    };
-                                    line += $" · faixa {(refElev + minAgl).ToString("N0", PtBr)}–{(refElev + maxAgl).ToString("N0", PtBr)} ft: {estado}";
-                                }
-                                else
-                                {
-                                    string estado = aw.AltitudeState == AerialWorkAltitudeState.Above ? "acima" : "ok";
-                                    line += $" · máx. {(refElev + maxAgl).ToString("N0", PtBr)} ft: {estado}";
-                                }
-                            }
+                            line += AltitudeText(aw);
                         }
                     }
                 }
@@ -246,7 +226,7 @@ namespace FlightCareer.Domain.Missions
                     }
                     else
                     {
-                        line = $"Traçado {aw.CompletedPoints}/{aw.TotalPoints} · {aw.NextPointIdent} {aw.DistanceToNextNm.ToString("N1", PtBr)} NM · desvio {aw.LateralDeviationNm.ToString("N1", PtBr)} NM";
+                        line = $"Traçado {aw.CompletedPoints}/{aw.TotalPoints} · {aw.NextPointIdent} {aw.DistanceToNextNm.ToString("N1", PtBr)} NM · desvio {aw.LateralDeviationNm.ToString("N1", PtBr)} NM{AltitudeText(aw)}";
                     }
                 }
                 else if (mode == "orbit")
@@ -288,6 +268,27 @@ namespace FlightCareer.Domain.Missions
             }
 
             return lines;
+        }
+
+        /// <summary>Limite de altitude (MSL) do trabalho aéreo e a situação atual: fora dele o ponto não conta.</summary>
+        private static string AltitudeText(AerialWorkTracker aw)
+        {
+            if (aw.ContractData is not { } data) return string.Empty;
+
+            string max = (data.RefElevationFt + data.MaxAglFt).ToString("N0", PtBr);
+            if (data.MinAglFt > 0.0)
+            {
+                string band = aw.AltitudeState switch
+                {
+                    AerialWorkAltitudeState.Below => "abaixo",
+                    AerialWorkAltitudeState.Above => "acima",
+                    _ => "na faixa"
+                };
+                return $" · faixa {(data.RefElevationFt + data.MinAglFt).ToString("N0", PtBr)}–{max} ft: {band}";
+            }
+
+            string ceiling = aw.AltitudeState == AerialWorkAltitudeState.Above ? "acima" : "ok";
+            return $" · máx. {max} ft: {ceiling}";
         }
 
         public static string FormatHud(IReadOnlyList<ContractObjectiveLine> lines)
