@@ -64,48 +64,6 @@ namespace FlightCareer.Tests.Missions
         }
 
         [Fact]
-        public void LineInspectionGenerator_RespeitaVariacaoDeRumoETextosSemPlaceholders()
-        {
-            var origin = CreateTestAirport("SBDN", -22.19, -49.92, 2123.0);
-            var def = MissionCatalog.Shared.Get("inspecao_linhas");
-            Assert.NotNull(def);
-
-            var random = new Random(1234);
-            var mission = MissionGenerator.CreateLineInspectionMissionSync(
-                origin, def!, random, DateTime.UtcNow, 1.0, null, null, 1, 0, def!.Profiles[0]);
-
-            Assert.NotNull(mission);
-            Assert.InRange(mission!.DistanceNM, 40.0, 200.0);
-            Assert.Equal(origin.ICAO, mission.DestinationICAO);
-
-            // Textos sem {}
-            Assert.DoesNotContain("{", mission.Title);
-            Assert.DoesNotContain("}", mission.Title);
-            Assert.DoesNotContain("{", mission.Description);
-            Assert.DoesNotContain("}", mission.Description);
-
-            var contract = JsonSerializer.Deserialize<AerialWorkContractData>(mission.ContractData!);
-            Assert.NotNull(contract);
-            Assert.Equal("route", contract!.Mode);
-            Assert.InRange(contract.Points.Count, 6, 10);
-            Assert.Equal(0.5, contract.PointRadiusNm);
-            Assert.Equal(1000.0, contract.MaxAglFt);
-
-            // Checar variação de rumo <= +-25 graus entre trechos consecutivos
-            for (int i = 0; i < contract.Points.Count - 2; i++)
-            {
-                var p1 = contract.Points[i];
-                var p2 = contract.Points[i + 1];
-                var p3 = contract.Points[i + 2];
-
-                double h1 = CalculateHeading(p1.Lat, p1.Lon, p2.Lat, p2.Lon);
-                double h2 = CalculateHeading(p2.Lat, p2.Lon, p3.Lat, p3.Lon);
-                double diff = Math.Abs((h2 - h1 + 540.0) % 360.0 - 180.0);
-                Assert.True(diff <= 25.5, $"Variação de rumo entre {p1.Ident}-{p2.Ident} e {p2.Ident}-{p3.Ident} excedeu 25°: {diff:F1}°");
-            }
-        }
-
-        [Fact]
         public void TrafficOrbitGenerator_GeraContratoCorretoETextosSemPlaceholders()
         {
             var origin = CreateTestAirport("SBGR", -23.43, -46.47, 2461.0);
@@ -522,48 +480,6 @@ namespace FlightCareer.Tests.Missions
         }
 
         [Fact]
-        public void LineInspection_OrigemBaixaAeroportoAltoNosPontos_UsaRefAltaEMsl()
-        {
-            var origin = CreateTestAirport("SBLW", -23.00, -46.00, 50.0);
-            var def = MissionCatalog.Shared.Get("inspecao_linhas")!;
-
-            int chosenSeed = 0;
-            Mission? probe = null;
-            for (int seed = 1; seed <= 30; seed++)
-            {
-                var candidate = MissionGenerator.CreateLineInspectionMissionSync(
-                    origin, def, new Random(seed), DateTime.UtcNow, 1.0, null, null, 1, 0, def.Profiles[0]);
-                if (candidate != null && candidate.Description.Contains("ft MSL"))
-                {
-                    chosenSeed = seed;
-                    probe = candidate;
-                    break;
-                }
-            }
-
-            Assert.NotNull(probe);
-            var probeData = JsonSerializer.Deserialize<AerialWorkContractData>(probe!.ContractData!)!;
-            var midPoint = probeData.Points[probeData.Points.Count / 2];
-            var highAirport = CreateTestAirport("SBHI", midPoint.Lat, midPoint.Lon, 3450.0); // -> 3500
-
-            var mission = MissionGenerator.CreateLineInspectionMissionSync(
-                origin, def, new Random(chosenSeed), DateTime.UtcNow, 1.0, null, null, 1, 0, def.Profiles[0], new[] { highAirport });
-
-            Assert.NotNull(mission);
-            var contract = JsonSerializer.Deserialize<AerialWorkContractData>(mission!.ContractData!)!;
-            Assert.Equal(3500.0, contract.RefElevationFt);
-            Assert.Contains("4.500 ft MSL", mission.Description);
-            Assert.DoesNotContain("acima da origem", mission.Description);
-
-            var emptyCatalog = new MissionTextCatalog(new Dictionary<string, List<MissionTextVariant>>());
-            var fallbackMission = MissionGenerator.CreateLineInspectionMissionSync(
-                origin, def, new Random(chosenSeed), DateTime.UtcNow, 1.0, null, emptyCatalog, 1, 0, def.Profiles[0], new[] { highAirport });
-            Assert.NotNull(fallbackMission);
-            Assert.Contains("4.500 ft MSL", fallbackMission!.Description);
-            Assert.DoesNotContain("acima da origem", fallbackMission.Description);
-        }
-
-        [Fact]
         public void TrafficOrbit_OrigemBaixaAeroportoAltoNoCentro_UsaRefAltaEMsl()
         {
             var origin = CreateTestAirport("SBLW", -23.00, -46.00, 50.0);
@@ -650,37 +566,14 @@ namespace FlightCareer.Tests.Missions
         public void AerialWork_DoisAeroportosAlturasDiferentes_UsaAMaior()
         {
             var origin = CreateTestAirport("SBLW", -23.00, -46.00, 50.0);
-            var def = MissionCatalog.Shared.Get("inspecao_linhas")!;
+            var midAirport = CreateTestAirport("SBMD", -23.20, -46.00, 1850.0); // -> 1900
+            var highAirport = CreateTestAirport("SBHI", -23.60, -46.00, 4120.0); // -> 4200
 
-            int chosenSeed = 0;
-            Mission? probe = null;
-            for (int seed = 1; seed <= 30; seed++)
-            {
-                var candidate = MissionGenerator.CreateLineInspectionMissionSync(
-                    origin, def, new Random(seed), DateTime.UtcNow, 1.0, null, null, 1, 0, def.Profiles[0]);
-                if (candidate != null)
-                {
-                    chosenSeed = seed;
-                    probe = candidate;
-                    break;
-                }
-            }
-
-            Assert.NotNull(probe);
-            var probeData = JsonSerializer.Deserialize<AerialWorkContractData>(probe!.ContractData!)!;
-            var firstPt = probeData.Points[0];
-            var lastPt = probeData.Points[^1];
-
-            var midAirport = CreateTestAirport("SBMD", firstPt.Lat, firstPt.Lon, 1850.0); // -> 1900
-            var highAirport = CreateTestAirport("SBHI", lastPt.Lat, lastPt.Lon, 4120.0);  // -> 4200
-
-            var mission = MissionGenerator.CreateLineInspectionMissionSync(
-                origin, def, new Random(chosenSeed), DateTime.UtcNow, 1.0, null, null, 1, 0, def.Profiles[0],
-                new[] { midAirport, highAirport });
-
-            Assert.NotNull(mission);
-            var contract = JsonSerializer.Deserialize<AerialWorkContractData>(mission!.ContractData!)!;
-            Assert.Equal(4200.0, contract.RefElevationFt);
+            Assert.Equal(4200, MissionGenerator.ResolveMaxReferenceElevationFt(
+                new[] { (-23.20, -46.00), (-23.60, -46.00) },
+                -23.20, -46.00,
+                origin,
+                new[] { midAirport, highAirport }));
 
             // Sem pontos na lista, cai no fallback do centro da área
             var fallbackAirport = CreateTestAirport("SBCT", -22.50, -45.50, 2710.0); // -> 2800

@@ -4447,3 +4447,12 @@
 - No voo de 18/12 (SBWM) o piloto passou a 0,21 NM do L1 e o ponto não contou: estava a 5.556 ft com teto de 3.900 ft, e o HUD do modo `route` não mostrava o teto. Agora mostra "máx. 3.900 ft: acima/ok", e o motivo de contrato incompleto traz a distância, o teto e a ordem.
 - `AerialWorkTracker`: ponto, setor e alvo SAR contam pela menor distância ao trecho entre duas amostras válidas seguidas (até 2 NM). Antes só valia a posição da amostra, e a 16x (~0,4 NM por pacote) dava para atravessar o círculo sem contar. Limites de distância e altura iguais.
 - Não testado no MSFS.
+
+## 2026-12-18 - Inspeção de linhas com traçados reais do OpenStreetMap (Claude)
+
+- `inspecao_linhas` segue ferrovias, linhas de transmissão, gasodutos e oleodutos reais: L1..Ln sobre o traçado, na ordem, com o tipo real no texto e percurso de 40 a 200 NM. Antes o traçado e o tipo eram sorteados.
+- Teto pelo maior terreno ao longo do trecho (GMTED2010) + 1.000 ft, e não mais pelo aeródromo mais próximo; trechos com mais de 1.500 ft de variação não entram.
+- Sem linha real utilizável a 3–25 NM, a missão não é oferecida (decisão do usuário).
+- Novo `Data/places/infra_lines.json` (ODbL), gerado por `tools/places/build_lines.py`, com cache fora do repositório. O app não consulta a internet. Medição, fonte e critérios em `docs/plans/linhas-reais-osm.md`.
+- `IPlacesDataService.FindInfraLines`, `InfraLine` e `InfraLineIndex`; golden do quadro regravado.
+- Não testado no MSFS.
