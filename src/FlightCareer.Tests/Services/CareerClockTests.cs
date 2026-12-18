@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
+using FlightCareer.Domain.Utils;
 using FlightCareer.Application.DTOs;
 using FlightCareer.Application.Services;
 using FlightCareer.Domain.Components;
@@ -97,6 +99,58 @@ namespace FlightCareer.Tests.Services
                 // 1.0 h de voo + 0.5 h de solo = 1.5 h de avanço
                 var expected = initialClock.AddHours(1.5);
                 Assert.Equal(expected, pilot.CareerClockUtc);
+            }
+        }
+
+        [Fact]
+        public async Task FlightService_FimDeVoo_DatasVemDoRelogioInjetado()
+        {
+            // B-47: o logbook e as transações usam o relógio do voo, não a hora do PC.
+            await using var connection = new SqliteConnection("Data Source=:memory:");
+            await connection.OpenAsync();
+            var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlite(connection).Options;
+
+            var pilotId = Guid.NewGuid();
+            var aircraftId = Guid.NewGuid();
+            var clock = new VirtualClock(new DateTime(2030, 3, 15, 14, 30, 0, DateTimeKind.Utc));
+
+            await using (var db = new AppDbContext(options))
+            {
+                await db.Database.EnsureCreatedAsync();
+                var type = new AircraftType { Id = Guid.NewGuid(), Model = "C152", Type = "Geral", FuelType = "Avgas" };
+                db.Pilots.Add(new Pilot { Id = pilotId, Name = "Comandante Teste" });
+                db.AircraftTypes.Add(type);
+                db.PilotAircrafts.Add(new PilotAircraft
+                {
+                    Id = aircraftId, PilotId = pilotId, AircraftTypeId = type.Id,
+                    Prefix = "PT-B47", CurrentAirframeHours = 100.0, FuelAmount = 20.0
+                });
+                await db.SaveChangesAsync();
+            }
+
+            await using (var db = new AppDbContext(options))
+            {
+                var outcome = await new FlightService(db, null!, null!, clock).ProcessFlightFinishAsync(
+                    pilotId: pilotId,
+                    aircraftId: aircraftId,
+                    originIcao: "SBMT",
+                    destinationIcao: "SBAU",
+                    startTime: clock.Now.AddHours(-1),
+                    initialFuel: 20.0,
+                    finalFuel: 15.0,
+                    distanceNM: 100.0,
+                    activeMissions: new List<Mission>(),
+                    qualityService: new FlightQualityService(),
+                    flightDurationMinutes: 60.0);
+                Assert.True(outcome.Success);
+            }
+
+            await using (var db = new AppDbContext(options))
+            {
+                var flight = await db.Flights.SingleAsync(f => f.PilotId == pilotId);
+                Assert.Equal(clock.Now, flight.Date);
+                var transactions = await db.FinancialTransactions.Where(t => t.PilotId == pilotId).ToListAsync();
+                Assert.All(transactions, t => Assert.Equal(clock.Now, t.Date));
             }
         }
 

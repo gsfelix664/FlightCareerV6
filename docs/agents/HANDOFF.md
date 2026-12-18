@@ -1,12 +1,12 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-18 (118ª sessão, B-45), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** B-45 corrigido (panes saem com o avião vendido ou descartado; órfãs apagadas na abertura). B-41 a B-44 também por conferir. Simulação do C152 de 17/12 no banco real (relatório `docs/reviews/simulacao-c152-20261217.md`; backups `flightcareer-backup-20261217-antes-cadeia-c152.db` e `...-20261216-antes-16-voos.db` ao lado do banco do UI). Testes 2239 + 201 (18/12); nada testado no MSFS e telas por conferir.
+**Última atualização:** 2026-12-18 (119ª sessão, B-47), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** B-47 corrigido (datas do `FlightService` pelo `IClock`; o piloto de teste usa o relógio virtual). B-41 a B-45 por conferir no app. Simulação do C152 de 17/12 no banco real (relatório `docs/reviews/simulacao-c152-20261217.md`; backups `flightcareer-backup-20261217-antes-cadeia-c152.db` e `...-20261216-antes-16-voos.db` ao lado do banco do UI). Testes 2240 + 201 (18/12); nada testado no MSFS e telas por conferir.
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 ## Próxima tarefa
-1. **P3 do BACKLOG (sem P1/P2 abertos):** B-47 (datas pela hora do PC), depois o B-46 (ferramenta de teste). Passos de reprodução no relatório da simulação.
+1. **P3 do BACKLOG (sem P1/P2 abertos):** B-46 (ferramenta de teste: mutações de toque acabam 1 s depois do toque). Passos de reprodução no relatório da simulação.
 2. **F-3c (código, Opus para a spec):** `electricalMap` do C152 e do C172 G1000 e atuação do disjuntor no `SimFailureActuator` (`plans/iluminacao-panes-disjuntor.md` §§ 3, 4 e 7; C152 sem rearme). **No MSFS (usuário):** C152, flap com `--pull 5` e circuito do pitot.
 3. **Confirmar com o usuário (estimativas):** anos de produção (`aircraft_valuation.json` › `productionYears`) e valores do disjuntor (`component_catalog.json` › `circuitBreakers`).
 ## Conferir no voo (MSFS)

@@ -4413,3 +4413,9 @@
 - `AircraftDefects` não tem chave estrangeira para `PilotAircrafts`, e vender, descartar, perder ou ver o mercado vender um avião deixava as panes dele no banco (8 no banco real, 5 abertas). Agora `AppDbContext.SaveChanges`/`SaveChangesAsync` apaga, na mesma transação, as panes de todo `PilotAircraft` marcado para remoção (cobre os 5 pontos de remoção de uma vez).
 - `EnsureSchemaUpdatedAsync` apaga as panes órfãs já existentes (comparação sem diferenciar maiúsculas).
 - Testes novos em `AircraftDefectCleanupTests`; `BancoAntigo_DefeitoSemEngineIndex_MigraComZero` agora cria o avião da pane. Build 0 erros, 2239 + 201 testes OK. Não testado na tela nem no MSFS.
+
+## 2026-12-18 - Datas do voo pelo relógio injetado (B-47) (Claude)
+
+- `FlightService` recebe `IClock` (opcional, padrão `SystemClock`) e usa `_clock.Now` nas 9 datas: logbook (`Flight.Date`), transações, duração do voo quando não informada e devolução de contratos ao quadro. O piloto de teste (`FlightPipeline`/`RecordingFlightService`) passa o `VirtualClock`, então cadeias rápidas deixam de gravar todos os voos com a mesma hora.
+- `ComponentMaintenance.Repair`/`Inspect` aceitam `nowUtc` opcional. Continuam na hora do PC (correta no app): Hangar (`ResolvedAtUtc`, franquia de seguro) e `PartWearEngine.ApplyNativeFailed`.
+- Teste novo `CareerClockTests.FlightService_FimDeVoo_DatasVemDoRelogioInjetado`. Build 0 erros, 2240 + 201 testes OK. Sem mudança de comportamento no app; não testado no MSFS.

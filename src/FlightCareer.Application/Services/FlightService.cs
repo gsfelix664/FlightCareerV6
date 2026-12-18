@@ -25,13 +25,18 @@ namespace FlightCareer.Application.Services
         private readonly IPilotRepository _pilotRepository;
         private readonly IMissionGenerator _missionGenerator;
 
+        // B-47: datas do logbook, das transações e do retorno de contratos vêm do relógio do voo
+        // (o do sistema no app; o virtual no piloto de teste), nunca direto de DateTime.Now.
+        private readonly IClock _clock;
+
         // B-13: voos já finalizados (piloto, aeronave, início). Uma 2ª chamada da finalização do mesmo voo
         // não pode pagar o contrato, gravar outro voo nem somar horas de novo. O serviço é singleton.
         private readonly object _finishLock = new();
         private readonly HashSet<(Guid PilotId, Guid AircraftId, DateTime StartTime)> _finishedFlights = new();
 
-        public FlightService(IAppDbContext context, IPilotRepository pilotRepository, IMissionGenerator missionGenerator)
+        public FlightService(IAppDbContext context, IPilotRepository pilotRepository, IMissionGenerator missionGenerator, IClock? clock = null)
         {
+            _clock = clock ?? SystemClock.Instance;
             _context = context;
             _pilotRepository = pilotRepository;
             _missionGenerator = missionGenerator;
@@ -75,7 +80,7 @@ namespace FlightCareer.Application.Services
         {
             int durationMinutes = flightDurationMinutes > 0
                 ? Math.Max(1, (int)Math.Round(flightDurationMinutes))
-                : Math.Max(1, (int)(DateTime.Now - startTime).TotalMinutes);
+                : Math.Max(1, (int)(_clock.Now - startTime).TotalMinutes);
 
             double fuelDifference = Math.Max(0, initialFuel - finalFuel);
             double resolvedFuelUsed = (realFuelUsed.HasValue && realFuelUsed.Value >= 0)
@@ -301,7 +306,7 @@ namespace FlightCareer.Application.Services
                             {
                                 Id = Guid.NewGuid(),
                                 PilotId = pilot.Id,
-                                Date = DateTime.Now,
+                                Date = _clock.Now,
                                 Type = TransactionType.Income,
                                 Category = "Missão",
                                 Amount = missionReward,
@@ -372,7 +377,7 @@ namespace FlightCareer.Application.Services
                         {
                             Id = Guid.NewGuid(),
                             PilotId = pilot.Id,
-                            Date = DateTime.Now,
+                            Date = _clock.Now,
                             Type = TransactionType.Income,
                             Category = "Missão",
                             Amount = missionReward,
@@ -403,7 +408,7 @@ namespace FlightCareer.Application.Services
                             string originalOrigin = ContractLifecycle.ResolveOriginalOrigin(source, missionGen);
                             double? fallbackDist = await ResolveFallbackDistanceAsync(source, originalOrigin, missionGen);
                             int maxExpHours = missionDef?.MaxExpHours ?? 24;
-                            ContractLifecycle.ReturnToBoard(source, DateTime.Now, maxExpHours, fallbackDist);
+                            ContractLifecycle.ReturnToBoard(source, _clock.Now, maxExpHours, fallbackDist);
                             if (dbMission != null && !ReferenceEquals(dbMission, mission))
                             {
                                 SyncReturnedMissionState(mission, dbMission);
@@ -572,7 +577,7 @@ namespace FlightCareer.Application.Services
                     {
                         Id = Guid.NewGuid(),
                         PilotId = pilot.Id,
-                        Date = DateTime.Now,
+                        Date = _clock.Now,
                         Type = TransactionType.Expense,
                         Category = category,
                         Amount = feeTotal,
@@ -596,7 +601,7 @@ namespace FlightCareer.Application.Services
                         {
                             Id = Guid.NewGuid(),
                             PilotId = pilot.Id,
-                            Date = DateTime.Now,
+                            Date = _clock.Now,
                             Type = TransactionType.Expense,
                             Category = "Transporte da aeronave",
                             Amount = recoveryFee,
@@ -621,7 +626,7 @@ namespace FlightCareer.Application.Services
                     DestinationICAO = destinationIcao,
                     DurationHours = hours,
                     DistanceNM = distanceNM,
-                    Date = DateTime.Now,
+                    Date = _clock.Now,
                     Revenue = totalRevenue,
                     XP = totalXP,
                     AircraftModel = aircraft.AircraftType?.Model ?? ""
@@ -794,7 +799,7 @@ namespace FlightCareer.Application.Services
                 DestinationICAO = destination,
                 DurationHours = hours,
                 DistanceNM = distanceNM,
-                Date = DateTime.Now,
+                Date = _clock.Now,
                 Revenue = 0,
                 XP = 0,
                 AircraftModel = aircraft?.AircraftType?.Model ?? ""
@@ -820,7 +825,7 @@ namespace FlightCareer.Application.Services
                     string originalOrigin = ContractLifecycle.ResolveOriginalOrigin(source, missionGen);
                     double? fallbackDist = await ResolveFallbackDistanceAsync(source, originalOrigin, missionGen);
                     int maxExpHours = missionDef?.MaxExpHours ?? 24;
-                    ContractLifecycle.ReturnToBoard(source, DateTime.Now, maxExpHours, fallbackDist);
+                    ContractLifecycle.ReturnToBoard(source, _clock.Now, maxExpHours, fallbackDist);
                     if (dbMission != null && !ReferenceEquals(dbMission, mission))
                     {
                         SyncReturnedMissionState(mission, dbMission);

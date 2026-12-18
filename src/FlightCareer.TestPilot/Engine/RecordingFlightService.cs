@@ -8,6 +8,7 @@ using FlightCareer.Domain.Entities;
 using FlightCareer.Domain.Missions;
 using FlightCareer.Domain.Repositories;
 using FlightCareer.Domain.Services;
+using FlightCareer.Domain.Utils;
 using FlightCareer.Domain.Xp;
 
 namespace FlightCareer.TestPilot.Engine
@@ -25,8 +26,9 @@ namespace FlightCareer.TestPilot.Engine
         public RecordingFlightService(
             IAppDbContext context,
             IPilotRepository pilotRepository,
-            IMissionGenerator missionGenerator)
-            : base(context, pilotRepository, missionGenerator)
+            IMissionGenerator missionGenerator,
+            IClock? clock = null)
+            : base(context, pilotRepository, missionGenerator, clock)
         {
         }
 
