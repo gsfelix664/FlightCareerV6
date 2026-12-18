@@ -4419,3 +4419,10 @@
 - `FlightService` recebe `IClock` (opcional, padrão `SystemClock`) e usa `_clock.Now` nas 9 datas: logbook (`Flight.Date`), transações, duração do voo quando não informada e devolução de contratos ao quadro. O piloto de teste (`FlightPipeline`/`RecordingFlightService`) passa o `VirtualClock`, então cadeias rápidas deixam de gravar todos os voos com a mesma hora.
 - `ComponentMaintenance.Repair`/`Inspect` aceitam `nowUtc` opcional. Continuam na hora do PC (correta no app): Hangar (`ResolvedAtUtc`, franquia de seguro) e `PartWearEngine.ApplyNativeFailed`.
 - Teste novo `CareerClockTests.FlightService_FimDeVoo_DatasVemDoRelogioInjetado`. Build 0 erros, 2240 + 201 testes OK. Sem mudança de comportamento no app; não testado no MSFS.
+
+## 2026-12-18 - Mutações de toque cobrem o quique (B-46) (Claude)
+
+- Só a ferramenta de teste: `TouchdownWindows.Find` estende a janela do pouso até 1 s depois do último quique. Quique = contato até 10 s depois do contato anterior (`PartFlightTracker.BounceSequenceWindowSeconds`, a regra do app), visto na telemetria de 1 s ou só na leitura rápida. A numeração `@n` dos toques não muda.
+- Conferido com o `replay` do voo de 16/12 05h08 e `--mutate vs=0.5`: o 2º toque passou de 182 para 91 fpm (o 1º segue em 42), auditoria 26 OK.
+- Com a mesma semente, voos com quique podem dar resultado diferente do de antes no `fuzz` e no `replay` com mutações de toque.
+- Teste novo `Mutate_Vs_CoversBounceButNotLaterContact` (2 casos). Build 0 erros, 2240 + 203 testes OK. O app não mudou.

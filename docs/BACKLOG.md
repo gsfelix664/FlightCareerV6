@@ -13,7 +13,7 @@
 ## Aberto (bugs)
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
-| B-46 | P3 | Simulação C152, 17/12 | Ferramenta de teste, não o app: as mutações de toque (`vs`, `g`, `bank`, `tdspeed`) acabam 1 s depois do toque e o quique escapa. Reproduzir: `replay` do voo de 16/12 05h08 com `--mutate vs=0.5` e ver o 2º toque em 182 fpm | `reviews/simulacao-c152-20261217.md`; `TouchdownWindows.PostWindowSeconds` |
+| — | | | Nenhum bug aberto em 2026-12-18 | |
 
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |

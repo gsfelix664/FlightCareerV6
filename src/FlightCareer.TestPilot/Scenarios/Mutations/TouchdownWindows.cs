@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.Parts;
 using FlightCareer.Infrastructure.Replay;
+using FlightCareer.UI.Services;
 
 namespace FlightCareer.TestPilot.Scenarios.Mutations
 {
@@ -20,21 +22,36 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
         private const double PreWindowSeconds = 3.0;
         private const double PostWindowSeconds = 1.0;
 
+        /// <summary>
+        /// Um item por pouso. Os quiques (contato até <see cref="PartFlightTracker.BounceSequenceWindowSeconds"/> depois
+        /// do contato anterior, a mesma regra do app) não viram item novo: estendem o fim da janela do pouso (B-46).
+        /// </summary>
         public static IReadOnlyList<TouchdownWindow> Find(FlightTimeline timeline)
         {
             ArgumentNullException.ThrowIfNull(timeline);
 
             var result = new List<TouchdownWindow>();
             DateTime? airborneSinceUtc = null;
+            DateTime lastContactUtc = DateTime.MinValue;
+            bool? fastWasOnGround = null;
 
             foreach (var e in timeline.Events)
             {
+                if (e.Input is { Kind: "fast" })
+                {
+                    // O quique pode caber entre dois pacotes de 1 s e só aparecer na leitura rápida.
+                    bool fastOnGround = e.Input.As<SimFastFlightState>().OnGround > 0.5;
+                    if (fastOnGround && fastWasOnGround == false) ExtendForBounce(e.Utc);
+                    fastWasOnGround = fastOnGround;
+                    continue;
+                }
                 if (e.Input is not { Kind: "tel" }) continue;
                 var tel = e.Input.As<SimTelemetry>();
                 if (!HasValidPosition(tel))
                 {
                     // Tela de carregamento (posição 0/0 ou 0/±90): não é voo nem toque.
                     airborneSinceUtc = null;
+                    fastWasOnGround = null;
                     continue;
                 }
 
@@ -52,12 +69,25 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
                             TouchdownUtc: e.Utc,
                             StartUtc: e.Utc.AddSeconds(-PreWindowSeconds),
                             EndUtc: e.Utc.AddSeconds(PostWindowSeconds)));
+                        lastContactUtc = e.Utc;
+                    }
+                    else
+                    {
+                        ExtendForBounce(e.Utc);
                     }
                     airborneSinceUtc = null;
                 }
             }
 
             return result;
+
+            void ExtendForBounce(DateTime contactUtc)
+            {
+                if (result.Count == 0) return;
+                if ((contactUtc - lastContactUtc).TotalSeconds > PartFlightTracker.BounceSequenceWindowSeconds) return;
+                lastContactUtc = contactUtc;
+                result[^1] = result[^1] with { EndUtc = contactUtc.AddSeconds(PostWindowSeconds) };
+            }
         }
 
         /// <summary>Mesmo critério do <c>ReplayRunner.IsValidPosition</c>.</summary>
