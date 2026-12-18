@@ -13,13 +13,13 @@
 ## Aberto (bugs)
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
-| B-45 | P3 | Simulação C152, 17/12 | Vender ou descartar avião deixa as panes dele em `AircraftDefects` (8 no banco real, 5 abertas); sem efeito visível | `reviews/simulacao-c152-20261217.md` |
 | B-46 | P3 | Simulação C152, 17/12 | Ferramenta de teste, não o app: as mutações de toque (`vs`, `g`, `bank`, `tdspeed`) acabam 1 s depois do toque e o quique escapa. Reproduzir: `replay` do voo de 16/12 05h08 com `--mutate vs=0.5` e ver o 2º toque em 182 fpm | `reviews/simulacao-c152-20261217.md`; `TouchdownWindows.PostWindowSeconds` |
 | B-47 | P3 | Simulação C152, 17/12 | O logbook, as transações e as panes resolvidas gravam a hora do PC (`DateTime.Now`/`UtcNow` em `FlightService`, `HangarViewModel` e `ComponentMaintenance.Inspect`), não o relógio do voo nem o da carreira. Reproduzir: cadeia do piloto de teste; os 11 voos aparecem no logbook com quase o mesmo horário | `reviews/simulacao-c152-20261217.md` |
 
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |
 |---|---|---|
+| B-45 | Avião vendido, descartado, perdido ou vendido pelo mercado leva junto as panes dele (`AppDbContext.SaveChanges`); a atualização do esquema apaga as órfãs antigas (2026-12-18) | Só o app: vender um avião com pane aberta; `AircraftDefects` sem linhas dele. Na 1ª abertura, as 8 órfãs do banco real somem |
 | B-44 | "Maior XP" ordena o quadro pelo XP estimado do cartão, não pelo `ExperienceGain` antigo (2026-12-18) | Só o app: ordenar por "Maior XP": os "≈ XP" dos cartões ficam em ordem decrescente |
 | B-43 | Voo local (pouso na origem ou só contratos de instrução local ou circuito) não ganha bônus de prazo no fim do voo, e as estimativas de XP do quadro e do briefing também não o contam (2026-12-18) | Só o app: circuito `circuito_tgl` em menos de 13,5 min: o resumo do XP não traz "Prazo Cumprido" nem "Prazo Aceitável"; o "≈ XP" do cartão fica 15 menor que antes |
 | B-42 | A troca de óleo renova só óleo e filtro (pistão e turbina); bomba e radiador ficam como estavam (2026-12-18) | Só o app: anotar a saúde e as horas da bomba e do radiador de óleo, trocar o óleo: só óleo e filtro voltam a 100 % |

@@ -4407,3 +4407,9 @@
 
 - A ordenação "Maior XP" do quadro usava `Mission.ExperienceGain` (valor antigo do gerador, ex.: 2 num voo que rendeu 113), não o "≈ XP" do cartão. Agora `MainViewModel.ApplyMissionFilters` passa `MissionDisplayItem.EstimatedXp` ao `MissionBoardSort`.
 - Sem teste novo (a troca é na chave do ViewModel; `MissionBoardSort` já tem testes). Build 0 erros, 2237 testes OK. Não testado na tela nem no MSFS.
+
+## 2026-12-18 - Panes saem junto com o avião vendido (B-45) (Claude)
+
+- `AircraftDefects` não tem chave estrangeira para `PilotAircrafts`, e vender, descartar, perder ou ver o mercado vender um avião deixava as panes dele no banco (8 no banco real, 5 abertas). Agora `AppDbContext.SaveChanges`/`SaveChangesAsync` apaga, na mesma transação, as panes de todo `PilotAircraft` marcado para remoção (cobre os 5 pontos de remoção de uma vez).
+- `EnsureSchemaUpdatedAsync` apaga as panes órfãs já existentes (comparação sem diferenciar maiúsculas).
+- Testes novos em `AircraftDefectCleanupTests`; `BancoAntigo_DefeitoSemEngineIndex_MigraComZero` agora cria o avião da pane. Build 0 erros, 2239 + 201 testes OK. Não testado na tela nem no MSFS.

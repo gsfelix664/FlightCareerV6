@@ -134,6 +134,32 @@ namespace FlightCareer.Infrastructure.Persistence
             base.OnModelCreating(modelBuilder);
         }
 
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            RemoveDefectsOfDeletedAircraft();
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, System.Threading.CancellationToken cancellationToken = default)
+        {
+            RemoveDefectsOfDeletedAircraft();
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        /// <summary>
+        /// B-45: AircraftDefects não tem chave estrangeira para PilotAircrafts. Quando um avião sai da frota
+        /// (venda, descarte, perda total, venda pelo mercado), as panes dele saem na mesma transação.
+        /// </summary>
+        private void RemoveDefectsOfDeletedAircraft()
+        {
+            var deletedIds = ChangeTracker.Entries<PilotAircraft>()
+                .Where(e => e.State == EntityState.Deleted)
+                .Select(e => e.Entity.Id)
+                .ToList();
+            if (deletedIds.Count == 0) return;
+            AircraftDefects.RemoveRange(AircraftDefects.Where(d => deletedIds.Contains(d.PilotAircraftId)));
+        }
+
         /// <summary>
         /// Converte Ids de Airports/Runways gravados por SQL direto (32 hex sem hífen ou minúsculos) para o formato
         /// em que o EF Core grava e compara Guid no SQLite (maiúsculas com hífens). Sem isso, UPDATE/DELETE pelo EF
@@ -413,7 +439,9 @@ namespace FlightCareer.Infrastructure.Persistence
                 @"CREATE TABLE IF NOT EXISTS MarketStates (
                     Id INTEGER PRIMARY KEY,
                     LastTickUtc TEXT NULL
-                );"
+                );",
+                // B-45: panes de aviões vendidos ou descartados antes da limpeza em SaveChanges
+                "DELETE FROM AircraftDefects WHERE upper(PilotAircraftId) NOT IN (SELECT upper(Id) FROM PilotAircrafts);"
             };
 
             foreach (var stmt in migrationStatements.Concat(GuidIdNormalizationSql))
