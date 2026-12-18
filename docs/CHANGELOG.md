@@ -4433,3 +4433,11 @@
 - **Seleção de Piloto:** o botão de apagar perfil mostra a lixeira inteira (o recuo do botão cortava o ícone) e tem dica de tela; a janela ganhou tamanho mínimo de 600×480.
 - O estilo da lista de ordenação do quadro de missões virou `DarkComboBox` em `Themes/Quadro.xaml`, usado também no Novo Piloto (sem mudança visual prevista no quadro).
 - Build 0 erros, 2240 testes OK. Janelas conferidas por captura com dados de exemplo; falta conferir no app.
+
+## 2026-12-18 - Tolerância do slew para pequenos ajustes no solo (Claude)
+
+- Antes: até 1.000 m (0,54 NM) acumulados, só no solo e antes da decolagem; sair do chão 1 ft ou usar depois do pouso invalidava o voo, e não se conferia o aeródromo.
+- Agora (`SlewMonitor`, limites em `component_catalog.json` › `slew`): slew iniciado no solo vale antes da decolagem e depois do pouso, dentro do raio do aeródromo, até 1.000 m por permanência no solo e até 100 ft de altura. Ligado em voo, fora do aeródromo ou acima dos limites, invalida com o motivo no alerta.
+- O deslocamento entre a telemetria e a chegada da flag de slew (até 1 s) entra na distância.
+- `FlightMonitor` (quente): durante o slew não contam decolagem, toque/acidente da leitura rápida, toque e arremetida, infrações nem distância voada.
+- Não testado no MSFS.

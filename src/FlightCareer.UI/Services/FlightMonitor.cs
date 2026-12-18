@@ -59,6 +59,7 @@ namespace FlightCareer.UI.Services
         private FuelRiseDetector? _airFuelRise;      // segmento no ar
         private double _unpaidFuelGallons;           // posto no sim com o monitoramento ligado: nunca entra no Hangar
         private SlewMonitor _slewMonitor = new();
+        private IReadOnlyList<AirportPosition>? _slewAirports; // aeródromos ao redor, lidos quando o slew liga
         private PositionJumpDetector _positionJump = new();
         private readonly SimPauseDetector _pauseDetector = new();
         private bool _flightInvalidated;
@@ -953,7 +954,8 @@ namespace FlightCareer.UI.Services
             _groundFuelRise = new FuelRiseDetector(fuelTolerance);
             _airFuelRise = new FuelRiseDetector(fuelTolerance);
             _unpaidFuelGallons = 0.0;
-            _slewMonitor = new SlewMonitor();
+            _slewMonitor = new SlewMonitor(_catalog.Slew);
+            _slewAirports = null;
             _positionJump.Reset();
             _pauseDetector.Reset();
             _flightInvalidated = false;
@@ -1341,7 +1343,6 @@ namespace FlightCareer.UI.Services
             if (!IsMonitoring || _stopping) return;
             _lastData = data;
 
-            _touchAndGoCounter.Update(data.IsOnGround, data.GroundSpeed, _simulatedFlightTimeSeconds);
             if (_overflyTracker.HasWaypoints)
             {
                 _overflyTracker.Update(data.Latitude, data.Longitude, data.Altitude);
@@ -1357,10 +1358,15 @@ namespace FlightCareer.UI.Services
             var slewVerdict = _slewMonitor.Update(
                 slewActive: slewActive,
                 onGround: data.IsOnGround,
-                hasTakenOff: _isAirborne,
+                insideAerodrome: slewActive && IsInsideAerodromeForSlew(data.Latitude, data.Longitude),
                 latDeg: data.Latitude,
-                lonDeg: data.Longitude
+                lonDeg: data.Longitude,
+                altitudeFt: data.Altitude
             );
+            if (!slewActive) _slewAirports = null;
+
+            // Subir e descer no slew não é decolagem nem toque
+            if (!slewActive) _touchAndGoCounter.Update(data.IsOnGround, data.GroundSpeed, _simulatedFlightTimeSeconds);
 
             if (slewVerdict.Invalidated)
             {
@@ -1368,7 +1374,8 @@ namespace FlightCareer.UI.Services
             }
             else if (slewVerdict.UsageCompleted)
             {
-                _telemetryLogger.LogEvent("SLEW", $"slew no solo: {Math.Round(slewVerdict.UsageMeters)} m");
+                _telemetryLogger.LogEvent("SLEW", string.Create(CultureInfo.InvariantCulture,
+                    $"ajuste no solo: {slewVerdict.UsageMeters:F0} m ({slewVerdict.UsageMeters / 1852.0:F2} NM), até {slewVerdict.UsageMaxHeightFt:F0} ft de altura"));
             }
 
             var freezeVerdict = _slewMonitor.CheckFreeze(
@@ -1547,12 +1554,15 @@ namespace FlightCareer.UI.Services
 
             // --- FATOS OPERACIONAIS E AMBIENTAIS PARA XP ---
             if (data.SimulationRate > 1.01) _usedTimeAcceleration = true;
-            _infractionTracker.OnTelemetryTick(
-                isAirborne: _isAirborne && !data.IsOnGround,
-                stallWarning: data.IsStallWarning,
-                airspeedKnots: data.Airspeed,
-                altitudeFeet: data.Altitude,
-                hasOverspeedVne: data.HasOverspeed);
+            if (!slewActive) // a velocidade indicada no slew não é real
+            {
+                _infractionTracker.OnTelemetryTick(
+                    isAirborne: _isAirborne && !data.IsOnGround,
+                    stallWarning: data.IsStallWarning,
+                    airspeedKnots: data.Airspeed,
+                    altitudeFeet: data.Altitude,
+                    hasOverspeedVne: data.HasOverspeed);
+            }
 
             if (_isAirborne && !data.IsOnGround && !motionPaused)
             {
@@ -1674,12 +1684,12 @@ namespace FlightCareer.UI.Services
             _lastWearUpdate = _clock.Now;
 
             double delta = LocationUtils.CalculateDistance(_lastLat, _lastLon, data.Latitude, data.Longitude);
-            if (delta > 0.0005 && delta < 50) _distanceTraveled += delta;
+            if (!slewActive && delta > 0.0005 && delta < 50) _distanceTraveled += delta;
 
             _lastLat = data.Latitude;
             _lastLon = data.Longitude;
 
-            if (!_isAirborne && !data.IsOnGround && data.GroundSpeed > 30)
+            if (!slewActive && !_isAirborne && !data.IsOnGround && data.GroundSpeed > 30)
             {
                 _isAirborne = true;
                 _liftoffTime = _clock.Now;
@@ -1689,7 +1699,7 @@ namespace FlightCareer.UI.Services
             }
 
             // Voltou a voar depois de um pouso (toque e arremetida ou nova perna): o próximo toque é outro pouso
-            if (_isAirborne && _landingCycle.Update(data.IsOnGround, data.GroundSpeed, _simulatedFlightTimeSeconds, out bool afterFullStop))
+            if (!slewActive && _isAirborne && _landingCycle.Update(data.IsOnGround, data.GroundSpeed, _simulatedFlightTimeSeconds, out bool afterFullStop))
             {
                 if (afterFullStop) _infractionTracker.OnTakeoff(data.IsLandingLightOn, data.IsTaxiLightOn);
                 _currentStatus = data.IsEngineRunning ? "VOANDO" : "VOANDO (PLANANDO / MOTOR CORTADO)";
@@ -1698,7 +1708,7 @@ namespace FlightCareer.UI.Services
 
             // --- DETECÇÃO DE TOUCHDOWN REAL EM VOO ---
             // B-11: a atitude no contato também vem da telemetria de 1 s (nariz para cima = −PLANE PITCH DEGREES)
-            bool slowContact = _slowTouchdown.Update(data.IsOnGround, data.VerticalSpeed, -data.PlanePitch, data.PlaneBank);
+            bool slowContact = !slewActive && _slowTouchdown.Update(data.IsOnGround, data.VerticalSpeed, -data.PlanePitch, data.PlaneBank);
             if (_isAirborne && data.IsOnGround)
             {
                 double touchdownRate = _slowTouchdown.RateOr(data.VerticalSpeed);
@@ -1821,11 +1831,17 @@ namespace FlightCareer.UI.Services
                 _clock.Elapsed.TotalSeconds, s.OnGround >= 0.5, s.VerticalSpeed, s.BodyVertical, s.GForce,
                 -s.Pitch, s.Bank, s.Airspeed, s.GroundSpeed, s.TouchdownNormalVelocity);
 
-            var ev = _touchdown.Update(sample);
-            if (ev != null) HandleTouchdown(ev);
+            var integrity = _simConnect.CurrentIntegrityState;
+            if (integrity.IsSlewActive > 0.5 && !_flightInvalidated)
+            {
+                _touchdown.Reset(); // descer no slew tolerado não é toque nem acidente
+            }
+            else if (_touchdown.Update(sample) is { } ev)
+            {
+                HandleTouchdown(ev);
+            }
             if (_impactCrashHandled) return;
 
-            var integrity = _simConnect.CurrentIntegrityState;
             bool motionPaused = _simConnect.IsSimPaused
                 || integrity.IsSlewActive > 0.5
                 || integrity.IsAltitudeFreezeOn > 0.5
@@ -2419,6 +2435,33 @@ namespace FlightCareer.UI.Services
                         Message = $"Erro ao registrar o fim do voo: {ex.Message}. Detalhes em logs/app-errors.log."
                     });
                 }
+            }
+        }
+
+        /// <summary>Slew só vale dentro de um aeródromo (mesmo raio do pouso). Consulta o banco uma vez por uso do slew.</summary>
+        private bool IsInsideAerodromeForSlew(double lat, double lon)
+        {
+            try
+            {
+                if (_slewAirports == null)
+                {
+                    const double latRange = 0.1; // 6 NM: cobre o maior raio (3 NM) mais a distância tolerada
+                    double lonRange = latRange / Math.Max(0.05, Math.Cos(lat * Math.PI / 180.0));
+                    using var context = _contextFactory.CreateDbContext();
+                    _slewAirports = context.Airports
+                        .AsNoTracking()
+                        .Where(a => a.Latitude > lat - latRange && a.Latitude < lat + latRange
+                                 && a.Longitude > lon - lonRange && a.Longitude < lon + lonRange)
+                        .Select(a => new AirportPosition(a.ICAO, a.Latitude, a.Longitude, a.LongestRunwayFt))
+                        .ToList();
+                }
+                return AirportLandingResolver.Resolve(lat, lon, _slewAirports, _catalog.Landing) is { IsOffField: false };
+            }
+            catch (Exception ex)
+            {
+                // Falha do banco não pode punir o piloto: distância e altura continuam valendo
+                AppErrorLog.Write("FlightMonitor.IsInsideAerodromeForSlew", ex);
+                return true;
             }
         }
 

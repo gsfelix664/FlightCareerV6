@@ -1,4 +1,6 @@
 using System;
+using System.Globalization;
+using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Utils;
 
 namespace FlightCareer.Domain.Integrity
@@ -14,146 +16,111 @@ namespace FlightCareer.Domain.Integrity
     {
         public bool UsageCompleted { get; init; }
         public double UsageMeters { get; init; }
+        /// <summary>Maior altura (ft) acima do solo de partida no uso encerrado.</summary>
+        public double UsageMaxHeightFt { get; init; }
     }
 
     /// <summary>
     /// Monitora o uso do modo slew e congelamentos durante o voo da carreira.
-    /// No solo antes da decolagem, permite reposicionamento curto (<= maxGroundSlewMeters).
-    /// No ar, após a decolagem ou quando exceder o limite no solo, invalida o voo.
+    /// Slew é tolerado só para pequenos ajustes no solo, antes da decolagem ou depois do pouso: começa no solo, dentro do
+    /// aeródromo, com distância acumulada e altura curtas (<see cref="SlewSettings"/>). Ligado em voo ou acima dos limites, invalida.
     /// </summary>
     public class SlewMonitor
     {
-        private readonly double _maxGroundSlewMeters;
+        /// <summary>Pacotes (~1 s) no ar ainda aceitos no início: a flag de slew chega até um pacote depois da telemetria.</summary>
+        private const int FlagLagSamples = 2;
+        /// <summary>Pacotes (~1 s) seguidos no ar, sem slew, que caracterizam voo: o próximo solo ganha um limite novo.</summary>
+        private const int RealFlightSamples = 10;
+
+        private readonly SlewSettings _settings;
         private double _totalGroundSlewMeters;
         private double _currentUsageMeters;
+        private double _currentMaxHeightFt;
         private bool _wasSlewActive;
+        private int _airborneSamples;
         private double? _lastLat;
         private double? _lastLon;
+        private double? _groundAltitudeFt;
         private bool _isInvalidated;
         private string? _invalidationReason;
 
+        /// <summary>Distância por slew acumulada desde o último voo (m).</summary>
         public double TotalGroundSlewMeters => _totalGroundSlewMeters;
-        public double MaxGroundSlewMeters => _maxGroundSlewMeters;
         public bool IsInvalidated => _isInvalidated;
         public string? InvalidationReason => _invalidationReason;
 
-        public SlewMonitor(double maxGroundSlewMeters = 1000.0)
+        public SlewMonitor(SlewSettings? settings = null)
         {
-            _maxGroundSlewMeters = Math.Max(0.0, maxGroundSlewMeters);
+            _settings = settings ?? new SlewSettings();
         }
 
         /// <summary>
-        /// Atualiza o rastreamento de deslocamento por slew.
+        /// Avalia um pacote de telemetria. <paramref name="insideAerodrome"/> só importa com o slew ativo.
         /// </summary>
-        public SlewVerdict Update(bool slewActive, bool onGround, bool hasTakenOff, double latDeg, double lonDeg)
+        public SlewVerdict Update(bool slewActive, bool onGround, bool insideAerodrome, double latDeg, double lonDeg, double altitudeFt)
         {
-            if (_isInvalidated)
+            if (_isInvalidated) return Current();
+            if (PositionJumpDetector.IsInvalidPosition(latDeg, lonDeg) || !double.IsFinite(altitudeFt)) return Current();
+
+            bool starting = slewActive && !_wasSlewActive;
+            bool ending = !slewActive && _wasSlewActive;
+
+            if (starting)
             {
-                return new SlewVerdict(
-                    Allowed: false,
-                    GroundSlewMeters: _totalGroundSlewMeters,
-                    Invalidated: true,
-                    Reason: _invalidationReason
-                );
+                _currentUsageMeters = 0.0;
+                _currentMaxHeightFt = 0.0;
+                if (!onGround && (_airborneSamples > FlagLagSamples || _groundAltitudeFt == null))
+                {
+                    return Invalidate("slew ligado em voo");
+                }
             }
 
-            bool usageCompleted = false;
-            double completedMeters = 0.0;
+            // Inclui o trecho entre o último pacote sem slew e o primeiro com slew (e o inverso): a flag pode atrasar
+            if ((slewActive || ending) && _lastLat.HasValue && _lastLon.HasValue)
+            {
+                double dist = LocationUtils.CalculateDistanceMeters(_lastLat.Value, _lastLon.Value, latDeg, lonDeg);
+                _totalGroundSlewMeters += dist;
+                _currentUsageMeters += dist;
+            }
+
+            if (onGround) _groundAltitudeFt = altitudeFt;
+            _lastLat = latDeg;
+            _lastLon = lonDeg;
+            _wasSlewActive = slewActive;
+
+            if (slewActive || ending)
+            {
+                double heightFt = altitudeFt - (_groundAltitudeFt ?? altitudeFt);
+                _currentMaxHeightFt = Math.Max(_currentMaxHeightFt, heightFt);
+
+                if (_totalGroundSlewMeters > _settings.MaxDistanceMeters)
+                {
+                    return Invalidate(string.Create(CultureInfo.InvariantCulture,
+                        $"slew por {_totalGroundSlewMeters / 1852.0:F2} NM (limite {_settings.MaxDistanceMeters / 1852.0:F2} NM)"));
+                }
+                if (heightFt > _settings.MaxHeightFt)
+                {
+                    return Invalidate(string.Create(CultureInfo.InvariantCulture,
+                        $"slew a {heightFt:F0} ft do solo (limite {_settings.MaxHeightFt:F0} ft)"));
+                }
+                if (slewActive && !insideAerodrome)
+                {
+                    return Invalidate("slew fora do aeródromo");
+                }
+            }
 
             if (slewActive)
             {
-                if (!onGround)
-                {
-                    _isInvalidated = true;
-                    _invalidationReason = "slew";
-                    return new SlewVerdict(
-                        Allowed: false,
-                        GroundSlewMeters: _totalGroundSlewMeters,
-                        Invalidated: true,
-                        Reason: _invalidationReason
-                    );
-                }
-
-                if (hasTakenOff)
-                {
-                    _isInvalidated = true;
-                    _invalidationReason = "slew";
-                    return new SlewVerdict(
-                        Allowed: false,
-                        GroundSlewMeters: _totalGroundSlewMeters,
-                        Invalidated: true,
-                        Reason: _invalidationReason
-                    );
-                }
-
-                // No solo e antes da decolagem
-                if (!_wasSlewActive)
-                {
-                    _wasSlewActive = true;
-                    _lastLat = latDeg;
-                    _lastLon = lonDeg;
-                    _currentUsageMeters = 0.0;
-                }
-                else
-                {
-                    if (_lastLat.HasValue && _lastLon.HasValue)
-                    {
-                        double dist = LocationUtils.CalculateDistanceMeters(_lastLat.Value, _lastLon.Value, latDeg, lonDeg);
-                        _totalGroundSlewMeters += dist;
-                        _currentUsageMeters += dist;
-                    }
-
-                    _lastLat = latDeg;
-                    _lastLon = lonDeg;
-                }
-
-                if (_totalGroundSlewMeters > _maxGroundSlewMeters)
-                {
-                    _isInvalidated = true;
-                    _invalidationReason = "slew";
-                    return new SlewVerdict(
-                        Allowed: false,
-                        GroundSlewMeters: _totalGroundSlewMeters,
-                        Invalidated: true,
-                        Reason: _invalidationReason
-                    );
-                }
-
-                return new SlewVerdict(
-                    Allowed: true,
-                    GroundSlewMeters: _totalGroundSlewMeters,
-                    Invalidated: false,
-                    Reason: null
-                );
+                _airborneSamples = 0;
+                return Current();
             }
-            else
-            {
-                // Slew inativo
-                if (_wasSlewActive)
-                {
-                    _wasSlewActive = false;
-                    _lastLat = null;
-                    _lastLon = null;
 
-                    if (_currentUsageMeters > 0.0)
-                    {
-                        usageCompleted = true;
-                        completedMeters = _currentUsageMeters;
-                        _currentUsageMeters = 0.0;
-                    }
-                }
+            _airborneSamples = onGround ? 0 : _airborneSamples + 1;
+            if (_airborneSamples >= RealFlightSamples) _totalGroundSlewMeters = 0.0;
 
-                return new SlewVerdict(
-                    Allowed: true,
-                    GroundSlewMeters: _totalGroundSlewMeters,
-                    Invalidated: false,
-                    Reason: null
-                )
-                {
-                    UsageCompleted = usageCompleted,
-                    UsageMeters = completedMeters
-                };
-            }
+            return ending && (_currentUsageMeters > 0.0 || _currentMaxHeightFt > 0.0)
+                ? Current() with { UsageCompleted = true, UsageMeters = _currentUsageMeters, UsageMaxHeightFt = _currentMaxHeightFt }
+                : Current();
         }
 
         /// <summary>
@@ -162,57 +129,19 @@ namespace FlightCareer.Domain.Integrity
         /// </summary>
         public SlewVerdict CheckFreeze(bool altitudeFreeze, bool attitudeFreeze, bool latLonFreeze, bool onGround, bool hasTakenOff)
         {
-            if (_isInvalidated)
-            {
-                return new SlewVerdict(
-                    Allowed: false,
-                    GroundSlewMeters: _totalGroundSlewMeters,
-                    Invalidated: true,
-                    Reason: _invalidationReason
-                );
-            }
+            if (_isInvalidated) return Current();
 
             bool isFreezeActive = altitudeFreeze || attitudeFreeze || latLonFreeze;
-            if (isFreezeActive && (!onGround || hasTakenOff))
-            {
-                _isInvalidated = true;
-                _invalidationReason = "congelamento";
-                return new SlewVerdict(
-                    Allowed: false,
-                    GroundSlewMeters: _totalGroundSlewMeters,
-                    Invalidated: true,
-                    Reason: _invalidationReason
-                );
-            }
-
-            return new SlewVerdict(
-                Allowed: true,
-                GroundSlewMeters: _totalGroundSlewMeters,
-                Invalidated: false,
-                Reason: null
-            );
+            return isFreezeActive && (!onGround || hasTakenOff) ? Invalidate("congelamento") : Current();
         }
 
-        /// <summary>
-        /// Sobrecarga unificada que avalia simultaneamente slew e flags de congelamento.
-        /// </summary>
-        public SlewVerdict Update(
-            bool slewActive,
-            bool onGround,
-            bool hasTakenOff,
-            double latDeg,
-            double lonDeg,
-            bool altitudeFreeze,
-            bool attitudeFreeze,
-            bool latLonFreeze)
+        private SlewVerdict Invalidate(string reason)
         {
-            var slewResult = Update(slewActive, onGround, hasTakenOff, latDeg, lonDeg);
-            if (slewResult.Invalidated) return slewResult;
-
-            var freezeResult = CheckFreeze(altitudeFreeze, attitudeFreeze, latLonFreeze, onGround, hasTakenOff);
-            if (freezeResult.Invalidated) return freezeResult;
-
-            return slewResult;
+            _isInvalidated = true;
+            _invalidationReason = reason;
+            return Current();
         }
+
+        private SlewVerdict Current() => new(!_isInvalidated, _totalGroundSlewMeters, _isInvalidated, _invalidationReason);
     }
 }
