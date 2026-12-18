@@ -509,7 +509,8 @@ namespace FlightCareer.UI.ViewModels
                 missionFamilyOrSubId: mission.SubId,
                 origin: null,
                 destination: null,
-                legs: legs);
+                legs: legs,
+                isLocal: isCircuitOrTgl);
 
             // Prazo do bônus de XP (mesma regra do fim do voo, XpCalculator › 5.3)
             IsUrgentDeadline = mission.Urgency > 1.0 || def?.Board == MissionBoardKind.Medica;

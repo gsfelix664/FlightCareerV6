@@ -401,12 +401,48 @@ namespace FlightCareer.Tests.Xp
                           + distance * rules.Base.DistanceRate
                           + 2 * rules.Base.LegBonus;
 
-            int expected = (int)System.Math.Round(
-                baseXp * mType * rules.Realism.Max * rules.Quality.Max + rules.Bonuses.AcceptableTimeBonus);
+            // B-43: voo local não tem prazo, então não entra bônus de prazo
+            int expected = (int)System.Math.Round(baseXp * mType * rules.Realism.Max * rules.Quality.Max);
 
             int bestLocal = XpCalculator.EstimateBest(distance, speed, "instrucao_basica", legs: 2, isUrgent: true, isLocal: true, rules: rules);
 
             Assert.Equal(expected, bestLocal);
+        }
+
+        [Fact]
+        public void Estimate_VooLocal_SemBonusDePrazo()
+        {
+            int local = XpCalculator.Estimate(30, 100, "instrucao_basica", legs: 2, isLocal: true);
+            int naoLocal = XpCalculator.Estimate(30, 100, "instrucao_basica", legs: 2, isLocal: false);
+
+            Assert.Equal(naoLocal - (int)XpRules.Default.Bonuses.AcceptableTimeBonus, local);
+        }
+
+        [Theory]
+        [InlineData("SBMT", "SBMT", null, true)]          // pousou na origem (circuito ou retorno)
+        [InlineData("SBMT", "sbmt", "cargo_x", true)]     // sem diferenciar maiúsculas
+        [InlineData("SBMT", "SDLU", "tgl_circuit", true)] // contrato de circuito, mesmo pousando em outro lugar
+        [InlineData("SBMT", "SDLU", "local_instruction", true)]
+        [InlineData("SBMT", "SDLU", "cargo_x", false)]
+        [InlineData("SBMT", "SDLU", null, false)]         // translado sem contrato
+        public void IsLocalFlight_OrigemIgualAoPousoOuContratoLocal(string origin, string landing, string? generator, bool expected)
+        {
+            var generators = generator == null ? System.Array.Empty<string?>() : new[] { generator };
+            Assert.Equal(expected, XpDeadline.IsLocalFlight(origin, landing, generators));
+        }
+
+        [Fact]
+        public void IsLocalFlight_ContratoLocalMaisOutro_NaoEhLocal()
+        {
+            Assert.False(XpDeadline.IsLocalFlight("SBMT", "SDLU", new[] { "tgl_circuit", "cargo_x" }));
+        }
+
+        [Fact]
+        public void FimDoVoo_VooLocalCurto_SemPrazoCumprido()
+        {
+            // B-43: ETE nulo (voo local) não paga "Prazo Cumprido", mesmo num voo de 10 min
+            double? ete = XpDeadline.Compute(0.0, 100, false, XpDeadline.IsLocalFlight("SBMT", "SBMT", new[] { "tgl_circuit" }))?.ReferenceEteMinutes;
+            Assert.Null(ete);
         }
     }
 }

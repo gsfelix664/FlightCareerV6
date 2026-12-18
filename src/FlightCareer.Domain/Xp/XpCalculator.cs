@@ -207,7 +207,8 @@ namespace FlightCareer.Domain.Xp
         /// <summary>
         /// Estima o XP previsto para uma missão exibida no quadro (XP-PONTAS).
         /// Considera minutos no ar (distância / velocidade de cruzeiro), pernas (1 ou N+1 para circuito/TGL),
-        /// M_Tipo da família, realismo 1.0, qualidade 1.0, bônus de pista e bônus de prazo no prazo (+15).
+        /// M_Tipo da família, realismo 1.0, qualidade 1.0, bônus de pista e bônus de prazo aceitável (+15).
+        /// Voo local ou circuito não tem prazo (B-43): sem bônus de prazo.
         /// </summary>
         public static int Estimate(
             double distanceNm,
@@ -216,7 +217,8 @@ namespace FlightCareer.Domain.Xp
             RunwayFacts? origin = null,
             RunwayFacts? destination = null,
             int legs = 1,
-            XpRules? rules = null)
+            XpRules? rules = null,
+            bool isLocal = false)
         {
             var r = rules ?? XpRules.Default;
             double speed = cruiseSpeedKts > 0 ? cruiseSpeedKts : 100.0;
@@ -241,8 +243,9 @@ namespace FlightCareer.Domain.Xp
             double destRunwayBonus = destination != null ? ComputeRunwayBonus(destination, r, out _) : 0.0;
             double bestRunwayBonus = Math.Max(originRunwayBonus, destRunwayBonus);
 
-            // 6. Prazo "no prazo" (+15)
-            double onTimeBonus = r.Bonuses.AcceptableTimeBonus;
+            // 6. Prazo aceitável (+15); voo local não tem prazo
+            bool isLocalFlight = isLocal || XpDeadline.IsLocalGenerator(LocalGeneratorOf(missionFamilyOrSubId));
+            double onTimeBonus = isLocalFlight ? 0.0 : r.Bonuses.AcceptableTimeBonus;
 
             double totalBonuses = bestRunwayBonus + onTimeBonus;
             return (int)Math.Round(baseXP * mType * mRealism * mQuality + totalBonuses);
@@ -250,7 +253,7 @@ namespace FlightCareer.Domain.Xp
 
         /// <summary>
         /// Estima o XP máximo alcançável para a missão (realismo máximo, qualidade máxima, melhor bônus de pista e prazo cumprido).
-        /// Em voo local ou circuito (sem prazo em <see cref="XpDeadline"/>), utiliza o bônus aceitável padrão.
+        /// Em voo local ou circuito não há prazo (<see cref="XpDeadline"/>) nem bônus de prazo (B-43).
         /// </summary>
         public static int EstimateBest(
             double distanceNm,
@@ -281,16 +284,16 @@ namespace FlightCareer.Domain.Xp
             double destRunwayBonus = destination != null ? ComputeRunwayBonus(destination, r, out _) : 0.0;
             double bestRunwayBonus = Math.Max(originRunwayBonus, destRunwayBonus);
 
-            var def = !string.IsNullOrWhiteSpace(missionFamilyOrSubId)
-                ? Missions.MissionCatalog.Shared.Get(missionFamilyOrSubId)
-                : null;
-            bool isLocalFlight = isLocal || (def?.Generator is "local_instruction" or "tgl_circuit");
+            bool isLocalFlight = isLocal || XpDeadline.IsLocalGenerator(LocalGeneratorOf(missionFamilyOrSubId));
 
             var deadline = XpDeadline.Compute(distance, speed, isUrgent, isLocalFlight, r);
-            double onTimeBonus = deadline != null ? deadline.OnTimeBonusXp : r.Bonuses.AcceptableTimeBonus;
+            double onTimeBonus = deadline?.OnTimeBonusXp ?? 0.0;
 
             return (int)Math.Round(baseXP * mType * mRealism * mQuality + bestRunwayBonus + onTimeBonus);
         }
+
+        private static string? LocalGeneratorOf(string? missionFamilyOrSubId) =>
+            string.IsNullOrWhiteSpace(missionFamilyOrSubId) ? null : Missions.MissionCatalog.Shared.Get(missionFamilyOrSubId)?.Generator;
 
         public static double ResolveTypeMultiplier(string? familyOrSubId, XpRules? rules = null)
         {

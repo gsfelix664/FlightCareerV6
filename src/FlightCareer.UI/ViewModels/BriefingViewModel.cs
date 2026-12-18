@@ -1023,7 +1023,7 @@ namespace FlightCareer.UI.ViewModels
                         || string.Equals(m.OriginICAO, m.DestinationICAO, StringComparison.OrdinalIgnoreCase);
                     int legs = isCircuitOrTgl ? 2 : 1;
                     bool isUrgent = m.Urgency > 1.0 || def?.Board == MissionBoardKind.Medica;
-                    int xpNormal = XpCalculator.Estimate(m.DistanceNM, estSpeed, m.SubId, null, null, legs);
+                    int xpNormal = XpCalculator.Estimate(m.DistanceNM, estSpeed, m.SubId, null, null, legs, isLocal: isCircuitOrTgl);
                     int xpBest = XpCalculator.EstimateBest(m.DistanceNM, estSpeed, m.SubId, null, null, legs, isUrgent: isUrgent, isLocal: isCircuitOrTgl);
                     return new BriefingContractInput(m.RewardMoney, xpNormal, xpBest);
                 }).ToList();

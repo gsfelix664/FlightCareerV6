@@ -4396,3 +4396,9 @@
 
 - A troca de óleo do Hangar (US$ 212,50) renovava todas as peças do grupo Óleo, inclusive a bomba (US$ 550 + 8 h de mão de obra) e o radiador. Agora só `oil.lubricant`, `oil.filter` e os equivalentes da turbina (`OilChangeParts`, no Domain). O `CareerProgressionSimulator` usa a mesma lista (o filtro por nome dele também pegava bomba e radiador, porque todo id começa com `oil.`).
 - Testes novos em `OilChangePartsTests`. Build 0 erros, 2228 + 201 testes OK. Não testado na tela nem no MSFS.
+
+## 2026-12-18 - Sem bônus de prazo em voo local (B-43) (Claude)
+
+- O fim do voo calculava o prazo com distância zero + 15 min de folga, e um circuito de menos de 13,5 min ganhava +30 XP de "Prazo Cumprido" que o quadro não oferece. Agora o `FlightMonitor` usa `XpDeadline.Compute` (a mesma regra do quadro) com `XpDeadline.IsLocalFlight` (pouso na origem, ou todos os contratos de `local_instruction`/`tgl_circuit`): voo local fica sem prazo.
+- `XpCalculator.Estimate` ganhou `isLocal` e, como o `EstimateBest`, deixa de somar bônus de prazo em voo local (quadro e briefing passam o mesmo critério).
+- Testes novos em `XpCalculatorTests`. Build 0 erros, 2237 + 201 testes OK. Não testado na tela nem no MSFS.

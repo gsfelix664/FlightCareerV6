@@ -2305,12 +2305,15 @@ namespace FlightCareer.UI.Services
                     System.Diagnostics.Debug.WriteLine($"Error computing planned distance for ETE: {ex.Message}");
                     AppErrorLog.Write("FlightMonitor.FinalizeFlightAsync (distância ETE)", ex);
                 }
-                double eteMinutes = (plannedNm / cruiseSpeed) * 60.0 + 15.0;
-
                 var firstMission = _activeMissions.FirstOrDefault();
                 string? missionFamilyId = firstMission != null ? MissionPayTable.Shared.Resolve(firstMission.SubId)?.Id : null;
                 bool isFerry = _activeMissions.Count == 0;
                 bool isUrgent = _activeMissions.Any(m => m.Urgency > 1.0 || (m.SubId != null && MissionCatalog.Shared.Get(m.SubId)?.Board == MissionBoardKind.Medica));
+
+                // Mesma regra do quadro (B-43): voo local não tem prazo (ETE nulo = sem bônus de prazo)
+                bool isLocalFlight = XpDeadline.IsLocalFlight(_originIcao, destinationIcao,
+                    _activeMissions.Select(m => MissionCatalog.Shared.Get(m.SubId)?.Generator));
+                double? eteMinutes = XpDeadline.Compute(plannedNm, cruiseSpeed, isUrgent, isLocalFlight)?.ReferenceEteMinutes;
 
                 int gPaxViolations = (_qualityService.IsPaxFlight && (_qualityService.MaxGForce > 2.2 || _qualityService.MinGForce < -0.5)) ? 1 : 0;
                 double airborneMin = _airborneSeconds > 0 ? _airborneSeconds / 60.0 : flightDurationMinutes;
