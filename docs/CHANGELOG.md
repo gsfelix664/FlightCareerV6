@@ -4426,3 +4426,10 @@
 - Conferido com o `replay` do voo de 16/12 05h08 e `--mutate vs=0.5`: o 2º toque passou de 182 para 91 fpm (o 1º segue em 42), auditoria 26 OK.
 - Com a mesma semente, voos com quique podem dar resultado diferente do de antes no `fuzz` e no `replay` com mutações de toque.
 - Teste novo `Mutate_Vs_CoversBounceButNotLaterContact` (2 casos). Build 0 erros, 2240 + 203 testes OK. O app não mudou.
+
+## 2026-12-18 - Layout das telas de seleção e de criação de piloto (Claude)
+
+- **Novo Piloto:** a altura da janela segue o conteúdo (até a área útil da tela); título e botão "INICIAR CARREIRA" ficam fixos e só os campos rolam em janela baixa. Antes o botão ficava escondido abaixo da rolagem. A lista de dificuldade usa o estilo escuro (o texto branco sumia no fundo claro do Windows).
+- **Seleção de Piloto:** o botão de apagar perfil mostra a lixeira inteira (o recuo do botão cortava o ícone) e tem dica de tela; a janela ganhou tamanho mínimo de 600×480.
+- O estilo da lista de ordenação do quadro de missões virou `DarkComboBox` em `Themes/Quadro.xaml`, usado também no Novo Piloto (sem mudança visual prevista no quadro).
+- Build 0 erros, 2240 testes OK. Janelas conferidas por captura com dados de exemplo; falta conferir no app.
