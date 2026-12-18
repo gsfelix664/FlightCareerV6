@@ -641,7 +641,9 @@ namespace FlightCareer.UI.ViewModels
 
         [ObservableProperty] private double _targetFuel;
         public double FuelAmount => Aircraft.FuelAmount;
-        public double FuelPricePerGallon => FuelPriceService.GetCurrentPrice(FuelType);
+        /// <summary>Tier do aeroporto onde o avião está (preço do combustível, como no briefing). Padrão 3 se o aeroporto não for achado.</summary>
+        public int AirportTier { get; init; } = 3;
+        public double FuelPricePerGallon => FuelPriceService.GetCurrentPrice(FuelType, AirportTier);
         public double RefuelGallons => Math.Max(0, TargetFuel - Aircraft.FuelAmount);
         public double RefuelCost => RefuelGallons * FuelPricePerGallon;
         public double RefuelCostPrice => _economy.ApplyCost(RefuelCost);

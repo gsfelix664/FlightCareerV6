@@ -44,7 +44,7 @@ namespace FlightCareer.UI.ViewModels
             CurrentFuel = aircraftWrapper.Aircraft.FuelAmount;
             MaxFuel = aircraftWrapper.Aircraft.AircraftType?.FuelTankGallons ?? 0;
             FuelType = aircraftWrapper.Aircraft.AircraftType?.FuelType ?? "AVGAS";
-            PricePerGallon = FuelPriceService.GetCurrentPrice(FuelType);
+            PricePerGallon = aircraftWrapper.FuelPricePerGallon; // B-41: mesmo preço do Hangar (tier do aeroporto)
             TargetFuel = CurrentFuel;
         }
 

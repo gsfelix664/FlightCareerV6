@@ -13,7 +13,6 @@
 ## Aberto (bugs)
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
-| B-41 | P2 | Simulação C152, 17/12 | Hangar cobra combustível sem olhar o tier do aeroporto; briefing, quadro e caminhão olham (Tier 4 = +22 %). Reproduzir: avião em SILL, comparar o preço do Hangar com o do briefing | `reviews/simulacao-c152-20261217.md`; `PilotAircraftWrapper.FuelPricePerGallon`, `RefuelViewModel`, `FerryFlightViewModel` |
 | B-42 | P2 | Simulação C152, 17/12 | Troca de óleo (US$ 212,50) também renova bomba e radiador de óleo. Reproduzir: trocar o óleo e ver a saúde da bomba subir a 100 % | `reviews/simulacao-c152-20261217.md`; `HangarViewModel.Perform50hInspection` |
 | B-43 | P2 | Simulação C152, 17/12 | Voo local com menos de 13,5 min ganha +30 XP de "Prazo Cumprido", que o quadro não oferece. Reproduzir: `circuito_tgl` de 10 min | `reviews/simulacao-c152-20261217.md`; `FlightMonitor` (ETE) × `XpDeadline.Compute` |
 | B-44 | P3 | Simulação C152, 17/12 | "Maior XP" ordena por `ExperienceGain` (valor antigo), não pelo XP estimado do cartão | `reviews/simulacao-c152-20261217.md`; `MainViewModel.ApplyMissionFilters` |
@@ -24,6 +23,7 @@
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |
 |---|---|---|
+| B-41 | Hangar (preço, custo do abastecimento e custo por hora), translado e a tela antiga de abastecimento usam o tier do aeroporto onde o avião está (2026-12-18) | Só o app: avião em SILL (Tier 4), o preço por galão do Hangar igual ao do briefing (em 17/12, ~US$ 8,28 contra 6,79 antes) |
 | B-36 / B-37 / B-40 | Mercado grava o último tick no banco e recupera até 72 h com o app fechado; reposição entre 95 e 110 anúncios; ano de fabricação dentro da faixa de produção do modelo, **estimada, sem fonte conferida** (2026-12-16) | Só o app: fechar por algumas horas e abrir o Mercado: anúncios novos e vendidos; avião do piloto vendido nesse tempo credita o saldo já na abertura; nenhum 737 Max antigo |
 | B-32 | Pane atua no motor da peça quebrada (motores 1 a 4): falha, fogo, óleo, alternador e magneto; detecção nativa também lê os motores 2 a 4 (2026-12-16) | Bimotor (Baron, DA62, King Air): pane no motor 2 derruba só o 2; fogo no 2 apaga cortando o combustível do 2; reparo no Hangar libera o motor 2 |
 | B-33 | C152: óleo frio do simulador não conta como partida a frio (`oilTempUnreliable`). A temperatura continua errada no sim e `oil_temperature_high` não dispara nele (2026-12-16) | C152 com menos de ~18 °C: potência alta sem desgaste por "óleo frio"; no C172 continua valendo |
