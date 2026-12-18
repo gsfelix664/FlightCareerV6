@@ -139,9 +139,19 @@ namespace FlightCareer.UI.ViewModels
 
             var repair = RepairComponentCommand;
             var replace = ReplacePartCommand;
+            // B-41: o preço do combustível no Hangar usa o tier do aeroporto onde o avião está.
+            var fleetIcaos = pilot.Hangar.Select(a => a.CurrentLocationICAO).Where(i => !string.IsNullOrEmpty(i)).Distinct().ToList();
+            var tierByIcao = await context.Airports.AsNoTracking()
+                .Where(ap => fleetIcaos.Contains(ap.ICAO))
+                .Select(ap => new { ap.ICAO, ap.Tier })
+                .ToDictionaryAsync(ap => ap.ICAO, ap => ap.Tier);
             var wrapped = pilot.Hangar
                 .OrderBy(a => a.Prefix)
-                .Select(a => new PilotAircraftWrapper(a, _catalog, repair, _careerClock, _partCatalog, ResolveClassKey(a), HasConvertibleCabin(a), replace, _pilotDifficulty, _insuranceRules, _hangarCategories, _hangarBlueprints, _hangarZones, ResolveEngineCount(a)) { IsActive = a.Id == pilot.ActiveAircraftId })
+                .Select(a => new PilotAircraftWrapper(a, _catalog, repair, _careerClock, _partCatalog, ResolveClassKey(a), HasConvertibleCabin(a), replace, _pilotDifficulty, _insuranceRules, _hangarCategories, _hangarBlueprints, _hangarZones, ResolveEngineCount(a))
+                {
+                    IsActive = a.Id == pilot.ActiveAircraftId,
+                    AirportTier = !string.IsNullOrEmpty(a.CurrentLocationICAO) && tierByIcao.TryGetValue(a.CurrentLocationICAO, out var tier) ? tier : 3,
+                })
                 .ToList();
 
             // Panes persistentes abertas (gravadas pelo voo/vigia em outros contextos)

@@ -118,7 +118,7 @@ namespace FlightCareer.UI.ViewModels
                 FuelType = string.IsNullOrWhiteSpace(_aircraft.AircraftType?.FuelType) ? "Avgas" : _aircraft.AircraftType.FuelType;
             }
 
-            FuelPricePerGallon = FuelPriceService.GetCurrentPrice(FuelType);
+            FuelPricePerGallon = FuelPriceService.GetCurrentPrice(FuelType, originAirport?.Tier ?? 3); // B-41: tier da origem, como no briefing
         }
 
         [RelayCommand]

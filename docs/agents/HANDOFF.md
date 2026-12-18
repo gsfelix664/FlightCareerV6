@@ -1,15 +1,16 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
-**Última atualização:** 2026-12-18 (113ª sessão, simulação de carreira no C152), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** 11 voos sintéticos do C152 (SDLU → SBWM, 12,04 h, +US$ 16.898, +3.016 XP, nível 7, 41,54 h) gravados no banco real a pedido do usuário; avião em SBWM, pneus ~25 %, óleo vence em 2,9 h e anual em 6,1 h. Achados B-41 a B-47 no BACKLOG (sem P1). Relatório: `reviews/simulacao-c152-20261217.md`. Backups ao lado do banco do UI: `flightcareer-backup-20261217-antes-cadeia-c152.db` (antes desta cadeia) e `flightcareer-backup-20261216-antes-16-voos.db`. Nenhum código alterado nesta sessão; testes 2226 + 201 (última contagem, 17/12); nada testado no MSFS e telas por conferir.
+**Última atualização:** 2026-12-18 (114ª sessão, B-41), Claude, PC de casa. Base `feat/component-health-system`.
+**Estado:** B-41 corrigido (Hangar e translado cobram o combustível pelo tier do aeroporto onde o avião está). Simulação do C152 de 17/12 no banco real (relatório `docs/reviews/simulacao-c152-20261217.md`; backups `flightcareer-backup-20261217-antes-cadeia-c152.db` e `...-20261216-antes-16-voos.db` ao lado do banco do UI). Testes 2226 + 201 (17/12); nada testado no MSFS e telas por conferir.
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.
 ## Próxima tarefa
-1. **P2 do BACKLOG, nesta ordem:** B-41 (preço do combustível do Hangar com o tier do aeroporto), B-42 (troca de óleo só troca óleo e filtro) e B-43 (sem bônus de prazo em voo local). Depois os P3 B-44, B-45, B-47 e o B-46 (ferramenta de teste). Passos de reprodução no relatório da simulação.
+1. **P2 do BACKLOG, nesta ordem:** B-42 (troca de óleo só troca óleo e filtro) e B-43 (sem bônus de prazo em voo local). Depois os P3 B-44, B-45, B-47 e o B-46 (ferramenta de teste). Passos de reprodução no relatório da simulação.
 2. **F-3c (código, Opus para a spec):** `electricalMap` do C152 e do C172 G1000 e atuação do disjuntor no `SimFailureActuator` (`plans/iluminacao-panes-disjuntor.md` §§ 3, 4 e 7; C152 sem rearme). **No MSFS (usuário):** C152, flap com `--pull 5` e circuito do pitot.
 3. **Confirmar com o usuário (estimativas):** anos de produção (`aircraft_valuation.json` › `productionYears`) e valores do disjuntor (`component_catalog.json` › `circuitBreakers`).
 ## Conferir no voo (MSFS)
+- B-41 (só o app): avião em SILL (Tier 4), preço por galão do Hangar = o do briefing (~US$ 8,28).
 - 17/12 (só o app): SDLU → SBGP mostra "Bagagem: 15 lb" no quadro, no chip e no roteiro, e o nome do tipo só na etiqueta. Com C172 no MSFS e C152 no Hangar, o W&B mostra MTOW 1.670 e nenhum aviso de sobrepeso. Aceitar ou iniciar dois translados juntos abre "Contratos Incompatíveis (NO-GO)"; o par SBGP + SDAM já aceito exige descartar um.
 - B-32: bimotor, pane no motor 2: cai só o 2; fogo no 2 apaga cortando o combustível do 2; reparo no Hangar libera o 2. Os comandos dos motores 2 a 4 nunca foram vistos agindo no simulador.
 - B-36 (só o app): fechar por algumas horas e abrir o Mercado: anúncios mudam, 95 a 110 ativos, saldo certo se o avião do piloto foi vendido. B-33, B-34 e B-38: ver BACKLOG.
