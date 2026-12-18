@@ -1318,12 +1318,8 @@ namespace FlightCareer.Application.Simulation
                     // Revela motor e óleo
                     PartKnowledge.Reveal(parts, def => mapping.ResolveComponentKind(def.Group) is ComponentKind.Engine or ComponentKind.Oil, partCatalog, airframeHours);
 
-                    var oilParts = parts.Where(p =>
-                    {
-                        var def = partCatalog.Get(p.PartId);
-                        return def != null && mapping.ResolveComponentKind(def.Group) == ComponentKind.Oil
-                            && (p.PartId.Contains("lubricant") || p.PartId.Contains("filter") || p.PartId.Contains("oil"));
-                    }).ToList();
+                    // Só óleo e filtro, como no Hangar; bomba e radiador são reparo à parte (B-42).
+                    var oilParts = OilChangeParts.Select(parts);
 
                     if (oilParts.Count > 0)
                     {

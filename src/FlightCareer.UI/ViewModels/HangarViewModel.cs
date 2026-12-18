@@ -1126,12 +1126,8 @@ namespace FlightCareer.UI.ViewModels
                 {
                     if (PartComponentBridge.HasParts(aircraft))
                     {
-                        var mapping = PartComponentMapping.CreateDefault();
-                        var oilParts = aircraft.Parts.Where(p =>
-                        {
-                            var def = _partCatalog.Get(p.PartId);
-                            return def != null && mapping.ResolveComponentKind(def.Group) == ComponentKind.Oil;
-                        }).ToList();
+                        // Só óleo e filtro; bomba e radiador são reparo à parte (B-42).
+                        var oilParts = OilChangeParts.Select(aircraft.Parts);
 
                         var now = aircraft.Pilot?.CareerClockUtc ?? _careerClock;
                         PartReplacementPlanner.ApplyToParts(oilParts, Hours(aircraft), now);
