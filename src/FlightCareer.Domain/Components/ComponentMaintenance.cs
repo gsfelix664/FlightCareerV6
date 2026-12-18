@@ -24,7 +24,7 @@ namespace FlightCareer.Domain.Components
         /// Repara o componente. Em 100% conta como revisado (horas e ciclos zerados).
         /// O mecânico sempre conhece o resultado: a saúde passa a ser exata.
         /// </summary>
-        public static void Repair(AircraftComponent component, double airframeHours, IRandomSource random, VisibilitySettings visibility, double targetHealth = 100.0)
+        public static void Repair(AircraftComponent component, double airframeHours, IRandomSource random, VisibilitySettings visibility, double targetHealth = 100.0, DateTime? nowUtc = null)
         {
             component.Health = Math.Clamp(Math.Max(component.Health, targetHealth), 0.0, 100.0);
             if (component.Health >= 99.9)
@@ -33,15 +33,15 @@ namespace FlightCareer.Domain.Components
                 component.HoursSinceOverhaul = 0;
                 component.CyclesSinceOverhaul = 0;
             }
-            component.LastShopServiceAtUtc = DateTime.UtcNow;
+            component.LastShopServiceAtUtc = nowUtc ?? DateTime.UtcNow; // B-47: quem tem relógio próprio informa a hora
             component.LastShopServiceAirframeHours = airframeHours;
             HealthVisibility.RecordFullInspection(component, airframeHours, random, visibility);
         }
 
         /// <summary>Inspeção completa dos componentes informados (revela a saúde exata, sem reparar).</summary>
-        public static void Inspect(IEnumerable<AircraftComponent> components, double airframeHours, IRandomSource random, VisibilitySettings visibility)
+        public static void Inspect(IEnumerable<AircraftComponent> components, double airframeHours, IRandomSource random, VisibilitySettings visibility, DateTime? nowUtc = null)
         {
-            var now = DateTime.UtcNow;
+            var now = nowUtc ?? DateTime.UtcNow; // B-47
             foreach (var c in components)
             {
                 c.LastShopServiceAtUtc = now;

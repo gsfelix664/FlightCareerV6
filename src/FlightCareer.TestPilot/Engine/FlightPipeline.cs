@@ -48,7 +48,8 @@ namespace FlightCareer.TestPilot.Engine
             FlightService = new RecordingFlightService(
                 _flightServiceContext,
                 new PilotRepository(_flightServiceContext),
-                new MissionGenerator(_flightServiceContext));
+                new MissionGenerator(_flightServiceContext),
+                Clock);
 
             ComponentCatalog = ComponentCatalog.LoadDefault();
             PartCatalog = PartCatalog.LoadDefault();
