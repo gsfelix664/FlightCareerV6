@@ -141,6 +141,13 @@ namespace FlightCareer.Tests.Components
             await using (var db = new AppDbContext(options))
             {
                 await db.Database.EnsureCreatedAsync();
+                // O avião precisa existir: a atualização do esquema apaga panes órfãs (B-45)
+                var type = new AircraftType { Id = Guid.NewGuid(), Model = "DA62", Type = "Geral", FuelType = "Jet A-1" };
+                var pilot = new Pilot { Id = Guid.NewGuid(), Name = "Teste" };
+                db.AircraftTypes.Add(type);
+                db.Pilots.Add(pilot);
+                db.PilotAircrafts.Add(new PilotAircraft { Id = aircraftId, PilotId = pilot.Id, AircraftTypeId = type.Id, Prefix = "PP-DAA" });
+                await db.SaveChangesAsync();
                 await db.Database.ExecuteSqlRawAsync("DROP TABLE AircraftDefects;");
                 await db.Database.ExecuteSqlRawAsync(@"CREATE TABLE AircraftDefects (
                     Id TEXT NOT NULL PRIMARY KEY,

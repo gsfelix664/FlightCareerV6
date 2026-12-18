@@ -4,6 +4,7 @@
 
 - **O que faz:** Mantém e gerencia discrepâncias e panes mecânicas não resolvidas entre voos consecutivos.
 - **Onde está:** `Domain/Entities/AircraftDefect`, `Domain/Services/DefectCatalog`, `Domain/Services/DefectText`, `Domain/Services/InspectionTexts`, `UI/Services/PersistentFailureService`, tabela `AircraftDefects`.
+- **Avião fora da frota (B-45, 2026-12-18):** a tabela não tem chave estrangeira; `AppDbContext.SaveChanges` apaga as panes de todo `PilotAircraft` removido, e `EnsureSchemaUpdatedAsync` apaga as órfãs antigas.
 - **Regras e integridade:**
   - Textos de exibição (`DefectText.CleanTitle`, `Friendly`, `Technical`) traduzem os 37 códigos `*_INSPECTION` via `InspectionTexts`, preservam `Cause` crua no banco (usada por `DefectPartLink`) e filtram identificadores internos/SimVars na interface e tooltips.
   - Panes com efeito no simulador ou críticas sem efeito geram discrepância (`DefectCatalog.CodeFor`), gravadas pelo `FlightMonitor` antes do alerta. Panes nativas do MSFS são detectadas por borda em `SimFailureState` (motor 1) e no `SensorFrame` (motores 2..4, com primeira leitura de referência zerada ao recarregar/perder quadro).
