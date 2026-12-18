@@ -47,6 +47,9 @@ namespace FlightCareer.Tests.Missions
 
             public IReadOnlyList<TrainingAreaInfo> FindTrainingAreas(double lat, double lon, double maxNm = 25.0, string kind = "instrucao") =>
                 Array.Empty<TrainingAreaInfo>();
+
+            public IReadOnlyList<InfraLineHit> FindInfraLines(double lat, double lon, double minNm, double maxNm) =>
+                _inner.FindInfraLines(lat, lon, minNm, maxNm);
         }
 
         [Fact]

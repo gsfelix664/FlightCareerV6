@@ -18,12 +18,16 @@ namespace FlightCareer.Application.Services
         private static readonly List<TouristPoiInfo> s_allPois = new();
         private static readonly List<TrainingAreaInfo> s_trainingAreas = new();
 
+        // Só é lido quando a primeira inspeção de linhas é sorteada
+        private static readonly Lazy<InfraLineIndex> s_infraLines = new(LoadInfraLines);
+
         private readonly Dictionary<string, DropZoneInfo>? _customDropZones;
         private readonly HashSet<string>? _customTrainingAerodromes;
         private readonly Dictionary<string, ScenicAerodromeInfo>? _customScenicAerodromes;
         private readonly Dictionary<(int LatCell, int LonCell), List<TouristPoiInfo>>? _customPoiGrid;
         private readonly List<TouristPoiInfo>? _customAllPois;
         private readonly List<TrainingAreaInfo>? _customTrainingAreas;
+        private readonly InfraLineIndex? _customInfraLines;
 
         public PlacesDataService()
         {
@@ -39,18 +43,21 @@ namespace FlightCareer.Application.Services
             IEnumerable<string>? trainingAerodromes,
             IEnumerable<TouristPoiInfo>? pois,
             IEnumerable<ScenicAerodromeInfo>? scenicAerodromes = null,
-            IEnumerable<TrainingAreaInfo>? trainingAreas = null) =>
-            new(dropZones, trainingAerodromes, pois, scenicAerodromes, trainingAreas);
+            IEnumerable<TrainingAreaInfo>? trainingAreas = null,
+            IEnumerable<InfraLine>? infraLines = null) =>
+            new(dropZones, trainingAerodromes, pois, scenicAerodromes, trainingAreas, infraLines);
 
         private PlacesDataService(
             IEnumerable<DropZoneInfo>? dropZones,
             IEnumerable<string>? trainingAerodromes,
             IEnumerable<TouristPoiInfo>? pois,
             IEnumerable<ScenicAerodromeInfo>? scenicAerodromes,
-            IEnumerable<TrainingAreaInfo>? trainingAreas)
+            IEnumerable<TrainingAreaInfo>? trainingAreas,
+            IEnumerable<InfraLine>? infraLines)
         {
-            if (dropZones != null || trainingAerodromes != null || pois != null || scenicAerodromes != null || trainingAreas != null)
+            if (dropZones != null || trainingAerodromes != null || pois != null || scenicAerodromes != null || trainingAreas != null || infraLines != null)
             {
+                _customInfraLines = infraLines != null ? new InfraLineIndex(infraLines) : InfraLineIndex.Empty;
                 _customDropZones = new Dictionary<string, DropZoneInfo>(StringComparer.OrdinalIgnoreCase);
                 if (dropZones != null)
                 {
@@ -387,6 +394,32 @@ namespace FlightCareer.Application.Services
 
             return results;
         }
+
+        private static InfraLineIndex LoadInfraLines()
+        {
+            try
+            {
+                var path = ResolvePlacesFilePath("infra_lines.json");
+                if (path == null)
+                {
+                    System.Diagnostics.Debug.WriteLine("[PlacesDataService] infra_lines.json não encontrado.");
+                    return InfraLineIndex.Empty;
+                }
+
+                using var stream = File.OpenRead(path);
+                var index = InfraLineIndex.Load(stream);
+                System.Diagnostics.Debug.WriteLine($"[PlacesDataService] Carregados {index.Count} traçados reais de ferrovias, linhas e dutos.");
+                return index;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[PlacesDataService] Erro ao carregar infra_lines.json: {ex.Message}");
+                return InfraLineIndex.Empty;
+            }
+        }
+
+        public IReadOnlyList<InfraLineHit> FindInfraLines(double lat, double lon, double minNm, double maxNm) =>
+            (_customInfraLines ?? s_infraLines.Value).Find(lat, lon, minNm, maxNm);
 
         private static void LoadTrainingAreas()
         {

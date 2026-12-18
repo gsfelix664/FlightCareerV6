@@ -2151,6 +2151,20 @@ namespace FlightCareer.Application.Services
             return null;
         }
 
+        private const double LineStartMinNm = 3.0;
+        private const double LineStartMaxNm = 25.0;
+        private const double LinePointSpacingMinNm = 3.0;
+        private const double LinePointSpacingMaxNm = 8.0;
+        private const int LineMinPoints = 6;
+        private const int LineMaxPoints = 10;
+
+        /// <summary>Maior variação do terreno no trecho: o teto é fixo, e acima disso deixaria de ser voo baixo.</summary>
+        private const int LineMaxReliefFt = 1500;
+
+        /// <summary>
+        /// Inspeção sobre um traçado real (OpenStreetMap, infra_lines.json). Devolve nulo quando não há linha real
+        /// utilizável perto da origem: o quadro completa a cota com outros tipos (decisão do usuário, 2026-12-18).
+        /// </summary>
         public static Mission? CreateLineInspectionMissionSync(
             Airport origin,
             MissionDefinition sub,
@@ -2158,69 +2172,62 @@ namespace FlightCareer.Application.Services
             DateTime referenceTime,
             double payMultiplier = 1.0,
             MissionPayTable? payTable = null,
+            IPlacesDataService? placesService = null,
             MissionTextCatalog? textCatalog = null,
             int paxCount = 1,
             double cargoLbs = 0,
-            MissionProfileDefinition? profile = null,
-            IReadOnlyList<Airport>? referenceAirports = null)
+            MissionProfileDefinition? profile = null)
         {
-            string[] lineKinds = { "linha de transmissão", "gasoduto", "ferrovia" };
-            int minRange = profile?.RangeNm != null && profile.RangeNm.Length > 0 ? profile.RangeNm[0] : 40;
-            int maxRange = profile?.RangeNm != null && profile.RangeNm.Length > 1 ? profile.RangeNm[1] : 200;
+            var places = placesService ?? new PlacesDataService();
+            double minRange = Math.Max(40, profile?.RangeNm != null && profile.RangeNm.Length > 0 ? profile.RangeNm[0] : 40);
+            double maxRange = Math.Min(200, profile?.RangeNm != null && profile.RangeNm.Length > 1 ? profile.RangeNm[1] : 200);
 
-            for (int attempt = 0; attempt < 10; attempt++)
+            // tipo -> traçado -> vértices de entrada possíveis
+            var options = places.FindInfraLines(origin.Latitude, origin.Longitude, LineStartMinNm, LineStartMaxNm)
+                .GroupBy(h => h.Line.Kind)
+                .OrderBy(g => g.Key, StringComparer.Ordinal)
+                .Select(g => g.GroupBy(h => h.Line).Select(l => l.ToList()).ToList())
+                .ToList();
+            if (options.Count == 0) return null;
+
+            for (int attempt = 0; attempt < 40; attempt++)
             {
-                string lineKind = lineKinds[random.Next(lineKinds.Length)];
-                double distOriginL1 = 3.0 + (random.NextDouble() * 5.0); // 3 a 8 NM
-                double heading = random.NextDouble() * 360.0;
-                var (l1Lat, l1Lon) = PointFrom(origin.Latitude, origin.Longitude, distOriginL1, heading);
+                var sameKind = options[random.Next(options.Count)];
+                var entries = sameKind[random.Next(sameKind.Count)];
+                var (line, entryVertex) = entries[random.Next(entries.Count)];
+                string lineKind = line.Kind;
+                double startNm = line.VertexNm(entryVertex);
+                int direction = random.Next(2) == 0 ? 1 : -1;
+                int nPoints = random.Next(LineMinPoints, LineMaxPoints + 1);
+                double spacingNm = LinePointSpacingMinNm + (random.NextDouble() * (LinePointSpacingMaxNm - LinePointSpacingMinNm));
 
-                int nPoints = random.Next(6, 11); // 6 a 10 pontos L1..Ln
-                var points = new List<WorkPoint>
+                // Traçado curto: aproxima os pontos e, se preciso, reduz a quantidade
+                double availableNm = direction > 0 ? line.LengthNm - startNm : startNm;
+                if (spacingNm * (nPoints - 1) > availableNm)
                 {
-                    new() { Ident = "L1", Lat = l1Lat, Lon = l1Lon }
-                };
-
-                double currLat = l1Lat;
-                double currLon = l1Lon;
-                double currHeading = heading;
-                double pathDist = 0.0;
-
-                for (int i = 2; i <= nPoints; i++)
-                {
-                    double segDist = 5.0 + (random.NextDouble() * 10.0); // 5 a 15 NM
-                    double deltaH = (random.NextDouble() * 50.0) - 25.0; // variando <= +-25 deg
-                    currHeading = (currHeading + deltaH + 360.0) % 360.0;
-
-                    var (nextLat, nextLon) = PointFrom(currLat, currLon, segDist, currHeading);
-                    pathDist += CalculateDistance(currLat, currLon, nextLat, nextLon);
-                    currLat = nextLat;
-                    currLon = nextLon;
-
-                    points.Add(new WorkPoint
-                    {
-                        Ident = $"L{i}",
-                        Lat = currLat,
-                        Lon = currLon
-                    });
+                    nPoints = Math.Min(nPoints, 1 + (int)Math.Floor(availableNm / LinePointSpacingMinNm));
+                    if (nPoints < LineMinPoints) continue;
+                    spacingNm = Math.Min(spacingNm, availableNm / (nPoints - 1));
                 }
 
-                double distLnOrigin = CalculateDistance(currLat, currLon, origin.Latitude, origin.Longitude);
-                double totalDist = distOriginL1 + pathDist + distLnOrigin;
+                double pathDist = spacingNm * (nPoints - 1);
+                var (minGroundFt, refElevFt) = line.GroundBetween(startNm, startNm + (direction * pathDist));
+                if (refElevFt - minGroundFt > LineMaxReliefFt) continue;
 
-                if (totalDist < minRange || totalDist > maxRange || totalDist < 40 || totalDist > 200)
+                var points = new List<WorkPoint>();
+                for (int i = 0; i < nPoints; i++)
                 {
-                    continue;
+                    var (lat, lon) = line.PointAt(startNm + (direction * spacingNm * i));
+                    points.Add(new WorkPoint { Ident = $"L{i + 1}", Lat = Math.Round(lat, 4), Lon = Math.Round(lon, 4) });
                 }
+
+                double totalDist = CalculateDistance(origin.Latitude, origin.Longitude, points[0].Lat, points[0].Lon)
+                    + pathDist
+                    + CalculateDistance(points[^1].Lat, points[^1].Lon, origin.Latitude, origin.Longitude);
+                if (totalDist < minRange || totalDist > maxRange) continue;
 
                 totalDist = Math.Round(totalDist, 0);
 
-                int refElevFt = ResolveMaxReferenceElevationFt(
-                    points.Select(p => (p.Lat, p.Lon)),
-                    l1Lat,
-                    l1Lon,
-                    origin,
-                    referenceAirports);
                 string maxAltStr = FormatAltitudeFt(refElevFt + 1000);
 
                 var contractData = new AerialWorkContractData

@@ -32,6 +32,9 @@ namespace FlightCareer.Application.Interfaces
         int CeilFt,
         string CeilRef);
 
+    /// <summary>Vértice de um traçado real encontrado perto de um ponto.</summary>
+    public sealed record InfraLineHit(Services.InfraLine Line, int VertexIndex);
+
     public interface IPlacesDataService
     {
         bool IsTrainingAerodrome(string icao);
@@ -39,5 +42,8 @@ namespace FlightCareer.Application.Interfaces
         ScenicAerodromeInfo? GetScenicAerodrome(string icao);
         IReadOnlyList<TouristPoiInfo> FindPois(double lat, double lon, double minNm, double maxNm, IReadOnlySet<string>? kinds = null);
         IReadOnlyList<TrainingAreaInfo> FindTrainingAreas(double lat, double lon, double maxNm = 25.0, string kind = "instrucao");
+
+        /// <summary>Vértices de ferrovias, linhas de transmissão e dutos reais na faixa de distância.</summary>
+        IReadOnlyList<InfraLineHit> FindInfraLines(double lat, double lon, double minNm, double maxNm);
     }
 }

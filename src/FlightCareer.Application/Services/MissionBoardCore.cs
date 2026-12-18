@@ -293,9 +293,8 @@ namespace FlightCareer.Application.Services
 
             if (def.Generator == "line_inspection")
             {
-                var referenceAirports = candidates.Select(c => c.Airport).ToList();
                 var line = MissionGenerator.CreateLineInspectionMissionSync(
-                    origin, def, random, referenceTime, payMultiplier, payTable, textCatalog, paxCount, cargoLbs, profile, referenceAirports);
+                    origin, def, random, referenceTime, payMultiplier, payTable, placesService, textCatalog, paxCount, cargoLbs, profile);
                 return line != null ? WithPersonLuggage(line, def, random) : null;
             }
 
