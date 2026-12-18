@@ -4447,3 +4447,11 @@
 - No voo de 18/12 (SBWM) o piloto passou a 0,21 NM do L1 e o ponto não contou: estava a 5.556 ft com teto de 3.900 ft, e o HUD do modo `route` não mostrava o teto. Agora mostra "máx. 3.900 ft: acima/ok", e o motivo de contrato incompleto traz a distância, o teto e a ordem.
 - `AerialWorkTracker`: ponto, setor e alvo SAR contam pela menor distância ao trecho entre duas amostras válidas seguidas (até 2 NM). Antes só valia a posição da amostra, e a 16x (~0,4 NM por pacote) dava para atravessar o círculo sem contar. Limites de distância e altura iguais.
 - Não testado no MSFS.
+
+
+## 2026-12-18 - Cartão de progresso e painel Carreira (UI-CARREIRA) (Gemini)
+
+- `Domain/Career/PhaseProgress.cs` + `Tests/Career/PhaseProgressTests.cs`: cálculo puro dos requisitos por fase (`PhaseRequirement`, `ForTarget`, `Compute`), incluindo fase 7 máxima e saldo negativo.
+- `UI/Views/Controls/LevelRing.xaml(.cs)` e `UI/ViewModels/CareerViewModel.cs`: anel de nível com arco de XP e camada de apresentação do cartão lateral e do painel Carreira (arredondamento defensivo para baixo no atual e para cima no que falta).
+- `UI/Views/CareerView.xaml(.cs)`, `MainWindow.xaml` e `MainViewModel.cs`: novo cartão compacto na barra lateral, trilha clicável das 7 fases com detalhe e `PromoteCompanyTierAsync` revalidando pelo `PhaseProgress.Compute` com dados do piloto no banco.
+- Build e testes unitários aprovados; a tela ainda não foi vista rodando no aplicativo.

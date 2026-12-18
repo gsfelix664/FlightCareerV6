@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:utils="clr-namespace:FlightCareer.UI.Utils"
         xmlns:views="clr-namespace:FlightCareer.UI.Views"
+        xmlns:controls="clr-namespace:FlightCareer.UI.Views.Controls"
         mc:Ignorable="d"
         Title="Flight Career V6" Height="800" Width="1400"
         WindowStartupLocation="CenterScreen"
@@ -236,39 +237,192 @@
                 </Grid.RowDefinitions>
 
                 <!-- Profile Info -->
-                <StackPanel Grid.Row="0" Margin="10,20,10,35">
-                    <TextBlock Text="FLIGHT CAREER" FontSize="{StaticResource FontSection}" FontWeight="Black" Foreground="{StaticResource PrimaryBlue}" Margin="0,0,0,25"/>
-                    
-                    <Border Background="{StaticResource CardBackground}" CornerRadius="12" Padding="15">
-                        <StackPanel>
-                            <TextBlock Text="{Binding PilotName}" FontSize="{StaticResource FontCardTitle}" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding PilotCompanyName}" FontSize="{StaticResource FontEmphasis}" Foreground="{StaticResource PrimaryBlue}" FontWeight="SemiBold" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                <StackPanel Grid.Row="0" Margin="6,8,6,14">
+                    <TextBlock Text="FLIGHT CAREER" FontSize="{StaticResource FontSection}" FontWeight="Black" Foreground="{StaticResource PrimaryBlue}" Margin="4,0,0,10"/>
 
-                            <!-- Badge de Homologação da Empresa com Ação de Evolução -->
-                            <Button Command="{Binding PromoteCompanyTierCommand}" Cursor="Hand" Background="Transparent" BorderThickness="0" Padding="0" Margin="0,8,0,8" HorizontalAlignment="Left" ToolTip="Clique para ver requisitos e categoria operacional da empresa">
-                                <Border Background="#161B22" BorderBrush="{Binding CompanyTierColor}" BorderThickness="1" CornerRadius="6" Padding="10,4">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Ellipse Width="8" Height="8" Fill="{Binding CompanyTierColor}" Margin="0,0,6,0"/>
-                                        <TextBlock Text="{Binding CompanyTierBadge}" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="White" VerticalAlignment="Center"/>
-                                        <Path Data="{StaticResource IconChevronDown}" Fill="{Binding CompanyTierColor}" Width="9" Height="9" Stretch="Uniform" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                                    </StackPanel>
-                                </Border>
+                    <Border Background="{StaticResource CardBackground}" BorderBrush="#263545" BorderThickness="1" CornerRadius="12" Padding="12,10">
+                        <StackPanel>
+                            <!-- Topo: Anel de nível + nome/empresa + XP para próximo nível -->
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <controls:LevelRing Grid.Column="0"
+                                                    Width="52" Height="52"
+                                                    Level="{Binding Career.CurrentLevel, Mode=OneWay}"
+                                                    Progress="{Binding Career.LevelProgressPercent, Mode=OneWay}"
+                                                    ToolTip="{Binding Career.RingToolTip, Mode=OneWay}"
+                                                    VerticalAlignment="Center"/>
+
+                                <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding PilotName, Mode=OneWay}" FontSize="{StaticResource FontCardTitle}" FontWeight="Bold" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding PilotCompanyName, Mode=OneWay}" FontSize="{StaticResource FontBody}" Foreground="{StaticResource PrimaryBlue}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Career.XpToNextLevelText, Mode=OneWay}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                            </Grid>
+
+                            <!-- Botão da fase atual + faixa de 7 segmentos -->
+                            <Button Command="{Binding ShowCareerCommand}"
+                                    Cursor="Hand"
+                                    Focusable="True"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Padding="0"
+                                    Margin="0,0,0,8"
+                                    HorizontalContentAlignment="Stretch"
+                                    ToolTip="Abrir painel de Carreira e Homologação">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="PhaseBtnBorder"
+                                                Background="#101720"
+                                                BorderBrush="#263545"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Padding="8,6">
+                                            <ContentPresenter/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="PhaseBtnBorder" Property="Background" Value="#1B2632"/>
+                                                <Setter TargetName="PhaseBtnBorder" Property="BorderBrush" Value="#00E5FF"/>
+                                            </Trigger>
+                                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                                <Setter TargetName="PhaseBtnBorder" Property="BorderBrush" Value="#00E5FF"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Grid.Column="0"
+                                                   Text="{Binding Career.CurrentPhaseShortName, Mode=OneWay}"
+                                                   FontSize="{StaticResource FontCaption}"
+                                                   FontWeight="Bold"
+                                                   Foreground="#F0F4F8"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{Binding Career.CurrentPhaseCounterText, Mode=OneWay}"
+                                                   FontSize="{StaticResource FontCaption}"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="#94A3B8"
+                                                   Margin="6,0,4,0"
+                                                   VerticalAlignment="Center"/>
+                                        <Path Grid.Column="2"
+                                              Data="{StaticResource IconChevronRight}"
+                                              Fill="{Binding Career.CurrentPhaseColor, Mode=OneWay}"
+                                              Width="8" Height="8"
+                                              Stretch="Uniform"
+                                              VerticalAlignment="Center"/>
+                                    </Grid>
+
+                                    <ItemsControl ItemsSource="{Binding Career.PhaseSegments}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Rows="1" Columns="7"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Height="4"
+                                                        CornerRadius="2"
+                                                        Margin="1,0"
+                                                        Background="{Binding FillColor, Mode=OneWay}"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
                             </Button>
 
-                            <TextBlock Text="{Binding RankDisplay}" FontSize="{StaticResource FontBody}" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,10"/>
-                            
-                            <TextBlock Text="{Binding XpDisplay}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="#FFB300" Margin="0,0,0,5"/>
+                            <!-- Cabeçalho ou CTA de homologação da próxima fase -->
+                            <TextBlock Text="{Binding Career.NextPhaseHeaderText, Mode=OneWay}"
+                                       FontSize="{StaticResource FontCaption}"
+                                       FontWeight="Bold"
+                                       Foreground="{StaticResource TextSecondary}"
+                                       Margin="0,0,0,4"
+                                       Visibility="{Binding Career.ShowNextPhaseHeaderInCard, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
-                            <ProgressBar Height="5" Value="{Binding XpProgress, Mode=OneWay}" Maximum="100"
-                                         Background="#0F1113" Foreground="{StaticResource PrimaryBlue}" BorderThickness="0"/>
+                            <Button Command="{Binding ShowCareerCommand}"
+                                    Cursor="Hand"
+                                    Focusable="True"
+                                    BorderThickness="0"
+                                    Margin="0,0,0,6"
+                                    Visibility="{Binding Career.ShowPromoteCtaInCard, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="CtaBorder" Background="#2ECC71" CornerRadius="6" Padding="8,5">
+                                            <TextBlock Text="{Binding Career.PromoteButtonText, Mode=OneWay}"
+                                                       FontSize="{StaticResource FontCaption}"
+                                                       FontWeight="Bold"
+                                                       Foreground="#0B0F14"
+                                                       HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="CtaBorder" Property="Background" Value="#34D399"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
 
-                            <TextBlock Text="{Binding XpToNextLevelDisplay}" FontSize="{StaticResource FontBody}" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,5,0,0"/>
+                            <TextBlock Text="Fase máxima"
+                                       FontSize="{StaticResource FontCaption}"
+                                       FontWeight="Bold"
+                                       Foreground="#FFB300"
+                                       Margin="0,0,0,6"
+                                       Visibility="{Binding Career.IsMaxPhase, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
-                            <TextBlock Text="HORAS DE VOO" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,12,0,0"/>
-                            <TextBlock Text="{Binding HoursDisplay}" FontSize="{StaticResource FontCardTitle}" FontWeight="Bold" Foreground="White"/>
+                            <!-- Requisitos da próxima fase -->
+                            <ItemsControl ItemsSource="{Binding Career.CardRequirements}"
+                                          Margin="0,0,0,6"
+                                          Visibility="{Binding Career.ShowNextPhaseRequirements, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Margin="0,0,0,4">
+                                            <Grid Margin="0,0,0,2">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <TextBlock Grid.Column="0"
+                                                           Text="{Binding Label, Mode=OneWay}"
+                                                           FontSize="{StaticResource FontCaption}"
+                                                           Foreground="{StaticResource TextSecondary}"/>
+                                                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                                                    <TextBlock Text="{Binding ValueText, Mode=OneWay}"
+                                                               FontSize="{StaticResource FontCaption}"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="#F0F4F8"/>
+                                                    <TextBlock Text=" ✓"
+                                                               FontSize="{StaticResource FontCaption}"
+                                                               FontWeight="Bold"
+                                                               Foreground="#2ECC71"
+                                                               Visibility="{Binding IsMet, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                            <ProgressBar Height="5"
+                                                         Maximum="100"
+                                                         Value="{Binding Percent, Mode=OneWay}"
+                                                         Background="#263545"
+                                                         Foreground="{Binding BarColor, Mode=OneWay}"
+                                                         BorderThickness="0"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
 
-                            <TextBlock Text="DINHEIRO ATUAL" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,12,0,0"/>
-                            <TextBlock Text="{Binding CashDisplay}" FontSize="{StaticResource FontSection}" FontWeight="Bold" Foreground="#2ECC71"/>
+                            <!-- Saldo -->
+                            <TextBlock Text="DINHEIRO ATUAL" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                            <TextBlock Text="{Binding CashDisplay, Mode=OneWay}" FontSize="{StaticResource FontSection}" FontWeight="Bold" Foreground="#2ECC71"/>
                         </StackPanel>
                     </Border>
                 </StackPanel>
@@ -454,6 +608,20 @@
                         </Style>
                     </views:FlightLogsView.Style>
                 </views:FlightLogsView>
+
+                <!-- VIEW 7: CARREIRA & HOMOLOGAÇÃO -->
+                <views:CareerView DataContext="{Binding Career}">
+                    <views:CareerView.Style>
+                        <Style TargetType="views:CareerView">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding DataContext.CurrentView, RelativeSource={RelativeSource AncestorType=Window}}" Value="Career">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </views:CareerView.Style>
+                </views:CareerView>
             </Grid>
         </Grid>
     </Grid>
