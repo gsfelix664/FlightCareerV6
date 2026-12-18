@@ -1,7 +1,7 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar, **máximo 40 linhas**; histórico fica no `docs/CHANGELOG.md` e no git.
 **Última atualização:** 2026-12-18 (122ª sessão, tolerância do slew), Claude, PC de casa. Base `feat/component-health-system`.
-**Estado:** B-46 corrigido (as mutações de toque do piloto de teste cobrem os quiques); aberto: B-48 (P2, inspeção de linha sem teto no HUD). B-41 a B-45 por conferir no app. Simulação do C152 de 17/12 no banco real (relatório `docs/reviews/simulacao-c152-20261217.md`; backups `flightcareer-backup-20261217-antes-cadeia-c152.db` e `...-20261216-antes-16-voos.db` ao lado do banco do UI). Testes 2248 + 203 (18/12); nada testado no MSFS e telas por conferir.
+**Estado:** B-46 corrigido (as mutações de toque do piloto de teste cobrem os quiques); nenhum bug aberto no BACKLOG; B-48 (teto e aceleração na inspeção de linhas) corrigido, por conferir no voo. B-41 a B-45 por conferir no app. Simulação do C152 de 17/12 no banco real (relatório `docs/reviews/simulacao-c152-20261217.md`; backups `flightcareer-backup-20261217-antes-cadeia-c152.db` e `...-20261216-antes-16-voos.db` ao lado do banco do UI). Testes 2255 + 203 (18/12); nada testado no MSFS e telas por conferir.
 ## Onde está o que falta: `docs/BACKLOG.md`
 Lista única de bugs (ID `B-n`, prioridade P1–P3), conferências no voo e funcionalidades (`F-n`). **Não repita a lista aqui.**
 Regra: próxima tarefa = primeiro P1 aberto; sem P1, o primeiro P2; funcionalidade só sem P1.

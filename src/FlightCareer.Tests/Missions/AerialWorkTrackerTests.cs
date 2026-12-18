@@ -7,6 +7,70 @@ namespace FlightCareer.Tests.Missions
 {
     public class AerialWorkTrackerTests
     {
+        // Contrato real do voo de 18/12 (B-48): L1, raio 0,5 NM, teto 3.900 ft
+        private static AerialWorkTracker LineInspection(string mode = "route")
+        {
+            var tracker = new AerialWorkTracker();
+            tracker.Configure(new AerialWorkContractData
+            {
+                Mode = mode,
+                Points = new List<WorkPoint>
+                {
+                    new() { Ident = "L1", Lat = -24.1730, Lon = -48.5043 },
+                    new() { Ident = "L2", Lat = -23.9637, Lon = -48.5343 }
+                },
+                PointRadiusNm = 0.5,
+                RefElevationFt = 2900.0,
+                MaxAglFt = 1000.0
+            });
+            return tracker;
+        }
+
+        private const double Nm = 1.0 / 60.0;
+
+        [Theory]
+        [InlineData("route")]
+        [InlineData("sectors")]
+        public void Ponto_CruzadoEntreDuasAmostras_Conta(string mode)
+        {
+            var tracker = LineInspection(mode);
+            tracker.Update(false, -24.1730 - 0.7 * Nm, -48.5043, 3500.0, 90.0, 1.0);
+            Assert.Equal(0, tracker.CompletedPoints);
+
+            tracker.Update(false, -24.1730 + 0.7 * Nm, -48.5043, 3500.0, 90.0, 1.0);
+
+            Assert.Equal(1, tracker.CompletedPoints);
+        }
+
+        [Theory]
+        [InlineData(4000.0, 3500.0, 0.7)] // amostra anterior acima do teto
+        [InlineData(3500.0, 4000.0, 0.7)] // amostra atual acima do teto
+        [InlineData(3500.0, 3500.0, 5.0)] // salto de 10 NM: não é voo contínuo
+        public void Ponto_TrechoInvalido_NaoConta(double previousAltFt, double currentAltFt, double offsetNm)
+        {
+            var tracker = LineInspection();
+            tracker.Update(false, -24.1730 - offsetNm * Nm, -48.5043, previousAltFt, 90.0, 1.0);
+            tracker.Update(false, -24.1730 + offsetNm * Nm, -48.5043, currentAltFt, 90.0, 1.0);
+
+            Assert.Equal(0, tracker.CompletedPoints);
+        }
+
+        [Theory]
+        [InlineData(5556.0, "máx. 3.900 ft: acima")]
+        [InlineData(3500.0, "máx. 3.900 ft: ok")]
+        public void Tracado_HudMostraOTeto(double altitudeFt, string expected)
+        {
+            var tracker = LineInspection();
+            tracker.Update(false, -24.1730 - 3.0 * Nm, -48.5043, altitudeFt, 90.0, 1.0);
+
+            var line = Assert.Single(ContractProgressFormatter.BuildLines(
+                new List<FlightCareer.Domain.Entities.Mission>(),
+                new ContractProgressInputs(0, new OverflyTracker(), new SurveyLegTracker(), new SkydiveDropTracker(), AerialWork: tracker)));
+
+            Assert.Contains(expected, line.Text);
+            Assert.Contains("3.900 ft", tracker.FailureReason);
+        }
+
         [Fact]
         public void Sectores_VisitadosForaDeOrdem_ConcluiComSucesso()
         {

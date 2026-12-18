@@ -13,12 +13,12 @@
 ## Aberto (bugs)
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
-| B-48 | P2 | Voo do usuário, 18/12 (SBWM, `inspecao_linhas`) | Ponto do traçado não conta e o HUD não diz por quê: passou a 0,21 NM do L1 (limite 0,5), mas a 5.556 ft com teto de 3.900 ft. No modo `route` o HUD mostra distância e desvio, não o teto. Além disso, a 16x o pacote de 1 s anda ~0,4 NM e a checagem por amostra pode pular o círculo (medir o trecho entre amostras). O traçado é sorteado, não é ferrovia real | `ContractProgressFormatter`, `AerialWorkTracker.UpdateRoute`, `MissionGenerator.CreateLineInspectionMissionSync` |
 | — | | | Nenhum bug aberto em 2026-12-18 | |
 
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |
 |---|---|---|
+| B-48 | Inspeção de linhas (`inspecao_linhas`): o HUD mostra o teto em ft MSL e "acima"/"ok", e o ponto conta pelo trecho voado entre duas leituras, não só pela posição da leitura (vale também para patrulha e SAR) (2026-12-18) | Voar a inspeção a 16x abaixo do teto e passar a menos de 0,5 NM dos pontos, na ordem: todos contam; acima do teto, HUD diz "acima" e não conta |
 | B-47 | `FlightService` grava logbook, transações e retorno de contratos pelo relógio injetado (`IClock`); o piloto de teste passa o relógio virtual. `ComponentMaintenance.Repair`/`Inspect` aceitam a hora. No app nada muda (o relógio é o do sistema). Ficam na hora do PC: telas do Hangar e `PartWearEngine.ApplyNativeFailed` (fora do piloto de teste) (2026-12-18) | Rodar a cadeia do piloto de teste: os voos aparecem no logbook com as horas do voo, não todas iguais |
 | B-45 | Avião vendido, descartado, perdido ou vendido pelo mercado leva junto as panes dele (`AppDbContext.SaveChanges`); a atualização do esquema apaga as órfãs antigas (2026-12-18) | Só o app: vender um avião com pane aberta; `AircraftDefects` sem linhas dele. Na 1ª abertura, as 8 órfãs do banco real somem |
 | B-44 | "Maior XP" ordena o quadro pelo XP estimado do cartão, não pelo `ExperienceGain` antigo (2026-12-18) | Só o app: ordenar por "Maior XP": os "≈ XP" dos cartões ficam em ordem decrescente |
