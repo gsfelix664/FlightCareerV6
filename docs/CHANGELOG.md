@@ -4402,3 +4402,8 @@
 - O fim do voo calculava o prazo com distância zero + 15 min de folga, e um circuito de menos de 13,5 min ganhava +30 XP de "Prazo Cumprido" que o quadro não oferece. Agora o `FlightMonitor` usa `XpDeadline.Compute` (a mesma regra do quadro) com `XpDeadline.IsLocalFlight` (pouso na origem, ou todos os contratos de `local_instruction`/`tgl_circuit`): voo local fica sem prazo.
 - `XpCalculator.Estimate` ganhou `isLocal` e, como o `EstimateBest`, deixa de somar bônus de prazo em voo local (quadro e briefing passam o mesmo critério).
 - Testes novos em `XpCalculatorTests`. Build 0 erros, 2237 + 201 testes OK. Não testado na tela nem no MSFS.
+
+## 2026-12-18 - "Maior XP" ordena pelo XP estimado (B-44) (Claude)
+
+- A ordenação "Maior XP" do quadro usava `Mission.ExperienceGain` (valor antigo do gerador, ex.: 2 num voo que rendeu 113), não o "≈ XP" do cartão. Agora `MainViewModel.ApplyMissionFilters` passa `MissionDisplayItem.EstimatedXp` ao `MissionBoardSort`.
+- Sem teste novo (a troca é na chave do ViewModel; `MissionBoardSort` já tem testes). Build 0 erros, 2237 testes OK. Não testado na tela nem no MSFS.
