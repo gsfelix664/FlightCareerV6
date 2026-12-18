@@ -74,6 +74,9 @@
 | F-8 | Missões: tipos futuros, horários e histórias RP | `plans/catalogo-missoes.md` §§ 10–11, `missoes-locais-rp.md` |
 | F-9 | AircraftMatcher, payload/CG, variantes; SimVars passos 1, 1b, 2, 4, 6 | `plans/simconnect-wb-deteccao-aeronave.md`, `validacao-simvars.md` |
 | F-10 | BLUEPRINT-MODELO (Opus) e career-stab do seguro | `plans/hangar-efb.md` §§ 4, 6 |
+| F-11 | **Hospitais do OpenStreetMap:** completar os hospitais de referência atuais (Wikidata) com hospitais e heliportos reais nas missões médicas. Depois da inspeção de linhas com traçados reais, reaproveitando a extração dela; antes, medir cobertura por região e tamanho do arquivo (pedido do usuário, 2026-12-18) | `tools/places/`, `Data/places/`, `plans/missoes-locais-rp.md` |
+| F-12 | **Rodovias do OpenStreetMap:** monitoramento de tráfego (`traffic_orbit`) sobre rodovias reais. Mesmas condições da F-11 (2026-12-18) | `tools/places/`, `MissionGenerator` |
+| F-13 | **Parques e reservas do OpenStreetMap:** patrulha ambiental (`patrol`) com setores dentro de áreas protegidas reais. Mesmas condições da F-11 (2026-12-18) | `tools/places/`, `MissionGenerator` |
 
 ## Decisões abertas (usuário)
 - `CargaMax` do `aircrafts.csv` já desconta os 170 lb do piloto?
