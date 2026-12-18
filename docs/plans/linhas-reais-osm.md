@@ -37,7 +37,7 @@ Traçados simplificados num arquivo só, `Data/places/infra_lines.json`, e não 
 - **SBWM (voo de 18/12):** a ferrovia real mais próxima passa a 23 NM.
 - **Arquivo do mundo todo:** estimativa de 3 a 7 MB (170 KB em 3,3 milhões de km² de amostra, mais densa que a média). Para comparar: `country_borders.json` tem 5,7 MB e `tourist_pois.json`, 2,7 MB.
 
-- **Resultado do mundo todo (gerado em 2026-12-18):** 4,7 MB (3,1 MB compactado), 46.170 traçados e 1,99 milhão de NM. Dos 40.234 aeródromos com pista, 87% têm linha (ferrovia 69%, transmissão 85%, gasoduto 45%, oleoduto 30%) e 86% têm trecho com relevo de até 1.500 ft. A extração levou ~40 min (10 de energia e dutos, 30 de ferrovias), baixa um arquivo de origem por vez e retoma de onde parou.
+- **Resultado do mundo todo (gerado em 2026-12-18):** 4,7 MB (3,1 MB compactado), 46.170 traçados e 1,99 milhão de NM. Dos 40.234 aeródromos com pista, 87% têm linha (ferrovia 69%, transmissão 85%, gasoduto 45%, oleoduto 30%) e 86% têm trecho com relevo de até 1.500 ft. A extração levou ~40 min (10 de energia e dutos, 30 de ferrovias), baixa 3 arquivos de origem por vez e retoma de onde parou.
 
 ## 4. Decisões do usuário (2026-12-18)
 1. **Arquivo do mundo todo** (estimado em 3 a 7 MB) vai junto com o app. Se passar bem disso, confirmar de novo antes de commitar.
