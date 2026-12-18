@@ -1,0 +1,46 @@
+{
+  "termDays": 30,
+  "hullMinMonthly": 50.0,
+  "retaMonthlyByClass": {
+    "A": 35,
+    "B": 55,
+    "C": 65,
+    "D": 55,
+    "E": 110,
+    "F": 220,
+    "G": 600,
+    "H": 1200,
+    "I": 6000,
+    "J": 12000
+  },
+  "retaMonthlyDefault": 55,
+  "plans": [
+    {
+      "id": "basic",
+      "name": "Básico (RETA)",
+      "badge": "RETA BÁSICO",
+      "hullAnnualRate": 0.0,
+      "hullCoverage": 0.0,
+      "deductibleRate": 0.0,
+      "description": "Obrigatório por lei. Cobre só danos a terceiros; o casco não tem cobertura."
+    },
+    {
+      "id": "standard",
+      "name": "Padrão (Casco + RETA)",
+      "badge": "CASCO+RETA",
+      "hullAnnualRate": 0.015,
+      "hullCoverage": 0.80,
+      "deductibleRate": 0.05,
+      "description": "RETA e 80 % do casco na perda total (acidente ou dano irreparável)."
+    },
+    {
+      "id": "total",
+      "name": "Total (Casco 95 % + RETA)",
+      "badge": "ALL-RISK",
+      "hullAnnualRate": 0.025,
+      "hullCoverage": 0.95,
+      "deductibleRate": 0.02,
+      "description": "RETA e 95 % do casco na perda total, com franquia menor."
+    }
+  ]
+}

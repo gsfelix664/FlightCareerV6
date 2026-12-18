@@ -60,7 +60,7 @@ namespace FlightCareer.UI.ViewModels
         {
             if (SelectedProfile == null)
             {
-                MessageBox.Show("Por favor, selecione um perfil de piloto na lista acima para iniciar a carreira.", "Atenção", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show("Por favor, selecione um perfil de piloto na lista acima para iniciar a carreira.", "Atenção", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -80,7 +80,7 @@ namespace FlightCareer.UI.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Erro ao carregar perfil: {ex.Message}\n\n{ex.StackTrace}", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
+                Views.AppMessageBox.Show($"Erro ao carregar perfil: {ex.Message}\n\n{ex.StackTrace}", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -88,7 +88,7 @@ namespace FlightCareer.UI.ViewModels
         {
             if (SelectedProfile == null) return;
             
-            var result = MessageBox.Show($"Deseja apagar o perfil {SelectedProfile.Name}?", "Aviso", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            var result = Views.AppMessageBox.Show($"Deseja apagar o perfil {SelectedProfile.Name}?", "Aviso", MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (result == MessageBoxResult.Yes)
             {
                 await _pilotRepository.DeleteAsync(SelectedProfile);

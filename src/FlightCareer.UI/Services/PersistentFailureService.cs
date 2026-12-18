@@ -1,5 +1,8 @@
+using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.Sensors;
 using FlightCareer.Domain.Services;
+using FlightCareer.Domain.Utils;
 using FlightCareer.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -11,8 +14,10 @@ using System.Threading.Tasks;
 namespace FlightCareer.UI.Services
 {
     /// <summary>
-    /// Panes persistentes. Pane nativa: o sim gera, o addon detecta e grava. Pane do addon: sorteada pelo
-    /// WearAndFailureService e gravada aqui. As duas vão para a mesma tabela (AircraftDefects) e só saem pela oficina.
+    /// Panes persistentes (discrepâncias entre voos). Pane nativa: o sim gera, o addon detecta e grava. Pane do addon:
+    /// sorteada pelo sistema de componentes (ComponentFlightSession) e gravada aqui pelo FlightMonitor.
+    /// As duas vão para a mesma tabela (AircraftDefects) e só saem pela oficina.
+    /// No voo, o SimFailureActuator aplica o efeito; este serviço mantém o efeito entre voos e recarregamentos.
     ///
     /// Enquanto houver pane aberta e o voo estiver sendo monitorado, este serviço:
     ///  1. reaplica a pane ao carregar a aeronave (o simulador zera as falhas ao recarregar);
@@ -22,23 +27,10 @@ namespace FlightCareer.UI.Services
     /// </summary>
     public class PersistentFailureService
     {
-        // Comandos de flap bloqueados enquanto os flaps estiverem travados. A correção usa a SimVar
-        // FLAPS HANDLE INDEX (gravável), então nenhum destes eventos é transmitido pelo addon.
-        private static readonly string[] FlapPilotEvents =
-        {
-            "FLAPS_INCR", "FLAPS_DECR", "FLAPS_UP", "FLAPS_DOWN", "FLAPS_1", "FLAPS_2", "FLAPS_3", "FLAPS_4",
-            "FLAPS_SET", "AXIS_FLAPS_SET", "FLAPS_CONTINUOUS_INCR", "FLAPS_CONTINUOUS_DECR"
-        };
-
-        // Comandos de ligar o alternador bloqueados. A correção transmite ALTERNATOR_OFF (fora desta lista).
-        private static readonly string[] AlternatorPilotEvents =
-        {
-            "ALTERNATOR_ON", "ALTERNATOR_SET", "TOGGLE_ALTERNATOR1", "TOGGLE_MASTER_ALTERNATOR"
-        };
-
-        // Magnetos: sem bloqueio de eventos. Bloquear congelaria a chave (inclusive a partida em START).
-        // A vigilância força o magneto morto para 0, o que reproduz a tabela da pane:
-        // BOTH -> só o bom | L (morto) -> OFF, motor apaga | R -> R | OFF -> OFF.
+        // Chaves e comandos do piloto permanecem livres:
+        // - Alternador: desconectado do barramento (ELECTRICAL_BUS_TO_ALTERNATOR_CONNECTION_TOGGLE); chave física fica em ON.
+        // - Flaps: superfície travada continuamente (WriteFlapSurfacePercent); alavanca física se move livremente.
+        // - Magnetos: chave acompanha a ignição (limitação do modelo 3D).
 
         private const double EngineDamageThresholdPercent = 10.0;
         private const double BrakesWornThresholdPercent = 15.0;
@@ -50,12 +42,25 @@ namespace FlightCareer.UI.Services
 
         private readonly SimConnectService _simConnect;
         private readonly IDbContextFactory<AppDbContext> _contextFactory;
+        // Pane do wear and tear nativo (F4.2c): WEAR AND TEAR IS FAILED:<id> vem do leitor genérico de sensores
+        private readonly SensorFrameReader? _sensorFrames;
+        private readonly NativeWearFailureDetector _nativeWear = new();
+        private readonly IClock _clock;
 
         private readonly List<AircraftDefect> _openDefects = new();
         private readonly HashSet<string> _togglesApplied = new();
         private readonly Dictionary<string, DateTime> _lastCorrection = new();
         // Panes registradas cuja gravação assíncrona ainda não terminou: não podem parecer "reparadas" numa releitura.
         private readonly HashSet<Guid> _unsaved = new();
+
+        private readonly Dictionary<int, bool> _nativeFlapFailedById = new();
+        private bool _nativeFlapFailed;
+
+        // Referência anterior e último quadro para motores 2..4 (leituras via SensorFrame)
+        private SensorFrame? _lastSensorFrame;
+        private readonly Dictionary<int, double> _prevEngineFailed = new();
+        private readonly Dictionary<int, double> _prevEngineOnFire = new();
+        private readonly Dictionary<int, double> _prevEngineDamage = new();
 
         private PilotAircraft? _aircraft;
         private Func<string> _phaseProvider = () => string.Empty;
@@ -69,7 +74,7 @@ namespace FlightCareer.UI.Services
         private bool _suctionSeenHealthy;
         private DateTime? _suctionLowSince;
         private DateTime? _reapplyAfter;
-        private DateTime _expectEngineFailureUntil = DateTime.MinValue;
+        private readonly Dictionary<int, DateTime> _expectEngineFailureUntil = new();
 
         public event Action<AircraftDefect>? OnDefectRecorded;
         public event Action<string>? OnNativeCrash;
@@ -79,15 +84,24 @@ namespace FlightCareer.UI.Services
         public IReadOnlyList<AircraftDefect> OpenDefects => _openDefects;
         public bool IsActive => _active;
 
-        public PersistentFailureService(SimConnectService simConnect, IDbContextFactory<AppDbContext> contextFactory)
+        public PersistentFailureService(SimConnectService simConnect, IDbContextFactory<AppDbContext> contextFactory,
+            SensorFrameReader? sensorFrames = null, IClock? clock = null)
         {
+            _clock = clock ?? SystemClock.Instance;
             _simConnect = simConnect;
             _contextFactory = contextFactory;
+            _sensorFrames = sensorFrames;
 
             // O registro de TOGGLE_* enviados vale para a aeronave carregada no simulador, não para o voo do app:
             // só é limpo quando o sim recarrega a aeronave ou a conexão cai.
             _simConnect.OnAircraftReloaded += OnAircraftReloaded;
-            _simConnect.OnDisconnected += (s, e) => _togglesApplied.Clear();
+            _simConnect.OnDisconnected += (s, e) =>
+            {
+                _togglesApplied.Clear();
+                _lastCorrection.Clear();
+                _lastSensorFrame = null;
+                ClearSecondaryNativeReferences();
+            };
         }
 
         // ------------------------------------------------------------------ consulta
@@ -119,17 +133,26 @@ namespace FlightCareer.UI.Services
             _detectNative = detectNative;
             _openDefects.Clear();
             _openDefects.AddRange(WithUnsaved(LoadOpenDefects(aircraft.Id), previousOpen));
-            _lastDbSync = DateTime.Now;
+            _lastDbSync = _clock.Now;
             ReleaseResolved(previousOpen);
             _lastCorrection.Clear();
+            _nativeFlapFailedById.Clear();
+            _nativeFlapFailed = false;
             _previous = null;
             _suctionSeenHealthy = false;
             _suctionLowSince = null;
             _reapplyAfter = null;
-            _expectEngineFailureUntil = DateTime.MinValue;
+            _expectEngineFailureUntil.Clear();
+            _lastSensorFrame = null;
+            ClearSecondaryNativeReferences();
 
             _simConnect.OnFailureStateReceived += OnFailureState;
             _simConnect.OnMaskedEvent += OnMaskedEvent;
+            if (_sensorFrames != null)
+            {
+                if (_detectNative) _nativeWear.Reset();
+                _sensorFrames.OnFrame += OnSensorFrame;
+            }
             _active = true;
 
             ApplyAll();
@@ -140,7 +163,9 @@ namespace FlightCareer.UI.Services
             if (!_active) return;
             _simConnect.OnFailureStateReceived -= OnFailureState;
             _simConnect.OnMaskedEvent -= OnMaskedEvent;
+            if (_sensorFrames != null) _sensorFrames.OnFrame -= OnSensorFrame;
             _simConnect.SetMaskedEvents(Array.Empty<string>());
+            _simConnect.SetPersistentToggles(Array.Empty<string>());
             _active = false;
         }
 
@@ -148,10 +173,31 @@ namespace FlightCareer.UI.Services
         /// O addon vai derrubar o motor por um efeito transitório (carb icing, stall de compressor):
         /// a borda de ENG FAILED que vem em seguida não é uma pane nativa nova.
         /// </summary>
-        public void ExpectEngineFailureFromAddon()
+        public void ExpectEngineFailureFromAddon(int engineIndex = 1)
         {
-            _expectEngineFailureUntil = DateTime.Now.AddSeconds(5);
+            _expectEngineFailureUntil[DefectCatalog.EffectiveEngine(engineIndex)] = _clock.Now.AddSeconds(5);
         }
+
+        private bool IsExpectingEngineFailure(int engine) =>
+            _expectEngineFailureUntil.TryGetValue(engine, out var until) && _clock.Now <= until;
+
+        private static string DefectKey(string code, int engineIndex) =>
+            DefectCatalog.IsPerEngine(code) ? $"{code}#{DefectCatalog.EffectiveEngine(engineIndex)}" : code;
+
+        private static bool SameDefectSlot(AircraftDefect defect, string code, int engineIndex) =>
+            defect.Code == code &&
+            (!DefectCatalog.IsPerEngine(code) ||
+             DefectCatalog.EffectiveEngine(defect.EngineIndex) == DefectCatalog.EffectiveEngine(engineIndex));
+
+        private void ClearSecondaryNativeReferences()
+        {
+            _prevEngineFailed.Clear();
+            _prevEngineOnFire.Clear();
+            _prevEngineDamage.Clear();
+        }
+
+        private static bool TryRead(IReadOnlyDictionary<string, double> values, string key, out double value) =>
+            values.TryGetValue(key, out value) && !double.IsNaN(value);
 
         private List<AircraftDefect> WithUnsaved(List<AircraftDefect> fromDb, IEnumerable<AircraftDefect> inMemory)
         {
@@ -163,16 +209,20 @@ namespace FlightCareer.UI.Services
         // ------------------------------------------------------------------ registro
 
         /// <summary>
-        /// Grava uma pane. Retorna null se já existe pane aberta com o mesmo código (mesma pane, outra origem).
+        /// Grava uma pane. Retorna null se já existe pane aberta com o mesmo código (e mesmo motor nos códigos por motor).
         /// </summary>
         public AircraftDefect? Record(string code, DefectOrigin origin, string cause, double? parameter = null,
-            string? title = null, string? description = null, bool alreadyInjected = false)
+            string? title = null, string? description = null, bool alreadyInjected = false, bool? isGrounding = null,
+            int engineIndex = 0)
         {
             if (_aircraft == null) return null;
-            if (_openDefects.Any(d => d.Code == code)) return null;
+            if (_openDefects.Any(d => SameDefectSlot(d, code, engineIndex))) return null;
 
             var spec = DefectCatalog.Get(code);
             double param = parameter ?? DefaultParameterFor(code);
+            int storedEngine = DefectCatalog.IsPerEngine(code) && engineIndex > 0
+                ? DefectCatalog.EffectiveEngine(engineIndex)
+                : 0;
 
             var defect = new AircraftDefect
             {
@@ -180,19 +230,25 @@ namespace FlightCareer.UI.Services
                 PilotAircraftId = _aircraft.Id,
                 Code = code,
                 Origin = origin,
-                Title = string.IsNullOrWhiteSpace(title) ? spec.Title : title,
+                Title = string.IsNullOrWhiteSpace(title) ? DefectCatalog.TitleFor(code, engineIndex) : title,
                 Description = description ?? string.Empty,
                 Cause = cause,
                 FlightPhase = _phaseProvider(),
-                IsGrounding = spec.IsGrounding,
+                IsGrounding = isGrounding ?? spec.IsGrounding,
                 RepairCost = DefectCatalog.CalculateRepairCost(code, _aircraft.AircraftType?.PurchasePrice ?? 0),
                 Parameter = param,
-                DetectedAtUtc = DateTime.UtcNow
+                EngineIndex = storedEngine,
+                DetectedAtUtc = _clock.UtcNow
             };
 
             _openDefects.Add(defect);
             _unsaved.Add(defect.Id);
-            if (alreadyInjected) _togglesApplied.Add(code);
+            if (alreadyInjected)
+            {
+                string key = DefectKey(code, storedEngine);
+                _togglesApplied.Add(key);
+                _lastCorrection[key] = _clock.Now;
+            }
 
             // Gravar já (anti save-scum): se o sim cair agora, a pane continua lá
             _ = SaveAsync(defect);
@@ -230,34 +286,55 @@ namespace FlightCareer.UI.Services
         {
             if (!_active) return;
 
-            var masked = new List<string>();
+            // Chaves e comandos livres no simulador (sem mascaramento)
+            _simConnect.SetMaskedEvents(Array.Empty<string>());
+
+            // Toggles das panes abertas não são desfeitos pelo início de voo (ClearSimFailures)
+            _simConnect.SetPersistentToggles(_openDefects
+                .Where(d => DefectCatalog.Get(d.Code).Enforcement == DefectEnforcement.NativeToggle)
+                .Select(d => DefectCatalog.ToggleEventFor(d.Code, d.EngineIndex))
+                .Where(evt => evt != null)!);
+
+            // Panes reaplicadas por evento nativo TOGGLE_* (ou desconexão de alternador via SetAlternatorConnected)
             foreach (var defect in _openDefects)
             {
-                switch (defect.Code)
+                int engine = DefectCatalog.EffectiveEngine(defect.EngineIndex);
+                if (defect.Code == DefectCatalog.Alternator)
                 {
-                    case DefectCatalog.FlapLock:
-                    case DefectCatalog.FlapDamage:
-                        masked.AddRange(FlapPilotEvents);
-                        break;
-                    case DefectCatalog.Alternator:
-                        masked.AddRange(AlternatorPilotEvents);
-                        break;
+                    _simConnect.SetAlternatorConnected(engine, false);
+                    continue;
                 }
-            }
-            _simConnect.SetMaskedEvents(masked);
 
-            // Panes reaplicadas por evento nativo TOGGLE_*.
-            foreach (var defect in _openDefects)
-            {
                 var spec = DefectCatalog.Get(defect.Code);
-                if (spec.Enforcement != DefectEnforcement.NativeToggle || spec.ToggleEvent == null) continue;
-                if (_togglesApplied.Contains(defect.Code)) continue;
+                string? toggleEvent = DefectCatalog.ToggleEventFor(defect.Code, defect.EngineIndex);
+                if (spec.Enforcement != DefectEnforcement.NativeToggle || toggleEvent == null) continue;
 
-                // Motor: tem leitura de volta (ENG FAILED), então é mantido pela vigilância em Enforce().
-                if (defect.Code == DefectCatalog.EngineFailure) continue;
+                string key = DefectKey(defect.Code, defect.EngineIndex);
+                if (_togglesApplied.Contains(key)) continue;
 
-                _simConnect.SetFailure(spec.ToggleEvent);
-                _togglesApplied.Add(defect.Code);
+                if (defect.Code == DefectCatalog.EngineFailure)
+                {
+                    // Motor 1: tem leitura de volta (ENG FAILED:1), então é mantido pela vigilância em Enforce().
+                    if (engine == 1) continue;
+
+                    // Motores 2..4: usa dmg-eng-failed:n do último SensorFrame; sem leitura, aplica uma vez por carregamento.
+                    if (_lastSensorFrame?.Values != null &&
+                        TryRead(_lastSensorFrame.Values, $"dmg-eng-failed:{engine}", out double failedVal) &&
+                        failedVal >= 0.5)
+                    {
+                        _togglesApplied.Add(key);
+                        continue;
+                    }
+
+                    _simConnect.SetFailure(toggleEvent);
+                    _togglesApplied.Add(key);
+                    _lastCorrection[key] = _clock.Now;
+                    OnEnforcementAction?.Invoke($"Pane reaplicada no simulador: {defect.Title}");
+                    continue;
+                }
+
+                _simConnect.SetFailure(toggleEvent);
+                _togglesApplied.Add(key);
                 OnEnforcementAction?.Invoke($"Pane reaplicada no simulador: {defect.Title}");
             }
 
@@ -268,21 +345,20 @@ namespace FlightCareer.UI.Services
         {
             // O sim zerou as falhas. Reaplicar depois que a aeronave terminar de carregar.
             _togglesApplied.Clear();
+            _lastCorrection.Clear();
             _previous = null;
             _suctionSeenHealthy = false;
             _suctionLowSince = null;
-            if (_active) _reapplyAfter = DateTime.Now + ReapplyDelayAfterLoad;
+            _nativeFlapFailedById.Clear();
+            _nativeFlapFailed = false;
+            _lastSensorFrame = null;
+            ClearSecondaryNativeReferences();
+            if (_active) _reapplyAfter = _clock.Now + ReapplyDelayAfterLoad;
         }
 
         private void OnMaskedEvent(string simEvent, uint data)
         {
-            // O comando já foi bloqueado pelo SimConnect. Só registrar para o piloto entender.
-            var defect = _openDefects.FirstOrDefault(d =>
-                (simEvent.StartsWith("FLAPS", StringComparison.OrdinalIgnoreCase) || simEvent.StartsWith("AXIS_FLAPS", StringComparison.OrdinalIgnoreCase))
-                    ? d.Code is DefectCatalog.FlapLock or DefectCatalog.FlapDamage
-                    : d.Code == DefectCatalog.Alternator);
-            if (defect != null && ShouldCorrect("masked:" + defect.Code, TimeSpan.FromSeconds(3)))
-                OnEnforcementAction?.Invoke($"Comando bloqueado ({simEvent}): {defect.Title}");
+            // Comandos de alternador e flap não são mais mascarados (comandos do piloto permanecem livres)
         }
 
         // ------------------------------------------------------------------ vigilância contínua
@@ -291,13 +367,13 @@ namespace FlightCareer.UI.Services
         {
             if (!_active) return;
 
-            if (_reapplyAfter.HasValue && DateTime.Now >= _reapplyAfter.Value)
+            if (_reapplyAfter.HasValue && _clock.Now >= _reapplyAfter.Value)
             {
                 _reapplyAfter = null;
                 ApplyAll();
             }
 
-            if (!_detectNative && DateTime.Now - _lastDbSync >= WatchModeDbSyncInterval)
+            if (!_detectNative && _clock.Now - _lastDbSync >= WatchModeDbSyncInterval)
             {
                 SyncWithDatabase();
             }
@@ -311,7 +387,7 @@ namespace FlightCareer.UI.Services
         private void SyncWithDatabase()
         {
             if (_aircraft == null) return;
-            _lastDbSync = DateTime.Now;
+            _lastDbSync = _clock.Now;
             List<AircraftDefect> fresh;
             try { fresh = WithUnsaved(LoadOpenDefects(_aircraft.Id), _openDefects); }
             catch (Exception ex) { Debug.WriteLine($"[Defects] Falha ao sincronizar: {ex.Message}"); return; }
@@ -335,20 +411,39 @@ namespace FlightCareer.UI.Services
         {
             foreach (var old in previous)
             {
-                if (_openDefects.Any(d => d.Code == old.Code)) continue;
-                var spec = DefectCatalog.Get(old.Code);
-                if (spec.Enforcement != DefectEnforcement.NativeToggle || spec.ToggleEvent == null) continue;
+                if (_openDefects.Any(d => SameDefectSlot(d, old.Code, old.EngineIndex))) continue;
 
+                int engine = DefectCatalog.EffectiveEngine(old.EngineIndex);
+                if (old.Code == DefectCatalog.Alternator)
+                {
+                    _simConnect.SetAlternatorConnected(engine, true);
+                    OnEnforcementAction?.Invoke($"Pane reparada, removida do simulador: {old.Title}");
+                    continue;
+                }
+
+                var spec = DefectCatalog.Get(old.Code);
+                string? toggleEvent = DefectCatalog.ToggleEventFor(old.Code, old.EngineIndex);
+                if (spec.Enforcement != DefectEnforcement.NativeToggle || toggleEvent == null) continue;
+
+                string key = DefectKey(old.Code, old.EngineIndex);
                 if (old.Code == DefectCatalog.EngineFailure)
                 {
-                    if (_simConnect.CurrentFailureState is { } st && st.EngineFailed > 0.5)
-                        _simConnect.SetFailure(spec.ToggleEvent);
+                    if (engine == 1)
+                    {
+                        if (_simConnect.CurrentFailureState is { } st && st.EngineFailed > 0.5)
+                            _simConnect.SendEvent(toggleEvent);
+                    }
+                    else
+                    {
+                        _simConnect.ForceClearFailure(toggleEvent);
+                    }
                 }
-                else if (_togglesApplied.Contains(old.Code))
+                else if (_togglesApplied.Contains(key))
                 {
-                    _simConnect.SetFailure(spec.ToggleEvent);
+                    // Enviado por este serviço neste carregamento da aeronave: o toggle desfaz
+                    _simConnect.SendEvent(toggleEvent);
                 }
-                _togglesApplied.Remove(old.Code);
+                _togglesApplied.Remove(key);
                 OnEnforcementAction?.Invoke($"Pane reparada, removida do simulador: {old.Title}");
             }
         }
@@ -357,33 +452,74 @@ namespace FlightCareer.UI.Services
         {
             foreach (var defect in _openDefects)
             {
+                int engine = DefectCatalog.EffectiveEngine(defect.EngineIndex);
                 switch (defect.Code)
                 {
-                    case DefectCatalog.MagnetoLeft when state.LeftMagneto > 0.5:
-                        if (ShouldCorrect(defect.Code)) _simConnect.WriteMagneto(left: true, on: false);
+                    case DefectCatalog.MagnetoLeft when engine == 1 && state.LeftMagneto > 0.5:
+                        if (ShouldCorrect(DefectKey(defect.Code, 1))) _simConnect.WriteMagneto(left: true, on: false, engineIndex: 1);
                         break;
 
-                    case DefectCatalog.MagnetoRight when state.RightMagneto > 0.5:
-                        if (ShouldCorrect(defect.Code)) _simConnect.WriteMagneto(left: false, on: false);
+                    case DefectCatalog.MagnetoRight when engine == 1 && state.RightMagneto > 0.5:
+                        if (ShouldCorrect(DefectKey(defect.Code, 1))) _simConnect.WriteMagneto(left: false, on: false, engineIndex: 1);
                         break;
 
                     case DefectCatalog.FlapLock:
                     case DefectCatalog.FlapDamage:
-                        if (Math.Abs(state.FlapsHandleIndex - defect.Parameter) > 0.1 && ShouldCorrect(defect.Code))
-                            _simConnect.WriteFlapsHandleIndex(defect.Parameter);
-                        break;
-
-                    case DefectCatalog.Alternator when state.AlternatorSwitch > 0.5:
-                        if (ShouldCorrect(defect.Code)) _simConnect.TransmitEvent("ALTERNATOR_OFF");
+                        double target = FlapSurfaceLock.TargetFraction(defect.Parameter, state.FlapsNumHandlePositions);
+                        _simConnect.WriteFlapSurfacePercent(target);
                         break;
 
                     // Motor inoperante: o sim zera a falha ao reiniciar o voo/recarregar a aeronave.
                     // Se ele aparecer bom, reaplica (TOGGLE só quando a leitura confirma que não está falhado).
-                    case DefectCatalog.EngineFailure when state.EngineFailed < 0.5:
-                        if (ShouldCorrect(defect.Code, EngineReapplyThrottle))
+                    case DefectCatalog.EngineFailure when engine == 1 && state.EngineFailed < 0.5:
+                        string key = DefectKey(defect.Code, 1);
+                        if (ShouldCorrect(key, EngineReapplyThrottle))
                         {
-                            _simConnect.SetFailure(DefectCatalog.Get(defect.Code).ToggleEvent!);
-                            _togglesApplied.Add(defect.Code);
+                            // Leitura rápida confirma que não está falhado: o toggle não repara nada
+                            _simConnect.SendEvent(DefectCatalog.EngineFailureEvent(1));
+                            _togglesApplied.Add(key);
+                            OnEnforcementAction?.Invoke($"Pane reaplicada no simulador: {defect.Title}");
+                        }
+                        break;
+                }
+            }
+        }
+
+        // Só com quadro novo (OnSensorFrame): uma leitura velha reenviaria o TOGGLE e repararia o motor.
+        private void EnforceSecondaryEngines(SensorFrame frame)
+        {
+            if (frame.Values == null) return;
+
+            foreach (var defect in _openDefects)
+            {
+                int engine = DefectCatalog.EffectiveEngine(defect.EngineIndex);
+                if (engine < 2) continue;
+
+                string key = DefectKey(defect.Code, engine);
+                switch (defect.Code)
+                {
+                    case DefectCatalog.MagnetoLeft:
+                        if (TryRead(frame.Values, $"eng-left-magneto:{engine}", out double leftMag) && leftMag > 0.5)
+                        {
+                            if (ShouldCorrect(key)) _simConnect.WriteMagneto(left: true, on: false, engineIndex: engine);
+                        }
+                        break;
+
+                    case DefectCatalog.MagnetoRight:
+                        if (TryRead(frame.Values, $"eng-right-magneto:{engine}", out double rightMag) && rightMag > 0.5)
+                        {
+                            if (ShouldCorrect(key)) _simConnect.WriteMagneto(left: false, on: false, engineIndex: engine);
+                        }
+                        break;
+
+                    case DefectCatalog.EngineFailure:
+                        if (!_reapplyAfter.HasValue &&
+                            TryRead(frame.Values, $"dmg-eng-failed:{engine}", out double engFailed) &&
+                            engFailed < 0.5 &&
+                            ShouldCorrect(key, EngineReapplyThrottle))
+                        {
+                            _simConnect.SendEvent(DefectCatalog.EngineFailureEvent(engine));
+                            _togglesApplied.Add(key);
                             OnEnforcementAction?.Invoke($"Pane reaplicada no simulador: {defect.Title}");
                         }
                         break;
@@ -393,7 +529,7 @@ namespace FlightCareer.UI.Services
 
         private bool ShouldCorrect(string key, TimeSpan? throttle = null)
         {
-            var now = DateTime.Now;
+            var now = _clock.Now;
             if (_lastCorrection.TryGetValue(key, out var last) && now - last < (throttle ?? CorrectionThrottle)) return false;
             _lastCorrection[key] = now;
             return true;
@@ -407,29 +543,29 @@ namespace FlightCareer.UI.Services
 
             if (Rising(p.EngineFailed, s.EngineFailed))
             {
-                if (DateTime.Now <= _expectEngineFailureUntil)
+                if (IsExpectingEngineFailure(1))
                 {
-                    _togglesApplied.Add(DefectCatalog.EngineFailure);
+                    _togglesApplied.Add(DefectKey(DefectCatalog.EngineFailure, 1));
                 }
                 else
                 {
                     Record(DefectCatalog.EngineFailure, DefectOrigin.Native,
                         "ENG FAILED:1 passou de 0 para 1 (falha do simulador)",
-                        description: "O simulador reportou o motor #1 como falhado.", alreadyInjected: true);
+                        description: "O simulador reportou o motor #1 como falhado.", alreadyInjected: true, engineIndex: 1);
                 }
             }
 
             if (Rising(p.EngineOnFire, s.EngineOnFire))
                 Record(DefectCatalog.EngineFire, DefectOrigin.Native, "ENG ON FIRE:1 ativo",
-                    description: "Fogo no motor reportado pelo simulador.");
+                    description: "Fogo no motor reportado pelo simulador.", engineIndex: 1);
 
             // Motor falhado no sim lê 100% de dano (testado no MSFS 2024): isso é a mesma pane, não um dano parcial.
-            bool engineFailedNow = s.EngineFailed >= 0.5 || _openDefects.Any(d => d.Code == DefectCatalog.EngineFailure)
-                                   || DateTime.Now <= _expectEngineFailureUntil;
+            bool engineFailedNow = s.EngineFailed >= 0.5 || _openDefects.Any(d => SameDefectSlot(d, DefectCatalog.EngineFailure, 1))
+                                   || IsExpectingEngineFailure(1);
             if (!engineFailedNow && p.EngineDamagePercent < EngineDamageThresholdPercent && s.EngineDamagePercent >= EngineDamageThresholdPercent)
                 Record(DefectCatalog.EngineDamage, DefectOrigin.Native,
-                    $"GENERAL ENG DAMAGE PERCENT subiu para {s.EngineDamagePercent:F0}%", parameter: Math.Round(s.EngineDamagePercent, 1),
-                    description: "Dano interno de motor acumulado no simulador.");
+                    "GENERAL ENG DAMAGE PERCENT passou do limite de dano", parameter: Math.Round(s.EngineDamagePercent, 1),
+                    description: "Dano interno de motor acumulado no simulador.", engineIndex: 1);
 
             if (Rising(p.FlapDamage, s.FlapDamage))
                 Record(DefectCatalog.FlapDamage, DefectOrigin.Native, "FLAP DAMAGE BY SPEED (flaps estendidos acima da velocidade)",
@@ -443,13 +579,152 @@ namespace FlightCareer.UI.Services
             double prevBrakes = Math.Min(p.BrakeLeftRemaining, p.BrakeRightRemaining);
             double brakes = Math.Min(s.BrakeLeftRemaining, s.BrakeRightRemaining);
             if (prevBrakes >= BrakesWornThresholdPercent && brakes < BrakesWornThresholdPercent)
-                Record(DefectCatalog.BrakesWorn, DefectOrigin.Native, $"BRAKE WEIGHT REMAINING caiu para {brakes:F0}%",
+                Record(DefectCatalog.BrakesWorn, DefectOrigin.Native, "BRAKE WEIGHT REMAINING abaixo do limite de serviço",
                     parameter: Math.Round(brakes, 1), description: "Pastilhas de freio abaixo do limite de serviço.");
 
             if (p.CrashFlag < 0.5 && s.CrashFlag >= 0.5)
                 OnNativeCrash?.Invoke(DescribeCrashFlag(s.CrashFlag));
 
             DetectVacuumByEffect(s);
+        }
+
+        /// <summary>
+        /// Pane do wear and tear nativo (plano › 0.1, regra 5; F4.2c): a borda 0 → 1 de WEAR AND TEAR IS FAILED:&lt;id&gt;
+        /// vira discrepância. Não passa por ENG FAILED nem GENERAL ENG DAMAGE PERCENT (F1.4c), por isso a leitura própria.
+        /// Só em voo monitorado; o modo vigia não detecta panes novas.
+        /// </summary>
+        private void OnSensorFrame(SensorFrame frame)
+        {
+            _lastSensorFrame = frame;
+
+            if (frame.Values == null)
+            {
+                ClearSecondaryNativeReferences();
+                return;
+            }
+
+            for (int engine = 2; engine <= 4; engine++)
+            {
+                if (TryRead(frame.Values, $"dmg-eng-failed:{engine}", out double failedVal))
+                    _simConnect.ReportEngineFailed(engine, failedVal >= 0.5);
+            }
+
+            bool updated = false;
+            for (int id = 5; id <= 8; id++)
+            {
+                string key = $"{NativeWearFailureMap.SensorKeyPrefix}{id}";
+                if (frame.Values.TryGetValue(key, out double val) && !double.IsNaN(val))
+                {
+                    _nativeFlapFailedById[id] = val >= 0.5;
+                    updated = true;
+                }
+            }
+            if (updated)
+            {
+                _nativeFlapFailed = _nativeFlapFailedById.Values.Any(f => f);
+            }
+
+            if (!_active) return;
+
+            if (_reapplyAfter.HasValue && _clock.Now >= _reapplyAfter.Value)
+            {
+                _reapplyAfter = null;
+                ApplyAll();
+            }
+
+            if (!_detectNative && _clock.Now - _lastDbSync >= WatchModeDbSyncInterval)
+            {
+                SyncWithDatabase();
+            }
+
+            EnforceSecondaryEngines(frame);
+
+            if (!_detectNative || _aircraft == null) return;
+
+            DetectNativeSecondaryEngines(frame.Values);
+
+            foreach (var e in _nativeWear.Update(frame.Values))
+            {
+                if (e.DefectCode == null)
+                {
+                    OnEnforcementAction?.Invoke($"Wear and tear do simulador: {e.NativeName} (ID {e.ComponentId}) quebrado, só registro");
+                    continue;
+                }
+
+                var defect = Record(e.DefectCode, DefectOrigin.Native, NativeWearFailureMap.CauseFor(e.ComponentId, e.NativeName),
+                    description: "O desgaste do próprio simulador (wear and tear) quebrou esta peça.");
+                if (defect == null)
+                    OnEnforcementAction?.Invoke($"Wear and tear do simulador: {e.NativeName} (ID {e.ComponentId}) quebrado; pane {e.DefectCode} já aberta");
+            }
+        }
+
+        private void DetectNativeSecondaryEngines(IReadOnlyDictionary<string, double> values)
+        {
+            for (int engine = 2; engine <= 4; engine++)
+            {
+                bool engineFailedNow = _openDefects.Any(d => SameDefectSlot(d, DefectCatalog.EngineFailure, engine))
+                                       || IsExpectingEngineFailure(engine);
+
+                if (TryRead(values, $"dmg-eng-failed:{engine}", out double failedNow))
+                {
+                    if (failedNow >= 0.5) engineFailedNow = true;
+                    if (_prevEngineFailed.TryGetValue(engine, out double prevFailed) && Rising(prevFailed, failedNow))
+                    {
+                        if (IsExpectingEngineFailure(engine))
+                        {
+                            _togglesApplied.Add(DefectKey(DefectCatalog.EngineFailure, engine));
+                        }
+                        else
+                        {
+                            Record(DefectCatalog.EngineFailure, DefectOrigin.Native,
+                                $"ENG FAILED:{engine} passou de 0 para 1 (falha do simulador)",
+                                description: $"O simulador reportou o motor #{engine} como falhado.",
+                                alreadyInjected: true, engineIndex: engine);
+                        }
+                    }
+                    _prevEngineFailed[engine] = failedNow;
+                }
+                else
+                {
+                    _prevEngineFailed.Remove(engine);
+                }
+
+                if (TryRead(values, $"dmg-eng-on-fire:{engine}", out double fireNow))
+                {
+                    if (_prevEngineOnFire.TryGetValue(engine, out double prevFire) && Rising(prevFire, fireNow))
+                    {
+                        Record(DefectCatalog.EngineFire, DefectOrigin.Native,
+                            $"ENG ON FIRE:{engine} ativo",
+                            description: $"Fogo no motor #{engine} reportado pelo simulador.",
+                            engineIndex: engine);
+                    }
+                    _prevEngineOnFire[engine] = fireNow;
+                }
+                else
+                {
+                    _prevEngineOnFire.Remove(engine);
+                }
+
+                if (TryRead(values, $"dmg-general-eng-damage-percent:{engine}", out double dmgNow))
+                {
+                    if (_prevEngineDamage.TryGetValue(engine, out double prevDmg) &&
+                        !engineFailedNow &&
+                        prevDmg < EngineDamageThresholdPercent &&
+                        dmgNow >= EngineDamageThresholdPercent)
+                    {
+                        Record(DefectCatalog.EngineDamage, DefectOrigin.Native,
+                            $"GENERAL ENG DAMAGE PERCENT:{engine} passou do limite de dano",
+                            parameter: Math.Round(dmgNow, 1),
+                            description: $"Dano interno no motor #{engine} acumulado no simulador.",
+                            engineIndex: engine);
+                    }
+                    _prevEngineDamage[engine] = dmgNow;
+                }
+                else
+                {
+                    _prevEngineDamage.Remove(engine);
+                }
+            }
         }
 
         /// <summary>
@@ -463,8 +738,8 @@ namespace FlightCareer.UI.Services
 
             if (_suctionSeenHealthy && running && s.SuctionPressure < SuctionFailedInHg)
             {
-                _suctionLowSince ??= DateTime.Now;
-                if (DateTime.Now - _suctionLowSince.Value >= SuctionLowConfirmation)
+                _suctionLowSince ??= _clock.Now;
+                if (_clock.Now - _suctionLowSince.Value >= SuctionLowConfirmation)
                 {
                     Record(DefectCatalog.Vacuum, DefectOrigin.Native,
                         $"SUCTION PRESSURE {s.SuctionPressure:F1} inHg com motor funcionando",

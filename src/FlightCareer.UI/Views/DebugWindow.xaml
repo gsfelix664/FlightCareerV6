@@ -62,7 +62,7 @@
                         <Grid>
                             <StackPanel>
                                 <TextBlock Text="Combustível (GAL)"/>
-                                <TextBox Text="{Binding FuelGallons, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBox Text="{Binding FuelGallons}"/>
                             </StackPanel>
                             <StackPanel HorizontalAlignment="Right">
                                 <TextBlock Text="Capacidade"/>
@@ -73,13 +73,25 @@
                         <Grid Margin="0,5,0,0">
                             <StackPanel>
                                 <TextBlock Text="Peso Vazio (LBS)"/>
-                                <TextBox Text="{Binding EmptyWeight, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBox Text="{Binding EmptyWeight}"/>
                             </StackPanel>
                             <StackPanel HorizontalAlignment="Right">
-                                <TextBlock Text="Peso Total (LBS)"/>
-                                <TextBox Text="{Binding TotalWeight, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Text="Peso Total (LBS, calculado)"/>
+                                <TextBox Text="{Binding TotalWeight}" IsReadOnly="True" Opacity="0.5"/>
                             </StackPanel>
                         </Grid>
+
+                        <Grid Margin="0,5,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Piloto + passageiros (LBS)" ToolTip="Peso das pessoas a bordo, piloto incluído (vai para a estação 1 do avião)"/>
+                                <TextBox Text="{Binding PeopleWeight}"/>
+                            </StackPanel>
+                            <StackPanel HorizontalAlignment="Right">
+                                <TextBlock Text="Carga / bagagem (LBS)" ToolTip="Vai para a estação 2 do avião"/>
+                                <TextBox Text="{Binding CargoWeight}"/>
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="Os campos de número aceitam vírgula e valem ao sair do campo (Tab ou clique fora)." TextWrapping="Wrap" FontSize="{StaticResource FontCaption}" Margin="0,4,0,0"/>
                     </StackPanel>
                 </GroupBox>
 
@@ -94,6 +106,32 @@
                     </Grid>
                 </GroupBox>
 
+                <GroupBox Header="Reproduzir voo gravado (REC)" Foreground="#F59E0B" Margin="0,5">
+                    <StackPanel Margin="5">
+                        <TextBlock Text="1) Feche o MSFS e carregue um -input.jsonl.gz. 2) Escolha o ponto de partida e a velocidade, clique em Preparar. 3) No app, aceite a missão e clique em Iniciar voo. 4) Reproduzir. No fim, espere o resumo do voo e clique em Parar."
+                                   TextWrapping="Wrap" FontSize="{StaticResource FontCaption}" Margin="0,0,0,6"/>
+                        <Button Content="📂 CARREGAR VOO GRAVADO" Command="{Binding LoadReplayCommand}" Height="26" Margin="0,0,0,4"/>
+                        <TextBlock Text="{Binding ReplayFile}" Foreground="White" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="Começar em"/>
+                        <ComboBox ItemsSource="{Binding ReplayStartPoints}" SelectedItem="{Binding ReplayStart}" Margin="0,0,0,4"/>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="Velocidade (×)" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding ReplaySpeeds}" SelectedItem="{Binding ReplaySpeed}"/>
+                        </Grid>
+                        <UniformGrid Columns="3" Margin="0,0,0,4">
+                            <Button Content="PREPARAR" Command="{Binding PrepareReplayCommand}" Margin="2"/>
+                            <Button Content="▶ REPRODUZIR" Command="{Binding PlayReplayCommand}" Margin="2" Background="#27AE60" Foreground="White"/>
+                            <Button Content="■ PARAR" Command="{Binding StopReplayCommand}" Margin="2" Background="#C0392B" Foreground="White"/>
+                        </UniformGrid>
+                        <TextBlock Text="{Binding ReplayPosition}" Foreground="White"/>
+                        <TextBlock Text="{Binding ReplayStatus}" TextWrapping="Wrap" Foreground="#F59E0B"/>
+                    </StackPanel>
+                </GroupBox>
+
                 <GroupBox Header="Mercado &amp; Missões (DEBUG)" Foreground="#00E5FF" Margin="0,5">
                     <StackPanel Margin="5">
                         <TextBlock Text="Exclui ofertas não aceitas do aeroporto atual e gera novos contratos com os hubs e regras atualizadas:" TextWrapping="Wrap" Foreground="#9CA3AF" FontSize="10" Margin="0,0,0,6"/>
@@ -101,16 +139,27 @@
                     </StackPanel>
                 </GroupBox>
 
+                <GroupBox Header="Caixa (CHEAT DE TESTE)" Foreground="#00E676" Margin="0,5">
+                    <Grid Margin="5">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding CheatAmount}" VerticalAlignment="Center" Margin="0,0,5,0" ToolTip="Valor em dólares somado ao caixa do piloto"/>
+                        <Button Grid.Column="1" Content="💰 ADICIONAR AO CAIXA" Command="{Binding AddMoneyCommand}" Padding="10,2"/>
+                    </Grid>
+                </GroupBox>
+
                 <GroupBox Header="Telemetria Simulada" Foreground="White" Margin="0,5">
                     <StackPanel Margin="5">
                         <Grid>
                             <StackPanel>
                                 <TextBlock Text="Latitude"/>
-                                <TextBox Text="{Binding Latitude, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBox Text="{Binding Latitude}"/>
                             </StackPanel>
                             <StackPanel HorizontalAlignment="Right">
                                 <TextBlock Text="Longitude"/>
-                                <TextBox Text="{Binding Longitude, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBox Text="{Binding Longitude}"/>
                             </StackPanel>
                         </Grid>
 

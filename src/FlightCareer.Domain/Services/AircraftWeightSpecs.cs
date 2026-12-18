@@ -155,6 +155,20 @@ namespace FlightCareer.Domain.Services
         }
 
         /// <summary>
+        /// Pesos para o planejamento: os do simulador só valem se o avião carregado for o mesmo do Hangar;
+        /// senão, os oficiais. Misturar os dois gerava aviso falso de sobrepeso.
+        /// </summary>
+        public static AircraftWeightSpec ForPlanning(
+            AircraftWeightSpec official, bool simIsSameAircraft, double simEmptyLbs, double simMtowLbs)
+        {
+            ArgumentNullException.ThrowIfNull(official);
+            if (!simIsSameAircraft) return official;
+            return new AircraftWeightSpec(
+                simMtowLbs > 500 ? Math.Round(simMtowLbs, 0) : official.MtowLbs,
+                simEmptyLbs > 0 ? Math.Round(simEmptyLbs, 0) : official.EmptyWeightLbs);
+        }
+
+        /// <summary>
         /// Retorna o MTOW oficial (em lbs) para o modelo/aeronave fornecida.
         /// </summary>
         public static double GetMtow(string? model, AircraftType? aircraftType = null)

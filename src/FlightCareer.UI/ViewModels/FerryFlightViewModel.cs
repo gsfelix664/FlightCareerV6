@@ -75,6 +75,7 @@ namespace FlightCareer.UI.ViewModels
 
         public async Task LoadCurrentDataAsync()
         {
+            _context.ChangeTracker.Clear(); // Contexto de longa duração: descarta entidades em cache para ler o estado atual do banco
             _pilot = await _context.Pilots
                 .Include(p => p.Hangar)
                 .ThenInclude(a => a.AircraftType)
@@ -117,7 +118,7 @@ namespace FlightCareer.UI.ViewModels
                 FuelType = string.IsNullOrWhiteSpace(_aircraft.AircraftType?.FuelType) ? "Avgas" : _aircraft.AircraftType.FuelType;
             }
 
-            FuelPricePerGallon = FuelPriceService.GetCurrentPrice(FuelType);
+            FuelPricePerGallon = FuelPriceService.GetCurrentPrice(FuelType, originAirport?.Tier ?? 3); // B-41: tier da origem, como no briefing
         }
 
         [RelayCommand]
@@ -189,19 +190,19 @@ namespace FlightCareer.UI.ViewModels
         {
             if (!HasValidDestination || _destAirport == null)
             {
-                MessageBox.Show("Selecione um destino válido primeiro pesquisando pelo código ICAO ou nome da cidade.", "Destino Inválido", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show("Selecione um destino válido primeiro pesquisando pelo código ICAO ou nome da cidade.", "Destino Inválido", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             if (_pilot == null)
             {
-                MessageBox.Show("Perfil de piloto não encontrado.", "Erro de Perfil", MessageBoxButton.OK, MessageBoxImage.Error);
+                Views.AppMessageBox.Show("Perfil de piloto não encontrado.", "Erro de Perfil", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
             if (_aircraft == null)
             {
-                MessageBox.Show("Você precisa ter uma aeronave ativa selecionada no seu Hangar para realizar o translado.", "Aeronave Necessária", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show("Você precisa ter uma aeronave ativa selecionada no seu Hangar para realizar o translado.", "Aeronave Necessária", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
@@ -226,14 +227,14 @@ namespace FlightCareer.UI.ViewModels
                 ExpirationTime = DateTime.Now.AddHours(72),
                 IsAccepted = true,
                 PilotId = _pilot.Id,
-                RequiredCategory = PilotCategory.Category1_FlightSchool,
+                RequiredPhase = CareerPhase.Phase1_FlightSchool,
                 MissionCategoryType = "Translado / Ferry"
             };
 
             await _context.Missions.AddAsync(ferryMission);
             await _context.SaveChangesAsync();
 
-            MessageBox.Show(
+            Views.AppMessageBox.Show(
                 $"Voo de translado configurado com sucesso!\n\n" +
                 $"Origem: {OriginIcao}\n" +
                 $"Destino: {_destAirport.ICAO} ({_destAirport.Name})\n" +
@@ -252,29 +253,40 @@ namespace FlightCareer.UI.ViewModels
         {
             if (!HasValidDestination || _destAirport == null)
             {
-                MessageBox.Show("Selecione um destino válido primeiro pesquisando pelo código ICAO ou nome da cidade.", "Destino Inválido", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show("Selecione um destino válido primeiro pesquisando pelo código ICAO ou nome da cidade.", "Destino Inválido", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
             if (_pilot == null)
             {
-                MessageBox.Show("Perfil de piloto não encontrado.", "Erro de Perfil", MessageBoxButton.OK, MessageBoxImage.Error);
+                Views.AppMessageBox.Show("Perfil de piloto não encontrado.", "Erro de Perfil", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
             if (_aircraft == null)
             {
-                MessageBox.Show("Você precisa ter uma aeronave ativa selecionada no seu Hangar para realizar o translado.", "Aeronave Necessária", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show("Você precisa ter uma aeronave ativa selecionada no seu Hangar para realizar o translado.", "Aeronave Necessária", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            // Aeronave destruída, interditada ou com peça que bloqueia voo não pode ser trasladada (mesma regra do "Iniciar voo")
+            var dispatchComponents = await _context.AircraftComponents.AsNoTracking().Where(c => c.PilotAircraftId == _aircraft.Id).ToListAsync();
+            var dispatchParts = await _context.AircraftParts.AsNoTracking().Where(p => p.PilotAircraftId == _aircraft.Id).ToListAsync();
+            var dispatchBlock = FlightCareer.Domain.Components.FlightDispatchCheck.Evaluate(
+                _aircraft, dispatchComponents, dispatchParts, FlightCareer.Domain.Parts.PartCatalog.LoadDefault());
+            if (dispatchBlock != null)
+            {
+                Views.AppMessageBox.Show(dispatchBlock.Message, dispatchBlock.Title, MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
             }
 
             if (!CanAffordJump)
             {
-                MessageBox.Show($"Saldo insuficiente! Você precisa de {TotalJumpCost:C2}, mas seu saldo atual é {PilotBalance:C2}.", "Saldo Insuficiente", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show($"Saldo insuficiente! Você precisa de {TotalJumpCost:C2}, mas seu saldo atual é {PilotBalance:C2}.", "Saldo Insuficiente", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
-            var confirm = MessageBox.Show(
+            var confirm = Views.AppMessageBox.Show(
                 $"CONFIRMAÇÃO DE TRANSLADO IMEDIATO (PULAR)\n\n" +
                 $"Origem: {OriginIcao}\n" +
                 $"Destino: {_destAirport.ICAO} ({_destAirport.Name})\n" +
@@ -306,15 +318,10 @@ namespace FlightCareer.UI.ViewModels
                 _aircraft.HoursUntilNext50hInspection = Math.Max(0, _aircraft.HoursUntilNext50hInspection - EstimatedHours);
                 _aircraft.HoursUntilNext100hInspection = Math.Max(0, _aircraft.HoursUntilNext100hInspection - EstimatedHours);
 
-                if (_aircraft.EngineTboRemainingHours <= 0)
+                if (_aircraft.HoursUntilNext100hInspection <= 0)
                 {
                     _aircraft.IsInterdicted = true;
-                    _aircraft.InterdictionReason = "TBO Vencido durante Translado";
-                }
-                else if (_aircraft.HoursUntilNext100hInspection <= 0)
-                {
-                    _aircraft.IsInterdicted = true;
-                    _aircraft.InterdictionReason = "Inspeção de 100h Vencida durante Translado";
+                    _aircraft.InterdictionReason = "Inspeção Anual Vencida durante Translado";
                 }
 
                 // 4. Registrar transação financeira
@@ -331,7 +338,7 @@ namespace FlightCareer.UI.ViewModels
 
                 await _context.SaveChangesAsync();
 
-                MessageBox.Show(
+                Views.AppMessageBox.Show(
                     $"TRANSLADO CONCLUÍDO COM SUCESSO!\n\n" +
                     $"Sua aeronave {AircraftPrefix} e sua empresa foram reposicionadas em {_destAirport.ICAO} ({_destAirport.Name}).\n" +
                     $"O mercado de missões deste aeroporto foi carregado.",
@@ -344,7 +351,7 @@ namespace FlightCareer.UI.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Erro ao processar translado: {ex.Message}", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
+                Views.AppMessageBox.Show($"Erro ao processar translado: {ex.Message}", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
     }

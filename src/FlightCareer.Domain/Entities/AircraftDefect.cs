@@ -23,7 +23,12 @@ namespace FlightCareer.Domain.Entities
         public string Code { get; set; } = string.Empty;
         public DefectOrigin Origin { get; set; }
 
-        public string Title { get; set; } = string.Empty;
+        private string _title = string.Empty;
+        public string Title
+        {
+            get => Services.DefectText.CleanTitle(_title, Code);
+            set => _title = value ?? string.Empty;
+        }
         public string Description { get; set; } = string.Empty;
         public string Cause { get; set; } = string.Empty;
         public string FlightPhase { get; set; } = string.Empty;
@@ -34,6 +39,9 @@ namespace FlightCareer.Domain.Entities
 
         /// <summary>Parâmetro específico da pane (ex.: índice em que o flap travou, % de dano do motor).</summary>
         public double Parameter { get; set; }
+
+        /// <summary>Índice do motor atingido (1..4); 0 = não é de um motor só ou registro antigo.</summary>
+        public int EngineIndex { get; set; }
 
         public DateTime DetectedAtUtc { get; set; }
         public bool IsResolved { get; set; }

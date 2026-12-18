@@ -1,3 +1,4 @@
+using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
 using System;
 
@@ -18,13 +19,28 @@ namespace FlightCareer.UI.Models
         public double FuelAmount { get; set; }
 
         public int YearOfManufacture { get; set; } = 1995;
-        public double TsmoHours { get; set; } = 450;
-        public double TboHours { get; set; } = 1800;
+        public double TsmoHours { get; set; } = 0;
+        public double TboHours { get; set; } = 500;
         public string StructuralIncidentHistory { get; set; } = "Sem histórico de incidentes estruturais";
         public string CategoryBadge { get; set; } = "Monomotor Pistão";
 
         public double AverageCondition => (EngineCondition + TiresCondition + AirframeCondition + AvionicsCondition) / 4.0;
         public double EstimatedPostBuyCost => Math.Round(Math.Max(0, (100 - AverageCondition) * 120.0), 2);
+
+        public string AirframeConditionText => MarketConditionHelper.ConditionText(AirframeCondition);
+        public string AirframeConditionColor => MarketConditionHelper.ConditionColor(AirframeCondition);
+        public string EngineConditionText => MarketConditionHelper.ConditionText(EngineCondition);
+        public string EngineConditionColor => MarketConditionHelper.ConditionColor(EngineCondition);
+        public string TiresConditionText => MarketConditionHelper.ConditionText(TiresCondition);
+        public string TiresConditionColor => MarketConditionHelper.ConditionColor(TiresCondition);
+        public string AvionicsConditionText => MarketConditionHelper.ConditionText(AvionicsCondition);
+        public string AvionicsConditionColor => MarketConditionHelper.ConditionColor(AvionicsCondition);
+
+        public int AirframeLevel => MarketDisplayMath.ConditionLevel(AirframeCondition);
+        public int EngineLevel => MarketDisplayMath.ConditionLevel(EngineCondition);
+        public int TiresLevel => MarketDisplayMath.ConditionLevel(TiresCondition);
+        public int AvionicsLevel => MarketDisplayMath.ConditionLevel(AvionicsCondition);
+        public int AverageLevel => MarketDisplayMath.ConditionLevel(AverageCondition);
         
         // Preço baseado no estado (ex: uma aeronave 100% custa o preço cheio, 70% custa proporcional)
         public double SalePrice { get; set; }
@@ -72,5 +88,39 @@ namespace FlightCareer.UI.Models
             >= 60 => "#F1C40F",
             _ => "#E74C3C"
         };
+
+        public string BluebookMarginText
+        {
+            get
+            {
+                double margin = MarketDisplayMath.MarginVsBluebook(BaseMarketValue, SalePrice);
+                if (Math.Abs(margin) < 0.0005)
+                {
+                    return "Igual ao Bluebook";
+                }
+
+                if (margin > 0)
+                {
+                    double diff = BaseMarketValue - SalePrice;
+                    return $"−{margin * 100.0:F1}% (${diff:N0} abaixo)";
+                }
+
+                return $"+{Math.Abs(margin) * 100.0:F1}% acima";
+            }
+        }
+
+        public string BluebookMarginColor
+        {
+            get
+            {
+                double margin = MarketDisplayMath.MarginVsBluebook(BaseMarketValue, SalePrice);
+                if (Math.Abs(margin) < 0.0005) return "#8B9BAE";
+                return margin > 0 ? "#00E676" : "#FF5252";
+            }
+        }
+
+        public string SoldAtLocalText => SoldAtUtc.HasValue
+            ? DateTime.SpecifyKind(SoldAtUtc.Value, DateTimeKind.Utc).ToLocalTime().ToString("dd/MM HH:mm")
+            : string.Empty;
     }
 }

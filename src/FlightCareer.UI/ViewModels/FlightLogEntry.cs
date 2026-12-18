@@ -54,6 +54,7 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private double _durationMinutes;
         [ObservableProperty] private string _status = "VOO_CONCLUIDO";
         [ObservableProperty] private double _touchdownFpm;
+        [ObservableProperty] private double _worstTouchdownFpm;
         [ObservableProperty] private double _qualityScore = 100;
         [ObservableProperty] private double _minGForce = 1.0;
         [ObservableProperty] private double _maxGForce = 1.0;
@@ -74,6 +75,8 @@ namespace FlightCareer.UI.ViewModels
             "VOO_CONCLUIDO" => "#00E676",
             "CANCELADO_PELO_PILOTO" => "#FF5252",
             "RESTART" => "#FFB300",
+            "PERDA_TOTAL_DESTRUIDA" => "#FF5252",
+            "POUSO_FORCADO" => "#FFA726",
             _ => "#00E5FF"
         };
 
@@ -81,6 +84,8 @@ namespace FlightCareer.UI.ViewModels
         {
             "VOO_CONCLUIDO" => "#0D2B1E",
             "CANCELADO_PELO_PILOTO" => "#2E1214",
+            "PERDA_TOTAL_DESTRUIDA" => "#2E1214",
+            "POUSO_FORCADO" => "#2B1E0D",
             _ => "#1F2B37"
         };
 
@@ -89,6 +94,8 @@ namespace FlightCareer.UI.ViewModels
             "VOO_CONCLUIDO" => "✓ CONCLUÍDO",
             "CANCELADO_PELO_PILOTO" => "✕ CANCELADO",
             "RESTART" => "⚡ REINICIADO",
+            "PERDA_TOTAL_DESTRUIDA" => "✖ ACIDENTE",
+            "POUSO_FORCADO" => "⚠ POUSO FORÇADO",
             _ => Status
         };
 
@@ -110,6 +117,9 @@ namespace FlightCareer.UI.ViewModels
 
         public string GForceRange => $"{MinGForce:F2}G a {MaxGForce:F2}G";
         public string TouchdownDisplay => $"{TouchdownFpm:F0} FPM";
+        public string TouchdownTooltip => WorstTouchdownFpm > TouchdownFpm
+            ? $"Pouso final: {TouchdownFpm:F0} FPM. Pior toque do voo: {WorstTouchdownFpm:F0} FPM (é o que vale para a nota)."
+            : $"Toque: {TouchdownFpm:F0} FPM.";
 
         public ObservableCollection<FlightTelemetryRecord> TelemetryRecords { get; } = new();
         [ObservableProperty] private ObservableCollection<PointLatLng> _mapRoutePoints = new();

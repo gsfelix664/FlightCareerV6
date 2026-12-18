@@ -31,6 +31,9 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private double _emptyWeight = 1101;
         [ObservableProperty] private double _totalWeight = 1349;
         [ObservableProperty] private double _maxGrossWeight = 1670;
+        // Pessoas (piloto incluído) e carga: injetadas como estações de carga, como o MSFS informa
+        [ObservableProperty] private double _peopleWeight = 170;
+        [ObservableProperty] private double _cargoWeight = 0;
 
         // Novos campos para Debug de Desgaste
         [ObservableProperty] private double _verticalSpeed = 0;
@@ -171,16 +174,47 @@ namespace FlightCareer.UI.ViewModels
                     if (mainVm != null)
                     {
                         await mainVm.RefreshMarketMissionsAsync();
-                        System.Windows.MessageBox.Show("Missões do aeroporto atual foram resetadas e regeradas com sucesso com base nas regras atualizadas de hubs!", "Debug - Mercado de Missões", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                        Views.AppMessageBox.Show("Missões do aeroporto atual foram resetadas e regeradas com sucesso com base nas regras atualizadas de hubs!", "Debug - Mercado de Missões", Views.DialogKind.Success);
                         return;
                     }
                 }
 
-                System.Windows.MessageBox.Show("Não foi possível acessar a instância de MainViewModel.", "Aviso Debug", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                Views.AppMessageBox.Show("Não foi possível acessar a instância de MainViewModel.", "Aviso Debug", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
             }
             catch (Exception ex)
             {
-                System.Windows.MessageBox.Show($"Erro ao resetar missões: {ex.Message}", "Erro Debug", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+                Views.AppMessageBox.Show($"Erro ao resetar missões: {ex.Message}", "Erro Debug", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
+            }
+        }
+
+        /// <summary>Cheat de teste: valor somado ao caixa do piloto pelo botão do Debug.</summary>
+        [ObservableProperty] private double _cheatAmount = 1_000_000;
+
+        [RelayCommand]
+        private async Task AddMoneyAsync()
+        {
+            try
+            {
+                var mainVm = _serviceProvider?.GetService<MainViewModel>();
+                var factory = _serviceProvider?.GetService<Microsoft.EntityFrameworkCore.IDbContextFactory<Infrastructure.Persistence.AppDbContext>>();
+                if (mainVm == null || factory == null || string.IsNullOrWhiteSpace(mainVm.PilotName) || CheatAmount <= 0)
+                {
+                    Views.AppMessageBox.Show("Informe um valor positivo e abra uma carreira antes de adicionar dinheiro.", "Debug - Caixa", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                    return;
+                }
+
+                await using var db = await factory.CreateDbContextAsync();
+                var pilot = db.Pilots.FirstOrDefault(p => p.Name == mainVm.PilotName);
+                if (pilot == null) return;
+                pilot.Balance += CheatAmount;
+                await db.SaveChangesAsync();
+                await mainVm.RefreshPilotBalanceAsync();
+                Views.AppMessageBox.Show($"{CheatAmount:C0} adicionados. Novo saldo: {pilot.Balance:C0}.", "Debug - Caixa", Views.DialogKind.Success);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"[DebugViewModel] Falha ao adicionar dinheiro: {ex}");
+                Views.AppMessageBox.Show($"Erro ao adicionar dinheiro: {ex.Message}", "Erro Debug", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Error);
             }
         }
 
@@ -254,6 +288,7 @@ namespace FlightCareer.UI.ViewModels
         private void ToggleDebug()
         {
             _simConnect.DebugMode = DebugEnabled;
+            if (!DebugEnabled) _simConnect.ResetDebugInjection();
             UpdateConnectionStatus();
             if (DebugEnabled) 
             {
@@ -268,6 +303,16 @@ namespace FlightCareer.UI.ViewModels
 
         private void UpdateData()
         {
+            // Peso total coerente com vazio + pessoas + carga + combustível (antes era digitado à mão)
+            TotalWeight = Math.Round(EmptyWeight + PeopleWeight + CargoWeight + FuelGallons * 6.0, 1);
+            _simConnect.InjectDebugWeight(new Domain.Fuel.SimWeightState
+            {
+                PayloadStation1 = PeopleWeight,
+                PayloadStation2 = CargoWeight,
+                FuelTotalGallonsEx1 = FuelGallons,
+                FuelTotalWeightEx1 = FuelGallons * 6.0
+            });
+
             var data = new SimTelemetry
             {
                 Title = Title,

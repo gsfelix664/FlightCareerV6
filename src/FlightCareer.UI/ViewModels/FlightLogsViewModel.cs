@@ -164,6 +164,12 @@ namespace FlightCareer.UI.ViewModels
                         if (double.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var d))
                             entry.TouchdownFpm = d;
                     }
+                    else if (line.StartsWith("# Pior Toque:"))
+                    {
+                        var s = line.Replace("# Pior Toque:", "").Replace("fpm", "").Trim();
+                        if (double.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out var d))
+                            entry.WorstTouchdownFpm = d;
+                    }
                     else if (line.StartsWith("# Score de Qualidade:"))
                     {
                         var s = line.Replace("# Score de Qualidade:", "").Replace("%", "").Trim();
@@ -356,7 +362,7 @@ namespace FlightCareer.UI.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Não foi possível abrir a pasta de logs:\n{ex.Message}");
+                Views.AppMessageBox.Show($"Não foi possível abrir a pasta de logs.\n\n{ex.Message}", "Pasta de logs", Views.DialogKind.Danger);
             }
         }
 
@@ -375,7 +381,7 @@ namespace FlightCareer.UI.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Não foi possível abrir o arquivo CSV:\n{ex.Message}");
+                Views.AppMessageBox.Show($"Não foi possível abrir o arquivo CSV.\n\n{ex.Message}", "Arquivo CSV", Views.DialogKind.Danger);
             }
         }
     }

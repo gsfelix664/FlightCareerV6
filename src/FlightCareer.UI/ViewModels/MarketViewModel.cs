@@ -1,9 +1,13 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FlightCareer.Application.Interfaces;
+using FlightCareer.Domain.Components;
+using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.Parts;
 using FlightCareer.Domain.Repositories;
 using FlightCareer.Infrastructure.Persistence;
+using FlightCareer.Infrastructure.Services;
 using FlightCareer.UI.Models;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -20,7 +24,9 @@ namespace FlightCareer.UI.ViewModels
         private readonly AppDbContext _context;
         private readonly IPilotRepository _pilotRepository;
         private readonly IMarketSimulationService _marketService;
+        private readonly ComponentCatalog _componentCatalog;
         private string _currentPilotName = string.Empty;
+        private AircraftBlueprint? _selectedOfferBlueprint;
 
         [ObservableProperty] private ObservableCollection<MarketOffer> _offers = new();
         [ObservableProperty] 
@@ -74,11 +80,13 @@ namespace FlightCareer.UI.ViewModels
         public MarketViewModel(
             AppDbContext context, 
             IPilotRepository pilotRepository, 
-            IMarketSimulationService marketService)
+            IMarketSimulationService marketService,
+            ComponentCatalog componentCatalog)
         {
             _context = context;
             _pilotRepository = pilotRepository;
             _marketService = marketService;
+            _componentCatalog = componentCatalog;
         }
 
         public async Task InitializeAsync(string pilotName, double balance)
@@ -90,10 +98,7 @@ namespace FlightCareer.UI.ViewModels
             await _marketService.ProcessSimulationTicksAsync();
             
             await LoadOffersAsync();
-            if (SelectedTab == 1)
-            {
-                await LoadPlayerAircraftsForSaleAsync();
-            }
+            await LoadPlayerAircraftsForSaleAsync();
         }
 
         partial void OnSearchTextChanged(string value) => ApplyFilter();
@@ -110,8 +115,47 @@ namespace FlightCareer.UI.ViewModels
 
         partial void OnSelectedOfferChanged(MarketOffer? value)
         {
+            _selectedOfferBlueprint = value == null
+                ? null
+                : HangarBlueprints.Default.Resolve(value.BaseType?.Model, _componentCatalog.ResolveEngineClass(value.BaseType));
+
             OnPropertyChanged(nameof(BuyButtonText));
+            OnPropertyChanged(nameof(BalanceAfterPurchase));
+            OnPropertyChanged(nameof(BalanceAfterPurchaseText));
+            OnPropertyChanged(nameof(IsBalanceAfterPurchaseNegative));
+            OnPropertyChanged(nameof(SelectedOfferBlueprint));
         }
+
+        partial void OnUserBalanceChanged(double value)
+        {
+            BuyCommand.NotifyCanExecuteChanged();
+            OnPropertyChanged(nameof(BuyButtonText));
+            OnPropertyChanged(nameof(BalanceAfterPurchase));
+            OnPropertyChanged(nameof(BalanceAfterPurchaseText));
+            OnPropertyChanged(nameof(IsBalanceAfterPurchaseNegative));
+        }
+
+        partial void OnPlayerAircraftsForSaleChanged(ObservableCollection<PlayerAircraftSaleItem> value)
+        {
+            OnPropertyChanged(nameof(FleetTotalValue));
+            OnPropertyChanged(nameof(ActiveListingsCount));
+        }
+
+        public double BalanceAfterPurchase => SelectedOffer != null ? UserBalance - SelectedOffer.SalePrice : UserBalance;
+
+        public string BalanceAfterPurchaseText => SelectedOffer == null
+            ? "—"
+            : BalanceAfterPurchase < 0
+                ? $"-${Math.Abs(BalanceAfterPurchase):N2}"
+                : $"${BalanceAfterPurchase:N2}";
+
+        public bool IsBalanceAfterPurchaseNegative => SelectedOffer != null && BalanceAfterPurchase < 0;
+
+        public double FleetTotalValue => PlayerAircraftsForSale.Sum(a => a.GrossValue);
+
+        public int ActiveListingsCount => PlayerAircraftsForSale.Count(a => a.IsListed);
+
+        public AircraftBlueprint? SelectedOfferBlueprint => _selectedOfferBlueprint;
 
         partial void OnSelectedPlayerAircraftChanged(PlayerAircraftSaleItem? value)
         {
@@ -147,8 +191,11 @@ namespace FlightCareer.UI.ViewModels
                 }
                 else if (SelectedCategoryFilter == "TURBOÉLICE")
                 {
-                    query = query.Where(o => o.CategoryBadge.Contains("Turboélice", StringComparison.OrdinalIgnoreCase) ||
-                                             o.CategoryBadge.Contains("Jato", StringComparison.OrdinalIgnoreCase));
+                    query = query.Where(o => o.CategoryBadge.Contains("Turboélice", StringComparison.OrdinalIgnoreCase));
+                }
+                else if (SelectedCategoryFilter == "JATO")
+                {
+                    query = query.Where(o => o.CategoryBadge.Contains("Jato", StringComparison.OrdinalIgnoreCase));
                 }
                 else if (SelectedCategoryFilter == "ATÉ $100K")
                 {
@@ -200,7 +247,7 @@ namespace FlightCareer.UI.ViewModels
                         TboHours = l.TboHours,
                         TsmoHours = l.TsmoHours,
                         StructuralIncidentHistory = l.StructuralIncidentHistory,
-                        CategoryBadge = l.CategoryBadge,
+                        CategoryBadge = l.AircraftType != null ? MarketCategoryClassifier.Classify(l.AircraftType) : l.CategoryBadge,
                         FuelAmount = l.FuelAmount,
                         SalePrice = l.AskingPrice,
                         BaseMarketValue = l.BaseMarketValue,
@@ -229,7 +276,7 @@ namespace FlightCareer.UI.ViewModels
                         TboHours = s.TboHours,
                         TsmoHours = s.TsmoHours,
                         StructuralIncidentHistory = s.StructuralIncidentHistory,
-                        CategoryBadge = s.CategoryBadge,
+                        CategoryBadge = s.AircraftType != null ? MarketCategoryClassifier.Classify(s.AircraftType) : s.CategoryBadge,
                         FuelAmount = s.FuelAmount,
                         SalePrice = s.AskingPrice,
                         BaseMarketValue = s.BaseMarketValue,
@@ -247,7 +294,7 @@ namespace FlightCareer.UI.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Erro ao carregar mercado: {ex.Message}");
+                Views.AppMessageBox.Show($"Não foi possível carregar o mercado.\n\n{ex.Message}", "Erro no mercado", Views.DialogKind.Danger);
             }
             finally
             {
@@ -257,6 +304,7 @@ namespace FlightCareer.UI.ViewModels
 
         public async Task LoadPlayerAircraftsForSaleAsync()
         {
+            _context.ChangeTracker.Clear(); // Contexto de longa duração: descarta entidades em cache para ler o estado atual do banco
             try
             {
                 var pilot = await _context.Pilots
@@ -271,7 +319,7 @@ namespace FlightCareer.UI.ViewModels
                     var saleItems = new List<PlayerAircraftSaleItem>();
                     foreach (var a in pilot.Hangar)
                     {
-                        int year = a.PurchaseDate != default && a.PurchaseDate.Year > 1900 ? a.PurchaseDate.Year : 2018;
+                        int year = AircraftValuation.ResolveYear(a);
                         double baseVal = a.AircraftType != null
                             ? _marketService.CalculateBaseMarketValue(
                                 a.AircraftType,
@@ -331,15 +379,16 @@ namespace FlightCareer.UI.ViewModels
         [RelayCommand(CanExecute = nameof(CanBuy))]
         private async Task Buy()
         {
+            _context.ChangeTracker.Clear(); // Contexto de longa duração: descarta entidades em cache para ler o estado atual do banco
             if (SelectedOffer == null) return;
 
             if (SelectedOffer.IsSold)
             {
-                MessageBox.Show("Esta aeronave já foi arrematada por outro comprador!", "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show("Esta aeronave já foi arrematada por outro comprador!", "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
-            var result = MessageBox.Show(
+            var result = Views.AppMessageBox.Show(
                 $"Confirmar a compra do {SelectedOffer.BaseType?.Model} ({SelectedOffer.Prefix}) por {SelectedOffer.SalePrice:C2}?", 
                 "Mercado de Aeronaves", 
                 MessageBoxButton.YesNo, 
@@ -353,7 +402,7 @@ namespace FlightCareer.UI.ViewModels
 
                 if (!success)
                 {
-                    MessageBox.Show(message, "Falha na Transação", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    Views.AppMessageBox.Show(message, "Falha na Transação", MessageBoxButton.OK, MessageBoxImage.Warning);
                     return;
                 }
 
@@ -364,7 +413,7 @@ namespace FlightCareer.UI.ViewModels
                     UserBalance = pilot.Balance;
                 }
 
-                MessageBox.Show(message, "Sucesso", MessageBoxButton.OK, MessageBoxImage.Information);
+                Views.AppMessageBox.Show(message, "Compra concluída", Views.DialogKind.Success);
 
                 // Remover ou atualizar status da oferta
                 var offerToRemove = SelectedOffer;
@@ -391,7 +440,7 @@ namespace FlightCareer.UI.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Falha na transação: {ex.Message}");
+                Views.AppMessageBox.Show($"A transação não foi concluída.\n\n{ex.Message}", "Falha na transação", Views.DialogKind.Danger);
             }
         }
 
@@ -403,6 +452,7 @@ namespace FlightCareer.UI.ViewModels
         [RelayCommand]
         public async Task SellAircraft(object? parameter)
         {
+            _context.ChangeTracker.Clear(); // Contexto de longa duração: descarta entidades em cache para ler o estado atual do banco
             PilotAircraft? aircraft = null;
 
             if (parameter is PlayerAircraftSaleItem item)
@@ -420,7 +470,7 @@ namespace FlightCareer.UI.ViewModels
 
             if (aircraft == null)
             {
-                MessageBox.Show("Nenhuma aeronave selecionada para venda.");
+                Views.AppMessageBox.Show("Selecione uma aeronave para vender.", "Venda", Views.DialogKind.Warning);
                 return;
             }
 
@@ -431,11 +481,11 @@ namespace FlightCareer.UI.ViewModels
 
             if (pilot == null)
             {
-                MessageBox.Show("Piloto não encontrado.");
+                Views.AppMessageBox.Show("Perfil de piloto não encontrado.", "Erro de perfil", Views.DialogKind.Danger);
                 return;
             }
 
-            int year = aircraft.PurchaseDate != default && aircraft.PurchaseDate.Year > 1900 ? aircraft.PurchaseDate.Year : 2018;
+            int year = AircraftValuation.ResolveYear(aircraft);
             double grossValue = aircraft.AircraftType != null
                 ? _marketService.CalculateBaseMarketValue(
                     aircraft.AircraftType,
@@ -454,13 +504,14 @@ namespace FlightCareer.UI.ViewModels
                 grossValue = Math.Round(basePrice * (avgCondition / 100.0) * 0.9, 2);
             }
 
-            double brokerFee = Math.Round(grossValue * 0.08, 2);
-            double netAmount = Math.Round(grossValue - brokerFee, 2);
+            double netAmount = AircraftValuation.InstantSaleNet(grossValue);
+            double discount = Math.Round(grossValue - netAmount, 2);
+            int discountPct = AircraftValuationRules.Default.InstantSaleDiscountPercent;
 
-            var confirm = MessageBox.Show(
+            var confirm = Views.AppMessageBox.Show(
                 $"Confirmar a LIQUIDAÇÃO IMEDIATA da aeronave {aircraft.AircraftType?.Model} ({aircraft.Prefix})?\n\n" +
                 $"• Avaliação de Mercado Justo: ${grossValue:N2}\n" +
-                $"• Taxa de Corretagem (8%): -${brokerFee:N2}\n" +
+                $"• Desconto da venda imediata ({discountPct}%): -${discount:N2}\n" +
                 $"• Valor Líquido a Receber: ${netAmount:N2}\n\n" +
                 $"A aeronave será removida da frota da sua empresa com crédito imediato em conta.",
                 "Confirmação de Venda de Aeronave",
@@ -510,7 +561,7 @@ namespace FlightCareer.UI.ViewModels
 
                 await _context.SaveChangesAsync();
 
-                MessageBox.Show($"Venda concluída com sucesso!\n\nForam creditados ${netAmount:N2} no caixa da sua empresa.", "Venda Realizada", MessageBoxButton.OK, MessageBoxImage.Information);
+                Views.AppMessageBox.Show($"Venda concluída com sucesso!\n\nForam creditados ${netAmount:N2} no caixa da sua empresa.", "Venda realizada", Views.DialogKind.Success);
 
                 await LoadPlayerAircraftsForSaleAsync();
                 OnPropertyChanged(nameof(BuyButtonText));
@@ -524,7 +575,7 @@ namespace FlightCareer.UI.ViewModels
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Falha ao processar a venda: {ex.Message}", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
+                Views.AppMessageBox.Show($"Falha ao processar a venda: {ex.Message}", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
             }
         }
 
@@ -534,7 +585,7 @@ namespace FlightCareer.UI.ViewModels
             var target = item ?? SelectedPlayerAircraft;
             if (target == null || target.Aircraft == null)
             {
-                MessageBox.Show("Selecione uma aeronave para anunciar.");
+                Views.AppMessageBox.Show("Selecione uma aeronave para anunciar.", "Anúncio", Views.DialogKind.Warning);
                 return;
             }
 
@@ -543,11 +594,11 @@ namespace FlightCareer.UI.ViewModels
             var (success, message, listing) = await _marketService.ListPlayerAircraftAsync(target.Aircraft.Id, _currentPilotName, asking);
             if (!success)
             {
-                MessageBox.Show(message, "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show(message, "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
-            MessageBox.Show(message, "Anúncio Publicado", MessageBoxButton.OK, MessageBoxImage.Information);
+            Views.AppMessageBox.Show(message, "Anúncio publicado", Views.DialogKind.Success);
             await LoadPlayerAircraftsForSaleAsync();
             await LoadOffersAsync();
         }
@@ -558,18 +609,18 @@ namespace FlightCareer.UI.ViewModels
             var target = item ?? SelectedPlayerAircraft;
             if (target == null || !target.ListingId.HasValue)
             {
-                MessageBox.Show("Esta aeronave não possui anúncio ativo para cancelar.");
+                Views.AppMessageBox.Show("Esta aeronave não tem anúncio ativo para cancelar.", "Anúncio", Views.DialogKind.Warning);
                 return;
             }
 
             var (success, message) = await _marketService.CancelPlayerListingAsync(target.ListingId.Value, _currentPilotName);
             if (!success)
             {
-                MessageBox.Show(message, "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Views.AppMessageBox.Show(message, "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }
 
-            MessageBox.Show(message, "Anúncio Cancelado", MessageBoxButton.OK, MessageBoxImage.Information);
+            Views.AppMessageBox.Show(message, "Anúncio cancelado", Views.DialogKind.Success);
             await LoadPlayerAircraftsForSaleAsync();
             await LoadOffersAsync();
         }

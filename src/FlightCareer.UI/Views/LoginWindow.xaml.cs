@@ -19,7 +19,7 @@ namespace FlightCareer.UI.Views
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"Erro ao carregar perfis: {ex.Message}", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
+                    Views.AppMessageBox.Show($"Erro ao carregar perfis: {ex.Message}", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             };
 
