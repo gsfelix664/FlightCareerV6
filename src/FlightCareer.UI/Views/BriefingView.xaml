@@ -1068,6 +1068,24 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+
+                            <!-- Dica: total de peso para o piloto distribuir no tablet do MSFS -->
+                            <Border Background="#0B121B" BorderBrush="#223041" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding WeightHintText}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel>
+                                    <TextBlock Text="COMO DISTRIBUIR O PESO" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                    <TextBlock Text="{Binding WeightHintText}" FontSize="{StaticResource FontBody}" Foreground="#CBD5E1"
+                                               FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap" LineHeight="18" Margin="0,4,0,0"/>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </Border>
                 </StackPanel>

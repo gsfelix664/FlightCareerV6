@@ -25,6 +25,42 @@ namespace FlightCareer.Tests.Missions
             PlannedCargoLbs: 120);
 
         [Fact]
+        public void BuildWeightHint_Sobrando_MostraTotalComposicaoEDiferenca()
+        {
+            var hint = PreFlightGate.BuildWeightHint(BaseOkInput() with
+            {
+                PayloadOk = false, PlannedPayloadLbs = 532, SimPayloadLbs = 620, PlannedCargoLbs = 22
+            });
+
+            Assert.StartsWith("Total a bordo: 532 lb\nPiloto 170 + 2 passageiros 340 + carga/bagagem 22\n", hint);
+            Assert.Contains("Sobram 88 lb.", hint);
+            Assert.Contains("Sem aba de carga", hint);
+        }
+
+        [Fact]
+        public void BuildWeightHint_FaltandoSemCarga_NaoFalaDeCarga()
+        {
+            var hint = PreFlightGate.BuildWeightHint(BaseOkInput() with
+            {
+                PayloadOk = false, PlannedPax = 1, PlannedPaxLbs = 170, PlannedCargoLbs = 0, PlannedPayloadLbs = 340, SimPayloadLbs = 170
+            });
+
+            Assert.Contains("Piloto 170 + 1 passageiro 170\n", hint);
+            Assert.Contains("Faltam 170 lb.", hint);
+            Assert.DoesNotContain("carga", hint);
+        }
+
+        [Fact]
+        public void BuildWeightHint_PesoCertoOuDesconectado_NaoMostraDiferenca()
+        {
+            Assert.Contains("Peso certo. Pode redistribuir", PreFlightGate.BuildWeightHint(BaseOkInput()));
+
+            var semSim = PreFlightGate.BuildWeightHint(BaseOkInput() with { Connected = false, PayloadOk = false, SimPayloadLbs = 0 });
+            Assert.StartsWith("Total a bordo: 630 lb", semSim);
+            Assert.DoesNotContain("Faltam", semSim);
+        }
+
+        [Fact]
         public void Evaluate_Desconectado_QuatroPendingNaoPodeIniciar()
         {
             var input = BaseOkInput() with
