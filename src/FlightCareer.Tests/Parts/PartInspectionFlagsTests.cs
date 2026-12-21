@@ -82,7 +82,16 @@ namespace FlightCareer.Tests.Parts
             Assert.Equal(PartFlag.None, result.Level);
 
             var lifeNote = PartInspectionFlags.LifeNote(part, def, DateTime.UtcNow);
-            Assert.Equal("Ciclos 400 (vida real) · faltam 10 ciclos de voo", lifeNote);
+            Assert.Equal("90 pousos · limite 100 (faltam 10)", lifeNote);
+        }
+
+        [Fact]
+        public void LifeNote_CiclosVencidos_MostraPousosELimite()
+        {
+            var part = new AircraftPart { Health = 45, CyclesSinceReplacement = 125 };
+            var def = CreateDef(lifeHours: 0, lifeCycles: 60);
+
+            Assert.Equal("125 pousos · limite 60 (vencido)", PartInspectionFlags.LifeNote(part, def, DateTime.UtcNow));
         }
 
         [Fact]

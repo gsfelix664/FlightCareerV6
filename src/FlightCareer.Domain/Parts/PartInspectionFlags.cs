@@ -74,16 +74,15 @@ namespace FlightCareer.Domain.Parts
 
             if (def.LifeCycles.HasValue && def.LifeCycles.Value > 0)
             {
-                double realCycles = MaintenancePricing.RealCycles(def.LifeCycles.Value);
-                if (part.CyclesSinceReplacement >= def.LifeCycles.Value)
+                int landings = part.CyclesSinceReplacement; // 1 ciclo = 1 pouso, na escala do jogo
+                if (landings >= def.LifeCycles.Value)
                 {
-                    int overdue = part.CyclesSinceReplacement - def.LifeCycles.Value;
-                    return $"Ciclos {realCycles:F0} (vida real) · vencidos há {overdue} ciclos de voo";
+                    return $"{landings} pousos · limite {def.LifeCycles.Value} (vencido)";
                 }
-                if (part.CyclesSinceReplacement >= def.LifeCycles.Value * LifeWarningFraction)
+                if (landings >= def.LifeCycles.Value * LifeWarningFraction)
                 {
-                    int remaining = Math.Max(0, def.LifeCycles.Value - part.CyclesSinceReplacement);
-                    return $"Ciclos {realCycles:F0} (vida real) · faltam {remaining} ciclos de voo";
+                    int remaining = Math.Max(0, def.LifeCycles.Value - landings);
+                    return $"{landings} pousos · limite {def.LifeCycles.Value} (faltam {remaining})";
                 }
             }
 
