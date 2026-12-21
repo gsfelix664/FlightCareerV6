@@ -60,6 +60,10 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private double _destLat;
         [ObservableProperty] private double _destLon;
         [ObservableProperty] private string _currentView = "Missions";
+        /// <summary>Painel Carreira aberto como modal por cima da tela atual (a tela de baixo não muda).</summary>
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(CloseCareerCommand))]
+        private bool _isCareerOpen;
         [ObservableProperty] private Guid? _activeAircraftId;
         [ObservableProperty] private CareerPhase _careerPhase = CareerPhase.Phase1_FlightSchool;
         public PilotCategory PilotCategory
@@ -393,7 +397,7 @@ namespace FlightCareer.UI.ViewModels
             ShowCareerCommand = new RelayCommand(() => {
                 Career.Update(CareerPhase, ExperiencePoints, TotalHours, Balance);
                 Career.SelectDefaultPhase();
-                CurrentView = "Career";
+                IsCareerOpen = true;
             });
 
             AcceptSelectedMissionsCommand = new AsyncRelayCommand(AcceptSelectedMissionsAsync);
@@ -1357,6 +1361,9 @@ namespace FlightCareer.UI.ViewModels
             if (!_flightMonitor.StartMonitoring(pilot, aircraft, flightMissions)) return;
             SyncMonitoringState();
         }
+
+        [RelayCommand(CanExecute = nameof(IsCareerOpen))]
+        private void CloseCareer() => IsCareerOpen = false;
 
         private async Task PromoteCompanyTierAsync()
         {

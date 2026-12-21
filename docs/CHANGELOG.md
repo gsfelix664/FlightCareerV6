@@ -4495,3 +4495,8 @@
 
 - `CareerView.xaml`: conteúdo com largura máxima de 1100 px, centralizado; trilha das 7 fases na vertical, à esquerda, e detalhe da fase à direita (pedido do usuário em 20/12).
 - Conferido por imagens com dados de exemplo (2300 e 1140 px de largura; fase parcial, pronta e concluída). Cliques e homologação não testados no app.
+
+## 2026-12-21 - Painel Carreira em modal (UI-CARREIRA) (Claude)
+
+- `CareerView` deixou de ser uma tela (`CurrentView = "Career"`) e virou modal sobre o menu e a tela atual (`MainViewModel.IsCareerOpen` / `CloseCareerCommand`): fundo escurecido, cabeçalho fixo, rolagem interna; fecha com X, Esc ou clique fora e a tela de baixo não muda (pedido do usuário em 21/12).
+- Conferido na janela real com dados de exemplo (1400x800, 2560x1080 e 1000x560): abrir, X, Esc e clique no fundo. Homologação não testada no app.
