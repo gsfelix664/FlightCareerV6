@@ -969,7 +969,7 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
 
-                        <Button Style="{StaticResource HgPrimary}" HorizontalAlignment="Stretch" Content="{Binding InsuranceButtonText}" IsEnabled="{Binding CanService}"
+                        <Button Style="{StaticResource HgPrimary}" HorizontalAlignment="Stretch" Content="{Binding InsuranceButtonText}" IsEnabled="{Binding CanBuyInsurance}"
                                 Command="{Binding DataContext.BuyInsuranceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                 Margin="0,0,0,10"/>
 

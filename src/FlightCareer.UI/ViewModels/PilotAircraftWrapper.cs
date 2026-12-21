@@ -57,6 +57,7 @@ namespace FlightCareer.UI.ViewModels
                     OnPropertyChanged(nameof(InsuranceBrush));
                     OnPropertyChanged(nameof(InsuranceExpiryText));
                     OnPropertyChanged(nameof(InsuranceButtonText));
+                    OnPropertyChanged(nameof(CanBuyInsurance));
                     OnPropertyChanged(nameof(InsurancePremiumPrice));
                     OnPropertyChanged(nameof(DocInsuranceMonthlyText));
                     UpdateInsurancePlanStates();
@@ -737,6 +738,7 @@ namespace FlightCareer.UI.ViewModels
             OnPropertyChanged(nameof(SelectedPlanPayout));
             OnPropertyChanged(nameof(SelectedPlanDeductible));
             OnPropertyChanged(nameof(InsuranceButtonText));
+            OnPropertyChanged(nameof(CanBuyInsurance));
         }
 
         [RelayCommand]
@@ -750,6 +752,10 @@ namespace FlightCareer.UI.ViewModels
         public double SelectedPlanPayout => InsurancePolicy.Payout(_insuranceRules, SelectedInsurancePlan.Id, HullValue);
         public double SelectedPlanDeductible => InsurancePolicy.Deductible(_insuranceRules, SelectedInsurancePlan.Id, HullValue);
 
+        /// <summary>Falso quando o plano selecionado já está pago e ativo (só renova depois de vencido).</summary>
+        public bool CanBuyInsurance => CanService && InsurancePolicy.RenewalBlockReason(
+            Aircraft.InsuranceExpirationDate, CurrentInsurancePlan.Id, SelectedInsurancePlan.Id, CareerClock) == null;
+
         public string InsuranceButtonText
         {
             get
@@ -760,7 +766,7 @@ namespace FlightCareer.UI.ViewModels
                     return $"Ativar {shortName} · {SelectedPlanPremiumPrice:C0}";
 
                 if (string.Equals(plan.Id, CurrentInsurancePlan.Id, StringComparison.OrdinalIgnoreCase))
-                    return $"Renovar {_insuranceRules.TermDays} dias · {SelectedPlanPremiumPrice:C0}";
+                    return $"Seguro ativo até {Aircraft.InsuranceExpirationDate:dd/MM/yyyy}";
 
                 return $"Trocar para {shortName} · {SelectedPlanPremiumPrice:C0} ({_insuranceRules.TermDays} dias a partir de hoje)";
             }

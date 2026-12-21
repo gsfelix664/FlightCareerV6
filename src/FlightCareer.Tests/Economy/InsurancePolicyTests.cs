@@ -60,28 +60,30 @@ namespace FlightCareer.Tests.Economy
             Assert.Equal(8_000.0, InsurancePolicy.Deductible(Rules, "total", 400_000.0));
         }
 
-        [Fact]
-        public void NewExpiration_MesmoPlanoAtivo_Soma30()
+        [Theory]
+        [InlineData("standard", "standard")]
+        [InlineData("standard", "STANDARD")]
+        [InlineData(null, "basic")]
+        public void RenewalBlockReason_MesmoPlanoAtivo_Recusa(string? atual, string novo)
         {
-            var currentExp = Clock.AddDays(12);
-            var next = InsurancePolicy.NewExpiration(currentExp, "standard", "standard", Clock, 30);
-            Assert.Equal(currentExp.AddDays(30), next);
+            var expiration = Clock.AddDays(12);
+            var reason = InsurancePolicy.RenewalBlockReason(expiration, atual, novo, Clock);
+            Assert.NotNull(reason);
+            Assert.Contains(expiration.ToString("dd/MM/yyyy"), reason);
         }
 
         [Fact]
-        public void NewExpiration_TrocaDePlano_ComecaHoje()
+        public void RenewalBlockReason_TrocaDePlanoAtivo_Permite()
         {
-            var currentExp = Clock.AddDays(12);
-            var next = InsurancePolicy.NewExpiration(currentExp, "standard", "total", Clock, 30);
-            Assert.Equal(Clock.AddDays(30), next);
+            Assert.Null(InsurancePolicy.RenewalBlockReason(Clock.AddDays(12), "basic", "total", Clock));
         }
 
         [Fact]
-        public void NewExpiration_Vencido_ComecaHoje()
+        public void RenewalBlockReason_VencidoOuSemSeguro_Permite()
         {
-            var expired = Clock.AddDays(-5);
-            var next = InsurancePolicy.NewExpiration(expired, "standard", "standard", Clock, 30);
-            Assert.Equal(Clock.AddDays(30), next);
+            Assert.Null(InsurancePolicy.RenewalBlockReason(Clock.AddDays(-5), "standard", "standard", Clock));
+            Assert.Null(InsurancePolicy.RenewalBlockReason(Clock, "standard", "standard", Clock));
+            Assert.Null(InsurancePolicy.RenewalBlockReason(null, "basic", "basic", Clock));
         }
 
         [Fact]

@@ -208,17 +208,19 @@ namespace FlightCareer.Domain.Economy
             return expiration.HasValue && expiration.Value > clock;
         }
 
-        public static DateTime NewExpiration(DateTime? currentExpiration, string? currentPlanId, string? newPlanId, DateTime clock, int termDays)
+        /// <summary>
+        /// Motivo para recusar a contratação, ou null se permitida. O mesmo plano só é renovado depois de vencido;
+        /// trocar de plano com a apólice ativa continua permitido.
+        /// </summary>
+        public static string? RenewalBlockReason(DateTime? expiration, string? currentPlanId, string? newPlanId, DateTime clock)
         {
-            string normalizedCurrent = string.IsNullOrWhiteSpace(currentPlanId) ? BasicPlanId : currentPlanId.Trim();
-            string normalizedNew = string.IsNullOrWhiteSpace(newPlanId) ? BasicPlanId : newPlanId.Trim();
+            if (!IsActive(expiration, clock)) return null;
 
-            if (IsActive(currentExpiration, clock) && string.Equals(normalizedCurrent, normalizedNew, StringComparison.OrdinalIgnoreCase))
-            {
-                return currentExpiration!.Value.AddDays(termDays);
-            }
+            string current = string.IsNullOrWhiteSpace(currentPlanId) ? BasicPlanId : currentPlanId.Trim();
+            string next = string.IsNullOrWhiteSpace(newPlanId) ? BasicPlanId : newPlanId.Trim();
+            if (!string.Equals(current, next, StringComparison.OrdinalIgnoreCase)) return null;
 
-            return clock.AddDays(termDays);
+            return $"O seguro já está pago e ativo até {expiration!.Value:dd/MM/yyyy}. A renovação só é aceita depois do vencimento.";
         }
 
         public static int DaysLeft(DateTime? expiration, DateTime clock)
