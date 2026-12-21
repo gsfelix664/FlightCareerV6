@@ -4521,3 +4521,10 @@
 
 - `PartInspectionFlags.LifeNote`: a vida em ciclos agora aparece em uma escala só, a do jogo ("125 pousos · limite 60 (vencido)" / "90 pousos · limite 100 (faltam 10)"), no lugar de "Ciclos 240 (vida real) · vencidos há 65 ciclos de voo" (pedido do usuário em 21/12). Só texto; limites e desgaste não mudaram.
 - Teste novo `LifeNote_CiclosVencidos_MostraPousosELimite`. Não conferido na janela do app.
+
+## 2026-12-21 - Sensores de torque e de trem nas regras de desgaste (B-49, B-50) (Claude)
+
+- Achados com o piloto de teste na missão aceita SBMT → SSKC (King Air, telemetria sintética, cópia do banco).
+- B-49: `turboprop_torque_exceedance` lia `turb-eng-torque` (ft·lbf) contra `torqueMaxPct` (100 %). Agora só `turb-max-torque-percent`; as métricas de transiente de potência e de óleo frio no `PartEventDeriver` também deixaram de cair no valor em ft·lbf.
+- B-50: `gear_extended_overspeed_vle` e `gear_operation_overspeed_vlo` dependiam de `GEAR TOTAL PCT EXTENDED`, obsoleta no SDK 2024 (1 nas 12 gravações com trem fixo). Agora usam `gear-position` (0 a 100).
+- Testes novos em `SensoresRecTests`. Voos refeitos: o normal sem excedência; o com abusos detecta ITT, Vle, Vlo e pouso duro. Não testado no MSFS.

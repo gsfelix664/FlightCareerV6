@@ -13,11 +13,13 @@
 ## Aberto (bugs)
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
-| — | | | Nenhum bug aberto em 2026-12-18 | |
+| — | | | Nenhum bug aberto em 2026-12-21 | |
 
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |
 |---|---|---|
+| B-49 | Torque de turboélice comparado em libras-pé com o limite de 100 %: alerta falso desde o táxi, desgaste e bloqueio. As regras usam só `TURB ENG MAX TORQUE PERCENT` (2026-12-21) | King Air ou TBM em voo normal: blackbox sem `turboprop_torque_exceedance`; gravar com o REC e ver se `turb-max-torque-percent` bate com o torque do painel (0 a 100) |
+| B-50 | Trem baixado acima da Vle/Vlo não alertava: a regra dependia de `GEAR TOTAL PCT EXTENDED`, obsoleta; agora usa `GEAR POSITION` (2026-12-21) | Retrátil (King Air, Vle 182): no REC, `gear-position` vai de 0 a 100; baixar o trem acima da Vle gera a excedência e a inspeção |
 | F-3c | Pane do flap por disjuntor (`FLAP_CIRCUIT`), quando o painel de disjuntores quebra: C172 G1000 circuito 10, com rearme; C152 circuito 5, sem rearme, até o reparo no Hangar (2026-12-21). **Nunca vista no MSFS** | C152: `SimVarProbe circuits --pull 5` e ver se o flap para. C172 G1000 com a pane: o disjuntor salta e o flap para; rearmar uma vez resolve ou salta de novo em 2 a 8 s; recarregar o avião reabre o disjuntor e não conta como rearme; reparar no Hangar fecha o disjuntor |
 | PESO-DICA-2 | Tabela "COMO DISTRIBUIR O PESO" no briefing: peso sugerido e atual de cada espaço do avião carregado, com o CG (2026-12-20). **Nunca vista com o MSFS** | King Air em SBMT, 2 PAX + 22 lb: Piloto 170, Copiloto 22, Passageiros 340; a coluna do simulador muda após "Carregar a aeronave"; trocar de avião troca as linhas; some em voo |
 | UI-CARREIRA | Cartão lateral com nível e requisitos da próxima fase, e painel Carreira com as 7 fases, no lugar da caixa de mensagem (2026-12-18) | Só o app: clicar na fase (abre em modal desde 21/12; fecha com X, Esc ou clique fora), ver o detalhe de cada uma e homologar com os três requisitos cumpridos: taxa cobrada uma vez e painel na fase seguinte |
