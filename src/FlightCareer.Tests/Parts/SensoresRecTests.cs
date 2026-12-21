@@ -314,6 +314,93 @@ namespace FlightCareer.Tests.Parts
             Assert.Contains(resTransit.Exceedances, e => e.RuleId == "gear_operation_overspeed_vlo");
         }
 
+        /// <summary>
+        /// B-50: GEAR TOTAL PCT EXTENDED é obsoleta (0 no SDK 2024; 1 nas gravações com o trem baixado).
+        /// A posição do trem vem de gear-position (0 a 100), qualquer que seja o valor da obsoleta.
+        /// </summary>
+        [Theory]
+        [InlineData(0.0)]
+        [InlineData(1.0)]
+        [InlineData(null)]
+        public void TremBaixadoAcimaDaVle_DetectaSemOSensorObsoleto(double? pctObsoleto)
+        {
+            var engine = new PartWearEngine(PartsCatalog, DefaultRules);
+            var profile = MakeProfile(
+                new[] { AircraftFeatures.Turboprop, AircraftFeatures.RetractableGear },
+                new AircraftLimit(LimitKeys.Vle, 182.0, "knots", LimitSource.POH, "POH"),
+                new AircraftLimit(LimitKeys.Vlo, 182.0, "knots", LimitSource.POH, "POH"),
+                new AircraftLimit(LimitKeys.Vne, 263.0, "knots", LimitSource.POH, "POH"));
+            var resolver = new AircraftLimitResolver(new[] { profile }, new Dictionary<string, IReadOnlyList<AircraftLimit>>());
+            var parts = new[] { MakePart("gear.actuator"), MakePart("gear.main_struts"), MakePart("gear.nose_strut") };
+
+            foreach (var (pos, vle, vlo) in new[] { (100.0, true, false), (50.0, true, true), (0.0, false, false) })
+            {
+                engine.ResetExceedanceTracking();
+                var values = new Dictionary<string, double>
+                {
+                    ["ctx-sim-on-ground"] = 0.0,
+                    ["af-airspeed-indicated"] = 225.0,
+                    ["gear-position"] = pos,
+                    ["gear-handle-position"] = pos > 0 ? 100.0 : 0.0
+                };
+                if (pctObsoleto.HasValue) values["gear-total-pct-extended"] = pctObsoleto.Value;
+
+                var result = engine.ApplyTick(parts, new SensorFrame(values, DateTime.UtcNow, 1.0), dtSimHours: 2.0 / 3600.0, profile.Features, resolver, profile);
+
+                Assert.Equal(vle, result.Exceedances.Any(e => e.RuleId == "gear_extended_overspeed_vle"));
+                Assert.Equal(vlo, result.Exceedances.Any(e => e.RuleId == "gear_operation_overspeed_vlo"));
+            }
+        }
+
+        /// <summary>B-49: o limite é em %, então o torque em ft·lbf não pode ser comparado com ele.</summary>
+        [Theory]
+        [InlineData(95.0, false)]
+        [InlineData(115.0, true)]
+        public void TorqueDoTurboelice_UsaPercentualENaoLibrasPe(double torquePct, bool excede)
+        {
+            var engine = new PartWearEngine(PartsCatalog, DefaultRules);
+            var profile = MakeProfile(
+                new[] { AircraftFeatures.Turboprop },
+                new AircraftLimit(LimitKeys.TorqueMaxPct, 100.0, "percent", LimitSource.ClassDefault, "classe"));
+            var resolver = new AircraftLimitResolver(new[] { profile }, new Dictionary<string, IReadOnlyList<AircraftLimit>>());
+            var parts = new[] { MakePart("engine.reduction_gearbox", 1), MakePart("engine.reduction_gearbox", 2) };
+
+            var frame = new SensorFrame(new Dictionary<string, double>
+            {
+                ["ctx-sim-on-ground"] = 0.0,
+                ["turb-eng-torque:1"] = 3078.0,
+                ["turb-eng-torque:2"] = 3078.0,
+                ["turb-max-torque-percent:1"] = torquePct,
+                ["turb-max-torque-percent:2"] = torquePct
+            }, DateTime.UtcNow, 1.0);
+
+            var result = engine.ApplyTick(parts, frame, dtSimHours: 2.0 / 3600.0, profile.Features, resolver, profile);
+
+            Assert.Equal(excede, result.Exceedances.Any(e => e.RuleId == "turboprop_torque_exceedance"));
+        }
+
+        [Fact]
+        public void TorqueEmLibrasPe_NaoContaTransienteDePotencia()
+        {
+            var deriver = new PartEventDeriver();
+            var features = new[] { AircraftFeatures.Turboprop };
+            var events = new List<DerivedPartEvent>();
+            for (int i = 0; i < 5; i++)
+            {
+                foreach (var (ftLb, dt) in new[] { (600.0, 1.0), (2200.0, 1.0), (2200.0, 2.5) })
+                {
+                    var frame = new SensorFrame(new Dictionary<string, double>
+                    {
+                        ["ctx-sim-on-ground"] = 0.0,
+                        ["turb-eng-torque:1"] = ftLb
+                    }, DateTime.UtcNow, 1.0);
+                    events.AddRange(deriver.Update(frame, dt, features));
+                }
+            }
+
+            Assert.DoesNotContain(events, e => e.MetricKey == WearRuleMetrics.RapidPowerTransientCycles);
+        }
+
         [Fact]
         public void Layout_IncluiSoloESlew()
         {
