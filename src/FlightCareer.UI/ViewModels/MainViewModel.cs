@@ -1,6 +1,7 @@
 using FlightCareer.Domain.Missions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using FlightCareer.Domain.Career;
 using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Economy;
 using FlightCareer.Domain.Entities;
@@ -269,6 +270,25 @@ namespace FlightCareer.UI.ViewModels
         public BriefingViewModel Briefing => _briefingViewModel;
         public FinanceViewModel Finance => _financeViewModel;
         public FlightLogsViewModel FlightLogs => _flightLogsViewModel;
+        public CareerViewModel Career { get; } = new();
+
+        /// <summary>
+        /// O timer do mundo vivo (60 s) recarrega o piloto fora da thread da UI, e as listas do painel só podem mudar nela.
+        /// </summary>
+        private void UpdateCareerProgress()
+        {
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher != null && !dispatcher.CheckAccess())
+            {
+                dispatcher.BeginInvoke(UpdateCareerProgress);
+                return;
+            }
+            Career.Update(CareerPhase, ExperiencePoints, TotalHours, Balance);
+        }
+        partial void OnExperiencePointsChanged(int value) => UpdateCareerProgress();
+        partial void OnTotalHoursChanged(double value) => UpdateCareerProgress();
+        partial void OnBalanceChanged(double value) => UpdateCareerProgress();
+        partial void OnCareerPhaseChanged(CareerPhase value) => UpdateCareerProgress();
         public string CashDisplay => $"$ {Balance:N2}";
         public int PilotLevel => FlightCareer.Domain.Xp.PilotLevel.ForXp(ExperiencePoints);
         public string RankDisplay => $"{Rank?.ToUpper() ?? "STUDENT"} · NÍVEL {PilotLevel}";
@@ -369,6 +389,11 @@ namespace FlightCareer.UI.ViewModels
             ShowFlightLogsCommand = new AsyncRelayCommand(async () => {
                 await _flightLogsViewModel.LoadLogsAsync();
                 CurrentView = "FlightLogs";
+            });
+            ShowCareerCommand = new RelayCommand(() => {
+                Career.Update(CareerPhase, ExperiencePoints, TotalHours, Balance);
+                Career.SelectDefaultPhase();
+                CurrentView = "Career";
             });
 
             AcceptSelectedMissionsCommand = new AsyncRelayCommand(AcceptSelectedMissionsAsync);
@@ -549,6 +574,7 @@ namespace FlightCareer.UI.ViewModels
         public IRelayCommand ShowHangarCommand { get; }
         public IRelayCommand ShowFinanceCommand { get; }
         public IRelayCommand ShowFlightLogsCommand { get; }
+        public IRelayCommand ShowCareerCommand { get; }
         public IRelayCommand AcceptMissionCommand { get; }
         public IAsyncRelayCommand AcceptSelectedMissionsCommand { get; }
         public IRelayCommand<string> SetCategoryFilterCommand { get; }
@@ -1339,55 +1365,33 @@ namespace FlightCareer.UI.ViewModels
             var pilot = await _context.Pilots.FirstOrDefaultAsync(p => p.Name == PilotName);
             if (pilot == null) return;
 
-            if (pilot.CareerPhase >= CareerPhase.Phase7_InternationalAirline)
+            var progress = PhaseProgress.Compute(pilot.CareerPhase, pilot.ExperiencePoints, pilot.TotalHours, pilot.Balance);
+            if (progress.IsMaxPhase || progress.NextPhase is not { } nextPhase)
             {
                 Views.AppMessageBox.Show(
-                    "Parabéns! Sua companhia já atingiu a homologação máxima da aviação: Fase 7 (Companhia internacional / widebody)!\n\n" +
-                    "Não há mais fases a desbloquear. Seus níveis continuam progredindo livremente pelo ganho de experiência (XP).", 
-                    "Fase Máxima Atingida", 
-                    System.Windows.MessageBoxButton.OK, 
+                    "Sua companhia já atingiu a fase máxima da carreira (Fase 7).",
+                    "Fase Máxima Atingida",
+                    System.Windows.MessageBoxButton.OK,
                     System.Windows.MessageBoxImage.Information);
                 return;
             }
 
-            var nextPhase = (CareerPhase)((int)pilot.CareerPhase + 1);
-            int reqLevel = nextPhase.GetEntryLevel();
-            double reqHours = nextPhase.GetMinHours();
-            double cost = nextPhase.GetPromotionCost();
-
-            bool levelOk = pilot.Level >= reqLevel;
-            bool hoursOk = TotalHours >= reqHours;
-            bool balanceOk = Balance >= cost;
-            bool canPromote = levelOk && hoursOk && balanceOk;
-
-            string levelStatus = levelOk ? $"Nível {reqLevel} — ok" : $"Nível {pilot.Level}/{reqLevel}";
-            string hoursStatus = hoursOk ? $"Horas {reqHours:F0} — ok" : $"Horas {TotalHours:F1}/{reqHours:F0}";
-            string balanceStatus = balanceOk ? $"Homologação {cost:C0} — ok" : $"Homologação {cost:C0} (Saldo: {Balance:C0})";
-            string summaryLine = $"{levelStatus} · {hoursStatus} · {balanceStatus}";
-
-            string statusMsg = $"=== CERTIFICAÇÃO REGULATÓRIA DA EMPRESA ===\n\n" +
-                               $"Fase Atual: {pilot.CareerPhase.FormatPhaseStatus(pilot.Level)}\n" +
-                               $"Próxima Fase: {nextPhase.FormatPhaseStatus(reqLevel)}\n\n" +
-                               $"REQUISITOS OPERACIONAIS:\n{nextPhase.GetOperationalDescription()}\n\n" +
-                               $"TRÍADE DE PROGRESSÃO:\n" +
-                               $"• Nível do Piloto: {pilot.Level} / {reqLevel} {(levelOk ? "[OK]" : "[PENDENTE]")}\n" +
-                               $"• Horas de Voo: {TotalHours:F1}h / {reqHours:F0}h {(hoursOk ? "[OK]" : "[PENDENTE]")}\n" +
-                               $"• Taxa de Homologação: {cost:C2} (Saldo: {Balance:C2}) {(balanceOk ? "[OK]" : "[PENDENTE]")}\n\n" +
-                               $"Status: {summaryLine}\n\n";
-
-            if (!canPromote)
+            if (!progress.CanPromote)
             {
-                statusMsg += "SUA EMPRESA AINDA NÃO CUMPRE TODOS OS REQUISITOS:\n";
-                if (!levelOk) statusMsg += $"- Nível insuficiente. Alcance o nível {reqLevel} por meio de XP (atualmente nível {pilot.Level}).\n";
-                if (!hoursOk) statusMsg += $"- Faltam {(reqHours - TotalHours):F1} horas de voo registradas no manche.\n";
-                if (!balanceOk) statusMsg += $"- Capital insuficiente. Faltam {(cost - Balance):C2} em caixa para pagar a homologação regulatória.\n";
-
-                Views.AppMessageBox.Show(statusMsg, "Progresso de Certificação", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+                Views.AppMessageBox.Show(
+                    $"Requisitos pendentes para homologar a Fase {(int)nextPhase} ({nextPhase.GetDisplayName()}). Abra o painel Carreira para acompanhar os detalhes.",
+                    "Progresso de Certificação",
+                    System.Windows.MessageBoxButton.OK,
+                    System.Windows.MessageBoxImage.Information);
                 return;
             }
 
-            statusMsg += $"Todos os requisitos ({summaryLine}) foram atingidos!\n\nDeseja pagar a taxa de {cost:C2} e homologar sua empresa para a {nextPhase.GetDisplayName()} agora?";
-            var result = Views.AppMessageBox.Show(statusMsg, "Evolução de Fase da Carreira", System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question);
+            double cost = nextPhase.GetPromotionCost();
+            var result = Views.AppMessageBox.Show(
+                $"Confirmar homologação para a Fase {(int)nextPhase} ({nextPhase.GetDisplayName()}) por $ {cost:N0}?",
+                "Evolução de Fase da Carreira",
+                System.Windows.MessageBoxButton.YesNo,
+                System.Windows.MessageBoxImage.Question);
             if (result != System.Windows.MessageBoxResult.Yes) return;
 
             pilot.Balance -= cost;
@@ -1406,6 +1410,7 @@ namespace FlightCareer.UI.ViewModels
 
             await _context.SaveChangesAsync();
             await InitializeForPilotAsync(pilot.Name);
+            Career.SelectDefaultPhase();
 
             Views.AppMessageBox.Show($"HOMOLOGAÇÃO APROVADA!\n\nSua empresa agora opera oficialmente sob a: {nextPhase.GetDisplayName()}.\nNovas missões e operações comerciais foram desbloqueadas!", "Certificação Concluída", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
         }
@@ -1633,6 +1638,7 @@ namespace FlightCareer.UI.ViewModels
             OnPropertyChanged(nameof(CompanyTierDisplay));
             OnPropertyChanged(nameof(CompanyTierBadge));
             OnPropertyChanged(nameof(CompanyTierColor));
+            UpdateCareerProgress();
 
             // Carregar missões aceitas do banco para o manifesto
             var acceptedMissions = await _context.Missions

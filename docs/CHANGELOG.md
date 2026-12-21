@@ -4475,3 +4475,11 @@
 
 - Abaixo da conferência pré-voo, o quadro "COMO DISTRIBUIR O PESO" mostra o total a bordo, a composição (piloto, passageiros, carga/bagagem) e quanto falta ou sobra no simulador (`PreFlightGate.BuildWeightHint`). Com carga, explica o que fazer em avião sem aba de carga no tablet (ex.: King Air). O addon não grava peso no simulador; a tolerância não muda.
 - `docs/plans/sensor-research/payload-stations-msfs2024.json`: estações de peso de 76 modelos/variantes lidas no MSFS 2024.
+
+## 2026-12-18 - Cartão de progresso e painel Carreira (UI-CARREIRA) (Gemini)
+
+- `Domain/Career/PhaseProgress.cs` + `Tests/Career/PhaseProgressTests.cs`: cálculo puro dos requisitos por fase (`PhaseRequirement`, `ForTarget`, `Compute`), incluindo fase 7 máxima e saldo negativo.
+- `UI/Views/Controls/LevelRing.xaml(.cs)` e `UI/ViewModels/CareerViewModel.cs`: anel de nível com arco de XP e camada de apresentação do cartão lateral e do painel Carreira (arredondamento defensivo para baixo no atual e para cima no que falta).
+- `UI/Views/CareerView.xaml(.cs)`, `MainWindow.xaml` e `MainViewModel.cs`: novo cartão compacto na barra lateral, trilha clicável das 7 fases com detalhe e `PromoteCompanyTierAsync` revalidando pelo `PhaseProgress.Compute` com dados do piloto no banco.
+- Revisão (Claude): o cartão atualiza sempre na thread da UI (a recarga de 60 s do mundo vivo roda fora dela e quebraria as listas) e não é recriado sem mudança; menu lateral mais compacto para caber inteiro com a janela em 800 px; horas totais arredondadas para baixo.
+- Tela conferida por imagens da janela real renderizada com dados de exemplo (fase 1 parcial e pronta, fase 5, fase 7); homologação e cliques não testados no app.
