@@ -4460,3 +4460,8 @@
 ## 2026-12-20 - Inicial maiúscula no resumo da carga do briefing (Claude)
 
 - A linha de resumo do contrato aceito mostrava o nome da carga como está no catálogo (minúsculas, para uso no meio de frases). Agora abre com maiúscula (`MissionInfoCardBuilder.CapitalizeFirst`); catálogo e descrições não mudam.
+
+## 2026-12-20 - Seguro ativo não aceita nova renovação (Claude)
+
+- Renovar o mesmo plano com a apólice ativa cobrava de novo e somava 30 dias a cada clique. Agora é recusado até o vencimento (`InsurancePolicy.RenewalBlockReason`), com conferência no banco antes de cobrar; vale para o Hangar e o tablet do HUD.
+- No Hangar o botão fica desativado e mostra "Seguro ativo até dd/MM/aaaa". Trocar de plano com a apólice ativa continua permitido. Validades já acumuladas não mudam.

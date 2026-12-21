@@ -1398,6 +1398,29 @@ namespace FlightCareer.UI.ViewModels
             if (!CanOperate() || SelectedAircraft == null) return;
 
             string planId = InsurancePolicy.NormalizePlanId(_insuranceRules, SelectedAircraft.SelectedPlanId);
+
+            // Confere no banco, não na tela: a apólice pode ter mudado desde a última carga da frota.
+            var aircraftId = SelectedAircraft.Aircraft.Id;
+            await using (var context = await _contextFactory.CreateDbContextAsync())
+            {
+                var policy = await context.PilotAircrafts.AsNoTracking()
+                    .Where(a => a.Id == aircraftId)
+                    .Select(a => new { a.InsuranceExpirationDate, a.InsurancePlanId, a.Pilot!.CareerClockUtc })
+                    .FirstOrDefaultAsync();
+                if (policy == null) return;
+
+                string? renewalBlock = InsurancePolicy.RenewalBlockReason(
+                    policy.InsuranceExpirationDate,
+                    InsurancePolicy.NormalizePlanId(_insuranceRules, policy.InsurancePlanId),
+                    planId,
+                    policy.CareerClockUtc);
+                if (renewalBlock != null)
+                {
+                    ThemedDialog.Info("Seguro já ativo", renewalBlock, DialogKind.Warning);
+                    return;
+                }
+            }
+
             var plan = InsurancePolicy.ResolvePlan(_insuranceRules, planId);
             string classKey = ResolveClassKey(SelectedAircraft.Aircraft);
             double hullValue = SelectedAircraft.HullValue;
@@ -1423,12 +1446,7 @@ namespace FlightCareer.UI.ViewModels
                 (aircraft, _) =>
                 {
                     var clock = aircraft.Pilot?.CareerClockUtc ?? _careerClock;
-                    aircraft.InsuranceExpirationDate = InsurancePolicy.NewExpiration(
-                        aircraft.InsuranceExpirationDate,
-                        aircraft.InsurancePlanId,
-                        planId,
-                        clock,
-                        _insuranceRules.TermDays);
+                    aircraft.InsuranceExpirationDate = clock.AddDays(_insuranceRules.TermDays);
                     aircraft.InsurancePlanId = planId;
                 },
                 category: "Seguro",
