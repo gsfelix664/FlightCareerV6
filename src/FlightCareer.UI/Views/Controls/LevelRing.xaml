@@ -1,0 +1,25 @@
+<UserControl x:Class="FlightCareer.UI.Views.Controls.LevelRing"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             Width="52" Height="52">
+    <Grid>
+        <Ellipse Stroke="#263545"
+                 StrokeThickness="4.5"
+                 Fill="#0F151C"/>
+        <Path x:Name="ArcPath"
+              Stroke="#FFB300"
+              StrokeThickness="4.5"
+              StrokeStartLineCap="Round"
+              StrokeEndLineCap="Round"/>
+        <TextBlock x:Name="LevelText"
+                   Text="1"
+                   FontSize="{StaticResource FontCardTitle}"
+                   FontWeight="Bold"
+                   Foreground="#F0F4F8"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"/>
+    </Grid>
+</UserControl>

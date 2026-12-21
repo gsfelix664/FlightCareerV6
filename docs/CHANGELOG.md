@@ -4482,3 +4482,16 @@
 - Novo `PayloadStationReader` (UI, só leitura, definições SimConnect 5000/5001) para ler contagem, nomes UTF-8 das estações e CG/limites do avião carregado no MSFS.
 - Quadro "COMO DISTRIBUIR O PESO" do briefing exibe a tabela por espaço (sugerido × no simulador) e a linha de CG quando conectado com o avião certo; `PreFlightGate.BuildWeightHint` omite a dica genérica de falta de aba de carga quando a tabela está visível.
 - Testes unitários em `PayloadPlannerTests` (incluindo os 76 modelos de `payload-stations-msfs2024.json`) e `PreFlightGateTests`. Tela e leitura não testadas no MSFS.
+
+## 2026-12-18 - Cartão de progresso e painel Carreira (UI-CARREIRA) (Gemini)
+
+- `Domain/Career/PhaseProgress.cs` + `Tests/Career/PhaseProgressTests.cs`: cálculo puro dos requisitos por fase (`PhaseRequirement`, `ForTarget`, `Compute`), incluindo fase 7 máxima e saldo negativo.
+- `UI/Views/Controls/LevelRing.xaml(.cs)` e `UI/ViewModels/CareerViewModel.cs`: anel de nível com arco de XP e camada de apresentação do cartão lateral e do painel Carreira (arredondamento defensivo para baixo no atual e para cima no que falta).
+- `UI/Views/CareerView.xaml(.cs)`, `MainWindow.xaml` e `MainViewModel.cs`: novo cartão compacto na barra lateral, trilha clicável das 7 fases com detalhe e `PromoteCompanyTierAsync` revalidando pelo `PhaseProgress.Compute` com dados do piloto no banco.
+- Revisão (Claude): o cartão atualiza sempre na thread da UI (a recarga de 60 s do mundo vivo roda fora dela e quebraria as listas) e não é recriado sem mudança; menu lateral mais compacto para caber inteiro com a janela em 800 px; horas totais arredondadas para baixo.
+- Tela conferida por imagens da janela real renderizada com dados de exemplo (fase 1 parcial e pronta, fase 5, fase 7); homologação e cliques não testados no app.
+
+## 2026-12-20 - Painel Carreira sem esticar em monitor wide (UI-CARREIRA) (Claude)
+
+- `CareerView.xaml`: conteúdo com largura máxima de 1100 px, centralizado; trilha das 7 fases na vertical, à esquerda, e detalhe da fase à direita (pedido do usuário em 20/12).
+- Conferido por imagens com dados de exemplo (2300 e 1140 px de largura; fase parcial, pronta e concluída). Cliques e homologação não testados no app.

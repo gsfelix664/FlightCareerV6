@@ -1,0 +1,350 @@
+<UserControl x:Class="FlightCareer.UI.Views.CareerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="800" d:DesignWidth="1100">
+    <UserControl.Resources>
+        <StreamGeometry x:Key="IconLock">M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z</StreamGeometry>
+
+        <Style x:Key="PhaseNodeButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="10,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="True"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="NodeContainer"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent"
+                                BorderThickness="1"
+                                CornerRadius="10"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="NodeContainer" Property="Background" Value="#1B2632"/>
+                                <Setter TargetName="NodeContainer" Property="BorderBrush" Value="{Binding BadgeColor, Mode=OneWay}"/>
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="NodeContainer" Property="Background" Value="#1F2B37"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="NodeContainer" Property="BorderBrush" Value="#00E5FF"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PromoteActionButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="#2ECC71"/>
+            <Setter Property="Foreground" Value="#0B0F14"/>
+            <Setter Property="FontSize" Value="{StaticResource FontEmphasis}"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Padding" Value="20,10"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Focusable" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="BtnBorder"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent"
+                                BorderThickness="1.5"
+                                CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#34D399"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="BtnBorder" Property="BorderBrush" Value="#F0F4F8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="BtnBorder" Property="Background" Value="#1F2B37"/>
+                                <Setter Property="Foreground" Value="#64748B"/>
+                                <Setter Property="Cursor" Value="Arrow"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <!-- Largura limitada e centralizada: em monitor wide o conteúdo não estica -->
+        <Grid Margin="30" MaxWidth="1100">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Cabeçalho -->
+            <StackPanel Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,0,22">
+                <TextBlock Text="Carreira &amp; Homologação"
+                           FontSize="{StaticResource FontScreen}"
+                           FontWeight="Bold"
+                           Foreground="#00E5FF"
+                           FontFamily="Inter, Segoe UI, sans-serif"/>
+                <TextBlock Text="{Binding CareerSummaryText, Mode=OneWay}"
+                           FontSize="{StaticResource FontEmphasis}"
+                           Foreground="#8B9BAE"
+                           Margin="0,4,0,0"/>
+            </StackPanel>
+
+            <!-- Trilha vertical das 7 fases -->
+            <Border Grid.Row="1"
+                    Background="{StaticResource CardBackground}"
+                    BorderBrush="#263545"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="12,14"
+                    VerticalAlignment="Top"
+                    Margin="0,0,20,0">
+                <ItemsControl ItemsSource="{Binding Phases}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{StaticResource PhaseNodeButtonStyle}"
+                                    Height="62"
+                                    Command="{Binding DataContext.SelectPhaseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="40"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Conector e círculo -->
+                                    <Grid Grid.Column="0">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
+
+                                        <Border Grid.Row="0"
+                                                Width="3"
+                                                HorizontalAlignment="Center"
+                                                Background="{Binding LeftConnectorColor, Mode=OneWay}"
+                                                Visibility="{Binding ShowLeftConnector, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                                        <Border Grid.Row="1"
+                                                Width="36" Height="36"
+                                                CornerRadius="18"
+                                                Background="{Binding CircleFill, Mode=OneWay}"
+                                                BorderBrush="{Binding CircleBorderBrush, Mode=OneWay}"
+                                                BorderThickness="{Binding CircleBorderThickness, Mode=OneWay}">
+                                            <Grid>
+                                                <TextBlock Text="✓"
+                                                           FontSize="{StaticResource FontCardTitle}"
+                                                           FontWeight="Bold"
+                                                           Foreground="{Binding CircleForeground, Mode=OneWay}"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           Visibility="{Binding IsCompleted, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                                                <TextBlock Text="{Binding Number, Mode=OneWay}"
+                                                           FontSize="{StaticResource FontEmphasis}"
+                                                           FontWeight="Bold"
+                                                           Foreground="{Binding CircleForeground, Mode=OneWay}"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           Visibility="{Binding IsCurrent, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                                                <TextBlock Text="{Binding Number, Mode=OneWay}"
+                                                           FontSize="{StaticResource FontEmphasis}"
+                                                           FontWeight="Bold"
+                                                           Foreground="{Binding CircleForeground, Mode=OneWay}"
+                                                           HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           Visibility="{Binding IsNext, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                                                <Path Data="{StaticResource IconLock}"
+                                                      Fill="{Binding CircleForeground, Mode=OneWay}"
+                                                      Width="14" Height="14"
+                                                      Stretch="Uniform"
+                                                      HorizontalAlignment="Center"
+                                                      VerticalAlignment="Center"
+                                                      Visibility="{Binding IsLocked, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                            </Grid>
+                                        </Border>
+
+                                        <Border Grid.Row="2"
+                                                Width="3"
+                                                HorizontalAlignment="Center"
+                                                Background="{Binding RightConnectorColor, Mode=OneWay}"
+                                                Visibility="{Binding ShowRightConnector, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                    </Grid>
+
+                                    <!-- Nome curto -->
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding ShortLabel, Mode=OneWay}"
+                                               FontSize="{StaticResource FontBody}"
+                                               FontWeight="SemiBold"
+                                               Foreground="{Binding LabelForeground, Mode=OneWay}"
+                                               VerticalAlignment="Center"
+                                               TextWrapping="Wrap"
+                                               Margin="12,0,0,0"/>
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+
+            <!-- Detalhe da fase selecionada -->
+            <Border Grid.Row="1" Grid.Column="1"
+                    Background="{StaticResource CardBackground}"
+                    BorderBrush="#263545"
+                    BorderThickness="1"
+                    CornerRadius="12"
+                    Padding="24,22">
+                <StackPanel>
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="{Binding SelectedPhaseTitle, Mode=OneWay}"
+                                       FontSize="{StaticResource FontSection}"
+                                       FontWeight="Bold"
+                                       Foreground="#F0F4F8"/>
+                            <TextBlock Text="{Binding SelectedPhaseLicense, Mode=OneWay}"
+                                       FontSize="{StaticResource FontEmphasis}"
+                                       FontWeight="SemiBold"
+                                       Foreground="{Binding SelectedPhaseColor, Mode=OneWay}"
+                                       Margin="0,3,0,0"/>
+                        </StackPanel>
+
+                        <Border Grid.Column="1"
+                                Background="#1F2B37"
+                                BorderBrush="{Binding SelectedPhaseStatusColor, Mode=OneWay}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="12,5"
+                                VerticalAlignment="Top">
+                            <TextBlock Text="{Binding SelectedPhaseStatusBadge, Mode=OneWay}"
+                                       FontSize="{StaticResource FontCaption}"
+                                       FontWeight="Bold"
+                                       Foreground="{Binding SelectedPhaseStatusColor, Mode=OneWay}"/>
+                        </Border>
+                    </Grid>
+
+                    <TextBlock Text="{Binding SelectedPhaseDescription, Mode=OneWay}"
+                               FontSize="{StaticResource FontBody}"
+                               Foreground="#94A3B8"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,18"/>
+
+                    <!-- Fase já alcançada: apenas estado, sem requisitos -->
+                    <Border Background="#101720"
+                            BorderBrush="#263545"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            Padding="16,12"
+                            Visibility="{Binding IsSelectedPhaseReached, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="✓"
+                                       FontSize="{StaticResource FontEmphasis}"
+                                       FontWeight="Bold"
+                                       Foreground="#2ECC71"
+                                       Margin="0,0,8,0"
+                                       Visibility="{Binding IsSelectedPhaseCompleted, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                            <TextBlock Text="{Binding SelectedPhaseStatusBadge, Mode=OneWay}"
+                                       FontSize="{StaticResource FontEmphasis}"
+                                       FontWeight="SemiBold"
+                                       Foreground="#F0F4F8"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Requisitos da fase futura -->
+                    <StackPanel Visibility="{Binding ShowSelectedPhaseRequirements, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <ItemsControl ItemsSource="{Binding SelectedPhaseRequirements}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,0,0,14">
+                                        <Grid Margin="0,0,0,6">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <TextBlock Grid.Column="0"
+                                                       Text="{Binding Label, Mode=OneWay}"
+                                                       FontSize="{StaticResource FontEmphasis}"
+                                                       FontWeight="SemiBold"
+                                                       Foreground="#F0F4F8"/>
+
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding PanelDetailText, Mode=OneWay}"
+                                                       FontSize="{StaticResource FontBody}"
+                                                       Foreground="#94A3B8"
+                                                       FontFamily="JetBrains Mono, Consolas, monospace"
+                                                       Margin="12,0,0,0"
+                                                       VerticalAlignment="Center"/>
+
+                                            <TextBlock Grid.Column="2"
+                                                       Text="{Binding MissingText, Mode=OneWay}"
+                                                       FontSize="{StaticResource FontBody}"
+                                                       Foreground="#94A3B8"
+                                                       VerticalAlignment="Center"
+                                                       Visibility="{Binding IsMet, Converter={StaticResource InverseBooleanToVisibilityConverter}}"/>
+
+                                            <TextBlock Grid.Column="2"
+                                                       Text="✓"
+                                                       FontSize="{StaticResource FontEmphasis}"
+                                                       FontWeight="Bold"
+                                                       Foreground="#2ECC71"
+                                                       VerticalAlignment="Center"
+                                                       Visibility="{Binding IsMet, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                        </Grid>
+
+                                        <ProgressBar Height="8"
+                                                     Maximum="100"
+                                                     Value="{Binding Percent, Mode=OneWay}"
+                                                     Background="#263545"
+                                                     Foreground="{Binding BarColor, Mode=OneWay}"
+                                                     BorderThickness="0"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Botão de homologação (somente no detalhe da próxima fase) -->
+                        <Button Style="{StaticResource PromoteActionButtonStyle}"
+                                Content="{Binding SelectedPhasePromoteButtonText, Mode=OneWay}"
+                                Command="{Binding DataContext.PromoteCompanyTierCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                IsEnabled="{Binding CanPromote, Mode=OneWay}"
+                                HorizontalAlignment="Left"
+                                Margin="0,8,0,0"
+                                Visibility="{Binding ShowPromoteButtonInDetail, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </ScrollViewer>
+</UserControl>
