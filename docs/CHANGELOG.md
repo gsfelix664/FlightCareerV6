@@ -4502,4 +4502,17 @@
 - Dados e loader: `electricalMap` no `_schema.json`, `cessna-c152.json` (`dataVersion: 11`, sem rearme, `flapMotor: 5`) e `c172sp-g1000.json` (`dataVersion: 6`, com rearme, `flapMotor: 10`), validação no `AircraftLimitCatalogLoader`, `harnessDamagePercent` e modo `electrical.flap_breaker` em `component_catalog.json`.
 - UI/SimConnect: faixa `6000 + n` em `SimConnectService` (`WatchCircuitBreaker`, `SetCircuitBreaker`, `OnCircuitBreakerReceived`, `InjectDebugBreaker`), `case FailureEffect.FlapCircuitOpen` vazio em `SimFailureActuator`, integração completa em `PersistentFailureService`, `AvailableCircuits` em `PartFlightSession`, e ligação no `FlightMonitor` (busca só pelo título + alertas `DISJUNTOR REARMADO` e `CHICOTE DANIFICADO`).
 - Testes: `ElectricalMap_C152EC172_IndicesDoLevantamento`, `ElectricalMap_IndiceInvalido_LancaErro`, `ModoComCircuito_SemMapa_NaoEntra`, `ModoComCircuito_ComFlapMotor_Entra`, `CircuitBreakerFault_CausaInformada_NaoConsomeSorteio`, mapeamento em `DefectMappingTests` e novo `BreakerFailureEffectTests.cs` (10 testes).
+- Revisão (Claude): ao reconectar ao simulador, o serviço espera 5 s (o título ainda é o do avião anterior) antes de comandar o disjuntor; teste `Reconectar_EsperaOTituloAntesDeComandar`.
 - Não testado no MSFS (incluindo o corte do flap pelo circuito 5 no C152 e a interação real do disjuntor no cockpit).
+
+## 2026-12-21 - Painel Carreira em modal (UI-CARREIRA) (Claude)
+
+- `CareerView` deixou de ser uma tela (`CurrentView = "Career"`) e virou modal sobre o menu e a tela atual (`MainViewModel.IsCareerOpen` / `CloseCareerCommand`): fundo escurecido, cabeçalho fixo, rolagem interna; fecha com X, Esc ou clique fora e a tela de baixo não muda (pedido do usuário em 21/12).
+- Conferido na janela real com dados de exemplo (1400x800, 2560x1080 e 1000x560): abrir, X, Esc e clique no fundo. Homologação não testada no app.
+
+## 2026-12-21 - Avisos discretos no lugar das caixas com OK (UI-AVISOS) (Claude)
+
+- Novo `AppToast` + `Views/Controls/ToastHost` na janela principal: aviso no canto inferior direito, some em 5 a 12 s conforme o texto, para com o mouse em cima, até 3 por vez, X para fechar; sem a janela principal cai na caixa do app.
+- Pedido do usuário (21/12): descartar contrato confirma uma vez só; botões "Descartar" e "Manter contrato"/"Cancelar contrato" no lugar de Sim/Não.
+- Viraram aviso: devolução de contrato, homologação, translado (voar e imediato), compra, venda e anúncio no Mercado, serviços do Hangar, walkaround, seguro, aeronave ativa, abastecimento, cópia do W&B e ferramentas de debug. Viraram texto na tela: campos do Novo Piloto e destino do translado. Erros, NO-GO, saldo insuficiente e confirmações continuam em janela.
+- Conferido na janela real com dados de exemplo (empilhar, limite, X, sumir sozinho, por cima do modal Carreira, texto de erro no Novo Piloto). Descarte e demais ações não testados no app.

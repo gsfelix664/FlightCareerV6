@@ -88,7 +88,7 @@ namespace FlightCareer.UI.ViewModels
             _context.FinancialTransactions.Add(transaction);
             await _context.SaveChangesAsync();
 
-            Views.AppMessageBox.Show($"Abastecimento concluído. Total: {TotalCost:C2}", "Abastecimento", Views.DialogKind.Success);
+            Views.AppToast.Show("Abastecimento concluído", $"Total: {TotalCost:C2}");
             window.DialogResult = true;
             window.Close();
         }

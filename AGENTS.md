@@ -77,6 +77,7 @@ Os dois agentes editam o mesmo repositório. Para não sobrescrever um ao outro:
 - **Sem `catch {}` silencioso** em código novo: registre pelo menos com `Debug.WriteLine`. O `EnsureSchemaUpdatedAsync` é a exceção conhecida (ignora "coluna já existe").
 - **MVVM:** `[ObservableProperty]` / `[RelayCommand]` do CommunityToolkit; acesso ao banco a partir de serviços/ViewModels via `IDbContextFactory<AppDbContext>` (contexto curto, um por operação).
 - **Tipografia (UI):** usar sempre os recursos `Font*` de `UI/Themes/Typography.xaml` (`FontCaption`..`FontDisplay`), nunca `FontSize` literal (exceto overlays do simulador, `AircraftDiagram` e marcadores do mapa).
+- **Mensagens (UI):** sucesso e informação usam `AppToast` (aviso no canto, some sozinho). Janela com botão (`AppMessageBox`/`ThemedDialog`) só para erro, bloqueio ou decisão; nunca um "OK" depois de uma confirmação. Confirmação com verbo no botão ("Descartar"), não "Sim". Campo inválido: texto na própria tela.
 
 ## 6. Regras técnicas que já causaram bugs
 

@@ -18,6 +18,8 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private string _name = string.Empty;
         [ObservableProperty] private string _companyName = string.Empty;
         [ObservableProperty] private string _initialBaseICAO = string.Empty;
+        /// <summary>Campo que falta ou está errado; aparece acima do botão, sem abrir janela.</summary>
+        [ObservableProperty] private string _errorText = string.Empty;
         [ObservableProperty] private DifficultyMode _selectedDifficulty = DifficultyMode.Easy;
 
         private readonly Infrastructure.Services.PartMigrationService _partProvisioner;
@@ -36,19 +38,20 @@ namespace FlightCareer.UI.ViewModels
 
         private async Task CreatePilotAsync()
         {
+            ErrorText = string.Empty;
             if (string.IsNullOrWhiteSpace(Name))
             {
-                Views.AppMessageBox.Show("Por favor, informe o Nome do Piloto.", "Campo Obrigatório", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                ErrorText = "Informe o Nome do Piloto.";
                 return;
             }
             if (string.IsNullOrWhiteSpace(CompanyName))
             {
-                Views.AppMessageBox.Show("Por favor, informe o Nome da Companhia.", "Campo Obrigatório", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                ErrorText = "Informe o Nome da Companhia.";
                 return;
             }
             if (string.IsNullOrWhiteSpace(InitialBaseICAO) || InitialBaseICAO.Trim().Length < 3)
             {
-                Views.AppMessageBox.Show("Por favor, informe um código ICAO válido para a base inicial (ex: SBMT, SBGR, etc.).", "Campo Obrigatório", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                ErrorText = "Informe um código ICAO válido para a base inicial (ex: SBMT, SBGR, etc.).";
                 return;
             }
 
@@ -56,7 +59,7 @@ namespace FlightCareer.UI.ViewModels
             var airportCheck = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == icaoCheck);
             if (airportCheck == null)
             {
-                Views.AppMessageBox.Show($"O aeroporto com código ICAO '{icaoCheck}' não foi encontrado no banco de dados.", "Aeroporto Inválido", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                ErrorText = $"O aeroporto com código ICAO '{icaoCheck}' não foi encontrado no banco de dados.";
                 return;
             }
 

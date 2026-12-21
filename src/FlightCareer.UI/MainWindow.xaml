@@ -12,6 +12,11 @@
         Background="#0B0F14" Foreground="#F0F4F8"
         FontFamily="Inter, Segoe UI, sans-serif" FontSize="{StaticResource FontBody}">
 
+    <Window.InputBindings>
+        <!-- Só age com o modal Carreira aberto (CanExecute) -->
+        <KeyBinding Key="Escape" Command="{Binding CloseCareerCommand}"/>
+    </Window.InputBindings>
+
     <Window.Resources>
         <!-- Estilo Botão Menu -->
         <Style x:Key="NavButton" TargetType="Button">
@@ -608,21 +613,16 @@
                         </Style>
                     </views:FlightLogsView.Style>
                 </views:FlightLogsView>
-
-                <!-- VIEW 7: CARREIRA & HOMOLOGAÇÃO -->
-                <views:CareerView DataContext="{Binding Career}">
-                    <views:CareerView.Style>
-                        <Style TargetType="views:CareerView">
-                            <Setter Property="Visibility" Value="Collapsed"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding DataContext.CurrentView, RelativeSource={RelativeSource AncestorType=Window}}" Value="Career">
-                                    <Setter Property="Visibility" Value="Visible"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </views:CareerView.Style>
-                </views:CareerView>
             </Grid>
         </Grid>
+
+        <!-- MODAL: CARREIRA & HOMOLOGAÇÃO (por cima do menu e da tela atual) -->
+        <views:CareerView Grid.ColumnSpan="2"
+                          Panel.ZIndex="100"
+                          DataContext="{Binding Career}"
+                          Visibility="{Binding DataContext.IsCareerOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
+
+        <!-- Avisos discretos (AppToast), acima de tudo -->
+        <controls:ToastHost Grid.ColumnSpan="2" Panel.ZIndex="200"/>
     </Grid>
 </Window>
