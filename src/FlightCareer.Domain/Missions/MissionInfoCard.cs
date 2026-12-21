@@ -127,12 +127,19 @@ namespace FlightCareer.Domain.Missions
                 || string.Equals(t, $"{type} ({destinationIcao?.Trim()})", StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>Inicial maiúscula para textos de catálogo (gravados em minúsculas) que abrem uma linha.</summary>
+        public static string CapitalizeFirst(string text)
+        {
+            string t = text.Trim();
+            return t.Length == 0 ? t : char.ToUpper(t[0], PtBr) + t[1..];
+        }
+
         private static string WithoutTypePrefix(string text, string typeDisplay)
         {
             string prefix = typeDisplay + ":";
             if (!text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return text;
             string rest = text[prefix.Length..].TrimStart();
-            return rest.Length == 0 ? text : char.ToUpper(rest[0], PtBr) + rest[1..];
+            return rest.Length == 0 ? text : CapitalizeFirst(rest);
         }
 
         private static string FormatAircraft(string? prefix, string? model)

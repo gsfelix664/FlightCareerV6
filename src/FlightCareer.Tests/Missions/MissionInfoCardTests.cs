@@ -163,6 +163,16 @@ public class MissionInfoCardTests
         Assert.Equal("Validade do contrato até 30/11/2026 14:00", card.DeadlineLine);
     }
 
+    [Theory]
+    [InlineData("caixas de transporte com cães", "Caixas de transporte com cães")]
+    [InlineData("óleo lubrificante", "Óleo lubrificante")]
+    [InlineData("Malotes", "Malotes")]
+    [InlineData(" ", "")]
+    public void CapitalizeFirst_SoAlteraAInicial(string texto, string esperado)
+    {
+        Assert.Equal(esperado, MissionInfoCardBuilder.CapitalizeFirst(texto));
+    }
+
     [Fact]
     public void Build_NaoRepeteTipoNemPrefixo()
     {
