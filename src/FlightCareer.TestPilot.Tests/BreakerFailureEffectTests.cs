@@ -300,6 +300,33 @@ namespace FlightCareer.TestPilot.Tests
         }
 
         [Fact]
+        public void Reconectar_EsperaOTituloAntesDeComandar()
+        {
+            // Causa transitória: a leitura fechada depois de reconectar não pode valer como rearme
+            var (service, sim, clock, commands, events, conn, _, aircraft) = CreateFixture(C172Map, new Sequence(0.1));
+            using (conn)
+            {
+                service.Start(aircraft, () => "SOLO", detectNative: true);
+                service.Record(DefectCatalog.FlapCircuit, DefectOrigin.Addon, "teste");
+                sim.InjectDebugBreaker(10, open: true);
+                commands.Clear();
+
+                sim.DebugMode = false; // cai a conexão
+                sim.DebugMode = true;  // volta
+                sim.InjectDebugFailure(default);
+                sim.InjectDebugBreaker(10, open: false);
+                Assert.DoesNotContain(commands, c => c.StartsWith("CB:", StringComparison.Ordinal));
+                Assert.Empty(events);
+
+                clock.Advance(TimeSpan.FromSeconds(6));
+                sim.InjectDebugFailure(default);
+                Assert.Equal(1, commands.Count(c => c == "CB:10:1"));
+                Assert.Single(service.OpenDefects);
+                service.Stop();
+            }
+        }
+
+        [Fact]
         public async Task NovoVoo_MantemACausaGravada()
         {
             var (s1, _, _, _, _, conn, options, aircraft) = CreateFixture(C172Map, new Sequence(0.1));

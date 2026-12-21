@@ -67,6 +67,8 @@ namespace FlightCareer.UI.Services
         private DateTime? _flapBreakerPullSentAt;
         private DateTime? _flapBreakerLastReading;
         private bool _flapBreakerNeedsInitialPull;
+        // Ao conectar, o título ainda é o do avião anterior até chegar a 1ª telemetria: não comandar circuito nenhum
+        private DateTime? _flapBreakerHoldUntil;
         private readonly HashSet<int> _breakersOpenedInThisLoad = new();
 
         private readonly Dictionary<int, bool> _nativeFlapFailedById = new();
@@ -118,6 +120,7 @@ namespace FlightCareer.UI.Services
             // O registro de TOGGLE_* enviados vale para a aeronave carregada no simulador, não para o voo do app:
             // só é limpo quando o sim recarrega a aeronave ou a conexão cai.
             _simConnect.OnAircraftReloaded += OnAircraftReloaded;
+            _simConnect.OnConnected += (s, e) => _flapBreakerHoldUntil = _clock.Now + ReapplyDelayAfterLoad;
             _simConnect.OnDisconnected += (s, e) =>
             {
                 _togglesApplied.Clear();
@@ -637,7 +640,7 @@ namespace FlightCareer.UI.Services
             if (!_active) return;
 
             var defect = _openDefects.FirstOrDefault(d => d.Code == DefectCatalog.FlapCircuit);
-            var map = _electricalMapProvider?.Invoke();
+            var map = defect == null ? null : _electricalMapProvider?.Invoke();
             int? index = map?.CircuitIndex(ElectricalMap.FlapMotor);
             if (defect == null || map == null || !index.HasValue)
             {
@@ -646,6 +649,11 @@ namespace FlightCareer.UI.Services
             }
 
             if (_reapplyAfter.HasValue) return;
+            if (_flapBreakerHoldUntil.HasValue)
+            {
+                if (_clock.Now < _flapBreakerHoldUntil.Value) return;
+                _flapBreakerHoldUntil = null;
+            }
 
             if (_flapBreakerFault == null || _flapBreakerDefectId != defect.Id || _flapBreakerIndex != index.Value)
             {
@@ -688,6 +696,7 @@ namespace FlightCareer.UI.Services
                 return;
             }
 
+            if (_flapBreakerNeedsInitialPull) return; // quem manda o primeiro comando é o EnsureFlapBreaker
             if (_flapBreakerFault == null || _flapBreakerIndex != index || !_flapBreakerDefectId.HasValue) return;
 
             var defect = _openDefects.FirstOrDefault(d => d.Id == _flapBreakerDefectId.Value);
