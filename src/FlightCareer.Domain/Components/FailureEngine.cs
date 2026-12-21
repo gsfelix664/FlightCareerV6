@@ -93,8 +93,9 @@ namespace FlightCareer.Domain.Components
             PickWeighted(def.ModesFor(engineClass), random);
 
         /// <summary>Sorteia entre os modos que combinam com a peça (B-31); null = a peça não tem modo próprio.</summary>
-        public static FailureModeDefinition? PickModeForPart(ComponentDefinition def, EngineClass engineClass, string partId, IRandomSource random) =>
-            PickWeighted(def.ModesForPart(engineClass, partId), random);
+        public static FailureModeDefinition? PickModeForPart(ComponentDefinition def, EngineClass engineClass, string partId, IRandomSource random,
+            IReadOnlyCollection<string>? availableCircuits = null) =>
+            PickWeighted(def.ModesForPart(engineClass, partId, availableCircuits), random);
 
         private static FailureModeDefinition? PickWeighted(IEnumerable<FailureModeDefinition> candidates, IRandomSource random)
         {

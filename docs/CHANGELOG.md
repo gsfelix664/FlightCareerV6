@@ -4496,6 +4496,15 @@
 - `CareerView.xaml`: conteúdo com largura máxima de 1100 px, centralizado; trilha das 7 fases na vertical, à esquerda, e detalhe da fase à direita (pedido do usuário em 20/12).
 - Conferido por imagens com dados de exemplo (2300 e 1140 px de largura; fase parcial, pronta e concluída). Cliques e homologação não testados no app.
 
+## 2026-12-21 - F-3c Pane elétrica do flap por disjuntor no C152 e C172 G1000 (Gemini)
+
+- Domínio: novo `Limits/ElectricalMap.cs`, propriedade opcional `ElectricalMap` em `AircraftLimitProfile`, `FailureEffect.FlapCircuitOpen` (no fim do enum), `RequiresCircuit` em `FailureModeDefinition` (filtrado em `ModesFor`/`ModesForPart`/`FailureEngine.PickModeForPart`/`PartFailureEngine`), causa opcional sem consumo de sorteio em `CircuitBreakerFault` + `HarnessDamagePercent = 20.0`, e `DefectCatalog.FlapCircuit` (`FLAP_CIRCUIT`, não NO-GO, custo base 300, `Watchdog`) + texto em `DefectText.Bases`.
+- Dados e loader: `electricalMap` no `_schema.json`, `cessna-c152.json` (`dataVersion: 11`, sem rearme, `flapMotor: 5`) e `c172sp-g1000.json` (`dataVersion: 6`, com rearme, `flapMotor: 10`), validação no `AircraftLimitCatalogLoader`, `harnessDamagePercent` e modo `electrical.flap_breaker` em `component_catalog.json`.
+- UI/SimConnect: faixa `6000 + n` em `SimConnectService` (`WatchCircuitBreaker`, `SetCircuitBreaker`, `OnCircuitBreakerReceived`, `InjectDebugBreaker`), `case FailureEffect.FlapCircuitOpen` vazio em `SimFailureActuator`, integração completa em `PersistentFailureService`, `AvailableCircuits` em `PartFlightSession`, e ligação no `FlightMonitor` (busca só pelo título + alertas `DISJUNTOR REARMADO` e `CHICOTE DANIFICADO`).
+- Testes: `ElectricalMap_C152EC172_IndicesDoLevantamento`, `ElectricalMap_IndiceInvalido_LancaErro`, `ModoComCircuito_SemMapa_NaoEntra`, `ModoComCircuito_ComFlapMotor_Entra`, `CircuitBreakerFault_CausaInformada_NaoConsomeSorteio`, mapeamento em `DefectMappingTests` e novo `BreakerFailureEffectTests.cs` (10 testes).
+- Revisão (Claude): ao reconectar ao simulador, o serviço espera 5 s (o título ainda é o do avião anterior) antes de comandar o disjuntor; teste `Reconectar_EsperaOTituloAntesDeComandar`.
+- Não testado no MSFS (incluindo o corte do flap pelo circuito 5 no C152 e a interação real do disjuntor no cockpit).
+
 ## 2026-12-21 - Painel Carreira em modal (UI-CARREIRA) (Claude)
 
 - `CareerView` deixou de ser uma tela (`CurrentView = "Career"`) e virou modal sobre o menu e a tela atual (`MainViewModel.IsCareerOpen` / `CloseCareerCommand`): fundo escurecido, cabeçalho fixo, rolagem interna; fecha com X, Esc ou clique fora e a tela de baixo não muda (pedido do usuário em 21/12).

@@ -152,6 +152,12 @@ namespace FlightCareer.UI.Services
         public event Action<SimWeightState>? OnWeightStateReceived;
         /// <summary>Estado de integridade (slew e congelamentos) atualizado a cada 1 s.</summary>
         public event Action<SimIntegrityState>? OnIntegrityStateReceived;
+        /// <summary>Estado de um disjuntor vigiado (CIRCUIT BREAKER PULLED:n).</summary>
+        public event Action<int, bool>? OnCircuitBreakerReceived;
+
+        private const int CircuitBreakerIdBase = 6000;
+        private readonly HashSet<int> _definedCircuitBreakers = new();
+        private int? _watchedCircuitBreakerIndex;
 
         public SimFailureState? CurrentFailureState { get; private set; }
         public SimFuelState CurrentFuelState => _currentFuelState;
@@ -210,6 +216,11 @@ namespace FlightCareer.UI.Services
         internal void InjectDebugCrash() { if (!_debugMode) return; IsCrashed = true; OnCrashEvent?.Invoke(this, EventArgs.Empty); }
         internal void InjectDebugReload() { if (!_debugMode) return; HandleAircraftReloaded(); }
         internal void InjectDebugPause(bool paused) { if (!_debugMode) return; IsSimPaused = paused; }
+        internal void InjectDebugBreaker(int index, bool open)
+        {
+            if (!_debugMode || _watchedCircuitBreakerIndex != index) return;
+            OnCircuitBreakerReceived?.Invoke(index, open);
+        }
 
         internal void InjectDebugPilotEvent(string name, uint data, bool masked)
         {
@@ -622,6 +633,11 @@ namespace FlightCareer.UI.Services
                 // Leitura de estações de carga e combustível total EX1 a cada 1 s
                 _simConnect.RequestDataOnSimObject(DATA_REQUESTS.RequestWeightState, DEFINITIONS.WeightStateRead,
                     SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD.SECOND, SIMCONNECT_DATA_REQUEST_FLAG.DEFAULT, 0, 0, 0);
+
+                if (_watchedCircuitBreakerIndex is int cbIndex)
+                {
+                    RequestWatchedCircuitBreaker(cbIndex);
+                }
             }
             catch (Exception ex)
             {
@@ -748,6 +764,7 @@ namespace FlightCareer.UI.Services
                 _reportedEngineFailed.Clear();
                 _alternatorTrackers.Clear();
                 _datumBySendId.Clear();
+                _definedCircuitBreakers.Clear();
                 IsSimPaused = false;
                 OnDisconnected?.Invoke(this, EventArgs.Empty);
             }
@@ -1040,6 +1057,81 @@ namespace FlightCareer.UI.Services
 
         public void WriteFlapsHandleIndex(double index) => WriteSingle(DEFINITIONS.WriteFlapsHandleIndex, index);
 
+        private void EnsureCircuitBreakerDefined(int index)
+        {
+            if (_simConnect == null || index < 1 || _definedCircuitBreakers.Contains(index)) return;
+            var def = (DEFINITIONS)(CircuitBreakerIdBase + index);
+            string datum = $"CIRCUIT BREAKER PULLED:{index}";
+            _simConnect.AddToDataDefinition(def, datum, "Bool", SIMCONNECT_DATATYPE.FLOAT64, 0.0f, SimConnect.SIMCONNECT_UNUSED);
+            TrackDatum(datum);
+            _simConnect.RegisterDataDefineStruct<SimDoubleValue>(def);
+            _definedCircuitBreakers.Add(index);
+        }
+
+        private void RequestWatchedCircuitBreaker(int index)
+        {
+            if (_simConnect == null || index < 1) return;
+            try
+            {
+                EnsureCircuitBreakerDefined(index);
+                var id = CircuitBreakerIdBase + index;
+                _simConnect.RequestDataOnSimObject((DATA_REQUESTS)id, (DEFINITIONS)id,
+                    SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD.SECOND, SIMCONNECT_DATA_REQUEST_FLAG.DEFAULT, 0, 0, 0);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[SimConnect] Falha ao vigiar disjuntor {index}: {ex.Message}");
+            }
+        }
+
+        public void WatchCircuitBreaker(int? index)
+        {
+            int? target = index is > 0 ? index : null;
+            if (target == _watchedCircuitBreakerIndex) return;
+
+            int? previous = _watchedCircuitBreakerIndex;
+            _watchedCircuitBreakerIndex = target;
+
+            if (_simConnect == null) return;
+
+            if (previous.HasValue)
+            {
+                try
+                {
+                    int prevId = CircuitBreakerIdBase + previous.Value;
+                    _simConnect.RequestDataOnSimObject((DATA_REQUESTS)prevId, (DEFINITIONS)prevId,
+                        SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_PERIOD.NEVER, SIMCONNECT_DATA_REQUEST_FLAG.DEFAULT, 0, 0, 0);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[SimConnect] Falha ao parar vigia do disjuntor {previous.Value}: {ex.Message}");
+                }
+            }
+
+            if (target.HasValue)
+            {
+                RequestWatchedCircuitBreaker(target.Value);
+            }
+        }
+
+        public void SetCircuitBreaker(int index, bool pulled)
+        {
+            if (index < 1) return;
+            CommandTap?.Invoke($"CB:{index}:{(pulled ? 1 : 0)}");
+            if (_simConnect == null) return;
+            try
+            {
+                EnsureCircuitBreakerDefined(index);
+                var def = (DEFINITIONS)(CircuitBreakerIdBase + index);
+                _simConnect.SetDataOnSimObject(def, SimConnect.SIMCONNECT_OBJECT_ID_USER, SIMCONNECT_DATA_SET_FLAG.DEFAULT,
+                    new SimDoubleValue { Value = pulled ? 1.0 : 0.0 });
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[SimConnect] Escrita de disjuntor {index} falhou: {ex.Message}");
+            }
+        }
+
         private void WriteSingle(DEFINITIONS def, double value)
         {
             if (_simConnect == null) return;
@@ -1147,6 +1239,13 @@ namespace FlightCareer.UI.Services
                 _currentWeightState = weightState;
                 _hasWeightState = true;
                 OnWeightStateReceived?.Invoke(weightState);
+            }
+            else if (data.dwData[0] is SimDoubleValue singleVal)
+            {
+                if (_watchedCircuitBreakerIndex is int cbIndex && data.dwRequestID == (uint)(CircuitBreakerIdBase + cbIndex))
+                {
+                    OnCircuitBreakerReceived?.Invoke(cbIndex, singleVal.Value > 0.5);
+                }
             }
         }
 

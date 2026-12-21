@@ -124,7 +124,8 @@ namespace FlightCareer.Domain.Components
 
             var cb = CircuitBreakers;
             if (cb.TransientChance is not (>= 0 and <= 1) || cb.HarnessDamageChance is not (>= 0 and <= 1)
-                || cb.RetripMinSeconds < 0 || cb.RetripMaxSeconds < cb.RetripMinSeconds)
+                || cb.RetripMinSeconds < 0 || cb.RetripMaxSeconds < cb.RetripMinSeconds
+                || cb.HarnessDamagePercent < 0)
                 throw new InvalidDataException("Configuração 'circuitBreakers' inválida: chances entre 0 e 1 e tempos em ordem crescente.");
 
             foreach (var over in AircraftOverrides)
@@ -219,11 +220,11 @@ namespace FlightCareer.Domain.Components
 
         /// <summary>Modos do componente como um todo (avião sem peças individuais).</summary>
         public IEnumerable<FailureModeDefinition> ModesFor(EngineClass cls) =>
-            FailureModes.Where(m => !m.PartsOnly && m.AppliesToClass(cls));
+            FailureModes.Where(m => !m.PartsOnly && string.IsNullOrWhiteSpace(m.RequiresCircuit) && m.AppliesToClass(cls));
 
         /// <summary>Modos que podem ocorrer na peça quebrada (B-31).</summary>
-        public IEnumerable<FailureModeDefinition> ModesForPart(EngineClass cls, string partId) =>
-            FailureModes.Where(m => m.AppliesToClass(cls) && m.AppliesToPart(partId));
+        public IEnumerable<FailureModeDefinition> ModesForPart(EngineClass cls, string partId, IReadOnlyCollection<string>? availableCircuits = null) =>
+            FailureModes.Where(m => m.AppliesToClass(cls) && m.AppliesToPart(partId) && m.MatchesCircuits(availableCircuits));
     }
 
     public class FailureModeDefinition
@@ -241,10 +242,17 @@ namespace FlightCareer.Domain.Components
         /// <summary>Modo que só existe para avião com peças individuais.</summary>
         public bool PartsOnly { get; set; }
 
+        /// <summary>Chave de circuito exigida no electricalMap do avião carregado (ex.: "flapMotor").</summary>
+        public string? RequiresCircuit { get; set; }
+
         public bool AppliesToClass(EngineClass cls) => AppliesTo == null || AppliesTo.Count == 0 || AppliesTo.Contains(cls);
 
         public bool AppliesToPart(string partId) =>
             Parts == null || Parts.Count == 0 || Parts.Contains(partId, StringComparer.OrdinalIgnoreCase);
+
+        public bool MatchesCircuits(IReadOnlyCollection<string>? availableCircuits) =>
+            string.IsNullOrWhiteSpace(RequiresCircuit)
+            || (availableCircuits != null && availableCircuits.Any(c => string.Equals(c, RequiresCircuit, StringComparison.OrdinalIgnoreCase)));
 
         /// <summary>Efeito aplicado no simulador quando esta pane acontece.</summary>
         public FailureEffect Effect { get; set; } = FailureEffect.None;

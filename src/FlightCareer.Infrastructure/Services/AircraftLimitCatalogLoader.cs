@@ -114,6 +114,13 @@ namespace FlightCareer.Infrastructure.Services
             int engineCount = dto.EngineCount ?? (dto.Features != null && dto.Features.Contains(AircraftFeatures.MultiEngine) ? 2 : 1);
             if (engineCount <= 0) engineCount = 1;
 
+            ElectricalMap? electricalMap = null;
+            if (dto.ElectricalMap != null)
+            {
+                var circuits = new Dictionary<string, int>(dto.ElectricalMap.Circuits!, StringComparer.OrdinalIgnoreCase);
+                electricalMap = new ElectricalMap(circuits, dto.ElectricalMap.BreakersResettable, dto.ElectricalMap.Source ?? string.Empty);
+            }
+
             return new AircraftLimitProfile(
                 dto.Id,
                 dto.Class,
@@ -123,7 +130,10 @@ namespace FlightCareer.Infrastructure.Services
                 limits,
                 dto.Features ?? new List<string>(),
                 engineCount
-            );
+            )
+            {
+                ElectricalMap = electricalMap
+            };
         }
 
         public IReadOnlyDictionary<string, IReadOnlyList<AircraftLimit>> LoadClassDefaults()
@@ -250,6 +260,31 @@ namespace FlightCareer.Infrastructure.Services
                     }
                 }
             }
+
+            if (dto.ElectricalMap != null)
+            {
+                if (dto.ElectricalMap.Circuits == null || dto.ElectricalMap.Circuits.Count == 0)
+                {
+                    throw new InvalidDataException($"electricalMap.circuits vazio no arquivo {filePath}.");
+                }
+
+                var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var (key, index) in dto.ElectricalMap.Circuits)
+                {
+                    if (string.IsNullOrWhiteSpace(key))
+                    {
+                        throw new InvalidDataException($"Chave vazia em electricalMap.circuits no arquivo {filePath}.");
+                    }
+                    if (index < 1)
+                    {
+                        throw new InvalidDataException($"Índice inválido ({index}) para circuito '{key}' em electricalMap.circuits no arquivo {filePath}.");
+                    }
+                    if (!seenKeys.Add(key))
+                    {
+                        throw new InvalidDataException($"Chave duplicada '{key}' em electricalMap.circuits no arquivo {filePath}.");
+                    }
+                }
+            }
         }
 
         private static void ValidateNoSimMatchCollisions(IReadOnlyList<AircraftLimitProfile> profiles)
@@ -291,6 +326,14 @@ namespace FlightCareer.Infrastructure.Services
             public List<string>? Features { get; set; }
             public SimMatchDto? SimMatch { get; set; }
             public List<LimitItemDto>? Limits { get; set; }
+            public ElectricalMapDto? ElectricalMap { get; set; }
+        }
+
+        private class ElectricalMapDto
+        {
+            public Dictionary<string, int>? Circuits { get; set; }
+            public bool BreakersResettable { get; set; }
+            public string? Source { get; set; }
         }
 
         private class SimMatchDto

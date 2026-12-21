@@ -13,6 +13,8 @@ namespace FlightCareer.Domain.Components
         public double RetripMaxSeconds { get; set; } = 8.0;
         /// <summary>Chance de dano no chicote a cada rearme além do primeiro.</summary>
         public double HarnessDamageChance { get; set; } = 0.25;
+        /// <summary>Dano no grupo Elétrico quando insistir no rearme danifica o chicote (estimativa).</summary>
+        public double HarnessDamagePercent { get; set; } = 20.0;
     }
 
     public enum BreakerFaultCause { Transient, Persistent }
@@ -50,12 +52,12 @@ namespace FlightCareer.Domain.Components
         private bool _confirmedOpen;
         private double _retripIn = -1.0;
 
-        public CircuitBreakerFault(CircuitBreakerSettings settings, IRandomSource random, bool isFuse = false)
+        public CircuitBreakerFault(CircuitBreakerSettings settings, IRandomSource random, bool isFuse = false, BreakerFaultCause? cause = null)
         {
             _settings = settings ?? throw new ArgumentNullException(nameof(settings));
             _random = random ?? throw new ArgumentNullException(nameof(random));
             _isFuse = isFuse;
-            Cause = random.NextDouble() < settings.TransientChance ? BreakerFaultCause.Transient : BreakerFaultCause.Persistent;
+            Cause = cause ?? (random.NextDouble() < settings.TransientChance ? BreakerFaultCause.Transient : BreakerFaultCause.Persistent);
         }
 
         public BreakerFaultCause Cause { get; }

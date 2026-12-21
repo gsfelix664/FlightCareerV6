@@ -225,6 +225,9 @@ namespace FlightCareer.UI.Services
                 case FailureEffect.AlternatorOff:
                     _sim.SetAlternatorConnected(engine, false);
                     break;
+                case FailureEffect.FlapCircuitOpen:
+                    // Quem abre e vigia o disjuntor é o PersistentFailureService (dono único).
+                    break;
                 // MagnetoLeft/MagnetoRight: mantidos em Process (enforcement)
             }
         }

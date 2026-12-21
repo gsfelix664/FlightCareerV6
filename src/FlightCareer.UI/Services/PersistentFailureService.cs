@@ -1,5 +1,6 @@
 using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.Limits;
 using FlightCareer.Domain.Sensors;
 using FlightCareer.Domain.Services;
 using FlightCareer.Domain.Utils;
@@ -46,12 +47,29 @@ namespace FlightCareer.UI.Services
         private readonly SensorFrameReader? _sensorFrames;
         private readonly NativeWearFailureDetector _nativeWear = new();
         private readonly IClock _clock;
+        private readonly IRandomSource _random;
+        private readonly CircuitBreakerSettings _breakerSettings;
+        private readonly Func<ElectricalMap?>? _electricalMapProvider;
 
         private readonly List<AircraftDefect> _openDefects = new();
         private readonly HashSet<string> _togglesApplied = new();
         private readonly Dictionary<string, DateTime> _lastCorrection = new();
         // Panes registradas cuja gravação assíncrona ainda não terminou: não podem parecer "reparadas" numa releitura.
+        private readonly object _dbPendingLock = new();
         private readonly HashSet<Guid> _unsaved = new();
+        private readonly Dictionary<Guid, Task> _saveTasks = new();
+        private readonly HashSet<Guid> _resolving = new();
+
+        private static readonly TimeSpan BreakerPullRetryDelay = TimeSpan.FromSeconds(3);
+        private CircuitBreakerFault? _flapBreakerFault;
+        private Guid? _flapBreakerDefectId;
+        private int? _flapBreakerIndex;
+        private DateTime? _flapBreakerPullSentAt;
+        private DateTime? _flapBreakerLastReading;
+        private bool _flapBreakerNeedsInitialPull;
+        // Ao conectar, o título ainda é o do avião anterior até chegar a 1ª telemetria: não comandar circuito nenhum
+        private DateTime? _flapBreakerHoldUntil;
+        private readonly HashSet<int> _breakersOpenedInThisLoad = new();
 
         private readonly Dictionary<int, bool> _nativeFlapFailedById = new();
         private bool _nativeFlapFailed;
@@ -80,14 +98,21 @@ namespace FlightCareer.UI.Services
         public event Action<string>? OnNativeCrash;
         /// <summary>Correção aplicada pela vigilância/bloqueio (para log e HUD).</summary>
         public event Action<string>? OnEnforcementAction;
+        /// <summary>Evento da pane por disjuntor (rearme, salto, dano no chicote, fusível).</summary>
+        public event Action<BreakerFaultEvent, AircraftDefect>? OnBreakerEvent;
 
         public IReadOnlyList<AircraftDefect> OpenDefects => _openDefects;
         public bool IsActive => _active;
 
         public PersistentFailureService(SimConnectService simConnect, IDbContextFactory<AppDbContext> contextFactory,
-            SensorFrameReader? sensorFrames = null, IClock? clock = null)
+            SensorFrameReader? sensorFrames = null, IClock? clock = null,
+            IRandomSource? random = null, CircuitBreakerSettings? breakerSettings = null,
+            Func<ElectricalMap?>? electricalMap = null)
         {
             _clock = clock ?? SystemClock.Instance;
+            _random = random ?? new SystemRandomSource();
+            _breakerSettings = breakerSettings ?? new CircuitBreakerSettings();
+            _electricalMapProvider = electricalMap;
             _simConnect = simConnect;
             _contextFactory = contextFactory;
             _sensorFrames = sensorFrames;
@@ -95,11 +120,17 @@ namespace FlightCareer.UI.Services
             // O registro de TOGGLE_* enviados vale para a aeronave carregada no simulador, não para o voo do app:
             // só é limpo quando o sim recarrega a aeronave ou a conexão cai.
             _simConnect.OnAircraftReloaded += OnAircraftReloaded;
+            _simConnect.OnConnected += (s, e) => _flapBreakerHoldUntil = _clock.Now + ReapplyDelayAfterLoad;
             _simConnect.OnDisconnected += (s, e) =>
             {
                 _togglesApplied.Clear();
                 _lastCorrection.Clear();
                 _lastSensorFrame = null;
+                _breakersOpenedInThisLoad.Clear();
+                _flapBreakerFault?.OnSimReloaded();
+                _flapBreakerNeedsInitialPull = _flapBreakerFault != null;
+                _flapBreakerLastReading = null;
+                _flapBreakerPullSentAt = null;
                 ClearSecondaryNativeReferences();
             };
         }
@@ -148,6 +179,7 @@ namespace FlightCareer.UI.Services
 
             _simConnect.OnFailureStateReceived += OnFailureState;
             _simConnect.OnMaskedEvent += OnMaskedEvent;
+            _simConnect.OnCircuitBreakerReceived += OnCircuitBreakerReceived;
             if (_sensorFrames != null)
             {
                 if (_detectNative) _nativeWear.Reset();
@@ -163,7 +195,9 @@ namespace FlightCareer.UI.Services
             if (!_active) return;
             _simConnect.OnFailureStateReceived -= OnFailureState;
             _simConnect.OnMaskedEvent -= OnMaskedEvent;
+            _simConnect.OnCircuitBreakerReceived -= OnCircuitBreakerReceived;
             if (_sensorFrames != null) _sensorFrames.OnFrame -= OnSensorFrame;
+            ResetFlapBreakerWatch();
             _simConnect.SetMaskedEvents(Array.Empty<string>());
             _simConnect.SetPersistentToggles(Array.Empty<string>());
             _active = false;
@@ -201,9 +235,13 @@ namespace FlightCareer.UI.Services
 
         private List<AircraftDefect> WithUnsaved(List<AircraftDefect> fromDb, IEnumerable<AircraftDefect> inMemory)
         {
-            var ids = fromDb.Select(d => d.Id).ToHashSet();
-            fromDb.AddRange(inMemory.Where(d => _unsaved.Contains(d.Id) && !ids.Contains(d.Id)));
-            return fromDb;
+            lock (_dbPendingLock)
+            {
+                fromDb.RemoveAll(d => _resolving.Contains(d.Id));
+                var ids = fromDb.Select(d => d.Id).ToHashSet();
+                fromDb.AddRange(inMemory.Where(d => _unsaved.Contains(d.Id) && !_resolving.Contains(d.Id) && !ids.Contains(d.Id)));
+                return fromDb;
+            }
         }
 
         // ------------------------------------------------------------------ registro
@@ -242,7 +280,6 @@ namespace FlightCareer.UI.Services
             };
 
             _openDefects.Add(defect);
-            _unsaved.Add(defect.Id);
             if (alreadyInjected)
             {
                 string key = DefectKey(code, storedEngine);
@@ -251,7 +288,15 @@ namespace FlightCareer.UI.Services
             }
 
             // Gravar já (anti save-scum): se o sim cair agora, a pane continua lá
-            _ = SaveAsync(defect);
+            lock (_dbPendingLock)
+            {
+                _unsaved.Add(defect.Id);
+            }
+            var saveTask = SaveAsync(defect);
+            lock (_dbPendingLock)
+            {
+                if (!saveTask.IsCompleted) _saveTasks[defect.Id] = saveTask;
+            }
 
             if (_active) ApplyAll();
             OnDefectRecorded?.Invoke(defect);
@@ -260,6 +305,12 @@ namespace FlightCareer.UI.Services
 
         private double DefaultParameterFor(string code)
         {
+            if (code == DefectCatalog.FlapCircuit)
+            {
+                var map = _electricalMapProvider?.Invoke();
+                if (map == null || !map.BreakersResettable) return 0;
+                return _random.NextDouble() < _breakerSettings.TransientChance ? 1 : 0;
+            }
             if ((code == DefectCatalog.FlapLock || code == DefectCatalog.FlapDamage) && _simConnect.CurrentFailureState is { } st)
                 return Math.Round(st.FlapsHandleIndex);
             return 0;
@@ -272,11 +323,21 @@ namespace FlightCareer.UI.Services
                 await using var context = await _contextFactory.CreateDbContextAsync();
                 context.AircraftDefects.Add(defect);
                 await context.SaveChangesAsync();
-                _unsaved.Remove(defect.Id);
+                lock (_dbPendingLock)
+                {
+                    _unsaved.Remove(defect.Id);
+                }
             }
             catch (Exception ex)
             {
                 Debug.WriteLine($"[Defects] Falha ao gravar pane {defect.Code}: {ex.Message}");
+            }
+            finally
+            {
+                lock (_dbPendingLock)
+                {
+                    _saveTasks.Remove(defect.Id);
+                }
             }
         }
 
@@ -339,6 +400,7 @@ namespace FlightCareer.UI.Services
             }
 
             if (_simConnect.CurrentFailureState is { } state) Enforce(state);
+            EnsureFlapBreaker();
         }
 
         private void OnAircraftReloaded()
@@ -352,6 +414,11 @@ namespace FlightCareer.UI.Services
             _nativeFlapFailedById.Clear();
             _nativeFlapFailed = false;
             _lastSensorFrame = null;
+            _breakersOpenedInThisLoad.Clear();
+            _flapBreakerFault?.OnSimReloaded();
+            _flapBreakerNeedsInitialPull = _flapBreakerFault != null;
+            _flapBreakerLastReading = null;
+            _flapBreakerPullSentAt = null;
             ClearSecondaryNativeReferences();
             if (_active) _reapplyAfter = _clock.Now + ReapplyDelayAfterLoad;
         }
@@ -379,6 +446,7 @@ namespace FlightCareer.UI.Services
             }
 
             Enforce(state);
+            EnsureFlapBreaker();
             if (_detectNative) DetectNative(state);
             _previous = state;
         }
@@ -418,6 +486,18 @@ namespace FlightCareer.UI.Services
                 {
                     _simConnect.SetAlternatorConnected(engine, true);
                     OnEnforcementAction?.Invoke($"Pane reparada, removida do simulador: {old.Title}");
+                    continue;
+                }
+
+                if (old.Code == DefectCatalog.FlapCircuit)
+                {
+                    int? index = _flapBreakerIndex ?? _electricalMapProvider?.Invoke()?.CircuitIndex(ElectricalMap.FlapMotor);
+                    if (index.HasValue && _breakersOpenedInThisLoad.Remove(index.Value))
+                    {
+                        _simConnect.SetCircuitBreaker(index.Value, false);
+                        OnEnforcementAction?.Invoke($"Pane reparada, removida do simulador: {old.Title}");
+                    }
+                    ResetFlapBreakerWatch();
                     continue;
                 }
 
@@ -533,6 +613,181 @@ namespace FlightCareer.UI.Services
             if (_lastCorrection.TryGetValue(key, out var last) && now - last < (throttle ?? CorrectionThrottle)) return false;
             _lastCorrection[key] = now;
             return true;
+        }
+
+        // ------------------------------------------------------------------ disjuntor do flap (F-3c)
+
+        private void ResetFlapBreakerWatch()
+        {
+            _flapBreakerFault = null;
+            _flapBreakerDefectId = null;
+            _flapBreakerIndex = null;
+            _flapBreakerPullSentAt = null;
+            _flapBreakerLastReading = null;
+            _flapBreakerNeedsInitialPull = false;
+            _simConnect.WatchCircuitBreaker(null);
+        }
+
+        private void PullFlapBreaker(int index)
+        {
+            _flapBreakerPullSentAt = _clock.Now;
+            _breakersOpenedInThisLoad.Add(index);
+            _simConnect.SetCircuitBreaker(index, true);
+        }
+
+        private void EnsureFlapBreaker()
+        {
+            if (!_active) return;
+
+            var defect = _openDefects.FirstOrDefault(d => d.Code == DefectCatalog.FlapCircuit);
+            var map = defect == null ? null : _electricalMapProvider?.Invoke();
+            int? index = map?.CircuitIndex(ElectricalMap.FlapMotor);
+            if (defect == null || map == null || !index.HasValue)
+            {
+                ResetFlapBreakerWatch();
+                return;
+            }
+
+            if (_reapplyAfter.HasValue) return;
+            if (_flapBreakerHoldUntil.HasValue)
+            {
+                if (_clock.Now < _flapBreakerHoldUntil.Value) return;
+                _flapBreakerHoldUntil = null;
+            }
+
+            if (_flapBreakerFault == null || _flapBreakerDefectId != defect.Id || _flapBreakerIndex != index.Value)
+            {
+                bool isFuse = !map.BreakersResettable;
+                var cause = !isFuse && defect.Parameter >= 0.5 ? BreakerFaultCause.Transient : BreakerFaultCause.Persistent;
+                _flapBreakerFault = new CircuitBreakerFault(_breakerSettings, _random, isFuse, cause);
+                _flapBreakerDefectId = defect.Id;
+                _flapBreakerIndex = index.Value;
+                _flapBreakerLastReading = null;
+                _flapBreakerPullSentAt = null;
+                _flapBreakerNeedsInitialPull = true;
+                _simConnect.WatchCircuitBreaker(index.Value);
+            }
+
+            if (_flapBreakerNeedsInitialPull)
+            {
+                _flapBreakerNeedsInitialPull = false;
+                if (_flapBreakerFault.Update(null, 0).Pull)
+                {
+                    PullFlapBreaker(index.Value);
+                    return;
+                }
+            }
+
+            if (_flapBreakerPullSentAt.HasValue && _clock.Now - _flapBreakerPullSentAt.Value > BreakerPullRetryDelay)
+            {
+                PullFlapBreaker(index.Value);
+            }
+        }
+
+        private void OnCircuitBreakerReceived(int index, bool open)
+        {
+            if (!_active) return;
+
+            if (_reapplyAfter.HasValue)
+            {
+                if (_clock.Now < _reapplyAfter.Value) return;
+                _reapplyAfter = null;
+                ApplyAll();
+                return;
+            }
+
+            if (_flapBreakerNeedsInitialPull) return; // quem manda o primeiro comando é o EnsureFlapBreaker
+            if (_flapBreakerFault == null || _flapBreakerIndex != index || !_flapBreakerDefectId.HasValue) return;
+
+            var defect = _openDefects.FirstOrDefault(d => d.Id == _flapBreakerDefectId.Value);
+            if (defect == null)
+            {
+                ResetFlapBreakerWatch();
+                return;
+            }
+
+            if (open) _flapBreakerPullSentAt = null;
+
+            double simSeconds = 0.0;
+            if (_flapBreakerLastReading.HasValue && !_simConnect.IsSimPaused)
+            {
+                double wallSeconds = (_clock.Now - _flapBreakerLastReading.Value).TotalSeconds;
+                simSeconds = SimTimeStep.ToSimSeconds(wallSeconds, _simConnect.CurrentData.SimulationRate);
+            }
+            _flapBreakerLastReading = _clock.Now;
+
+            var update = _flapBreakerFault.Update(open, simSeconds);
+            if (update.Pull)
+            {
+                PullFlapBreaker(index);
+            }
+
+            foreach (var ev in update.Events)
+            {
+                OnEnforcementAction?.Invoke(DescribeBreakerEvent(ev, index));
+                if (ev == BreakerFaultEvent.Cleared)
+                {
+                    HandleFlapBreakerCleared(defect, index);
+                }
+                OnBreakerEvent?.Invoke(ev, defect);
+            }
+        }
+
+        private static string DescribeBreakerEvent(BreakerFaultEvent ev, int index) => ev switch
+        {
+            BreakerFaultEvent.PilotReset => $"Disjuntor do flap (circuito {index}) rearmado pelo piloto.",
+            BreakerFaultEvent.Cleared => $"Disjuntor do flap (circuito {index}) manteve-se fechado: falha transitória resolvida.",
+            BreakerFaultEvent.TrippedAgain => $"Disjuntor do flap (circuito {index}) saltou novamente: falha persistente.",
+            BreakerFaultEvent.HarnessDamaged => $"Insistência no rearme do disjuntor do flap (circuito {index}) danificou o chicote elétrico.",
+            BreakerFaultEvent.FuseNotResettable => $"Circuito do flap ({index}) sem rearme no cockpit: reaberto imediatamente.",
+            _ => $"Evento no disjuntor do flap (circuito {index}): {ev}."
+        };
+
+        private void HandleFlapBreakerCleared(AircraftDefect defect, int index)
+        {
+            DateTime resolvedAtUtc = _clock.UtcNow;
+            defect.IsResolved = true;
+            defect.ResolvedAtUtc = resolvedAtUtc;
+            _openDefects.RemoveAll(d => d.Id == defect.Id);
+            _breakersOpenedInThisLoad.Remove(index);
+
+            Task? pendingSave;
+            lock (_dbPendingLock)
+            {
+                _resolving.Add(defect.Id);
+                _saveTasks.TryGetValue(defect.Id, out pendingSave);
+            }
+
+            ResetFlapBreakerWatch();
+            _ = ResolveDefectAsync(defect.Id, resolvedAtUtc, pendingSave);
+        }
+
+        private async Task ResolveDefectAsync(Guid defectId, DateTime resolvedAtUtc, Task? pendingSave)
+        {
+            try
+            {
+                if (pendingSave != null) await pendingSave;
+                await using var context = await _contextFactory.CreateDbContextAsync();
+                var dbDefect = await context.AircraftDefects.FirstOrDefaultAsync(d => d.Id == defectId);
+                if (dbDefect != null && !dbDefect.IsResolved)
+                {
+                    dbDefect.IsResolved = true;
+                    dbDefect.ResolvedAtUtc = resolvedAtUtc;
+                    await context.SaveChangesAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[Defects] Falha ao resolver pane {defectId} após rearme: {ex.Message}");
+            }
+            finally
+            {
+                lock (_dbPendingLock)
+                {
+                    _resolving.Remove(defectId);
+                    _unsaved.Remove(defectId);
+                }
+            }
         }
 
         // ------------------------------------------------------------------ panes nativas

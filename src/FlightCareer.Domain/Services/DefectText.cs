@@ -147,6 +147,7 @@ namespace FlightCareer.Domain.Services
             [DefectCatalog.MagnetoRight] = "O magneto direito parou de funcionar",
             [DefectCatalog.FlapLock] = "Os flaps travaram",
             [DefectCatalog.FlapDamage] = "Os flaps foram danificados por excesso de velocidade",
+            [DefectCatalog.FlapCircuit] = "O disjuntor do motor do flap saltou",
             [DefectCatalog.Alternator] = "O alternador parou de carregar a bateria",
             [DefectCatalog.Vacuum] = "A bomba de vácuo parou de funcionar",
             [DefectCatalog.Pitot] = "O tubo de pitot entupiu",

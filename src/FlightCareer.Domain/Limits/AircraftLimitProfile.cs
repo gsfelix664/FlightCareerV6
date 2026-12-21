@@ -30,5 +30,6 @@ namespace FlightCareer.Domain.Limits
     {
         public IReadOnlyList<string> Features { get; init; } = Features ?? System.Array.Empty<string>();
         public int EngineCount { get; init; } = EngineCount <= 0 ? 1 : EngineCount;
+        public ElectricalMap? ElectricalMap { get; init; }
     }
 }

@@ -136,6 +136,16 @@ namespace FlightCareer.Tests.Components
             Assert.Equal(Settings.RetripMinSeconds, json.RetripMinSeconds);
             Assert.Equal(Settings.RetripMaxSeconds, json.RetripMaxSeconds);
             Assert.Equal(Settings.HarnessDamageChance, json.HarnessDamageChance);
+            Assert.Equal(Settings.HarnessDamagePercent, json.HarnessDamagePercent);
+        }
+
+        [Theory]
+        [InlineData(BreakerFaultCause.Transient)]
+        [InlineData(BreakerFaultCause.Persistent)]
+        public void CircuitBreakerFault_CausaInformada_NaoConsomeSorteio(BreakerFaultCause cause)
+        {
+            var fault = new CircuitBreakerFault(Settings, new Sequence(), isFuse: false, cause: cause);
+            Assert.Equal(cause, fault.Cause);
         }
     }
 }

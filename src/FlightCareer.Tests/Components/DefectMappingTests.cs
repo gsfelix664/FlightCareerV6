@@ -20,6 +20,7 @@ namespace FlightCareer.Tests.Components
         [InlineData(FailureEffect.PitotBlockage, ComponentKind.Instruments, true, DefectCatalog.Pitot)]
         [InlineData(FailureEffect.StaticBlockage, ComponentKind.Instruments, false, DefectCatalog.StaticPort)]
         [InlineData(FailureEffect.FlapJam, ComponentKind.Airframe, false, DefectCatalog.FlapLock)]
+        [InlineData(FailureEffect.FlapCircuitOpen, ComponentKind.Electrical, false, DefectCatalog.FlapCircuit)]
         [InlineData(FailureEffect.BrakeFailureOneSide, ComponentKind.Brakes, true, DefectCatalog.BrakeFailure)]
         [InlineData(FailureEffect.BrakeFailureOneSide, ComponentKind.Tires, true, DefectCatalog.TireBlowout)]
         [InlineData(FailureEffect.HydraulicFailure, ComponentKind.LandingGear, true, DefectCatalog.Hydraulic)]

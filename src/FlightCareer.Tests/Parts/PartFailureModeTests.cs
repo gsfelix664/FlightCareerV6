@@ -111,5 +111,42 @@ namespace FlightCareer.Tests.Parts
         {
             Assert.DoesNotContain(Parts.Parts, p => p.FailureEffect?.Contains("idPeça") == true || p.FailureEffect?.Contains("external_lighting") == true);
         }
+
+        [Fact]
+        public void ModoComCircuito_SemMapa_NaoEntra()
+        {
+            var electrical = Components.Get(ComponentKind.Electrical);
+            Assert.DoesNotContain(electrical.ModesFor(EngineClass.Piston), m => m.Id == "electrical.flap_breaker");
+            Assert.DoesNotContain(electrical.ModesForPart(EngineClass.Piston, "electrical.circuit_breakers_relays"), m => m.Id == "electrical.flap_breaker");
+            Assert.DoesNotContain(electrical.ModesForPart(EngineClass.Piston, "electrical.circuit_breakers_relays", new[] { "pitotHeat" }), m => m.Id == "electrical.flap_breaker");
+
+            var modesSemMapa = Enumerable.Range(0, 200)
+                .Select(i => Break("electrical.circuit_breakers_relays", EngineClass.Piston, i / 200.0).Mode.Id)
+                .Distinct()
+                .ToArray();
+            Assert.DoesNotContain("electrical.flap_breaker", modesSemMapa);
+        }
+
+        [Fact]
+        public void ModoComCircuito_ComFlapMotor_Entra()
+        {
+            var electrical = Components.Get(ComponentKind.Electrical);
+            Assert.Contains(electrical.ModesForPart(EngineClass.Piston, "electrical.circuit_breakers_relays", new[] { "flapMotor" }), m => m.Id == "electrical.flap_breaker");
+            Assert.DoesNotContain(electrical.ModesForPart(EngineClass.Piston, "electrical.wiring_harness", new[] { "flapMotor" }), m => m.Id == "electrical.flap_breaker");
+
+            var part = new AircraftPart { Id = Guid.NewGuid(), PartId = "electrical.circuit_breakers_relays", Health = 0.0 };
+            var ids = Enumerable.Range(0, 200)
+                .Select(i =>
+                {
+                    var engine = new PartFailureEngine(Components, Parts, EngineClass.Piston, new ModeRoll(i / 200.0))
+                    {
+                        AvailableCircuits = new[] { "flapMotor" }
+                    };
+                    return Assert.Single(engine.Evaluate(new[] { part }, 1.0, _ => true, Array.Empty<ComponentKind>())).Mode.Id;
+                })
+                .Distinct()
+                .ToArray();
+            Assert.Contains("electrical.flap_breaker", ids);
+        }
     }
 }
