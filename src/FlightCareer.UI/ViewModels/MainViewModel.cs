@@ -725,7 +725,7 @@ namespace FlightCareer.UI.ViewModels
             var progress = MissionProgressCodec.Deserialize(mission.ProgressData);
             string originalOrigin = ContractLifecycle.ResolveOriginalOrigin(mission, missionGen);
             int completedStops = progress?.CompletedStops ?? 0;
-            bool isMoved = ContractLifecycle.HasMoved(mission, CurrentAirportICAO);
+            bool isMoved = ContractLifecycle.HasMoved(mission);
 
             if (isMoved)
             {
@@ -745,7 +745,7 @@ namespace FlightCareer.UI.ViewModels
             else
             {
                 var result = Views.AppMessageBox.Show(
-                    "Deseja remover esta missão do seu manifesto?",
+                    $"Descartar o contrato \"{mission.Title}\"?\n\nEle volta ao quadro de {originalOrigin}, sem multa.",
                     "Remover Missão",
                     System.Windows.MessageBoxButton.YesNo,
                     System.Windows.MessageBoxImage.Question);

@@ -71,23 +71,9 @@ namespace FlightCareer.Domain.Missions
                 return string.Empty;
             }
 
-            const int MaxListed = 3;
-            var listed = elsewhere
-                .Take(MaxListed)
-                .Select(m =>
-                {
-                    string title = string.IsNullOrWhiteSpace(m.Title) ? "Contrato" : m.Title.Trim();
-                    string icao = string.IsNullOrWhiteSpace(m.OriginICAO) ? "---" : m.OriginICAO.Trim().ToUpperInvariant();
-                    return $"{title} ({icao})";
-                });
-
-            string items = string.Join("; ", listed);
-            int remaining = elsewhere.Count - MaxListed;
-            string suffix = remaining > 0 ? $" e mais {remaining}." : ".";
-
             return elsewhere.Count == 1
-                ? $"1 contrato aceito está em outro aeródromo e não vai neste voo: {items}{suffix}"
-                : $"{elsewhere.Count} contratos aceitos estão em outros aeródromos e não vão neste voo: {items}{suffix}";
+                ? "1 contrato aceito está em outro aeródromo e não vai neste voo."
+                : $"{elsewhere.Count} contratos aceitos estão em outros aeródromos e não vão neste voo.";
         }
     }
 }

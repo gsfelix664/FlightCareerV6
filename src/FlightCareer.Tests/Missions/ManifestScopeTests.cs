@@ -87,11 +87,11 @@ namespace FlightCareer.Tests.Missions
         {
             var m = new Mission { Title = "Carga X", OriginICAO = "SBMT" };
             string warning = ManifestScope.ElsewhereWarning(new[] { m });
-            Assert.Equal("1 contrato aceito está em outro aeródromo e não vai neste voo: Carga X (SBMT).", warning);
+            Assert.Equal("1 contrato aceito está em outro aeródromo e não vai neste voo.", warning);
         }
 
         [Fact]
-        public void ElsewhereWarning_Cinco_ListaTresEMais2()
+        public void ElsewhereWarning_Cinco_Plural()
         {
             var list = new List<Mission>
             {
@@ -103,7 +103,7 @@ namespace FlightCareer.Tests.Missions
             };
 
             string warning = ManifestScope.ElsewhereWarning(list);
-            Assert.Equal("5 contratos aceitos estão em outros aeródromos e não vão neste voo: T1 (SBMT); T2 (SBSJ); T3 (SBTA) e mais 2.", warning);
+            Assert.Equal("5 contratos aceitos estão em outros aeródromos e não vão neste voo.", warning);
         }
     }
 }

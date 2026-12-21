@@ -85,7 +85,11 @@ namespace FlightCareer.Domain.Missions
             mission.OriginalExperienceGain = null;
         }
 
-        public static bool HasMoved(Mission mission, string? currentAirportIcao = null)
+        /// <summary>
+        /// True se o contrato já foi transportado: escala cumprida ou origem diferente da original.
+        /// Onde o avião está não conta (o contrato pode ter ficado parado na origem).
+        /// </summary>
+        public static bool HasMoved(Mission mission)
         {
             ArgumentNullException.ThrowIfNull(mission);
 
@@ -96,13 +100,7 @@ namespace FlightCareer.Domain.Missions
             }
 
             string originalOrigin = ResolveOriginalOrigin(mission);
-            if (!string.Equals(mission.OriginICAO, originalOrigin, StringComparison.OrdinalIgnoreCase))
-            {
-                return true;
-            }
-
-            return !string.IsNullOrWhiteSpace(currentAirportIcao)
-                && !string.Equals(currentAirportIcao, originalOrigin, StringComparison.OrdinalIgnoreCase);
+            return !string.Equals(mission.OriginICAO, originalOrigin, StringComparison.OrdinalIgnoreCase);
         }
 
         public static bool CanCompleteOffFieldByGround(Mission? mission)
