@@ -61,6 +61,9 @@
     <None Include="..\FlightCareer.Infrastructure\Data\simvar_probe_list.csv" Link="Data\simvar_probe_list.csv">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Include="..\..\docs\plans\sensor-research\payload-stations-msfs2024.json" Link="Data\payload-stations-msfs2024.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Update="Fixtures\Flights\**">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

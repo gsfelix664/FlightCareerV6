@@ -1084,6 +1084,70 @@
                                     <TextBlock Text="COMO DISTRIBUIR O PESO" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif"/>
                                     <TextBlock Text="{Binding WeightHintText}" FontSize="{StaticResource FontBody}" Foreground="#CBD5E1"
                                                FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap" LineHeight="18" Margin="0,4,0,0"/>
+
+                                    <!-- Tabela de peso sugerido por espaço do avião carregado -->
+                                    <StackPanel Visibility="{Binding HasPayloadRows, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                Grid.IsSharedSizeScope="True" Margin="0,8,0,0">
+                                        <Border Height="1" Background="#1E2C3C" Margin="0,0,0,6"/>
+                                        <Grid Margin="0,0,0,4">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto" SharedSizeGroup="PayloadSuggestedCol"/>
+                                                <ColumnDefinition Width="Auto" SharedSizeGroup="PayloadSimCol"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Grid.Column="0" Text="ESPAÇO" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#64748B" FontFamily="Inter, Segoe UI, sans-serif"/>
+                                            <TextBlock Grid.Column="1" Text="SUGERIDO" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#64748B" FontFamily="Inter, Segoe UI, sans-serif" HorizontalAlignment="Right" Margin="8,0,0,0"/>
+                                            <TextBlock Grid.Column="2" Text="NO SIMULADOR" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#64748B" FontFamily="Inter, Segoe UI, sans-serif" HorizontalAlignment="Right" Margin="10,0,0,0"/>
+                                        </Grid>
+
+                                        <ItemsControl ItemsSource="{Binding PayloadRows}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border BorderBrush="#182330" BorderThickness="0,1,0,0" Padding="0,4">
+                                                        <Grid>
+                                                            <Grid.ColumnDefinitions>
+                                                                <ColumnDefinition Width="*"/>
+                                                                <ColumnDefinition Width="Auto" SharedSizeGroup="PayloadSuggestedCol"/>
+                                                                <ColumnDefinition Width="Auto" SharedSizeGroup="PayloadSimCol"/>
+                                                            </Grid.ColumnDefinitions>
+                                                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding Name}" FontSize="{StaticResource FontBody}" Foreground="#E2E8F0"
+                                                                           FontFamily="Inter, Segoe UI, sans-serif" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                                                                <TextBlock Text="{Binding Note}" Visibility="{Binding HasNote, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                                           FontSize="{StaticResource FontCaption}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" TextTrimming="CharacterEllipsis"/>
+                                                            </StackPanel>
+                                                            <TextBlock Grid.Column="1" Text="{Binding SuggestedText}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold"
+                                                                       Foreground="#F8FAFC" FontFamily="JetBrains Mono, Consolas, monospace"
+                                                                       HorizontalAlignment="Right" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                                            <TextBlock Grid.Column="2" Text="{Binding SimText}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold"
+                                                                       FontFamily="JetBrains Mono, Consolas, monospace"
+                                                                       HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,0,0">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="#CBD5E1"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsMatch}" Value="True">
+                                                                                <Setter Property="Foreground" Value="#34D399"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <TextBlock Text="Sugestão. Você pode distribuir de outro jeito, mantendo o total."
+                                                   FontSize="{StaticResource FontCaption}" Foreground="#8B9BAE"
+                                                   FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                                    </StackPanel>
+
+                                    <TextBlock Text="{Binding CgHintText}"
+                                               Visibility="{Binding HasCgHint, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                               FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Foreground="{Binding CgHintColor}"
+                                               FontFamily="JetBrains Mono, Consolas, monospace" TextWrapping="Wrap" Margin="0,5,0,0"/>
                                 </StackPanel>
                             </Border>
                         </StackPanel>

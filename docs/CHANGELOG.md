@@ -4476,6 +4476,13 @@
 - Abaixo da conferência pré-voo, o quadro "COMO DISTRIBUIR O PESO" mostra o total a bordo, a composição (piloto, passageiros, carga/bagagem) e quanto falta ou sobra no simulador (`PreFlightGate.BuildWeightHint`). Com carga, explica o que fazer em avião sem aba de carga no tablet (ex.: King Air). O addon não grava peso no simulador; a tolerância não muda.
 - `docs/plans/sensor-research/payload-stations-msfs2024.json`: estações de peso de 76 modelos/variantes lidas no MSFS 2024.
 
+## 2026-12-20 - Peso sugerido por espaço do avião no briefing (PESO-DICA-2) (Gemini)
+
+- Novo `PayloadPlanner` (domínio puro) para classificar estações de peso, limpar chaves de idioma e sugerir a distribuição de piloto, passageiros e carga por estação.
+- Novo `PayloadStationReader` (UI, só leitura, definições SimConnect 5000/5001) para ler contagem, nomes UTF-8 das estações e CG/limites do avião carregado no MSFS.
+- Quadro "COMO DISTRIBUIR O PESO" do briefing exibe a tabela por espaço (sugerido × no simulador) e a linha de CG quando conectado com o avião certo; `PreFlightGate.BuildWeightHint` omite a dica genérica de falta de aba de carga quando a tabela está visível.
+- Testes unitários em `PayloadPlannerTests` (incluindo os 76 modelos de `payload-stations-msfs2024.json`) e `PreFlightGateTests`. Tela e leitura não testadas no MSFS.
+
 ## 2026-12-18 - Cartão de progresso e painel Carreira (UI-CARREIRA) (Gemini)
 
 - `Domain/Career/PhaseProgress.cs` + `Tests/Career/PhaseProgressTests.cs`: cálculo puro dos requisitos por fase (`PhaseRequirement`, `ForTarget`, `Compute`), incluindo fase 7 máxima e saldo negativo.
