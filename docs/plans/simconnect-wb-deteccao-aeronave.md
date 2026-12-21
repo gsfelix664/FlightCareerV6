@@ -265,3 +265,8 @@ No MSFS 2024 as variantes (presets) não são só passageiros/carga: o C152 tem 
   2. **Loadsheet / W&B:** a distribuição de passageiros, bagagem e carga da missão tem de caber nas estações que a variante tem (ex.: paraquedismo sem compartimento de carga → missão com carga não cabe). Entra junto com a ETAPA 3 deste plano.
   3. **Quadro de missões:** a capacidade efetiva passa a depender da variante do exemplar (o `CabinConversion` atual só trata passageiros/carga).
 - Teste no PC: ao gravar as variantes (passo 1 da trava de variante), rodar também o `SimVarProbe --filter "PAYLOAD STATION"` em cada uma.
+
+## Atualização 2026-12-20 (Claude) — distribuição de peso é do piloto; estações lidas no simulador
+- **Decisão do usuário (2026-12-20):** o addon **não** envia os pesos ao simulador (botão recusado: tira a graça de distribuir). O briefing só dá a dica com o total a bordo, a composição e quanto falta ou sobra (`PreFlightGate.BuildWeightHint`). A tolerância do gate não muda.
+- **Medido no MSFS 2024:** `PAYLOAD STATION COUNT` e `PAYLOAD STATION NAME:n` funcionam (nome no idioma do simulador) e `PAYLOAD STATION WEIGHT:n` é gravável; gravar acima de COUNT dá `DATA_ERROR`. Levantamento de 76 modelos/variantes, com aviões temporários (`AICreateNonATCAircraft_EX1`): `sensor-research/payload-stations-msfs2024.json`. Isso confirma a hipótese do item 1 acima (número e nomes das estações mudam por variante: C172, C208B, PC-12, DHC-2).
+- **King Air 350i:** só existe a variante "Padrão" (Piloto, Copiloto, Passageiros), sem versão de carga. A conversão para Carga no Hangar não tem par no simulador (ver a decisão "só converte se existir", acima).

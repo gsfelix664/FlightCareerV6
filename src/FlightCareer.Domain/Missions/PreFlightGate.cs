@@ -97,6 +97,32 @@ public static class PreFlightGate
         return new GateItem(key, title, simIcao, i.AirportOk ? GateStatus.Ok : GateStatus.Fail);
     }
 
+    /// <summary>
+    /// Dica para o piloto distribuir o peso à mão no tablet do MSFS: total a alcançar, composição e quanto falta ou sobra.
+    /// </summary>
+    public static string BuildWeightHint(GateInput i)
+    {
+        ArgumentNullException.ThrowIfNull(i);
+
+        string pax = i.PlannedPax == 1 ? "1 passageiro" : string.Create(PtBr, $"{i.PlannedPax} passageiros");
+        string hint = string.Create(PtBr, $"Total a bordo: {i.PlannedPayloadLbs:N0} lb\nPiloto {i.PilotLbs:N0}");
+        if (i.PlannedPax > 0) hint += string.Create(PtBr, $" + {pax} {i.PlannedPaxLbs:N0}");
+        if (i.PlannedCargoLbs > 0) hint += string.Create(PtBr, $" + carga/bagagem {i.PlannedCargoLbs:N0}");
+
+        if (i.Connected)
+        {
+            double diff = i.SimPayloadLbs - i.PlannedPayloadLbs;
+            hint += i.PayloadOk
+                ? "\nPeso certo. Pode redistribuir, mantendo o total e o CG no limite."
+                : string.Create(PtBr, $"\n{(diff < 0 ? "Faltam" : "Sobram")} {Math.Abs(diff):N0} lb. Distribua como quiser, com o CG no limite, e aplique em \"Carregar a aeronave\".");
+        }
+
+        if (i.PlannedCargoLbs > 0)
+            hint += "\nSem aba de carga no tablet? Some a carga ao peso do copiloto ou à média dos passageiros.";
+
+        return hint;
+    }
+
     private static GateItem EvaluatePayload(GateInput i)
     {
         const string key = "payload";

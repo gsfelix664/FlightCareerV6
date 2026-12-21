@@ -4470,3 +4470,8 @@
 
 - O briefing só avisava sobre contratos aceitos em outro aeródromo; para descartá-los era preciso levar o avião até lá. Agora lista cada um com "Descartar" (`BriefingViewModel.ElsewhereContracts`).
 - `ContractLifecycle.HasMoved` não considera mais onde o avião está: contrato nunca voado não avisa mais que "o transporte feito será perdido".
+
+## 2026-12-20 - Dica de distribuição de peso no briefing (Claude)
+
+- Abaixo da conferência pré-voo, o quadro "COMO DISTRIBUIR O PESO" mostra o total a bordo, a composição (piloto, passageiros, carga/bagagem) e quanto falta ou sobra no simulador (`PreFlightGate.BuildWeightHint`). Com carga, explica o que fazer em avião sem aba de carga no tablet (ex.: King Air). O addon não grava peso no simulador; a tolerância não muda.
+- `docs/plans/sensor-research/payload-stations-msfs2024.json`: estações de peso de 76 modelos/variantes lidas no MSFS 2024.

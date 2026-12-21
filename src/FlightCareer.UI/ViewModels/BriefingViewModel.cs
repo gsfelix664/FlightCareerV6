@@ -215,6 +215,8 @@ namespace FlightCareer.UI.ViewModels
         public ObservableCollection<GateItemView> GateItems { get; } = new();
 
         [ObservableProperty] private string _gateCounterText = "0 / 4 OK";
+        /// <summary>Dica de distribuição de peso no tablet do MSFS (vazia em voo ou sem contrato).</summary>
+        [ObservableProperty] private string _weightHintText = string.Empty;
 
         // Economia e XP (rodapé EFB)
         [ObservableProperty] private string _footerGrossText = "$0";
@@ -1255,6 +1257,7 @@ namespace FlightCareer.UI.ViewModels
                     new GateItem("fuel", "Combustível", string.Create(PtBr, $"{FuelQuantity:F1} gal ({FuelQuantity * fuelWeightPerGal:N0} lbs)"), GateStatus.Ok)
                 });
                 GateCounterText = "4 / 4 OK";
+                WeightHintText = string.Empty;
 
                 return;
             }
@@ -1414,7 +1417,7 @@ namespace FlightCareer.UI.ViewModels
                 ? simLocation
                 : (!string.IsNullOrEmpty(simMsfsIdent) ? simMsfsIdent : string.Empty);
 
-            var gateResult = PreFlightGate.Evaluate(new GateInput(
+            var gateInput = new GateInput(
                 Connected: connectionOk,
                 AircraftOk: aircraftOk,
                 HangarModel: HangarAircraftModel ?? string.Empty,
@@ -1431,9 +1434,11 @@ namespace FlightCareer.UI.ViewModels
                 PlannedPax: plannedPax,
                 PlannedPaxLbs: plannedPax * 170.0,
                 PilotLbs: 170.0,
-                PlannedCargoLbs: plannedCargoLbs));
+                PlannedCargoLbs: plannedCargoLbs);
+            var gateResult = PreFlightGate.Evaluate(gateInput);
 
             SyncGateItems(gateResult.Items);
+            WeightHintText = HasAcceptedMissions ? PreFlightGate.BuildWeightHint(gateInput) : string.Empty;
             GateCounterText = $"{gateResult.PassedCount} / 4 OK";
 
             bool allChecksPassed = gateResult.CanStart;
