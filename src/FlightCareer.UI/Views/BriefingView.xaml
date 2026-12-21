@@ -6,6 +6,21 @@
              xmlns:utils="clr-namespace:FlightCareer.UI.Utils"
              mc:Ignorable="d"
              d:DesignHeight="900" d:DesignWidth="1440">
+    <UserControl.Resources>
+        <!-- Botão "Descartar ✕" dos contratos (a bordo e em outros aeródromos) -->
+        <ControlTemplate x:Key="DiscardContractButtonTemplate" TargetType="Button">
+            <Border x:Name="btnBg" Background="Transparent" BorderBrush="#2A394A" BorderThickness="1" CornerRadius="4" Padding="6,2">
+                <TextBlock x:Name="btnTxt" Text="Descartar ✕" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Foreground="#94A3B8" FontFamily="Inter, Segoe UI, sans-serif"/>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="btnBg" Property="Background" Value="#261114"/>
+                    <Setter TargetName="btnBg" Property="BorderBrush" Value="#F87171"/>
+                    <Setter TargetName="btnTxt" Property="Foreground" Value="#F87171"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+    </UserControl.Resources>
     <Grid Margin="16,12,16,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
@@ -65,6 +80,35 @@
                                            FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#FBBF24" FontFamily="Inter, Segoe UI, sans-serif"
                                            TextWrapping="Wrap" Margin="0,0,0,8"/>
 
+                                <ItemsControl ItemsSource="{Binding ElsewhereContracts}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#0B121B" BorderBrush="#223041" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                        <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontBody}" Foreground="#CBD5E1"
+                                                                   FontFamily="Inter, Segoe UI, sans-serif" TextWrapping="Wrap"/>
+                                                        <TextBlock FontSize="{StaticResource FontBody}" FontWeight="Bold" FontFamily="JetBrains Mono, Consolas, monospace" Margin="0,2,0,0">
+                                                            <Run Text="{Binding OriginICAO, Mode=OneWay}" Foreground="#FFB300"/>
+                                                            <Run Text="➔" Foreground="#64748B"/>
+                                                            <Run Text="{Binding DestinationICAO, Mode=OneWay}" Foreground="#F8FAFC"/>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" VerticalAlignment="Center"
+                                                            Command="{Binding DataContext.RemoveMissionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                            CommandParameter="{Binding}"
+                                                            Cursor="Hand" ToolTip="Descartar contrato e retornar ao quadro de origem"
+                                                            Template="{StaticResource DiscardContractButtonTemplate}"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+
                                 <!-- Aviso de capacidade por perna -->
                                 <TextBlock Text="{Binding CapacityWarning}"
                                            Visibility="{Binding HasCapacityWarning, Converter={StaticResource BooleanToVisibilityConverter}}"
@@ -122,22 +166,8 @@
                                                         <Button Grid.Column="2"
                                                                 Command="{Binding DataContext.RemoveMissionCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                                 CommandParameter="{Binding Mission}"
-                                                                Cursor="Hand" ToolTip="Descartar contrato e retornar ao quadro">
-                                                            <Button.Template>
-                                                                <ControlTemplate TargetType="Button">
-                                                                    <Border x:Name="btnBg" Background="Transparent" BorderBrush="#2A394A" BorderThickness="1" CornerRadius="4" Padding="6,2">
-                                                                        <TextBlock x:Name="btnTxt" Text="Descartar ✕" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" Foreground="#94A3B8" FontFamily="Inter, Segoe UI, sans-serif"/>
-                                                                    </Border>
-                                                                    <ControlTemplate.Triggers>
-                                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                                            <Setter TargetName="btnBg" Property="Background" Value="#261114"/>
-                                                                            <Setter TargetName="btnBg" Property="BorderBrush" Value="#F87171"/>
-                                                                            <Setter TargetName="btnTxt" Property="Foreground" Value="#F87171"/>
-                                                                        </Trigger>
-                                                                    </ControlTemplate.Triggers>
-                                                                </ControlTemplate>
-                                                            </Button.Template>
-                                                        </Button>
+                                                                Cursor="Hand" ToolTip="Descartar contrato e retornar ao quadro"
+                                                                Template="{StaticResource DiscardContractButtonTemplate}"/>
                                                     </Grid>
 
                                                     <!-- Corpo clicável para expandir detalhes e coordenadas -->

@@ -83,7 +83,7 @@ namespace FlightCareer.Tests.Missions
             mission.DistanceNM = 42.0;
             mission.ExperienceGain = 21;
 
-            Assert.True(ContractLifecycle.HasMoved(mission, "SBCC"));
+            Assert.True(ContractLifecycle.HasMoved(mission));
 
             ContractLifecycle.ReturnToBoard(mission, now, maxExpHours: 24);
 
@@ -121,7 +121,7 @@ namespace FlightCareer.Tests.Missions
             mission.IsAccepted = true;
             mission.PilotId = Guid.NewGuid();
 
-            Assert.False(ContractLifecycle.HasMoved(mission, "SBAA"));
+            Assert.False(ContractLifecycle.HasMoved(mission));
 
             ContractLifecycle.ReturnToBoard(mission, now, maxExpHours: 24);
 

@@ -204,6 +204,8 @@ namespace FlightCareer.UI.ViewModels
         private List<Mission> _flightMissions = new();
         public IReadOnlyList<Mission> FlightMissions => _flightMissions;
         public ObservableCollection<BriefingContractItem> AcceptedContracts { get; } = new();
+        /// <summary>Contratos aceitos cuja origem não é o aeródromo do avião: não vão no voo, mas podem ser descartados.</summary>
+        public ObservableCollection<Mission> ElsewhereContracts { get; } = new();
         public ObservableCollection<FlightLegModel> RouteLegs { get; } = new();
         /// <summary>Contratos desenhados no mapa (o FlightMapControl monta os visuais).</summary>
         [ObservableProperty]
@@ -633,6 +635,8 @@ namespace FlightCareer.UI.ViewModels
                 var split = ManifestScope.Split(AcceptedMissions, localConhecido ? HangarAircraftLocation : null);
                 _flightMissions = split.OnBoard.ToList();
                 ElsewhereContractsWarning = ManifestScope.ElsewhereWarning(split.Elsewhere);
+                ElsewhereContracts.Clear();
+                foreach (var mission in split.Elsewhere) ElsewhereContracts.Add(mission);
                 UpdateGroundWait(_pilotCareerClockUtc);
                 OnPropertyChanged(nameof(FlightMissions));
                 OnPropertyChanged(nameof(TotalManifestWeight));

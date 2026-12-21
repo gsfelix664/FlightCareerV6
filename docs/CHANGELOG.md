@@ -4465,3 +4465,8 @@
 
 - Renovar o mesmo plano com a apólice ativa cobrava de novo e somava 30 dias a cada clique. Agora é recusado até o vencimento (`InsurancePolicy.RenewalBlockReason`), com conferência no banco antes de cobrar; vale para o Hangar e o tablet do HUD.
 - No Hangar o botão fica desativado e mostra "Seguro ativo até dd/MM/aaaa". Trocar de plano com a apólice ativa continua permitido. Validades já acumuladas não mudam.
+
+## 2026-12-20 - Descartar contrato aceito em outro aeródromo (Claude)
+
+- O briefing só avisava sobre contratos aceitos em outro aeródromo; para descartá-los era preciso levar o avião até lá. Agora lista cada um com "Descartar" (`BriefingViewModel.ElsewhereContracts`).
+- `ContractLifecycle.HasMoved` não considera mais onde o avião está: contrato nunca voado não avisa mais que "o transporte feito será perdido".
