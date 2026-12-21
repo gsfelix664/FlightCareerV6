@@ -484,10 +484,9 @@ namespace FlightCareer.UI.ViewModels
         {
             _simConnect = simConnect;
             _payloadStationReader = new PayloadStationReader(_simConnect);
+            // Os pesos já são revalidados a cada segundo pela telemetria (OnDataReceived); aqui só a troca de avião ou de CG no solo.
             _payloadStationReader.Updated += () =>
-                System.Windows.Application.Current?.Dispatcher?.Invoke(ValidatePreFlightConditions);
-            _simConnect.OnWeightStateReceived += _ =>
-                System.Windows.Application.Current?.Dispatcher?.Invoke(ValidatePreFlightConditions);
+                System.Windows.Application.Current?.Dispatcher?.Invoke(() => { if (!IsMonitoring) ValidatePreFlightConditions(); });
             _context = context;
             _contextFactory = contextFactory;
             _metarService = metarService;
