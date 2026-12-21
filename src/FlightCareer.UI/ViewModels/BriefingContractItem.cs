@@ -43,7 +43,7 @@ namespace FlightCareer.UI.ViewModels
             WeightDisplay = string.Create(PtBr, $"{mission.PayloadLbs:N0} lbs");
             bool titleRepeatsType = MissionInfoCardBuilder.TitleRepeatsType(mission.Title, flightTypeDisplay, mission.DestinationICAO);
             SummaryLine = !string.IsNullOrWhiteSpace(mission.CargoName)
-                ? mission.CargoName
+                ? MissionInfoCardBuilder.CapitalizeFirst(mission.CargoName)
                 : (!titleRepeatsType ? mission.Title : infoCard?.LoadLine ?? flightTypeDisplay);
             // O tipo já está na etiqueta e o título pode já estar na linha de resumo.
             ShowCardTitle = !titleRepeatsType && SummaryLine != mission.Title;

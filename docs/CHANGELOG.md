@@ -4456,3 +4456,7 @@
 - Novo `Data/places/infra_lines.json` (ODbL), gerado por `tools/places/build_lines.py`, com cache fora do repositório. O app não consulta a internet. Medição, fonte e critérios em `docs/plans/linhas-reais-osm.md`.
 - `IPlacesDataService.FindInfraLines`, `InfraLine` e `InfraLineIndex`; golden do quadro regravado.
 - Não testado no MSFS.
+
+## 2026-12-20 - Inicial maiúscula no resumo da carga do briefing (Claude)
+
+- A linha de resumo do contrato aceito mostrava o nome da carga como está no catálogo (minúsculas, para uso no meio de frases). Agora abre com maiúscula (`MissionInfoCardBuilder.CapitalizeFirst`); catálogo e descrições não mudam.
