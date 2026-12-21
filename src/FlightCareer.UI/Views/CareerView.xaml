@@ -11,11 +11,11 @@
         <Style x:Key="PhaseNodeButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="4,6"/>
+            <Setter Property="Padding" Value="10,0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Focusable" Value="True"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="VerticalContentAlignment" Value="Top"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -84,15 +84,19 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <Grid Margin="30">
+        <!-- Largura limitada e centralizada: em monitor wide o conteúdo não estica -->
+        <Grid Margin="30" MaxWidth="1100">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="280"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
 
             <!-- Cabeçalho -->
-            <StackPanel Grid.Row="0" Margin="0,0,0,22">
+            <StackPanel Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,0,22">
                 <TextBlock Text="Carreira &amp; Homologação"
                            FontSize="{StaticResource FontScreen}"
                            FontWeight="Bold"
@@ -104,48 +108,50 @@
                            Margin="0,4,0,0"/>
             </StackPanel>
 
-            <!-- Trilha horizontal das 7 fases -->
+            <!-- Trilha vertical das 7 fases -->
             <Border Grid.Row="1"
                     Background="{StaticResource CardBackground}"
                     BorderBrush="#263545"
                     BorderThickness="1"
                     CornerRadius="12"
-                    Padding="18,16"
-                    Margin="0,0,0,20">
+                    Padding="12,14"
+                    VerticalAlignment="Top"
+                    Margin="0,0,20,0">
                 <ItemsControl ItemsSource="{Binding Phases}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <UniformGrid Rows="1" Columns="7"/>
+                            <StackPanel/>
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Button Style="{StaticResource PhaseNodeButtonStyle}"
+                                    Height="62"
                                     Command="{Binding DataContext.SelectPhaseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                     CommandParameter="{Binding}">
                                 <Grid>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="44"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="40"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
 
                                     <!-- Conector e círculo -->
-                                    <Grid Grid.Row="0">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                        </Grid.ColumnDefinitions>
+                                    <Grid Grid.Column="0">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="*"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
 
-                                        <Border Grid.Column="0"
-                                                Height="3"
-                                                VerticalAlignment="Center"
+                                        <Border Grid.Row="0"
+                                                Width="3"
+                                                HorizontalAlignment="Center"
                                                 Background="{Binding LeftConnectorColor, Mode=OneWay}"
                                                 Visibility="{Binding ShowLeftConnector, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
-                                        <Border Grid.Column="1"
-                                                Width="40" Height="40"
-                                                CornerRadius="20"
+                                        <Border Grid.Row="1"
+                                                Width="36" Height="36"
+                                                CornerRadius="18"
                                                 Background="{Binding CircleFill, Mode=OneWay}"
                                                 BorderBrush="{Binding CircleBorderBrush, Mode=OneWay}"
                                                 BorderThickness="{Binding CircleBorderThickness, Mode=OneWay}">
@@ -184,22 +190,22 @@
                                             </Grid>
                                         </Border>
 
-                                        <Border Grid.Column="2"
-                                                Height="3"
-                                                VerticalAlignment="Center"
+                                        <Border Grid.Row="2"
+                                                Width="3"
+                                                HorizontalAlignment="Center"
                                                 Background="{Binding RightConnectorColor, Mode=OneWay}"
                                                 Visibility="{Binding ShowRightConnector, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                                     </Grid>
 
                                     <!-- Nome curto -->
-                                    <TextBlock Grid.Row="1"
+                                    <TextBlock Grid.Column="1"
                                                Text="{Binding ShortLabel, Mode=OneWay}"
-                                               FontSize="{StaticResource FontCaption}"
+                                               FontSize="{StaticResource FontBody}"
                                                FontWeight="SemiBold"
                                                Foreground="{Binding LabelForeground, Mode=OneWay}"
-                                               TextAlignment="Center"
+                                               VerticalAlignment="Center"
                                                TextWrapping="Wrap"
-                                               Margin="4,8,4,0"/>
+                                               Margin="12,0,0,0"/>
                                 </Grid>
                             </Button>
                         </DataTemplate>
@@ -208,7 +214,7 @@
             </Border>
 
             <!-- Detalhe da fase selecionada -->
-            <Border Grid.Row="2"
+            <Border Grid.Row="1" Grid.Column="1"
                     Background="{StaticResource CardBackground}"
                     BorderBrush="#263545"
                     BorderThickness="1"
