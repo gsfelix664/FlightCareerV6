@@ -43,6 +43,7 @@
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <StackPanel Grid.Row="0" Margin="0,0,0,14">
@@ -77,7 +78,20 @@
         </StackPanel>
         </ScrollViewer>
 
-        <Button x:Name="CreateButton" Grid.Row="2" Content="INICIAR CARREIRA" Command="{Binding CreateCommand}" 
+        <TextBlock Grid.Row="2" Text="{Binding ErrorText}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold"
+                   Foreground="#F59E0B" TextWrapping="Wrap" Margin="0,14,0,0" AutomationProperties.LiveSetting="Assertive">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Style.Triggers>
+                        <Trigger Property="Text" Value="">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+
+        <Button x:Name="CreateButton" Grid.Row="3" Content="INICIAR CARREIRA" Command="{Binding CreateCommand}" 
                 MinHeight="50" Background="#00A3FF" Foreground="White" FontWeight="Bold" FontSize="{StaticResource FontEmphasis}" Cursor="Hand" Margin="0,24,0,0">
             <Button.Template>
                 <ControlTemplate TargetType="Button">

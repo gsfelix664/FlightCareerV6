@@ -438,7 +438,7 @@ namespace FlightCareer.UI.ViewModels
                 {
                     successMessage = $"{successMessage}\n\n🕒 " + WorkshopDowntime.CompletionSummary(effectiveDowntimeHours, pilot.CareerClockUtc, expiredContracts);
                 }
-                ThemedDialog.Info(title, successMessage, DialogKind.Success);
+                AppToast.Show(title, successMessage);
             }
             return true;
         }
@@ -1107,7 +1107,7 @@ namespace FlightCareer.UI.ViewModels
                 msg = $"{msg.TrimEnd('.')} — {flagged} peça(s) com atenção.";
             }
 
-            ThemedDialog.Info("Walkaround", msg, DialogKind.Success);
+            AppToast.Show("Walkaround", msg);
         }
 
         // ------------------------------------------------------------------ Inspeções e TBO
@@ -1504,7 +1504,7 @@ namespace FlightCareer.UI.ViewModels
             SelectedAircraft = null;
             await LoadFleetAsync();
             await RefreshMainBalanceAsync();
-            ThemedDialog.Info("Seguro processado", $"{payout - deductible:C2} creditados (cobertura menos franquia).", DialogKind.Success);
+            AppToast.Show("Seguro processado", $"{payout - deductible:C2} creditados (cobertura menos franquia).");
         }
 
         [RelayCommand]
@@ -1550,9 +1550,8 @@ namespace FlightCareer.UI.ViewModels
 
             foreach (var w in Fleet) w.IsActive = w.Aircraft.Id == aircraftId;
 
-            ThemedDialog.Info("Aeronave ativa",
-                $"{SelectedAircraft.Model} ({SelectedAircraft.Prefix}) definida como ativa.\nSua localização agora é {pilot.CurrentAirportICAO}.",
-                DialogKind.Success);
+            AppToast.Show("Aeronave ativa",
+                $"{SelectedAircraft.Model} ({SelectedAircraft.Prefix}). Sua localização agora é {pilot.CurrentAirportICAO}.");
 
             if (System.Windows.Application.Current.MainWindow.DataContext is MainViewModel mainVM)
             {

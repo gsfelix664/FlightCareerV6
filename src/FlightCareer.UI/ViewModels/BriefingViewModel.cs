@@ -1571,8 +1571,7 @@ Localização: {HangarAircraftLocation}
 ================================================";
 
                 Clipboard.SetText(text);
-                Views.AppMessageBox.Show("Dados de Peso e Combustível copiados para a Área de Transferência!\n\nCole no Bloco de Notas ou consulte ao ajustar o W&B no simulador.", 
-                    "Despacho W&B Copiado", MessageBoxButton.OK, MessageBoxImage.Information);
+                Views.AppToast.Show("Copiado", "Dados de peso e combustível na área de transferência.");
             }
             catch (Exception ex)
             {

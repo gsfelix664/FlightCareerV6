@@ -413,7 +413,7 @@ namespace FlightCareer.UI.ViewModels
                     UserBalance = pilot.Balance;
                 }
 
-                Views.AppMessageBox.Show(message, "Compra concluída", Views.DialogKind.Success);
+                Views.AppToast.Show("Compra concluída", message);
 
                 // Remover ou atualizar status da oferta
                 var offerToRemove = SelectedOffer;
@@ -470,7 +470,7 @@ namespace FlightCareer.UI.ViewModels
 
             if (aircraft == null)
             {
-                Views.AppMessageBox.Show("Selecione uma aeronave para vender.", "Venda", Views.DialogKind.Warning);
+                Views.AppToast.Show("Selecione uma aeronave para vender", kind: Views.DialogKind.Warning);
                 return;
             }
 
@@ -561,7 +561,7 @@ namespace FlightCareer.UI.ViewModels
 
                 await _context.SaveChangesAsync();
 
-                Views.AppMessageBox.Show($"Venda concluída com sucesso!\n\nForam creditados ${netAmount:N2} no caixa da sua empresa.", "Venda realizada", Views.DialogKind.Success);
+                Views.AppToast.Show("Venda realizada", $"${netAmount:N2} creditados no caixa da sua empresa.");
 
                 await LoadPlayerAircraftsForSaleAsync();
                 OnPropertyChanged(nameof(BuyButtonText));
@@ -585,7 +585,7 @@ namespace FlightCareer.UI.ViewModels
             var target = item ?? SelectedPlayerAircraft;
             if (target == null || target.Aircraft == null)
             {
-                Views.AppMessageBox.Show("Selecione uma aeronave para anunciar.", "Anúncio", Views.DialogKind.Warning);
+                Views.AppToast.Show("Selecione uma aeronave para anunciar", kind: Views.DialogKind.Warning);
                 return;
             }
 
@@ -598,7 +598,7 @@ namespace FlightCareer.UI.ViewModels
                 return;
             }
 
-            Views.AppMessageBox.Show(message, "Anúncio publicado", Views.DialogKind.Success);
+            Views.AppToast.Show("Anúncio publicado", message);
             await LoadPlayerAircraftsForSaleAsync();
             await LoadOffersAsync();
         }
@@ -609,7 +609,7 @@ namespace FlightCareer.UI.ViewModels
             var target = item ?? SelectedPlayerAircraft;
             if (target == null || !target.ListingId.HasValue)
             {
-                Views.AppMessageBox.Show("Esta aeronave não tem anúncio ativo para cancelar.", "Anúncio", Views.DialogKind.Warning);
+                Views.AppToast.Show("Sem anúncio ativo para cancelar", kind: Views.DialogKind.Warning);
                 return;
             }
 
@@ -620,7 +620,7 @@ namespace FlightCareer.UI.ViewModels
                 return;
             }
 
-            Views.AppMessageBox.Show(message, "Anúncio cancelado", Views.DialogKind.Success);
+            Views.AppToast.Show("Anúncio cancelado", "A aeronave permanece no seu hangar.");
             await LoadPlayerAircraftsForSaleAsync();
             await LoadOffersAsync();
         }
