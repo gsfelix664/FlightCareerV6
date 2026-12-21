@@ -707,8 +707,7 @@ namespace FlightCareer.Domain.Parts
         private static bool TryGetGearPosition(SensorFrame frame, out double position)
         {
             if (frame.Values.TryGetValue("gear-handle-position", out position) ||
-                frame.Values.TryGetValue("gear-position", out position) ||
-                frame.Values.TryGetValue("gear-total-pct-extended", out position))
+                frame.Values.TryGetValue("gear-position", out position))
             {
                 return true;
             }
@@ -1014,11 +1013,7 @@ namespace FlightCareer.Domain.Parts
                     double torquePct = 0.0;
                     bool hasTorquePct = frame.Values.TryGetValue($"turb-max-torque-percent:{eng}", out torquePct) ||
                                         (eng == 1 && frame.Values.TryGetValue("turb-max-torque-percent", out torquePct));
-                    if (!hasTorquePct)
-                    {
-                        hasTorquePct = frame.Values.TryGetValue($"turb-eng-torque:{eng}", out torquePct) ||
-                                       (eng == 1 && frame.Values.TryGetValue("turb-eng-torque", out torquePct));
-                    }
+                    // Só o percentual serve: turb-eng-torque vem em ft·lbf (B-49).
 
                     if (hasTorquePct && torquePct >= 80.0)
                     {
@@ -1179,11 +1174,7 @@ namespace FlightCareer.Domain.Parts
                 double torque = 0.0;
                 bool hasTorque = frame.Values.TryGetValue($"turb-max-torque-percent:{eng}", out torque) ||
                                  (eng == 1 && frame.Values.TryGetValue("turb-max-torque-percent", out torque));
-                if (!hasTorque)
-                {
-                    hasTorque = frame.Values.TryGetValue($"turb-eng-torque:{eng}", out torque) ||
-                                (eng == 1 && frame.Values.TryGetValue("turb-eng-torque", out torque));
-                }
+                // Só o percentual serve: turb-eng-torque vem em ft·lbf (B-49).
 
                 if (!hasTorque)
                 {

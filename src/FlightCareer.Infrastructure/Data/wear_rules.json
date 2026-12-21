@@ -765,7 +765,6 @@
         ]
       },
       "sensors": [
-        "turb-eng-torque",
         "turb-max-torque-percent"
       ],
       "bands": [
@@ -1143,12 +1142,11 @@
       },
       "sensors": [
         "af-airspeed-indicated",
-        "gear-position",
-        "gear-total-pct-extended"
+        "gear-position"
       ],
       "activation": {
         "sensors": [
-          "gear-total-pct-extended"
+          "gear-position"
         ],
         "minAbs": 50
       },
@@ -1245,12 +1243,11 @@
       "sensors": [
         "af-airspeed-indicated",
         "gear-handle-position",
-        "gear-position",
-        "gear-total-pct-extended"
+        "gear-position"
       ],
       "activation": {
         "sensors": [
-          "gear-total-pct-extended"
+          "gear-position"
         ],
         "minAbs": 5,
         "maxAbs": 95
@@ -4202,7 +4199,7 @@
       "sensors": [
         "oil-temperature",
         "eng-rpm",
-        "turb-eng-torque",
+        "turb-max-torque-percent",
         "eng-throttle-lever-position"
       ],
       "nativeOverstress": null,
@@ -4345,7 +4342,6 @@
       "direction": null,
       "metric": "rapidPowerTransientCycles",
       "sensors": [
-        "turb-eng-torque",
         "turb-max-torque-percent",
         "eng-prop-rpm"
       ],
