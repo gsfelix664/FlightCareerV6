@@ -183,10 +183,12 @@ namespace FlightCareer.UI.Services
             sensorFrames.OnFrame += _parts.OnFrame;
             sensorFrames.OnFrame += _failures.UpdateSensorFrame;
 
-            _persistentFailures = new PersistentFailureService(simConnect, contextFactory, sensorFrames, _clock);
+            _persistentFailures = new PersistentFailureService(simConnect, contextFactory, sensorFrames, _clock,
+                _random, catalog.CircuitBreakers, SimElectricalMap);
             _persistentFailures.OnDefectRecorded += OnDefectRecorded;
             _persistentFailures.OnNativeCrash += HandleSimulatorCrash;
             _persistentFailures.OnEnforcementAction += msg => _telemetryLogger.LogEvent("PANE_PERSISTENTE", msg);
+            _persistentFailures.OnBreakerEvent += OnBreakerEvent;
 
             // Uma linha no início e outra no fim de cada faixa (antes: uma por peça a cada tick)
             _parts.OnExceedanceTick += tick =>
@@ -313,6 +315,33 @@ namespace FlightCareer.UI.Services
             _telemetryLogger.LogEvent("PANE_NATIVA_MSFS", $"{defect.Code} - {defect.Cause}");
         }
 
+        /// <summary>Mapa elétrico do avião carregado no simulador (só pelo título: ATC MODEL "C172" casaria o analógico).</summary>
+        private ElectricalMap? SimElectricalMap() =>
+            _limitResolver.FindProfile(_simConnect.CurrentData.Title, null)?.ElectricalMap;
+
+        private void OnBreakerEvent(BreakerFaultEvent ev, AircraftDefect defect)
+        {
+            _telemetryLogger.LogEvent("DISJUNTOR", $"{defect.Code} - {ev}");
+            switch (ev)
+            {
+                case BreakerFaultEvent.Cleared:
+                    OnAlert?.Invoke("DISJUNTOR REARMADO",
+                        "O disjuntor do motor do flap manteve-se fechado e o flap voltou a operar. O painel de disjuntores segue para troca no Hangar.",
+                        false);
+                    break;
+                case BreakerFaultEvent.HarnessDamaged:
+                    if (IsMonitoring)
+                    {
+                        Damage(ComponentKind.Electrical, _catalog.CircuitBreakers.HarnessDamagePercent);
+                        SyncLegacyConditions();
+                    }
+                    OnAlert?.Invoke("CHICOTE DANIFICADO",
+                        "Insistir no rearme do disjuntor danificou o chicote elétrico. Deixe o disjuntor aberto e pouse com o flap na posição atual.",
+                        true);
+                    break;
+            }
+        }
+
         private void Damage(ComponentKind kind, double amount)
         {
             if (_parts.IsActive)
@@ -396,6 +425,7 @@ namespace FlightCareer.UI.Services
                     var compCopies = all.Select(CloneComponent).ToList();
                     LegacyConditionBridge.WriteToLegacy(aircraft, compCopies);
 
+                    _parts.AvailableCircuits = SimElectricalMap()?.Circuits.Keys.ToList();
                     _parts.Begin(partCopies, domainProfile, features);
                     _failures.Begin(compCopies, dbAircraft.AircraftType);
                     _failures.PartsDriven = _parts.IsActive;
@@ -406,6 +436,7 @@ namespace FlightCareer.UI.Services
                 }
                 else
                 {
+                    _parts.AvailableCircuits = null;
                     _parts.Reset();
                     _failures.PartsDriven = false;
                     _failures.PartDamageSink = null;
@@ -420,6 +451,7 @@ namespace FlightCareer.UI.Services
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[Componentes] Falha ao carregar componentes da aeronave: {ex.Message}");
+                _parts.AvailableCircuits = null;
                 _parts.Reset();
                 _failures.PartsDriven = false;
                 _failures.PartDamageSink = null;

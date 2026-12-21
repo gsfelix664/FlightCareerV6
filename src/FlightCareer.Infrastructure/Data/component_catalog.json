@@ -6,13 +6,14 @@
   // "effect" de cada modo de falha = o que acontece no simulador (ver FailureEffect no domínio):
   //   None, EngineFailure, EngineFire, OilLeak (effectValue = %/min), MagnetoLeft, MagnetoRight,
   //   AlternatorOff, ElectricalFailure, VacuumFailure, PitotBlockage, StaticBlockage, FlapJam,
-  //   BrakeFailureOneSide, BrakeFailureTotal, HydraulicFailure
+  //   BrakeFailureOneSide, BrakeFailureTotal, HydraulicFailure, FlapCircuitOpen
   // "damage" = dano imediato em % quando a pane acontece (no próprio componente ou em "damageKind").
   //   Em avião com peças (B-28): sem "damageKind", o dano fica só na peça que quebrou; com ele, atinge as peças desse grupo.
   // "parts" = peças em que o modo pode ocorrer (B-31); sem a lista, vale para todas as do componente (caso do pneu murcho).
   //   Peça sem nenhum modo aplicável gera uma pane com o nome e o "failureEffect" dela (parts_catalog.json), sem efeito no simulador.
   //   Os pesos só competem entre os modos da mesma peça: modo grave sozinho numa peça = 100 % das panes dela.
   // "partsOnly" = modo sorteado só em avião com peças; avião sem peças ignora.
+  // "requiresCircuit" = chave exigida no electricalMap do avião carregado no simulador (ex.: "flapMotor").
 
   "hazard": {
     "threshold": 20.0,          // Acima disto: só desgaste, nunca pane por desgaste
@@ -255,13 +256,14 @@
     "recoverySeconds": 30.0
   },
 
-  // Pane por disjuntor (F-3b): causa sorteada; transitória = o rearme resolve, persistente = salta de novo.
-  // Valores estimados, a calibrar. Ainda sem efeito no jogo: falta o mapa elétrico por aeronave (F-3c).
+  // Pane por disjuntor (F-3b/F-3c): causa sorteada; transitória = o rearme resolve, persistente = salta de novo.
+  // Valores estimados, a calibrar.
   "circuitBreakers": {
     "transientChance": 0.5,
     "retripMinSeconds": 2.0,
     "retripMaxSeconds": 8.0,
-    "harnessDamageChance": 0.25   // por rearme além do primeiro
+    "harnessDamageChance": 0.25,  // por rearme além do primeiro
+    "harnessDamagePercent": 20.0  // estimativa; dano no grupo Elétrico
   },
 
   "turbineDegradation": {
@@ -419,7 +421,10 @@
           "description": "Mau contato na distribuição elétrica: equipamentos podem desligar e voltar. Reduza a carga elétrica." },
         { "id": "electrical.harness_fire", "name": "Curto no chicote elétrico", "weight": 15, "critical": true, "effect": "ElectricalFailure", "damage": 20, "damageKind": "Electrical",
           "parts": ["electrical.wiring_harness", "electrical.circuit_breakers_relays"],
-          "description": "Curto-circuito de alta corrente com fumaça. Sistema elétrico perdido: pouso imediato." }
+          "description": "Curto-circuito de alta corrente com fumaça. Sistema elétrico perdido: pouso imediato." },
+        { "id": "electrical.flap_breaker", "name": "Disjuntor do flap saltado", "weight": 60, "critical": false, "effect": "FlapCircuitOpen", "partsOnly": true, "requiresCircuit": "flapMotor",
+          "parts": ["electrical.circuit_breakers_relays"],
+          "description": "O motor do flap ficou sem energia e o flap parou onde estava. Confira o painel de disjuntores: onde houver rearme, rearme uma única vez; se saltar de novo, deixe aberto e pouse com o flap como está." }
       ]
     },
     {

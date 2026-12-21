@@ -37,6 +37,9 @@ namespace FlightCareer.Domain.Parts
 
         public double HazardMultiplier { get; set; } = 1.0;
 
+        /// <summary>Chaves de circuitos mapeados no electricalMap do avião carregado no simulador.</summary>
+        public IReadOnlyCollection<string>? AvailableCircuits { get; set; }
+
         public IReadOnlyCollection<ComponentKind> FailedThisFlight => _failedThisFlight;
 
         public void Reset() => _failedThisFlight.Clear();
@@ -122,7 +125,7 @@ namespace FlightCareer.Domain.Parts
 
                 if (p <= 0.0 || _random.NextDouble() >= p) continue;
 
-                var mode = FailureEngine.PickModeForPart(compDef, _engineClass, def.Id, _random) ?? OwnMode(def);
+                var mode = FailureEngine.PickModeForPart(compDef, _engineClass, def.Id, _random, AvailableCircuits) ?? OwnMode(def);
 
                 _failedThisFlight.Add(kind.Value);
                 failures.Add(new PartFailure(part, kind.Value, mode, part.Health));

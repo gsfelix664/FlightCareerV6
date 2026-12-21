@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": 5,
+  "dataVersion": 6,
   "id": "C172SP G1000",
   "class": "Piston",
   "engineCount": 1,
@@ -185,5 +185,25 @@
       "reference": "Cessna 172S Nav III POH 2005, Sec. 7 p. 7-47 (28-volt DC 60-ampere alternator, https://kerrville.cap.gov/media/cms/C172SP_IM_2005_navIII_B45C89F810DC8.pdf)",
       "notes": null
     }
-  ]
+  ],
+  "electricalMap": {
+    "breakersResettable": true,
+    "circuits": {
+      "generalPanel": 7,
+      "fuelPump": 8,
+      "flapMotor": 10,
+      "pitotHeat": 11,
+      "beacon": 16,
+      "landingLight": 17,
+      "taxiLight": 18,
+      "transponder": 32,
+      "markerBeacon": 33,
+      "nav": 34,
+      "nav2": 35,
+      "com": 36,
+      "com2": 37,
+      "autopilot": 39
+    },
+    "source": "SimVarProbe circuits, MSFS 2024, 2026-12-17 (20261217-0643-circuits-C172SP_G1000_Passengers)"
+  }
 }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "dataVersion": 10,
+  "dataVersion": 11,
   "id": "Cessna C152",
   "class": "Piston",
   "engineCount": 1,
@@ -184,5 +184,28 @@
       "reference": "Cessna 152 POH 1979, Sec. 7 p. 7-22 (28-volt DC 60-amp alternator, https://www.touringmachine.com/PDFs-Txt/Cessna-152_POH.pdf)",
       "notes": null
     }
-  ]
+  ],
+  "electricalMap": {
+    "breakersResettable": false,
+    "circuits": {
+      "generalPanel": 1,
+      "flapMotor": 5,
+      "navLight": 6,
+      "beacon": 7,
+      "landingLight": 8,
+      "taxiLight": 9,
+      "strobe": 10,
+      "panelLight": 11,
+      "cabinLight": 15,
+      "transponder": 18,
+      "markerBeacon": 19,
+      "nav": 20,
+      "com": 21,
+      "nav2": 24,
+      "com2": 25,
+      "adfDme": 28,
+      "autopilot": 30
+    },
+    "source": "SimVarProbe circuits, MSFS 2024, 2026-12-17 (20261217-0631-circuits-Cessna_C152)"
+  }
 }

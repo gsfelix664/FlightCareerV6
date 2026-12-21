@@ -177,6 +177,32 @@
           }
         }
       }
+    },
+    "electricalMap": {
+      "type": "object",
+      "required": [
+        "circuits",
+        "breakersResettable",
+        "source"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "circuits": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "breakersResettable": {
+          "type": "boolean"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   }
 }

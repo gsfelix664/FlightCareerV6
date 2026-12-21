@@ -35,6 +35,7 @@ namespace FlightCareer.Domain.Services
         public const string MagnetoRight = "MAGNETO_RIGHT";
         public const string FlapLock = "FLAP_LOCK";
         public const string FlapDamage = "FLAP_DAMAGE";
+        public const string FlapCircuit = "FLAP_CIRCUIT";
         public const string Alternator = "ALTERNATOR";
         public const string Vacuum = "VACUUM";
         public const string Pitot = "PITOT";
@@ -65,6 +66,7 @@ namespace FlightCareer.Domain.Services
             [MagnetoRight] = new(MagnetoRight, "Magneto direito inoperante", true, 1200, DefectEnforcement.Watchdog),
             [FlapLock] = new(FlapLock, "Flaps travados", false, 1500, DefectEnforcement.Watchdog),
             [FlapDamage] = new(FlapDamage, "Flaps danificados por velocidade", false, 2500, DefectEnforcement.Watchdog),
+            [FlapCircuit] = new(FlapCircuit, "Flap sem energia (disjuntor do motor)", false, 300, DefectEnforcement.Watchdog),
             [Alternator] = new(Alternator, "Alternador inoperante", true, 900, DefectEnforcement.NativeToggle, "ELECTRICAL_BUS_TO_ALTERNATOR_CONNECTION_TOGGLE"),
             [Vacuum] = new(Vacuum, "Bomba de vácuo inoperante", false, 750, DefectEnforcement.NativeToggle, "TOGGLE_VACUUM_FAILURE"),
             [Pitot] = new(Pitot, "Tubo de pitot obstruído", false, 250, DefectEnforcement.NativeToggle, "TOGGLE_PITOT_BLOCKAGE"),
@@ -111,6 +113,7 @@ namespace FlightCareer.Domain.Services
                 case FailureEffect.PitotBlockage: return Pitot;
                 case FailureEffect.StaticBlockage: return StaticPort;
                 case FailureEffect.FlapJam: return FlapLock;
+                case FailureEffect.FlapCircuitOpen: return FlapCircuit;
                 case FailureEffect.BrakeFailureOneSide:
                 case FailureEffect.BrakeFailureTotal: return BrakeFailure;
                 case FailureEffect.HydraulicFailure: return Hydraulic;

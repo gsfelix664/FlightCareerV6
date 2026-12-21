@@ -54,6 +54,7 @@ namespace FlightCareer.Domain.Components
         FlapJam,               // Alavanca de flap mantida na posição
         BrakeFailureOneSide,   // TOGGLE_LEFT/RIGHT_BRAKE_FAILURE (lado sorteado)
         BrakeFailureTotal,     // TOGGLE_TOTAL_BRAKE_FAILURE
-        HydraulicFailure       // TOGGLE_HYDRAULIC_FAILURE
+        HydraulicFailure,      // TOGGLE_HYDRAULIC_FAILURE
+        FlapCircuitOpen        // CIRCUIT BREAKER PULLED:n (disjuntor do motor do flap)
     }
 }

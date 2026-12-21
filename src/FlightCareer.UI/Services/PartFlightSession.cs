@@ -56,6 +56,9 @@ namespace FlightCareer.UI.Services
         public IReadOnlyList<AircraftPart> Parts => _tracker.Parts;
         public double HazardMultiplier { get; set; } = 1.0;
 
+        /// <summary>Chaves de circuitos do electricalMap do avião carregado no simulador.</summary>
+        public IReadOnlyCollection<string>? AvailableCircuits { get; set; }
+
         public void Begin(List<AircraftPart> copies, AircraftLimitProfile? profile, IReadOnlyList<string> features)
         {
             lock (_frameLock)
@@ -71,7 +74,11 @@ namespace FlightCareer.UI.Services
                 "jet" => EngineClass.Jet,
                 _ => EngineClass.Piston
             };
-            _failureEngine = new PartFailureEngine(_componentCatalog, _partCatalog, engineClass, _random) { HazardMultiplier = HazardMultiplier };
+            _failureEngine = new PartFailureEngine(_componentCatalog, _partCatalog, engineClass, _random)
+            {
+                HazardMultiplier = HazardMultiplier,
+                AvailableCircuits = AvailableCircuits
+            };
         }
 
         public void Reset()
