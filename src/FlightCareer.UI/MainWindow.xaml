@@ -621,5 +621,8 @@
                           Panel.ZIndex="100"
                           DataContext="{Binding Career}"
                           Visibility="{Binding DataContext.IsCareerOpen, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"/>
+
+        <!-- Avisos discretos (AppToast), acima de tudo -->
+        <controls:ToastHost Grid.ColumnSpan="2" Panel.ZIndex="200"/>
     </Grid>
 </Window>

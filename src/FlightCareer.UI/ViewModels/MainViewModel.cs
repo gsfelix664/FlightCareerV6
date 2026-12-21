@@ -762,25 +762,28 @@ namespace FlightCareer.UI.ViewModels
                 string legsNote = completedStops > 0
                     ? $"As {completedStops} escala(s) e o transporte feito serão perdidos, sem pagamento (o XP já ganho nas pernas fica)."
                     : "O transporte feito até aqui será perdido, sem pagamento.";
-                var result = Views.AppMessageBox.Show(
+                bool confirmed = Views.ThemedDialog.Show(
+                    "Cancelar contrato",
                     $"Cancelar o contrato \"{mission.Title}\"?\n\n" +
                     $"{legsNote}\n\n" +
                     $"O contrato volta ao quadro de {originalOrigin} como se não tivesse sido voado: para aceitá-lo de novo, leve o avião até {originalOrigin}. O avião fica em {CurrentAirportICAO}.",
-                    "Cancelar contrato",
-                    System.Windows.MessageBoxButton.YesNo,
-                    System.Windows.MessageBoxImage.Warning);
+                    Views.DialogKind.Warning,
+                    new[]
+                    {
+                        new Views.ThemedDialog.DialogButton<bool>("Manter contrato", false),
+                        new Views.ThemedDialog.DialogButton<bool>("Cancelar contrato", true, IsPrimary: true)
+                    },
+                    cancelResult: false);
 
-                if (result != System.Windows.MessageBoxResult.Yes) return;
+                if (!confirmed) return;
             }
             else
             {
-                var result = Views.AppMessageBox.Show(
-                    $"Descartar o contrato \"{mission.Title}\"?\n\nEle volta ao quadro de {originalOrigin}, sem multa.",
-                    "Remover Missão",
-                    System.Windows.MessageBoxButton.YesNo,
-                    System.Windows.MessageBoxImage.Question);
-
-                if (result != System.Windows.MessageBoxResult.Yes) return;
+                if (!Views.ThemedDialog.Confirm(
+                        "Descartar contrato",
+                        $"Descartar o contrato \"{mission.Title}\"?\n\nEle volta ao quadro de {originalOrigin}, sem multa.",
+                        "Descartar",
+                        Views.DialogKind.Question)) return;
             }
 
             ActiveMissions.Remove(mission);
@@ -857,10 +860,10 @@ namespace FlightCareer.UI.ViewModels
                 }
             }
 
-            string doneMsg = isMoved
-                ? $"Contrato cancelado. Ele voltou ao quadro de {originalOrigin}. O avião fica em {CurrentAirportICAO}."
-                : $"Contrato removido do manifesto. Ele voltou ao quadro de {originalOrigin}.";
-            Views.AppMessageBox.Show(doneMsg, isMoved ? "Contrato cancelado" : "Contrato removido", Views.DialogKind.Success);
+            if (isMoved)
+                Views.AppToast.Show("Contrato cancelado", $"Voltou ao quadro de {originalOrigin}. O avião fica em {CurrentAirportICAO}.");
+            else
+                Views.AppToast.Show("Contrato descartado", $"Voltou ao quadro de {originalOrigin}.");
         }
 
         public void ApplyMissionFilters(Guid? preferredSelectedId = null)
@@ -1419,7 +1422,7 @@ namespace FlightCareer.UI.ViewModels
             await InitializeForPilotAsync(pilot.Name);
             Career.SelectDefaultPhase();
 
-            Views.AppMessageBox.Show($"HOMOLOGAÇÃO APROVADA!\n\nSua empresa agora opera oficialmente sob a: {nextPhase.GetDisplayName()}.\nNovas missões e operações comerciais foram desbloqueadas!", "Certificação Concluída", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Information);
+            Views.AppToast.Show("Homologação aprovada", $"Sua empresa agora opera na {nextPhase.GetDisplayName()}. Novas missões foram liberadas.");
         }
 
         private async Task CancelFlightAsync()
@@ -1900,7 +1903,7 @@ namespace FlightCareer.UI.ViewModels
                 1 => "Contrato encerrado sem multa.",
                 _ => $"{returned} contratos encerrados sem multa."
             };
-            Views.AppMessageBox.Show(doneMsg, "Devolver Contrato", returned > 0 ? Views.DialogKind.Success : Views.DialogKind.Info);
+            Views.AppToast.Show(returned > 0 ? "Contrato devolvido" : "Nada foi devolvido", doneMsg, returned > 0 ? Views.DialogKind.Success : Views.DialogKind.Info);
         }
 
         public async Task FetchRealMetarsForMissionsAsync()

@@ -174,7 +174,7 @@ namespace FlightCareer.UI.ViewModels
                     if (mainVm != null)
                     {
                         await mainVm.RefreshMarketMissionsAsync();
-                        Views.AppMessageBox.Show("Missões do aeroporto atual foram resetadas e regeradas com sucesso com base nas regras atualizadas de hubs!", "Debug - Mercado de Missões", Views.DialogKind.Success);
+                        Views.AppToast.Show("Missões regeradas", "O quadro do aeroporto atual foi refeito.");
                         return;
                     }
                 }
@@ -209,7 +209,7 @@ namespace FlightCareer.UI.ViewModels
                 pilot.Balance += CheatAmount;
                 await db.SaveChangesAsync();
                 await mainVm.RefreshPilotBalanceAsync();
-                Views.AppMessageBox.Show($"{CheatAmount:C0} adicionados. Novo saldo: {pilot.Balance:C0}.", "Debug - Caixa", Views.DialogKind.Success);
+                Views.AppToast.Show($"{CheatAmount:C0} adicionados", $"Novo saldo: {pilot.Balance:C0}.");
             }
             catch (Exception ex)
             {

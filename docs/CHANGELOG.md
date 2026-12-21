@@ -4500,3 +4500,10 @@
 
 - `CareerView` deixou de ser uma tela (`CurrentView = "Career"`) e virou modal sobre o menu e a tela atual (`MainViewModel.IsCareerOpen` / `CloseCareerCommand`): fundo escurecido, cabeçalho fixo, rolagem interna; fecha com X, Esc ou clique fora e a tela de baixo não muda (pedido do usuário em 21/12).
 - Conferido na janela real com dados de exemplo (1400x800, 2560x1080 e 1000x560): abrir, X, Esc e clique no fundo. Homologação não testada no app.
+
+## 2026-12-21 - Avisos discretos no lugar das caixas com OK (UI-AVISOS) (Claude)
+
+- Novo `AppToast` + `Views/Controls/ToastHost` na janela principal: aviso no canto inferior direito, some em 5 a 12 s conforme o texto, para com o mouse em cima, até 3 por vez, X para fechar; sem a janela principal cai na caixa do app.
+- Pedido do usuário (21/12): descartar contrato confirma uma vez só; botões "Descartar" e "Manter contrato"/"Cancelar contrato" no lugar de Sim/Não.
+- Viraram aviso: devolução de contrato, homologação, translado (voar e imediato), compra, venda e anúncio no Mercado, serviços do Hangar, walkaround, seguro, aeronave ativa, abastecimento, cópia do W&B e ferramentas de debug. Viraram texto na tela: campos do Novo Piloto e destino do translado. Erros, NO-GO, saldo insuficiente e confirmações continuam em janela.
+- Conferido na janela real com dados de exemplo (empilhar, limite, X, sumir sozinho, por cima do modal Carreira, texto de erro no Novo Piloto). Descarte e demais ações não testados no app.

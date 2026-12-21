@@ -190,7 +190,7 @@ namespace FlightCareer.UI.ViewModels
         {
             if (!HasValidDestination || _destAirport == null)
             {
-                Views.AppMessageBox.Show("Selecione um destino válido primeiro pesquisando pelo código ICAO ou nome da cidade.", "Destino Inválido", MessageBoxButton.OK, MessageBoxImage.Warning);
+                StatusMessage = "Selecione um destino válido: pesquise pelo código ICAO ou pelo nome da cidade.";
                 return;
             }
 
@@ -234,15 +234,7 @@ namespace FlightCareer.UI.ViewModels
             await _context.Missions.AddAsync(ferryMission);
             await _context.SaveChangesAsync();
 
-            Views.AppMessageBox.Show(
-                $"Voo de translado configurado com sucesso!\n\n" +
-                $"Origem: {OriginIcao}\n" +
-                $"Destino: {_destAirport.ICAO} ({_destAirport.Name})\n" +
-                $"Distância: {DistanceNM:F0} NM (~{EstimatedHours:F1}h de voo)\n\n" +
-                $"O manifesto foi atualizado no Briefing. Decole no simulador e complete o voo para acumular horas de voo e XP no seu perfil!",
-                "Translado no Simulador Configurado",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            Views.AppToast.Show("Translado no manifesto", $"{OriginIcao} → {_destAirport.ICAO}, {DistanceNM:F0} NM (~{EstimatedHours:F1} h).");
 
             _onFerryCompleted?.Invoke();
             window?.Close();
@@ -253,7 +245,7 @@ namespace FlightCareer.UI.ViewModels
         {
             if (!HasValidDestination || _destAirport == null)
             {
-                Views.AppMessageBox.Show("Selecione um destino válido primeiro pesquisando pelo código ICAO ou nome da cidade.", "Destino Inválido", MessageBoxButton.OK, MessageBoxImage.Warning);
+                StatusMessage = "Selecione um destino válido: pesquise pelo código ICAO ou pelo nome da cidade.";
                 return;
             }
 
@@ -338,13 +330,7 @@ namespace FlightCareer.UI.ViewModels
 
                 await _context.SaveChangesAsync();
 
-                Views.AppMessageBox.Show(
-                    $"TRANSLADO CONCLUÍDO COM SUCESSO!\n\n" +
-                    $"Sua aeronave {AircraftPrefix} e sua empresa foram reposicionadas em {_destAirport.ICAO} ({_destAirport.Name}).\n" +
-                    $"O mercado de missões deste aeroporto foi carregado.",
-                    "Translado Concluído",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                Views.AppToast.Show("Translado concluído", $"{AircraftPrefix} e sua empresa agora estão em {_destAirport.ICAO} ({_destAirport.Name}).");
 
                 _onFerryCompleted?.Invoke();
                 window?.Close();
