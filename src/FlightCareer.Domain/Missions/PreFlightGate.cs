@@ -100,7 +100,7 @@ public static class PreFlightGate
     /// <summary>
     /// Dica para o piloto distribuir o peso à mão no tablet do MSFS: total a alcançar, composição e quanto falta ou sobra.
     /// </summary>
-    public static string BuildWeightHint(GateInput i)
+    public static string BuildWeightHint(GateInput i, bool includeNoCargoTip = true)
     {
         ArgumentNullException.ThrowIfNull(i);
 
@@ -117,7 +117,7 @@ public static class PreFlightGate
                 : string.Create(PtBr, $"\n{(diff < 0 ? "Faltam" : "Sobram")} {Math.Abs(diff):N0} lb. Distribua como quiser, com o CG no limite, e aplique em \"Carregar a aeronave\".");
         }
 
-        if (i.PlannedCargoLbs > 0)
+        if (includeNoCargoTip && i.PlannedCargoLbs > 0)
             hint += "\nSem aba de carga no tablet? Some a carga ao peso do copiloto ou à média dos passageiros.";
 
         return hint;

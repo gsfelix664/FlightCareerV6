@@ -29,6 +29,7 @@ namespace FlightCareer.UI.ViewModels
         private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo("pt-BR");
 
         private readonly SimConnectService _simConnect;
+        private readonly PayloadStationReader _payloadStationReader;
         private readonly Infrastructure.Persistence.AppDbContext _context;
         private readonly IDbContextFactory<Infrastructure.Persistence.AppDbContext> _contextFactory;
         private readonly MetarService _metarService;
@@ -213,10 +214,17 @@ namespace FlightCareer.UI.ViewModels
 
         public ObservableCollection<PreFlightCheckItem> ChecklistItems { get; } = new();
         public ObservableCollection<GateItemView> GateItems { get; } = new();
+        public ObservableCollection<PayloadRowModel> PayloadRows { get; } = new();
+        public bool HasPayloadRows => PayloadRows.Count > 0;
 
         [ObservableProperty] private string _gateCounterText = "0 / 4 OK";
         /// <summary>Dica de distribuição de peso no tablet do MSFS (vazia em voo ou sem contrato).</summary>
         [ObservableProperty] private string _weightHintText = string.Empty;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasCgHint))]
+        private string _cgHintText = string.Empty;
+        [ObservableProperty] private string _cgHintColor = "#8B9BAE";
+        public bool HasCgHint => !string.IsNullOrEmpty(CgHintText);
 
         // Economia e XP (rodapé EFB)
         [ObservableProperty] private string _footerGrossText = "$0";
@@ -475,6 +483,11 @@ namespace FlightCareer.UI.ViewModels
             MetarService metarService)
         {
             _simConnect = simConnect;
+            _payloadStationReader = new PayloadStationReader(_simConnect);
+            _payloadStationReader.Updated += () =>
+                System.Windows.Application.Current?.Dispatcher?.Invoke(ValidatePreFlightConditions);
+            _simConnect.OnWeightStateReceived += _ =>
+                System.Windows.Application.Current?.Dispatcher?.Invoke(ValidatePreFlightConditions);
             _context = context;
             _contextFactory = contextFactory;
             _metarService = metarService;
@@ -1258,6 +1271,7 @@ namespace FlightCareer.UI.ViewModels
                 });
                 GateCounterText = "4 / 4 OK";
                 WeightHintText = string.Empty;
+                ClearPayloadDistribution();
 
                 return;
             }
@@ -1438,7 +1452,10 @@ namespace FlightCareer.UI.ViewModels
             var gateResult = PreFlightGate.Evaluate(gateInput);
 
             SyncGateItems(gateResult.Items);
-            WeightHintText = HasAcceptedMissions ? PreFlightGate.BuildWeightHint(gateInput) : string.Empty;
+            UpdatePayloadDistribution(connectionOk, aircraftOk, plannedPax, plannedCargoLbs);
+            WeightHintText = HasAcceptedMissions
+                ? PreFlightGate.BuildWeightHint(gateInput, includeNoCargoTip: PayloadRows.Count == 0)
+                : string.Empty;
             GateCounterText = $"{gateResult.PassedCount} / 4 OK";
 
             bool allChecksPassed = gateResult.CanStart;
@@ -1623,6 +1640,121 @@ Localização: {HangarAircraftLocation}
                 dst.Title = src.Title;
                 dst.Detail = src.Detail;
                 dst.Status = src.Status;
+            }
+        }
+
+        private void ClearPayloadDistribution()
+        {
+            if (PayloadRows.Count > 0)
+            {
+                PayloadRows.Clear();
+                OnPropertyChanged(nameof(HasPayloadRows));
+            }
+            CgHintText = string.Empty;
+            CgHintColor = "#8B9BAE";
+        }
+
+        private void UpdatePayloadDistribution(bool connectionOk, bool aircraftOk, int plannedPax, double plannedCargoLbs)
+        {
+            if (!connectionOk || !aircraftOk || !HasAcceptedMissions || IsMonitoring)
+            {
+                ClearPayloadDistribution();
+                return;
+            }
+
+            var suggestions = PayloadPlanner.Suggest(
+                _payloadStationReader.Stations,
+                plannedPax,
+                plannedCargoLbs,
+                _activeAircraftType?.MaxPax ?? 0);
+
+            var cg = _payloadStationReader.CgPercent;
+            var fwd = _payloadStationReader.CgFwdLimit;
+            var aft = _payloadStationReader.CgAftLimit;
+            if (cg.HasValue && fwd.HasValue && aft.HasValue
+                && double.IsFinite(cg.Value) && double.IsFinite(fwd.Value) && double.IsFinite(aft.Value)
+                && aft.Value > fwd.Value
+                && !(Math.Abs(fwd.Value) < 1e-9 && Math.Abs(aft.Value - 100.0) < 1e-9))
+            {
+                bool outOfLimits = cg.Value < fwd.Value || cg.Value > aft.Value;
+                string cgText = string.Create(PtBr, $"CG {cg.Value:F1}% (limite {fwd.Value:F1}% a {aft.Value:F1}%)");
+                CgHintText = outOfLimits ? $"{cgText} — fora do limite" : cgText;
+                CgHintColor = outOfLimits ? "#FBBF24" : "#8B9BAE";
+            }
+            else
+            {
+                CgHintText = string.Empty;
+                CgHintColor = "#8B9BAE";
+            }
+
+            if (suggestions.Count == 0)
+            {
+                if (PayloadRows.Count > 0)
+                {
+                    PayloadRows.Clear();
+                    OnPropertyChanged(nameof(HasPayloadRows));
+                }
+                return;
+            }
+
+            bool hasWeight = _simConnect.HasWeightState;
+            double[]? simWeights = hasWeight ? _simConnect.CurrentWeightState.GetPayloadStations() : null;
+
+            bool stationsChanged = PayloadRows.Count != suggestions.Count;
+            if (!stationsChanged)
+            {
+                for (int i = 0; i < suggestions.Count; i++)
+                {
+                    if (PayloadRows[i].Index != suggestions[i].Index
+                        || !string.Equals(PayloadRows[i].Name, suggestions[i].DisplayName, StringComparison.Ordinal))
+                    {
+                        stationsChanged = true;
+                        break;
+                    }
+                }
+            }
+
+            if (stationsChanged)
+            {
+                PayloadRows.Clear();
+                for (int i = 0; i < suggestions.Count; i++)
+                {
+                    var s = suggestions[i];
+                    var row = new PayloadRowModel
+                    {
+                        Index = s.Index,
+                        Name = s.DisplayName
+                    };
+                    ApplyPayloadRowValues(row, s, hasWeight, simWeights);
+                    PayloadRows.Add(row);
+                }
+                OnPropertyChanged(nameof(HasPayloadRows));
+            }
+            else
+            {
+                for (int i = 0; i < suggestions.Count; i++)
+                {
+                    ApplyPayloadRowValues(PayloadRows[i], suggestions[i], hasWeight, simWeights);
+                }
+            }
+        }
+
+        private static void ApplyPayloadRowValues(PayloadRowModel row, PayloadSuggestion s, bool hasWeight, double[]? simWeights)
+        {
+            row.Note = s.Note;
+            row.SuggestedText = string.Create(PtBr, $"{s.Lbs:N0} lb");
+
+            if (hasWeight && simWeights != null && s.Index >= 1 && s.Index <= simWeights.Length)
+            {
+                double simLbs = simWeights[s.Index - 1];
+                int simRounded = (int)Math.Round(Math.Max(0.0, simLbs), MidpointRounding.AwayFromZero);
+                row.SimText = string.Create(PtBr, $"{simRounded:N0} lb");
+                row.IsMatch = Math.Abs(simLbs - s.Lbs) <= 1.0;
+            }
+            else
+            {
+                row.SimText = "—";
+                row.IsMatch = false;
             }
         }
 
@@ -2010,5 +2142,19 @@ Localização: {HangarAircraftLocation}
             string lightLabel = runway.IsLighted ? "iluminada" : "sem balizamento";
             return string.Create(PtBr, $"Pista {runway.LengthFt:N0} ft · {surfaceLabel} · {lightLabel}");
         }
+    }
+
+    public partial class PayloadRowModel : ObservableObject
+    {
+        [ObservableProperty] private int _index;
+        [ObservableProperty] private string _name = string.Empty;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasNote))]
+        private string _note = string.Empty;
+        [ObservableProperty] private string _suggestedText = "0 lb";
+        [ObservableProperty] private string _simText = "0 lb";
+        [ObservableProperty] private bool _isMatch;
+
+        public bool HasNote => !string.IsNullOrEmpty(Note);
     }
 }

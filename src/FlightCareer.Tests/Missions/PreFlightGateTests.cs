@@ -61,6 +61,13 @@ namespace FlightCareer.Tests.Missions
         }
 
         [Fact]
+        public void BuildWeightHint_SemDicaDeCarga_OmiteUltimaLinha()
+        {
+            var hint = PreFlightGate.BuildWeightHint(BaseOkInput() with { PlannedCargoLbs = 120 }, includeNoCargoTip: false);
+            Assert.DoesNotContain("Sem aba de carga", hint);
+        }
+
+        [Fact]
         public void Evaluate_Desconectado_QuatroPendingNaoPodeIniciar()
         {
             var input = BaseOkInput() with
