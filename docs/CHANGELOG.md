@@ -4535,3 +4535,9 @@
 - `MissionsView`: cartão de tempo da origem compacto (QNH e vento em linhas), alinhado sob a barra. Lista de contratos até 760 px e painel da missão até 620 px conforme a janela (pedido do usuário em 22/12, para os textos aparecerem inteiros); divisor arrastado continua valendo.
 - Corrigido: na janela padrão (1400 px) o painel direito saía ~90 px da tela; agora a lista encolhe.
 - Conferido por renderização da tela sem dados; não conferido no app aberto.
+
+## 2026-12-22 - Só o código do simulador no destino (UI-ICAO) (Claude)
+
+- A etiqueta "MSFS: SSKW" em Cascavel estava errada: vinha de uma lista fixa de 6 aeroportos (`MsfsIcaoAliases`, 08/11). No banco sincronizado com o MSFS 2024, Cascavel é `SBCA` e `SSKW` é Cacoal (RO); nenhum aeroporto tem ICAO diferente do código do simulador.
+- Removidas a lista, a etiqueta do quadro e do painel da missão, a dica do tooltip e o formato "XXXX (MSFS: YYYY)" do briefing. Se um dia houver divergência no banco, o destino mostra só o código do simulador (as escalas seguem com o ICAO do banco).
+- Teste novo em `MissionPinLayoutTests`. Não conferido na janela do app.

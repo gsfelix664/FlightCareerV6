@@ -483,7 +483,7 @@
                                                 </StackPanel>
                                             </Grid>
 
-                                            <!-- Linha 2: Rota + MSFS + Cidade | Distância + Rumo -->
+                                            <!-- Linha 2: Rota + Cidade | Distância + Rumo -->
                                             <Border Background="#141C24" CornerRadius="6" Padding="8,5" Margin="0,6" ToolTip="{Binding DestinationTooltip}">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
@@ -498,11 +498,6 @@
                                                                 <ColumnDefinition Width="Auto"/>
                                                             </Grid.ColumnDefinitions>
                                                             <TextBlock Grid.Column="0" Text="{Binding RouteDisplay}" FontWeight="Bold" FontSize="{StaticResource FontBody}" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                                            <Border Grid.Column="1" Visibility="{Binding HasMsfsAlias, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                                    Background="#102A45" BorderBrush="#00E5FF" BorderThickness="1" CornerRadius="3"
-                                                                    Padding="5,1.5" Margin="6,0,0,0" VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding MsfsBadgeText}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
-                                                            </Border>
                                                         </Grid>
                                                         <TextBlock Text="{Binding DestinationCity}" FontSize="{StaticResource FontCaption}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                                     </StackPanel>
@@ -769,14 +764,9 @@
                                     </Border>
                                 </Grid>
 
-                                <!-- Destino Detalhado (ICAO + Selo MSFS + Cidade + Tooltip) -->
+                                <!-- Destino Detalhado (ICAO + Cidade + Tooltip) -->
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8" ToolTip="{Binding SelectedMissionItem.DestinationTooltip}">
-                                    <TextBlock Text="{Binding SelectedMissionItem.DestinationIcaoWithMsfsNotice, FallbackValue='---'}" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center"/>
-                                    <Border Visibility="{Binding SelectedMissionItem.HasMsfsAlias, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"
-                                            Background="#102A45" BorderBrush="#00E5FF" BorderThickness="1" CornerRadius="3"
-                                            Padding="5,1.5" Margin="6,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding SelectedMissionItem.MsfsBadgeText, FallbackValue=''}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
-                                    </Border>
+                                    <TextBlock Text="{Binding SelectedMissionItem.DestinationDisplayIdent, FallbackValue='---'}" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center"/>
                                     <TextBlock Text=" · " FontSize="{StaticResource FontBody}" Foreground="#526375" VerticalAlignment="Center"/>
                                     <TextBlock Text="{Binding SelectedMissionItem.DestinationCity, FallbackValue='--'}" FontSize="{StaticResource FontBody}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>

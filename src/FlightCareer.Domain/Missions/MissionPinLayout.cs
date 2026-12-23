@@ -145,7 +145,7 @@ namespace FlightCareer.Domain.Missions
             if (m == null) return string.Empty;
 
             string origin = (m.OriginICAO ?? string.Empty).Trim().ToUpperInvariant();
-            string dest = (m.DestinationICAO ?? string.Empty).Trim().ToUpperInvariant();
+            string dest = (m.DestinationDisplayIdent ?? string.Empty).Trim().ToUpperInvariant();
             var stops = ExtractStopIcaos(m);
 
             if (stops.Count > 0)
