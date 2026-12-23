@@ -22,4 +22,5 @@
   - a venda do avião do piloto mantém as chances atuais. Com os prazos novos, um C172 a preço justo passaria de cerca de 1 para 4 dias reais;
   - na primeira abertura, os anúncios de NPC são refeitos uma vez; os do piloto ficam;
   - alvos, prazos e horas por ano são estimativas, ajustáveis em `market_stock.json`.
+- **MERCADO-TIER (2026-12-23):** proporções `tierShares` 25/35/40 (Tier 1 / 2 / 3) aprovadas pelo usuário em 2026-12-23, para mais aviões em aeroportos maiores. Anúncio que já tem aeroporto não muda.
 - **MERCADO-BASE (2026-12-23):** proporções `countryShares` 40/20/40 (país da base inicial / continente / resto do mundo) confirmadas pelo usuário em 2026-12-23. Com vários pilotos no mesmo banco, o mercado é um só: vale a base inicial (`Pilot.InitialBaseICAO`) do piloto que está com o Mercado aberto quando o anúncio recebe o aeroporto; anúncio que já tem aeroporto nunca muda.

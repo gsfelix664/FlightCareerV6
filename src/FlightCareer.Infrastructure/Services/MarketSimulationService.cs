@@ -455,7 +455,8 @@ namespace FlightCareer.Infrastructure.Services
 
         /// <summary>
         /// Dá um aeroporto fixo, e a matrícula do país dele, aos anúncios do mercado que ainda não têm
-        /// (novos e os de antes da coluna). Favorece o país da base inicial do piloto informado, depois o continente e o resto do mundo.
+        /// (novos e os de antes da coluna). Favorece o país da base inicial do piloto informado, depois o continente e o resto do mundo;
+        /// dentro do país, sorteia o tier do aeroporto (<c>tierShares</c>).
         /// </summary>
         private async Task AssignNpcLocationsAsync(IReadOnlyCollection<MarketListing> listings, string? pilotName)
         {
@@ -479,7 +480,7 @@ namespace FlightCareer.Infrastructure.Services
                 .Where(a => a.IsInSimulator && !a.IsMilitary && a.Tier <= 3 && a.City != "" && countries.Contains(a.Country)
                     && (a.CsvType == "small_airport" || a.CsvType == "medium_airport" || a.CsvType == "large_airport"))
                 .OrderBy(a => a.ICAO)
-                .Select(a => new { a.ICAO, a.Country, a.LongestRunwayFt })
+                .Select(a => new { a.ICAO, a.Country, a.Tier, a.LongestRunwayFt })
                 .ToListAsync();
             if (airports.Count == 0) return;
 
@@ -496,6 +497,8 @@ namespace FlightCareer.Infrastructure.Services
                 if (country == null) continue;
 
                 var options = suitable[country.Country].ToList();
+                int? tier = MarketTierPicker.Pick(options.Select(a => a.Tier), _stockRules.TierShares, _random);
+                if (tier != null) options = options.Where(a => a.Tier == tier).ToList();
                 listing.LocationICAO = options[NextInt(0, options.Count)].ICAO;
                 listing.Prefix = await AircraftReRegistration.NewPrefixAsync(_context, country, _random);
             }

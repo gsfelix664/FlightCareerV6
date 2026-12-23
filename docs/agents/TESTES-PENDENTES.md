@@ -15,6 +15,7 @@ Conferiu? Apague a linha aqui e no BACKLOG. Deu errado? Abra um `B-n` no BACKLOG
 - B-45: vender um avião com pane aberta: `AircraftDefects` fica sem linhas dele; na 1ª abertura as 8 órfãs do banco real somem.
 
 **Mercado**
+- MERCADO-TIER (23/12): nos anúncios NPC novos, ~25 % em Tier 1, ~35 % em Tier 2 e ~40 % em Tier 3; os que já tinham aeroporto não mudam.
 - MERCADO-BASE (23/12): com base inicial no Brasil, ~40 % dos anúncios NPC novos saem no Brasil, ~20 % na América do Sul (sem BR) e ~40 % no resto do mundo; mudar a posição atual do piloto não altera essa preferência; CAP-4 continua só no Brasil.
 - MERCADO-MUNDO (23/12): anúncios em vários países, com cidade no cartão e aeroporto e distância na ficha; busca por cidade, país ou ICAO e ordem "MAIS PRÓXIMAS"; o avião comprado fica no aeroporto do anúncio. Hangar › `Matrícula`: troca por uma sorteada do país onde o avião está; recusa se a atual já for de lá. O diálogo mostra a taxa (C152 US$ 560), que sai do saldo e aparece no extrato como "Certificação" (MATRICULA-TAXA).
 - UI-MERCADO (23/12): imagem maior e ficha da aeronave inteiras também em janela estreita.
