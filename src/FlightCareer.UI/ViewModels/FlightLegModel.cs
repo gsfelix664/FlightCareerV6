@@ -51,21 +51,12 @@ namespace FlightCareer.UI.ViewModels
         partial void OnIsLocalChanged(bool value) => OnPropertyChanged(nameof(RouteDisplay));
 
         public string MtowBarColor => IsOverweight ? "#FF3D00" : (MtowPercent > 85 ? "#FFB300" : "#00E676");
-        public string DestinationDisplay
-        {
-            get
-            {
-                if (!string.IsNullOrEmpty(DestinationMsfsIdent) && !string.Equals(DestinationICAO, DestinationMsfsIdent, StringComparison.OrdinalIgnoreCase))
-                    return $"{DestinationICAO} (MSFS: {DestinationMsfsIdent})";
-
-                return MissionDisplayItem.MsfsIcaoAliases.TryGetValue(DestinationICAO, out var alias)
-                    ? $"{DestinationICAO} (MSFS: {alias})"
-                    : DestinationICAO;
-            }
-        }
+        /// <summary>Código do destino como aparece no simulador.</summary>
+        public string DestinationDisplay => string.IsNullOrWhiteSpace(DestinationMsfsIdent) ? DestinationICAO : DestinationMsfsIdent;
+        public string OriginDisplay => string.IsNullOrWhiteSpace(OriginMsfsIdent) ? OriginICAO : OriginMsfsIdent;
         public string RouteDisplay => IsTglOrLocal
-            ? $"{OriginICAO} ➔ {DestinationDisplay} ({(HasOverflyArea ? "ÁREA + TGL" : "TGL")})"
-            : (IsLocal ? $"{OriginICAO} ➔ {DestinationDisplay} (LOCAL)" : $"{OriginICAO} ➔ {DestinationDisplay}");
+            ? $"{OriginDisplay} ➔ {DestinationDisplay} ({(HasOverflyArea ? "ÁREA + TGL" : "TGL")})"
+            : (IsLocal ? $"{OriginDisplay} ➔ {DestinationDisplay} (LOCAL)" : $"{OriginDisplay} ➔ {DestinationDisplay}");
         public string DistanceDisplay => $"{DistanceNM:N0} NM";
         public string PayloadDisplay => $"{LegPayloadLbs:N0} LBS";
         public string MtowPercentDisplay => $"{MtowPercent:F0}% MTOW";

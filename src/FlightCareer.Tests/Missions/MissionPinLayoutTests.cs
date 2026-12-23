@@ -220,5 +220,23 @@ namespace FlightCareer.Tests.Missions
             };
             Assert.Equal("SDAI ➔ SBJD", MissionPinLayout.RouteDisplay(m));
         }
+
+        [Theory]
+        [InlineData(null, "SBCA")]
+        [InlineData("", "SBCA")]
+        [InlineData("SBCA", "SBCA")]
+        [InlineData("SSXX", "SSXX")]
+        public void RouteDisplay_DestinoUsaSoOCodigoDoSimulador(string? simIdent, string expected)
+        {
+            var m = new Mission
+            {
+                SubId = "malotes",
+                OriginICAO = "SBMT",
+                DestinationICAO = "SBCA",
+                DestinationMsfsIdent = simIdent
+            };
+            Assert.Equal($"SBMT ➔ {expected}", MissionPinLayout.RouteDisplay(m));
+            Assert.Equal(expected, m.DestinationDisplayIdent);
+        }
     }
 }
