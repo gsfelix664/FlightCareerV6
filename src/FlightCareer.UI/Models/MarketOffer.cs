@@ -23,6 +23,13 @@ namespace FlightCareer.UI.Models
         public double TboHours { get; set; } = 500;
         public string StructuralIncidentHistory { get; set; } = "Sem histórico de incidentes estruturais";
         public string CategoryBadge { get; set; } = "Monomotor Pistão";
+        /// <summary>Onde o avião está e fica depois da compra: "Cidade/UF, país".</summary>
+        public string Location { get; set; } = "—";
+        public string LocationIdent { get; set; } = "—";
+        /// <summary>Distância até o piloto; nulo sem posição conhecida.</summary>
+        public double? DistanceNm { get; set; }
+        public string AirportText => DistanceNm is double nm ? $"{LocationIdent} · {nm:N0} NM" : LocationIdent;
+        public string Manufacturer => FlightCareer.Domain.Economy.AircraftManufacturers.Resolve(BaseType?.Model);
 
         public double AverageCondition => (EngineCondition + TiresCondition + AirframeCondition + AvionicsCondition) / 4.0;
         public double EstimatedPostBuyCost => Math.Round(Math.Max(0, (100 - AverageCondition) * 120.0), 2);

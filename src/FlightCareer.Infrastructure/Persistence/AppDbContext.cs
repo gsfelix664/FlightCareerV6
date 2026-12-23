@@ -294,6 +294,7 @@ namespace FlightCareer.Infrastructure.Persistence
                 );",
                 "CREATE INDEX IF NOT EXISTS IX_MarketListings_IsSold ON MarketListings(IsSold);",
                 "CREATE INDEX IF NOT EXISTS IX_MarketListings_IsPlayerOwned ON MarketListings(IsPlayerOwned);",
+                "ALTER TABLE MarketListings ADD COLUMN LocationICAO TEXT NULL;",
 
                 // Barras de saúde por componente (motor, óleo, ignição/seção quente, elétrico, trem, pneus, freios, célula)
                 @"CREATE TABLE IF NOT EXISTS AircraftComponents (

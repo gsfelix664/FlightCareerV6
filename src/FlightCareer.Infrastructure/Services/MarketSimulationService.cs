@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using FlightCareer.Application.DTOs;
 using FlightCareer.Application.Interfaces;
 using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Economy;
@@ -19,6 +20,7 @@ namespace FlightCareer.Infrastructure.Services
         private readonly PartMigrationService? _partMigrationService;
         private readonly IClock _clock;
         private readonly IRandomSource _random;
+        private readonly AirportRegionLookup _regions = new();
         private static readonly SemaphoreSlim _simulationLock = new(1, 1);
 
         public MarketSimulationService(
@@ -360,6 +362,77 @@ namespace FlightCareer.Infrastructure.Services
                 .ToListAsync();
         }
 
+        public async Task<Dictionary<Guid, ListingLocation>> GetListingLocationsAsync(IReadOnlyCollection<MarketListing> listings)
+        {
+            await AssignNpcLocationsAsync(listings);
+
+            // Avião do piloto: vale onde ele está agora, não onde estava ao ser anunciado
+            var playerIds = listings.Where(l => l.PlayerAircraftId != null).Select(l => l.PlayerAircraftId!.Value).ToList();
+            var playerLocations = await _context.PilotAircrafts.AsNoTracking()
+                .Where(a => playerIds.Contains(a.Id))
+                .ToDictionaryAsync(a => a.Id, a => a.CurrentLocationICAO);
+
+            var icaoByListing = new Dictionary<Guid, string>();
+            foreach (var listing in listings)
+            {
+                string? icao = listing.PlayerAircraftId is Guid id ? playerLocations.GetValueOrDefault(id) : listing.LocationICAO;
+                if (!string.IsNullOrWhiteSpace(icao)) icaoByListing[listing.Id] = icao;
+            }
+
+            var icaos = icaoByListing.Values.Distinct().ToList();
+            var airports = (await _context.Airports.AsNoTracking().Where(a => icaos.Contains(a.ICAO)).ToListAsync())
+                .DistinctBy(a => a.ICAO, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(a => a.ICAO, StringComparer.OrdinalIgnoreCase);
+            var texts = await _regions.DescribeAsync(airports.Values);
+
+            return icaoByListing
+                .Where(p => airports.ContainsKey(p.Value))
+                .ToDictionary(p => p.Key, p =>
+                {
+                    var airport = airports[p.Value];
+                    return new ListingLocation(airport.ICAO, airport.DisplayIdent, texts[airport.ICAO], airport.Latitude, airport.Longitude);
+                });
+        }
+
+        /// <summary>
+        /// Dá um aeroporto fixo, e a matrícula do país dele, aos anúncios do mercado que ainda não têm
+        /// (novos e os de antes da coluna). O país sai pelo peso de aircraft_registrations.json, entre os que têm pista para o modelo.
+        /// </summary>
+        private async Task AssignNpcLocationsAsync(IReadOnlyCollection<MarketListing> listings)
+        {
+            var pending = listings.Where(l => !l.IsPlayerOwned && string.IsNullOrEmpty(l.LocationICAO)).ToList();
+            if (pending.Count == 0) return;
+
+            var registrations = AircraftRegistrations.Default;
+            var countries = registrations.Countries.Select(c => c.Country).ToList();
+
+            // CsvType preenchido = posição conferida com o airports.csv, de onde sai o estado
+            var airports = await _context.Airports.AsNoTracking()
+                .Where(a => a.IsInSimulator && !a.IsMilitary && a.Tier <= 3 && a.City != "" && countries.Contains(a.Country)
+                    && (a.CsvType == "small_airport" || a.CsvType == "medium_airport" || a.CsvType == "large_airport"))
+                .OrderBy(a => a.ICAO)
+                .Select(a => new { a.ICAO, a.Country, a.LongestRunwayFt })
+                .ToListAsync();
+            if (airports.Count == 0) return;
+
+            int longest = airports.Max(a => a.LongestRunwayFt);
+            foreach (var listing in pending)
+            {
+                int needed = Math.Min(listing.AircraftType?.MinRunwayLength ?? 0, longest);
+                var suitable = airports.Where(a => a.LongestRunwayFt >= needed).ToLookup(a => a.Country);
+
+                string? home = registrations.CountryOfModel(listing.AircraftType?.Model);
+                var available = home != null && suitable.Contains(home) ? new[] { home } : suitable.Select(g => g.Key);
+                var country = registrations.Pick(available, _random);
+                if (country == null) continue;
+
+                var options = suitable[country.Country].ToList();
+                listing.LocationICAO = options[NextInt(0, options.Count)].ICAO;
+                listing.Prefix = await AircraftReRegistration.NewPrefixAsync(_context, country, _random);
+            }
+            await _context.SaveChangesAsync();
+        }
+
         public async Task<List<MarketListing>> GetPlayerActiveListingsAsync(string pilotName)
         {
             var pilot = await _context.Pilots.FirstOrDefaultAsync(p => p.Name == pilotName);
@@ -413,7 +486,12 @@ namespace FlightCareer.Infrastructure.Services
                 // 1. Deduzir saldo
                 pilot.Balance -= listing.AskingPrice;
 
-                // 2. Criar e adicionar aeronave ao hangar do comprador
+                // 2. Criar e adicionar aeronave ao hangar do comprador. Ela fica onde foi vendida: o piloto vai até lá buscar
+                string? sellerLocation = listing.PlayerAircraftId is Guid soldAircraftId
+                    ? await _context.PilotAircrafts.Where(a => a.Id == soldAircraftId).Select(a => a.CurrentLocationICAO).FirstOrDefaultAsync()
+                    : listing.LocationICAO;
+                string location = string.IsNullOrWhiteSpace(sellerLocation) ? pilot.CurrentAirportICAO : sellerLocation;
+
                 var newAircraft = new PilotAircraft
                 {
                     Id = Guid.NewGuid(),
@@ -429,7 +507,7 @@ namespace FlightCareer.Infrastructure.Services
                     CurrentAirframeHours = listing.AirframeHours,
                     LandingsCount = (int)Math.Round(listing.AirframeHours),
                     FuelAmount = listing.FuelAmount,
-                    CurrentLocationICAO = pilot.CurrentAirportICAO,
+                    CurrentLocationICAO = location,
                     EngineTboRemainingHours = Math.Max(25.0, listing.TboHours - listing.TsmoHours),
                     InsurancePlanId = FlightCareer.Domain.Economy.InsurancePolicy.BasicPlanId,
                     InsuranceExpirationDate = pilot.CareerClockUtc.AddDays(FlightCareer.Domain.Economy.InsuranceRules.Default.TermDays)
@@ -525,7 +603,8 @@ namespace FlightCareer.Infrastructure.Services
 
                 await _context.SaveChangesAsync();
 
-                return (true, $"Aeronave {listing.Prefix} adquirida com sucesso por ${listing.AskingPrice:N2}!", newAircraft);
+                string ident = (await _context.Airports.AsNoTracking().FirstOrDefaultAsync(a => a.ICAO == location))?.DisplayIdent ?? location;
+                return (true, $"Aeronave {listing.Prefix} adquirida por ${listing.AskingPrice:N2}. Ela está em {ident}: no Hangar, defina-a para despacho para ir até lá.", newAircraft);
             }
             finally
             {

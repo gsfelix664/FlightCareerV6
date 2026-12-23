@@ -475,6 +475,10 @@
                                         Content="✈ TRANSLADO"
                                         Command="{Binding DataContext.OpenFerryWindowCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                         ToolTip="Planejar voo de translado para reposicionar a aeronave"/>
+                                <Button Style="{StaticResource HgSecondary}" Margin="0,0,6,0" Padding="10,6"
+                                        Content="MATRÍCULA"
+                                        Command="{Binding DataContext.ChangeRegistrationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        ToolTip="Trocar por uma matrícula sorteada do país onde a aeronave está"/>
                                 <Button Command="{Binding DataContext.SetActiveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
                                     <Button.Style>
                                         <Style TargetType="Button" BasedOn="{StaticResource HgPrimary}">

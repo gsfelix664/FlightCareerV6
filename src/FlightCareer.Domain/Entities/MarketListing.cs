@@ -30,5 +30,7 @@ namespace FlightCareer.Domain.Entities
         public Guid? PlayerAircraftId { get; set; }
         public Guid? PilotId { get; set; }
         public string CategoryBadge { get; set; } = string.Empty;
+        /// <summary>Aeroporto onde o avião à venda está e fica depois da compra (só anúncios do mercado; o do piloto usa a posição real do avião).</summary>
+        public string? LocationICAO { get; set; }
     }
 }
