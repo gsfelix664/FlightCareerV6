@@ -270,34 +270,6 @@ namespace FlightCareer.Tests.Components
         }
 
         [Fact]
-        public void DefectText_DefectsPanelTitle_TresCasos()
-        {
-            Assert.Equal("INSPEÇÕES PENDENTES", DefectText.DefectsPanelTitle(hasFaults: false, hasInspections: true));
-            Assert.Equal("PANES EM ABERTO", DefectText.DefectsPanelTitle(hasFaults: true, hasInspections: false));
-            Assert.Equal("PANES E INSPEÇÕES", DefectText.DefectsPanelTitle(hasFaults: true, hasInspections: true));
-
-            var brokenFlap = new AircraftPart
-            {
-                Id = Guid.NewGuid(),
-                PartId = "airframe.flaps",
-                IsBroken = true
-            };
-            var onlyInspection = new AircraftDefect { Code = "HARD_LANDING_INSPECTION" };
-            var inspectionWithBrokenPart = new AircraftDefect
-            {
-                Code = "FLAP_OVERSPEED_INSPECTION",
-                Cause = NativeWearFailureMap.CauseFor(5, "Flaps")
-            };
-            var standardDefect = new AircraftDefect { Code = DefectCatalog.EngineFailure };
-            var parts = new[] { brokenFlap };
-
-            Assert.Equal("INSPEÇÕES PENDENTES", DefectText.DefectsPanelTitle(new[] { onlyInspection }, parts));
-            Assert.Equal("PANES EM ABERTO", DefectText.DefectsPanelTitle(new[] { standardDefect }, parts));
-            Assert.Equal("PANES EM ABERTO", DefectText.DefectsPanelTitle(new[] { inspectionWithBrokenPart }, parts));
-            Assert.Equal("PANES E INSPEÇÕES", DefectText.DefectsPanelTitle(new[] { onlyInspection, standardDefect }, parts));
-        }
-
-        [Fact]
         public void InspectionTexts_CobreTodosOsCodigosDasRegras()
         {
             var catalog = WearRuleCatalog.LoadDefault();

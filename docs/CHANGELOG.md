@@ -4579,6 +4579,43 @@
 - Mercado: cidade no cartão, aeroporto e distância na ficha, busca por cidade, país ou ICAO e ordem "MAIS PRÓXIMAS".
 - Conferido com cópia do banco real: 97 anúncios em 31 países, 30 nos EUA e 10 no Brasil. Não testado no app aberto nem no MSFS.
 
+## 2026-12-22 - Regra de decisão do Hangar e textos em horas do jogo (HANGAR-UX-1) (Gemini)
+
+- Criado `Domain/Parts/HangarDecision.cs` (`HangarVerdict`, `HangarActionPriority`, `HangarActionKind`, records e `HangarDecisionPlanner.Build`) consolidando panes, peças (sem duplicar peça ligada a pane), componentes clássicos, revisões (fundindo motivos por serviço), seguro e perda total em um único veredito e lista priorizada de ações.
+- Atualizados textos para exibir apenas horas do jogo (sem "vida real"): `MaintenanceBar` (`Óleo e filtros`, `Inspeção anual`, `Ignição`, `Retífica do motor`, `faltam X h` / `vencida`, mantendo a barra de óleo crescente), `PartInspectionFlags.LifeNote` e `PartHangarView.GroupLifeInfo`.
+- Acrescentados `PartInspectionScope.ServiceName`/`ServiceReach` e `HangarZoneSummary.CountsLabel`. `src/FlightCareer.UI` não foi alterado.
+- Criado `HangarDecisionTests` (14 testes) e atualizados `MaintenanceBarTests`, `PartInspectionFlagsTests`, `PartDisplayStateTests`, `PartHangarViewTests`, `PartHealthBandsAndFailuresTests` e `HangarZonesTests` (2355/2355 aprovados). Não testado no app nem no MSFS.
+
+## 2026-12-22 - ViewModels e coluna central do Hangar (HANGAR-UX-2) (Gemini)
+
+- Criado `UI/ViewModels/HangarActionRowViewModel.cs` (`Item`, `Title`, `Detail`, `Tooltip`, `PriorityLabel`, `PriorityBrush`, `ButtonText` com `grátis` para walkaround e preço final com dificuldade nos demais).
+- `ComponentRowViewModel.cs` (`PartRowViewModel`): passa a guardar `ReplaceCost`.
+- `HangarZoneViewModel.cs`: adicionados `StateSummaryText` (`HangarZoneSummary.CountsLabel`; modo clássico `{n} em atenção` / `em bom estado`) e `InspectionServices` (`HangarZoneInspectionServiceViewModel`, um botão por serviço de inspeção com peças incertas na área).
+- `PilotAircraftWrapper.cs`: decisão unificada `HangarDecision Decision` via `RebuildDecision()` (chamado em `UpdateReplacementPlans`, `SetOpenDefects`, `Refresh`, `CareerClock` e `OnSelectedPlanIdChanged`), `Actions`, `VisibleActions` (4 iniciais + `ToggleActionsCommand`), `MainAction`, `CertaintyText`, `PartsLine`, `StatusText`/`StatusBadgeText`/`StatusDetail`/`StatusBrush`/`IsCrashed` derivados da decisão e `ShowTopRepairAllButton` exigindo 2 ou mais ações de reparo/troca. Propriedades legadas preservadas para a limpeza de HANGAR-UX-3. Adicionados tooltips de horas reais e alcance às barras de revisão.
+- `HangarViewModel.cs`: adicionados `RunActionCommand` e `RunInspectionCommand` (substituindo `InspectPartCommand`), `ReadyCountText`/`MaintenanceCountText` baseados no veredito (`CanFly`/`CanFlyWithRemarks`) e reset de `ShowAllActions` ao trocar de aeronave.
+- `HangarZonePanel.xaml(.cs)`: `RunInspectionCommand`, botão `‹ Áreas` (`Voltar às áreas (Esc)`), bloco de serviços de inspeção no topo, remoção do botão `"Inspecionar"` por linha de peça e dica explicativa em `LifeNote`.
+- `HangarView.xaml(.cs)`: coluna central refeita com cartão de decisão (borda na cor do status, ação principal responsiva sem corte a 420 px, `Ficha técnica` recolhida por padrão sem siglas), cartão `O que fazer`, painel `Áreas do avião` ao lado do diagrama e faixa `Revisões` sempre visível abaixo do diagrama (`Walkaround · grátis` + 4 barras com `UniformGrid Rows="1"`). `DebugOverlayWindow.xaml` linha 1142 atualizada para `StatusBadgeText`. Colunas laterais intocadas.
+- Build com 0 erros e 2359/2359 testes aprovados (incluindo TipografiaTests). Não testado no app nem no MSFS.
+
+## 2026-12-23 - Colunas laterais, responsividade e limpeza do Hangar (HANGAR-UX-3) (Gemini)
+
+- Colunas laterais de `HangarView.xaml`: grade principal alterada para `24* | 12 | 50* | 12 | 26*` (`MinWidth` 230 / 400 / 250). Esquerda com `Frota ({n})`, data da carreira na linha de baixo, chips `PODEM VOAR`, `PARADAS` e `SALDO` (reorganizados em 2 linhas abaixo de 228 px úteis), cards com `StatusBadgeText`, `Célula`, `Combustível` e botão `+ Comprar aeronave (Mercado)`. Direita com cartões em caixa normal: `Combustível` (sempre aberto, `Nos tanques`, `Planejado / máx.`, `Nada a abastecer` / `Abastecer +n gal (+n lb)` com botão empilhado), `Seguro` (recolhível, `Ativo, {n} dia(s)` / `Vencido`, cabeçalho `*`/`Auto` sem sobreposição), `Custo por hora` (cartão próprio recolhível, sem sigla DOC) e `Configuração da cabine` (empilhado, `passageiros`).
+- `HangarViewModel.cs`: adicionadas `IsInsuranceExpanded` e `IsCostsExpanded` (padrão `false`, em memória); `IsInsuranceExpanded` passa a `true` ao selecionar avião sem seguro ativo.
+- Responsividade da coluna central e do painel de zona (`HangarView.xaml(.cs)` e `HangarZonePanel.xaml(.cs)`): diagrama e `Áreas do avião` / `HangarZonePanel` empilham abaixo de 700 px úteis (diagrama com `MaxWidth` 420, áreas em 2 colunas via `AreasColumns`, `ZonePanel.Height = 420`); `HangarZonePanel` desce o botão de ação abaixo do texto quando o nome tem menos de 160 px livres; faixa `Revisões` usa 2 colunas abaixo de 560 px úteis e `TextWrapping="NoWrap"` no `ValueText`.
+- Limpeza: removidos `DefectRowViewModel.cs`, `DefectText.DefectsPanelTitle`, `PartInspectionScope.RequiredInspectionLabel`/`SourceTooltip`, `HangarPalette.ForStatus`, `PartRowViewModel.RequiredInspectionText`, `AircraftStatusLevel`, `AircraftStatus`, `AircraftStatusEvaluator.Evaluate` (mantido `IsDestroyed`) e propriedades legadas em `PilotAircraftWrapper` (mantida `PartsConditionSummaryText` do HUD). Atualizados `DefectTextTests`, `PartHangarViewTests` e `MaintenanceTests` (adicionado `IsDestroyed_so_quando_motor_e_celula_zerados`), além de `docs/sistemas/manutencao-hangar.md`.
+- Build com 0 erros e 2356/2356 testes aprovados. Não testado no app nem no MSFS.
+
+## 2026-12-23 - Revisão da UX do Hangar e documentação de passagem (HANGAR-UX) (Claude)
+
+- Revisão das três tarefas com imagens geradas da tela (924 a 2284 px, nove situações do avião e hangar vazio). Ajustes: o motivo do veredito diz o problema da peça, barra do óleo no sentido das outras, chips e textos inteiros na janela padrão, seguro recolhido sem repetição, divisor fora do texto no hangar vazio.
+- `HANDOFF.md` reescrito em linhas curtas. A lista "Conferir no voo" foi inteira para `docs/agents/TESTES-PENDENTES.md`, separada em "só no app" e "no MSFS"; as notas do piloto de teste foram para `COMANDOS.md`.
+- `AGENTS.md` § 3: os filtros de build e teste pegam também a saída em inglês do `dotnet`.
+- Não conferido com o app aberto (cliques, dicas, HUD) nem no MSFS.
+
+## 2026-12-23 - Taxa na troca de matrícula (MATRICULA-TAXA) (Claude)
+
+- Decisão do usuário: a troca de matrícula no Hangar é paga. Valor proposto (estimativa): US$ 500 + 0,1 % do preço do modelo novo (C152 US$ 560, King Air US$ 8.400), em `aircraft_registrations.json` › `changeFee`.
+- O diálogo mostra a taxa; sem saldo, a troca é recusada. Sai no extrato como "Certificação". Teste em `MarketOfferDetailsTests`. Não testado no app aberto.
 
 ## 2026-12-23 - Mercado vivo, etapa 1 (MERCADO-VIVO-1) (Gemini)
 

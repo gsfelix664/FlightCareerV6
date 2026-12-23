@@ -41,6 +41,12 @@ namespace FlightCareer.Domain.Economy
             Math.Clamp((int)(random.NextDouble() * count), 0, count - 1);
     }
 
+    /// <summary>Taxa da troca de matrícula, em US$: valor fixo mais um percentual do preço do modelo novo.</summary>
+    public sealed record RegistrationFee(double Base, double NewPricePercent)
+    {
+        public double For(double newPrice) => Math.Round(Base + Math.Max(0, newPrice) * NewPricePercent / 100.0);
+    }
+
     /// <summary>Matrículas por país e distribuição dos anúncios do Mercado (<c>aircraft_registrations.json</c>).</summary>
     public sealed class AircraftRegistrations
     {
@@ -50,11 +56,15 @@ namespace FlightCareer.Domain.Economy
         private readonly Dictionary<string, RegistrationCountry> _byCountry;
         private readonly Dictionary<string, string> _modelCountries;
 
-        public AircraftRegistrations(IEnumerable<RegistrationCountry> countries, IReadOnlyDictionary<string, string>? modelCountries = null)
+        public AircraftRegistrations(IEnumerable<RegistrationCountry> countries, IReadOnlyDictionary<string, string>? modelCountries = null,
+            RegistrationFee? changeFee = null)
         {
+            ChangeFee = changeFee ?? new RegistrationFee(500, 0.1);
             _byCountry = countries.ToDictionary(c => c.Country, StringComparer.OrdinalIgnoreCase);
             _modelCountries = new(modelCountries ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
         }
+
+        public RegistrationFee ChangeFee { get; }
 
         public IReadOnlyCollection<RegistrationCountry> Countries => _byCountry.Values;
 
@@ -80,7 +90,7 @@ namespace FlightCareer.Domain.Economy
         {
             var dto = JsonSerializer.Deserialize<Dto>(json, new JsonSerializerOptions { PropertyNameCaseInsensitive = true })
                 ?? throw new JsonException("aircraft_registrations.json vazio");
-            return new AircraftRegistrations(dto.Countries, dto.ModelCountries);
+            return new AircraftRegistrations(dto.Countries, dto.ModelCountries, dto.ChangeFee);
         }
 
         private static AircraftRegistrations Load()
@@ -108,6 +118,6 @@ namespace FlightCareer.Domain.Economy
             });
         }
 
-        private sealed record Dto(List<RegistrationCountry> Countries, Dictionary<string, string>? ModelCountries);
+        private sealed record Dto(List<RegistrationCountry> Countries, Dictionary<string, string>? ModelCountries, RegistrationFee? ChangeFee);
     }
 }

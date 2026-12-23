@@ -310,6 +310,40 @@ namespace FlightCareer.Domain.Parts
             PartDisplayState.Green => "Íntegra",
             _ => "Não inspecionada"
         };
+
+        public static string CountsLabel(IReadOnlyDictionary<PartDisplayState, int>? counts)
+        {
+            if (counts == null) return "em bom estado";
+
+            int Get(PartDisplayState state) => counts.TryGetValue(state, out int n) ? n : 0;
+            var items = new List<string>();
+
+            int broken = Get(PartDisplayState.Broken);
+            if (broken > 0)
+            {
+                items.Add(broken == 1 ? "1 quebrada" : $"{broken} quebradas");
+            }
+
+            int red = Get(PartDisplayState.Red);
+            if (red > 0)
+            {
+                items.Add(red == 1 ? "1 crítica" : $"{red} críticas");
+            }
+
+            int yellow = Get(PartDisplayState.Yellow);
+            if (yellow > 0)
+            {
+                items.Add($"{yellow} em atenção");
+            }
+
+            int uncertain = Get(PartDisplayState.Uncertain);
+            if (uncertain > 0)
+            {
+                items.Add($"{uncertain} sem inspeção recente");
+            }
+
+            return items.Count == 0 ? "em bom estado" : string.Join(" · ", items);
+        }
     }
 
     /// <summary>Ordenação de estados das peças na zona: piores primeiro, empate alfabético por nome.</summary>

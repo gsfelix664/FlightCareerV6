@@ -31,16 +31,6 @@ namespace FlightCareer.UI.ViewModels
         public static SolidColorBrush ForHealth(double value) =>
             value < 20 ? Red : value < 40 ? Amber : Green;
 
-        public static SolidColorBrush ForStatus(AircraftStatusLevel level) => level switch
-        {
-            AircraftStatusLevel.Ready => Green,
-            AircraftStatusLevel.MaintenanceDue => Cyan,
-            AircraftStatusLevel.Attention => Amber,
-            AircraftStatusLevel.FailureRisk => Red,
-            AircraftStatusLevel.Interdicted => Red,
-            _ => Muted
-        };
-
         public static SolidColorBrush ForBand(PartKnownBand band) => band switch
         {
             PartKnownBand.Broken => Red,
@@ -345,7 +335,6 @@ namespace FlightCareer.UI.ViewModels
         public bool IsUninspectedHidden => !Part.IsBroken && (!Part.KnownHealth.HasValue || !Part.KnownAtAirframeHours.HasValue);
 
         public HangarInspectionKind SourceInspectionKind => PartInspectionScope.CheapestRevealingInspection(Def, _componentKind);
-        public string RequiredInspectionText => PartInspectionScope.RequiredInspectionLabel(SourceInspectionKind);
         public string? StaleAgeText => PartHangarView.StaleAgeText(Display);
         public bool HasStaleAge => !string.IsNullOrEmpty(StaleAgeText);
 
@@ -364,14 +353,21 @@ namespace FlightCareer.UI.ViewModels
         };
 
         public string ReplaceText { get; }
+        public double ReplaceCost { get; }
         public IRelayCommand<PartRowViewModel>? ReplaceCommand { get; }
 
-        public PartRowViewModel(PartHangarRow row, string replaceText, IRelayCommand<PartRowViewModel>? replaceCommand = null, ComponentKind? componentKind = null)
+        public PartRowViewModel(
+            PartHangarRow row,
+            string replaceText,
+            IRelayCommand<PartRowViewModel>? replaceCommand = null,
+            ComponentKind? componentKind = null,
+            double replaceCost = 0.0)
         {
             Row = row ?? throw new ArgumentNullException(nameof(row));
             ReplaceText = replaceText;
             ReplaceCommand = replaceCommand;
             _componentKind = componentKind;
+            ReplaceCost = replaceCost;
         }
     }
 }

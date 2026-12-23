@@ -33,6 +33,21 @@ namespace FlightCareer.UI.ViewModels
         }
     }
 
+    /// <summary>Serviço de inspeção oferecido no topo do painel da zona para revelar peças incertas.</summary>
+    public sealed class HangarZoneInspectionServiceViewModel
+    {
+        public HangarInspectionKind Kind { get; }
+        public string ButtonText { get; }
+        public string Detail { get; }
+
+        public HangarZoneInspectionServiceViewModel(HangarInspectionKind kind, string buttonText, string detail)
+        {
+            Kind = kind;
+            ButtonText = buttonText;
+            Detail = detail;
+        }
+    }
+
     /// <summary>ViewModel de uma zona clicável do diagrama do Hangar e do painel lateral.</summary>
     public partial class HangarZoneViewModel : ObservableObject
     {
@@ -59,6 +74,7 @@ namespace FlightCareer.UI.ViewModels
         public string AutomationName { get; private set; } = string.Empty;
         public int TotalPartsCount { get; private set; }
         public string PartsCountText { get; private set; } = string.Empty;
+        public string StateSummaryText { get; private set; } = "em bom estado";
 
         [ObservableProperty]
         [NotifyPropertyChangedFor(nameof(ShouldPulse))]
@@ -72,10 +88,12 @@ namespace FlightCareer.UI.ViewModels
 
         public bool ShouldPulse => IsCritical && !IsSelected;
 
+        public ObservableCollection<HangarZoneInspectionServiceViewModel> InspectionServices { get; } = new();
         public ObservableCollection<HangarZoneSectionViewModel> ProblemSections { get; } = new();
         public ObservableCollection<PartRowViewModel> GoodParts { get; } = new();
         public ObservableCollection<ComponentRowViewModel> ClassicRows { get; } = new();
 
+        public bool HasInspectionServices => InspectionServices.Count > 0;
         public bool HasProblemSections => ProblemSections.Count > 0;
         public bool HasGoodParts => GoodParts.Count > 0;
         public bool HasClassicRows => ClassicRows.Count > 0;
@@ -119,7 +137,9 @@ namespace FlightCareer.UI.ViewModels
             string displayName,
             IReadOnlyList<(ComponentRowViewModel CategoryRow, PartRowViewModel PartRow)> items,
             PartReplacementPlan? repairPlan,
-            DifficultyEconomy economy)
+            DifficultyEconomy economy,
+            double oilCost = 0.0,
+            double annualCost = 0.0)
         {
             Name = displayName;
             _economy = economy;
@@ -129,6 +149,7 @@ namespace FlightCareer.UI.ViewModels
             _allParts.Clear();
             _allParts.AddRange(items.Select(x => x.PartRow));
 
+            InspectionServices.Clear();
             ClassicRows.Clear();
             ProblemSections.Clear();
             GoodParts.Clear();
@@ -141,10 +162,27 @@ namespace FlightCareer.UI.ViewModels
             IsCritical = WorstState is PartDisplayState.Broken or PartDisplayState.Red;
             TotalPartsCount = _allParts.Count;
             PartsCountText = TotalPartsCount == 1 ? "1 peça" : $"{TotalPartsCount} peças";
+            StateSummaryText = HangarZoneSummary.CountsLabel(counts);
 
             string countsText = HangarPalette.CountsText(counts);
             Tooltip = !string.IsNullOrEmpty(countsText) ? $"{Name} · {countsText}" : Name;
             AutomationName = $"{Name} — {HangarZoneSummary.StateLabel(WorstState)}";
+
+            foreach (var group in _allParts
+                .Where(p => p.DisplayState == PartDisplayState.Uncertain && p.SourceInspectionKind != HangarInspectionKind.None)
+                .GroupBy(p => p.SourceInspectionKind)
+                .OrderBy(g => (int)g.Key))
+            {
+                var kind = group.Key;
+                int count = group.Count();
+                string serviceName = PartInspectionScope.ServiceName(kind);
+                string buttonText = kind == HangarInspectionKind.Walkaround
+                    ? $"{serviceName} · grátis"
+                    : $"{serviceName} · {economy.ApplyCost(kind == HangarInspectionKind.OilChange ? oilCost : annualCost):C0}";
+                string pecas = count == 1 ? "peça" : "peças";
+                string detail = $"Mostra {count} {pecas} desta área. Verifica: {PartInspectionScope.ServiceReach(kind)}.";
+                InspectionServices.Add(new HangarZoneInspectionServiceViewModel(kind, buttonText, detail));
+            }
 
             var sections = new List<HangarZoneSectionViewModel>();
             foreach (var group in items.GroupBy(x => x.CategoryRow.CategoryId ?? x.CategoryRow.Name, StringComparer.OrdinalIgnoreCase))
@@ -193,6 +231,7 @@ namespace FlightCareer.UI.ViewModels
             IsPartsDriven = false;
             RepairPlan = null;
             _allParts.Clear();
+            InspectionServices.Clear();
             ProblemSections.Clear();
             GoodParts.Clear();
             ClassicRows.Clear();
@@ -219,6 +258,7 @@ namespace FlightCareer.UI.ViewModels
             IsCritical = WorstState == PartDisplayState.Red;
             TotalPartsCount = ordered.Count;
             PartsCountText = TotalPartsCount == 1 ? "1 componente" : $"{TotalPartsCount} componentes";
+            StateSummaryText = problems > 0 ? $"{problems} em atenção" : "em bom estado";
 
             Tooltip = ordered.Count > 0
                 ? $"{Name} · pior {worstMid:F0}%"
@@ -247,6 +287,8 @@ namespace FlightCareer.UI.ViewModels
             OnPropertyChanged(nameof(AutomationName));
             OnPropertyChanged(nameof(TotalPartsCount));
             OnPropertyChanged(nameof(PartsCountText));
+            OnPropertyChanged(nameof(StateSummaryText));
+            OnPropertyChanged(nameof(HasInspectionServices));
             OnPropertyChanged(nameof(HasProblemSections));
             OnPropertyChanged(nameof(HasGoodParts));
             OnPropertyChanged(nameof(HasClassicRows));

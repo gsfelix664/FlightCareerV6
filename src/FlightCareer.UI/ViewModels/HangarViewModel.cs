@@ -45,6 +45,8 @@ namespace FlightCareer.UI.ViewModels
         [NotifyPropertyChangedFor(nameof(HasSelectedZone))]
         private string? _selectedZoneId;
         [ObservableProperty] private bool _isMonitoring;
+        [ObservableProperty] private bool _isInsuranceExpanded;
+        [ObservableProperty] private bool _isCostsExpanded;
         [ObservableProperty] private string _careerDateText = string.Empty;
         [ObservableProperty] private string _readyCountText = "0";
         [ObservableProperty] private string _maintenanceCountText = "0";
@@ -163,7 +165,7 @@ namespace FlightCareer.UI.ViewModels
             foreach (var w in wrapped)
                 w.SetOpenDefects(openDefects.Where(d => d.PilotAircraftId == w.Aircraft.Id).OrderBy(d => d.DetectedAtUtc));
 
-            int readyCount = wrapped.Count(w => w.StatusLevel == AircraftStatusLevel.Ready && w.IsInsured && !w.HasGroundingDefects);
+            int readyCount = wrapped.Count(w => w.Decision.Verdict is HangarVerdict.CanFly or HangarVerdict.CanFlyWithRemarks);
             ReadyCountText = readyCount.ToString();
             MaintenanceCountText = (wrapped.Count - readyCount).ToString();
             BalanceText = $"{pilot.Balance:C0}";
@@ -196,6 +198,11 @@ namespace FlightCareer.UI.ViewModels
             {
                 _lastSelectedAircraftId = newId;
                 SelectedZoneId = null;
+                value.ShowAllActions = false;
+                if (!value.IsInsured)
+                {
+                    IsInsuranceExpanded = true;
+                }
             }
 
             RefreshSelectedAircraftParts();
@@ -646,10 +653,9 @@ namespace FlightCareer.UI.ViewModels
         }
 
         [RelayCommand]
-        private async Task InspectPart(PartRowViewModel? row)
+        private async Task RunInspection(HangarInspectionKind kind)
         {
-            if (row == null) return;
-            switch (row.SourceInspectionKind)
+            switch (kind)
             {
                 case HangarInspectionKind.Walkaround:
                     await Walkaround();
@@ -657,8 +663,54 @@ namespace FlightCareer.UI.ViewModels
                 case HangarInspectionKind.OilChange:
                     await Perform50hInspection();
                     break;
-                default:
+                case HangarInspectionKind.Annual:
                     await Perform100hInspection();
+                    break;
+            }
+        }
+
+        [RelayCommand]
+        private async Task RunAction(HangarActionRowViewModel? row)
+        {
+            if (row == null || SelectedAircraft == null) return;
+
+            switch (row.Item.Kind)
+            {
+                case HangarActionKind.RepairDefect:
+                    var defect = SelectedAircraft.OpenDefects.FirstOrDefault(d => d.Id == row.Item.TargetId);
+                    if (defect != null)
+                        await RepairDefectsAsync(new List<AircraftDefect> { defect });
+                    break;
+                case HangarActionKind.ReplacePart:
+                    var partRow = SelectedAircraft.Components
+                        .SelectMany(c => c.Parts)
+                        .FirstOrDefault(p => p.Part.Id == row.Item.TargetId);
+                    if (partRow != null)
+                        await ReplacePart(partRow);
+                    break;
+                case HangarActionKind.RepairComponent:
+                    var compRow = SelectedAircraft.Components
+                        .FirstOrDefault(c => c.Kind == row.Item.Component);
+                    if (compRow != null)
+                        await RepairComponent(compRow);
+                    break;
+                case HangarActionKind.Walkaround:
+                    await Walkaround();
+                    break;
+                case HangarActionKind.OilChange:
+                    await Perform50hInspection();
+                    break;
+                case HangarActionKind.AnnualInspection:
+                    await Perform100hInspection();
+                    break;
+                case HangarActionKind.IgnitionRevision:
+                    await Perform500hInspection();
+                    break;
+                case HangarActionKind.Overhaul:
+                    await PerformOverhaul();
+                    break;
+                case HangarActionKind.RenewInsurance:
+                    await BuyInsurance();
                     break;
             }
         }
@@ -1544,7 +1596,7 @@ namespace FlightCareer.UI.ViewModels
             }
 
             if (!ThemedDialog.Confirm("Trocar matrícula",
-                    $"Registrar {aircraft.Prefix} no país onde ela está ({country.Name})? A nova matrícula é sorteada e não dá para escolher nem repetir o sorteio.",
+                    $"Registrar {aircraft.Prefix} no país onde ela está ({country.Name})? A nova matrícula é sorteada e não dá para escolher nem repetir o sorteio.\n\nTaxa: {AircraftReRegistration.Fee(aircraft):C2}",
                     "Trocar", DialogKind.Info)) return;
 
             var (success, message) = await AircraftReRegistration.ApplyAsync(context, aircraft.Id, _random);

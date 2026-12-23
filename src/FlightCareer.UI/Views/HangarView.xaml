@@ -112,6 +112,7 @@
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Margin" Value="0,0,0,7"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="VerticalContentAlignment" Value="Stretch"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -253,15 +254,15 @@
 
     <Grid Background="{StaticResource HgBase}" Margin="12">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="26*" MinWidth="280"/>
+            <ColumnDefinition Width="24*" MinWidth="230"/>
             <ColumnDefinition Width="12"/>
-            <ColumnDefinition Width="44*" MinWidth="420"/>
+            <ColumnDefinition Width="50*" MinWidth="400"/>
             <ColumnDefinition Width="12"/>
-            <ColumnDefinition Width="30*" MinWidth="310"/>
+            <ColumnDefinition Width="26*" MinWidth="250"/>
         </Grid.ColumnDefinitions>
 
         <!-- =============================================================== -->
-        <!-- COLUNA ESQUERDA (26*): FROTA PRÓPRIA                            -->
+        <!-- COLUNA ESQUERDA (24*): FROTA                                    -->
         <!-- =============================================================== -->
         <Border Grid.Column="0" Background="{StaticResource HgSurface}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="10" Padding="12">
             <Grid>
@@ -273,42 +274,46 @@
 
                 <!-- Cabeçalho da frota -->
                 <StackPanel Grid.Row="0" Margin="0,0,0,10">
-                    <Grid Margin="0,0,0,8">
+                    <StackPanel Margin="0,0,0,8">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Border Width="3" Height="14" Background="{StaticResource HgCyan}" CornerRadius="1.5" Margin="0,0,8,0"/>
-                            <TextBlock Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontBody}" FontWeight="Bold">
-                                <Run Text="FROTA PRÓPRIA ("/>
+                            <TextBlock Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontBody}" FontWeight="Bold" TextWrapping="Wrap">
+                                <Run Text="Frota ("/>
                                 <Run Text="{Binding Fleet.Count, Mode=OneWay}"/>
                                 <Run Text=")"/>
                             </TextBlock>
                         </StackPanel>
-                        <TextBlock Text="{Binding CareerDateText}" HorizontalAlignment="Right" VerticalAlignment="Center"
+                        <TextBlock Text="{Binding CareerDateText}" Margin="11,3,0,0" TextWrapping="Wrap"
                                    Foreground="{StaticResource HgCyan}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}"/>
-                    </Grid>
+                    </StackPanel>
 
-                    <!-- 3 chips em mono: Prontas, Manut./AOG e Saldo -->
-                    <Grid>
+                    <!-- 3 chips: Podem voar, Paradas e Saldo -->
+                    <Grid x:Name="FleetChipsGrid" SizeChanged="FleetChipsGrid_SizeChanged">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1*"/>
-                            <ColumnDefinition Width="1.15*"/>
-                            <ColumnDefinition Width="1.35*"/>
+                            <ColumnDefinition x:Name="ChipCol0" Width="1.3*"/>
+                            <ColumnDefinition x:Name="ChipCol1" Width="1*"/>
+                            <ColumnDefinition x:Name="ChipCol2" Width="1.25*"/>
                         </Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="7" Padding="6,5" Margin="0,0,5,0">
+                        <Border x:Name="ChipReady" Grid.Row="0" Grid.Column="0" Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="7" Padding="6,5" Margin="0,0,4,0">
                             <StackPanel>
-                                <TextBlock Text="PRONTAS" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextTrimming="CharacterEllipsis" ToolTip="PRONTAS"/>
+                                <TextBlock Text="PODEM VOAR" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextWrapping="NoWrap" ToolTip="Podem voar"/>
                                 <TextBlock Text="{Binding ReadyCountText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="{StaticResource HgGreen}"/>
                             </StackPanel>
                         </Border>
-                        <Border Grid.Column="1" Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="7" Padding="6,5" Margin="0,0,5,0">
+                        <Border x:Name="ChipStopped" Grid.Row="0" Grid.Column="1" Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="7" Padding="6,5" Margin="0,0,4,0">
                             <StackPanel>
-                                <TextBlock Text="MANUT./AOG" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextTrimming="CharacterEllipsis" ToolTip="MANUT./AOG"/>
+                                <TextBlock Text="PARADAS" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextWrapping="NoWrap" ToolTip="Paradas"/>
                                 <TextBlock Text="{Binding MaintenanceCountText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="{StaticResource HgAmber}"/>
                             </StackPanel>
                         </Border>
-                        <Border Grid.Column="2" Background="{StaticResource HgSurfaceDeep}" BorderBrush="#3300E676" BorderThickness="1" CornerRadius="7" Padding="6,5">
+                        <Border x:Name="ChipBalance" Grid.Row="0" Grid.Column="2" Background="{StaticResource HgSurfaceDeep}" BorderBrush="#3300E676" BorderThickness="1" CornerRadius="7" Padding="6,5">
                             <StackPanel>
-                                <TextBlock Text="SALDO" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextTrimming="CharacterEllipsis" ToolTip="SALDO"/>
-                                <TextBlock Text="{Binding BalanceText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="{StaticResource HgGreen}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="SALDO" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextWrapping="NoWrap" ToolTip="Saldo"/>
+                                <TextBlock Text="{Binding BalanceText}" ToolTip="{Binding BalanceText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="{StaticResource HgGreen}" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
                         </Border>
                     </Grid>
@@ -336,40 +341,49 @@
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                                                    <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
                                                         <TextBlock Text="{Binding Prefix}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgMono}" FontWeight="Bold" FontSize="{StaticResource FontBody}" VerticalAlignment="Center"/>
                                                         <Border Background="#2600E5FF" BorderBrush="#6600E5FF" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center"
                                                                 Visibility="{Binding IsActive, Converter={StaticResource BooleanToVisibilityConverter}}">
                                                             <TextBlock Text="ATIVA" Foreground="{StaticResource HgCyan}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
                                                         </Border>
-                                                    </StackPanel>
+                                                    </WrapPanel>
                                                     <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{StaticResource HgBase}" BorderBrush="{Binding StatusBrush}" BorderThickness="1" CornerRadius="4" Padding="5,1">
-                                                        <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
+                                                        <TextBlock Text="{Binding StatusBadgeText}" Foreground="{Binding StatusBrush}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" FontFamily="{StaticResource HgSans}"/>
                                                     </Border>
                                                 </Grid>
 
                                                 <!-- Linha 2: Modelo -->
-                                                <TextBlock Text="{Binding Model}" Foreground="{StaticResource HgText}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,0,0,6"/>
+                                                <TextBlock Text="{Binding Model}" Foreground="{StaticResource HgText}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Model}" Margin="0,0,0,6"/>
 
-                                                <!-- Linha 3: Pátio e TTAF -->
+                                                <!-- Linha 3: Pátio e Célula -->
                                                 <Border Background="{StaticResource HgBase}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="6" Padding="7,4" Margin="0,0,0,6">
                                                     <Grid>
-                                                        <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextWrapping="Wrap" Margin="0,0,6,0">
                                                             <Run Text="Pátio "/><Run Text="{Binding Location, Mode=OneWay}" Foreground="{StaticResource HgAmber}" FontWeight="Bold"/>
                                                         </TextBlock>
-                                                        <TextBlock HorizontalAlignment="Right" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}">
-                                                            <Run Text="TTAF "/><Run Text="{Binding AirframeHours, StringFormat={}{0:N1} h, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="Bold"/>
+                                                        <TextBlock Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}">
+                                                            <Run Text="Célula "/><Run Text="{Binding AirframeHours, StringFormat={}{0:N1} h, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="Bold"/>
                                                         </TextBlock>
                                                     </Grid>
                                                 </Border>
 
-                                                <!-- Linha 4: FOB + Seguro + barra de combustível -->
+                                                <!-- Linha 4: Combustível + Seguro + barra de combustível -->
                                                 <Grid Margin="0,0,0,4">
-                                                    <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}">
-                                                        <Run Text="FOB "/><Run Text="{Binding FuelAmount, StringFormat={}{0:F1} gal, Mode=OneWay}" Foreground="{Binding FuelBarBrush}" FontWeight="Bold"/>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextWrapping="Wrap" Margin="0,0,6,0">
+                                                        <Run Text="Combustível "/><Run Text="{Binding FuelAmount, StringFormat={}{0:F1} gal, Mode=OneWay}" Foreground="{Binding FuelBarBrush}" FontWeight="Bold"/>
                                                     </TextBlock>
-                                                    <TextBlock HorizontalAlignment="Right" Text="{Binding InsurancePlanBadge}" Foreground="{Binding InsuranceBadgeBrush}"
-                                                               FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"/>
+                                                    <TextBlock Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding InsurancePlanBadge}" Foreground="{Binding InsuranceBadgeBrush}"
+                                                               ToolTip="{Binding CurrentInsurancePlan.Name}"
+                                                               FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold"/>
                                                 </Grid>
 
                                                 <Grid Height="4" Margin="0">
@@ -406,8 +420,8 @@
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
                                 <Border x:Name="btn" Background="#1F00E5FF" BorderBrush="#6600E5FF" BorderThickness="1" CornerRadius="8" Padding="10,9">
-                                    <TextBlock Text="+ ADQUIRIR AERONAVE (MERCADO DE USADOS)"
-                                               Foreground="{StaticResource HgCyan}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
+                                    <TextBlock Text="+ Comprar aeronave (Mercado)"
+                                               Foreground="{StaticResource HgCyan}" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
                                                HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
                                 </Border>
                                 <ControlTemplate.Triggers>
@@ -425,70 +439,59 @@
         <GridSplitter Grid.Column="1" Style="{StaticResource HgGridSplitter}"/>
 
         <!-- =============================================================== -->
-        <!-- COLUNA CENTRAL (44*): CARTÃO TÉCNICO, PANES E SANFONA MRO       -->
+        <!-- COLUNA CENTRAL (50*): DECISÃO, AÇÕES, DIAGRAMA E REVISÕES       -->
         <!-- =============================================================== -->
         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       Style="{StaticResource HgSelectedVisible}" Padding="0,0,4,0">
             <StackPanel DataContext="{Binding SelectedAircraft}">
 
-                <!-- CARTÃO TÉCNICO -->
-                <Border Style="{StaticResource HgCard}">
+                <!-- 1. CARTÃO DE DECISÃO -->
+                <Border Style="{StaticResource HgCard}" BorderBrush="{Binding StatusBrush}" BorderThickness="3,1,1,1">
                     <StackPanel>
-                        <!-- Cabeçalho técnico -->
-                        <Grid Margin="0,0,0,10">
+                        <!-- Linha 1: matrícula, modelo, pátio e botões (descem para baixo do nome em coluna estreita) -->
+                        <Grid x:Name="DecisionHeaderGrid" SizeChanged="DecisionHeaderGrid_SizeChanged" Margin="0,0,0,10">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Border Background="#2400E5FF" BorderBrush="#6600E5FF" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,8,0">
-                                        <TextBlock Text="{Binding Prefix}" Foreground="{StaticResource HgCyan}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold"/>
-                                    </Border>
-                                    <TextBlock Text="{Binding Model}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCardTitle}" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                </StackPanel>
-
-                                <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="0,5,0,0" TextWrapping="Wrap">
+                            <WrapPanel x:Name="DecisionHeaderName" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                <Border Background="#2400E5FF" BorderBrush="#6600E5FF" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,8,0" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Prefix}" Foreground="{StaticResource HgCyan}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold"/>
+                                </Border>
+                                <TextBlock Text="{Binding Model}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCardTitle}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" VerticalAlignment="Center">
                                     <Run Text="Pátio "/><Run Text="{Binding Location, Mode=OneWay}" Foreground="{StaticResource HgAmber}" FontWeight="Bold"/>
-                                    <Run Text=" · Célula "/><Run Text="{Binding AirframeHours, StringFormat={}{0:N1} h, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="SemiBold"/>
-                                    <Run Text=" · "/><Run Text="{Binding EngineClassText, Mode=OneWay}"/>
-                                    <Run Text=" · "/><Run Text="{Binding LandingsCount, Mode=OneWay}"/><Run Text=" pousos"/>
                                 </TextBlock>
+                            </WrapPanel>
 
-                                <WrapPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                    <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextWrapping="Wrap">
-                                        <Run Text="PAX "/><Run Text="{Binding MaxPax, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
-                                        <Run Text=" · Cruzeiro "/><Run Text="{Binding CruiseSpeedKts, StringFormat={}{0} kt, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
-                                        <Run Text=" · Alcance "/><Run Text="{Binding RangeNM, StringFormat={}{0} nm, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
-                                        <Run Text=" · MTOW "/><Run Text="{Binding MTOW, StringFormat={}{0:N0} lbs, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
-                                    </TextBlock>
-                                    <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}"
-                                               Visibility="{Binding HasConvertibleCabin, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                        <Run Text=" · Cabine "/><Run Text="{Binding Configuration, Mode=OneWay}" Foreground="{StaticResource HgCyan}"/>
-                                    </TextBlock>
-                                </WrapPanel>
-                            </StackPanel>
-
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top">
+                            <StackPanel x:Name="DecisionHeaderButtons" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Style="{StaticResource HgSecondary}" Margin="0,0,6,0" Padding="10,6"
-                                        Content="✈ TRANSLADO"
+                                        Content="Translado"
                                         Command="{Binding DataContext.OpenFerryWindowCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                         ToolTip="Planejar voo de translado para reposicionar a aeronave"/>
                                 <Button Style="{StaticResource HgSecondary}" Margin="0,0,6,0" Padding="10,6"
-                                        Content="MATRÍCULA"
+                                        Content="Matrícula"
                                         Command="{Binding DataContext.ChangeRegistrationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         ToolTip="Trocar por uma matrícula sorteada do país onde a aeronave está"/>
                                 <Button Command="{Binding DataContext.SetActiveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
                                     <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource HgPrimary}">
+                                        <Style TargetType="Button" BasedOn="{StaticResource HgSecondary}">
                                             <Setter Property="Padding" Value="10,6"/>
-                                            <Setter Property="FontFamily" Value="{StaticResource HgMono}"/>
                                             <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
-                                            <Setter Property="Content" Value="DEFINIR PARA DESPACHO"/>
+                                            <Setter Property="Content" Value="Usar no despacho"/>
                                             <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasMainAction}" Value="False">
+                                                    <Setter Property="Background" Value="{StaticResource HgCyan}"/>
+                                                    <Setter Property="BorderBrush" Value="{StaticResource HgCyan}"/>
+                                                    <Setter Property="Foreground" Value="{StaticResource HgBase}"/>
+                                                </DataTrigger>
                                                 <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                    <Setter Property="Content" Value="✓ ATIVA NO DESPACHO"/>
+                                                    <Setter Property="Content" Value="✓ No despacho"/>
                                                     <Setter Property="Background" Value="#1E00E676"/>
                                                     <Setter Property="BorderBrush" Value="{StaticResource HgGreen}"/>
                                                     <Setter Property="Foreground" Value="{StaticResource HgGreen}"/>
@@ -501,348 +504,450 @@
                             </StackPanel>
                         </Grid>
 
-                        <!-- Faixa de status -->
-                        <Border Background="{StaticResource HgSurfaceDeep}" BorderBrush="{Binding StatusBrush}" BorderThickness="3,1,1,1" CornerRadius="6" Padding="10,7" Margin="0,0,0,12">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusBrush}" FontFamily="{StaticResource HgMono}" FontWeight="Bold" FontSize="{StaticResource FontBody}" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding StatusDetail}" Foreground="{StaticResource HgText2}" FontSize="{StaticResource FontBody}" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Aeronavegabilidade, última checagem e reparo geral -->
-                        <Grid Margin="0,0,0,12">
+                        <!-- Linha 2: veredito, motivo e ação principal -->
+                        <Grid x:Name="DecisionMainGrid" SizeChanged="DecisionMainGrid_SizeChanged" Margin="0,0,0,8">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" VerticalAlignment="Center" Background="{StaticResource HgSurfaceDeep}" BorderBrush="{Binding AirworthinessBrush}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,8,0"
-                                    ToolTip="Aeronavegabilidade">
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Viewbox Width="13" Height="13" Margin="0,0,5,0"
-                                             Visibility="{Binding HasPartsDriven, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                        <Path Data="{Binding PartsAirworthinessIconGeometry}" Stroke="{Binding AirworthinessBrush}" StrokeThickness="2.2"
-                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
-                                              Width="24" Height="24" Stretch="None"/>
-                                    </Viewbox>
-                                    <TextBlock Text="{Binding AirworthinessText}" Foreground="{Binding AirworthinessBrush}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"/>
-                                </StackPanel>
-                            </Border>
-                            <TextBlock Grid.Column="1" Text="{Binding LatestCheckText}" Foreground="{StaticResource HgText2}" FontSize="{StaticResource FontCaption}" FontFamily="{StaticResource HgMono}"
-                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                       Visibility="{Binding HasPartsDriven, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                            <Button Grid.Column="2" Margin="8,0,0,0" Style="{StaticResource HgPrimary}" Content="{Binding RepairAllText}"
+
+                            <StackPanel x:Name="DecisionStatusStack" Grid.Row="0" Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding StatusText}" Foreground="{Binding StatusBrush}"
+                                           FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontSection}" FontWeight="Bold"
+                                           TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding StatusDetail}" Foreground="{StaticResource HgText}"
+                                           FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontBody}"
+                                           TextWrapping="Wrap" Margin="0,3,0,0"/>
+                            </StackPanel>
+
+                            <Button x:Name="DecisionMainButton" Grid.Row="0" Grid.Column="1"
+                                    Style="{StaticResource HgPrimary}" Margin="12,0,0,0"
+                                    VerticalAlignment="Center" HorizontalAlignment="Right"
+                                    Visibility="{Binding HasMainAction, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    IsEnabled="{Binding CanService}"
+                                    Command="{Binding DataContext.RunActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    CommandParameter="{Binding MainAction}"
+                                    ToolTip="{Binding MainAction.Tooltip}">
+                                <TextBlock Text="{Binding MainAction.ButtonText}" TextWrapping="Wrap" TextAlignment="Center"/>
+                            </Button>
+                        </Grid>
+
+                        <!-- Linha 3: certeza e última checagem -->
+                        <TextBlock Text="{Binding PartsLine}" Foreground="{StaticResource HgText2}"
+                                   FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}"
+                                   TextWrapping="Wrap" Margin="0,0,0,8"
+                                   Visibility="{Binding HasPartsLine, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                        <!-- Ficha técnica recolhida por padrão -->
+                        <Border BorderBrush="{StaticResource HgBorder}" BorderThickness="0,1,0,0" Padding="0,6,0,0">
+                            <StackPanel>
+                                <ToggleButton x:Name="TechSheetToggle" IsChecked="False" Cursor="Hand" HorizontalAlignment="Left">
+                                    <ToggleButton.Template>
+                                        <ControlTemplate TargetType="ToggleButton">
+                                            <Border Background="Transparent" Padding="0,2">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock x:Name="arrow" Text="▸" FontSize="{StaticResource FontBody}" Foreground="{StaticResource HgText2}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="Ficha técnica" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="{StaticResource HgText2}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsChecked" Value="True">
+                                                    <Setter TargetName="arrow" Property="Text" Value="▾"/>
+                                                    <Setter TargetName="arrow" Property="Foreground" Value="{StaticResource HgCyan}"/>
+                                                </Trigger>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="arrow" Property="Foreground" Value="{StaticResource HgText}"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </ToggleButton.Template>
+                                </ToggleButton>
+
+                                <UniformGrid Columns="2" Margin="0,6,0,0"
+                                             Visibility="{Binding IsChecked, ElementName=TechSheetToggle, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <TextBlock FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="0,2,8,2" TextWrapping="Wrap">
+                                        <Run Text="Célula: "/><Run Text="{Binding AirframeHours, StringFormat={}{0:N1} h, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="SemiBold"/>
+                                    </TextBlock>
+                                    <TextBlock FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="0,2,0,2" TextWrapping="Wrap">
+                                        <Run Text="Motor: "/><Run Text="{Binding EngineClassText, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="SemiBold"/>
+                                    </TextBlock>
+                                    <TextBlock FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="0,2,8,2" TextWrapping="Wrap">
+                                        <Run Text="Pousos: "/><Run Text="{Binding LandingsCount, StringFormat={}{0:N0}, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="SemiBold"/>
+                                    </TextBlock>
+                                    <TextBlock FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="0,2,0,2" TextWrapping="Wrap">
+                                        <Run Text="Passageiros: "/><Run Text="{Binding MaxPax, StringFormat=até {0}, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="SemiBold"/>
+                                    </TextBlock>
+                                    <TextBlock FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="0,2,8,2" TextWrapping="Wrap">
+                                        <Run Text="Cruzeiro: "/><Run Text="{Binding CruiseSpeedKts, StringFormat={}{0} nós, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="SemiBold"/>
+                                    </TextBlock>
+                                    <TextBlock FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="0,2,0,2" TextWrapping="Wrap">
+                                        <Run Text="Alcance: "/><Run Text="{Binding RangeNM, StringFormat={}{0:N0} milhas náuticas, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="SemiBold"/>
+                                    </TextBlock>
+                                    <TextBlock FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="0,2,8,2" TextWrapping="Wrap">
+                                        <Run Text="Peso máximo de decolagem: "/><Run Text="{Binding MTOW, StringFormat={}{0:N0} libras, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="SemiBold"/>
+                                    </TextBlock>
+                                    <TextBlock FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="0,2,0,2" TextWrapping="Wrap">
+                                        <Run Text="Cabine: "/><Run Text="{Binding Configuration, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="SemiBold"/>
+                                    </TextBlock>
+                                </UniformGrid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+
+                <!-- 2. CARTÃO "O QUE FAZER" -->
+                <Border Style="{StaticResource HgCard}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,6">
+                            <TextBlock Text="O que fazer" Style="{StaticResource HgCardTitle}" VerticalAlignment="Center"/>
+                            <Button Style="{StaticResource HgSecondary}" HorizontalAlignment="Right"
+                                    Content="{Binding RepairAllText}"
+                                    IsEnabled="{Binding CanService}"
                                     Visibility="{Binding ShowTopRepairAllButton, Converter={StaticResource BooleanToVisibilityConverter}}"
                                     Command="{Binding DataContext.RepairAllCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
                         </Grid>
 
-                        <!-- PANES / INSPEÇÕES -->
-                        <Border Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgRed}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,12"
-                                Visibility="{Binding HasOpenDefects, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,8">
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Border Width="3" Height="14" Background="{StaticResource HgRed}" CornerRadius="1.5" Margin="0,0,8,0"/>
-                                        <TextBlock Text="{Binding DefectsPanelTitle}" Style="{StaticResource HgCardTitle}" Foreground="{StaticResource HgRed}"/>
-                                    </StackPanel>
-                                    <Button Style="{StaticResource HgDanger}" Content="{Binding RepairAllText}" HorizontalAlignment="Right"
-                                            Command="{Binding DataContext.RepairAllCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-                                </Grid>
-                                <TextBlock Style="{StaticResource HgLabel}" FontSize="{StaticResource FontCaption}" Margin="0,0,0,8" TextWrapping="Wrap"
-                                           Text="Itens NO-GO impedem o voo; DIFERIDA permite voar."/>
-                                <ItemsControl ItemsSource="{Binding DefectRows}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border BorderBrush="{StaticResource HgBorder}" BorderThickness="0,1,0,0" Padding="0,8"
-                                                    ToolTip="{Binding TechnicalText}">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <Border Grid.Column="0" CornerRadius="4" Padding="6,2" Margin="0,0,10,0" VerticalAlignment="Center">
-                                                        <Border.Style>
-                                                            <Style TargetType="Border">
-                                                                <Setter Property="Background" Value="{StaticResource HgAmber}"/>
-                                                                <Style.Triggers>
-                                                                    <DataTrigger Binding="{Binding IsGrounding}" Value="True">
-                                                                        <Setter Property="Background" Value="{StaticResource HgRed}"/>
-                                                                    </DataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </Border.Style>
-                                                        <TextBlock Text="{Binding SeverityLabel}" Foreground="{StaticResource HgBase}" FontFamily="{StaticResource HgMono}" FontWeight="Bold" FontSize="{StaticResource FontCaption}"/>
-                                                    </Border>
-                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Title}" Style="{StaticResource HgValue}" FontSize="{StaticResource FontBody}" TextWrapping="Wrap"/>
-                                                        <TextBlock Text="{Binding FriendlyText}" Style="{StaticResource HgLabel}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap"/>
-                                                    </StackPanel>
-                                                    <Button Grid.Column="2" Style="{StaticResource HgSecondary}" Margin="10,0,0,0" VerticalAlignment="Center"
-                                                            Content="{Binding RepairButtonText}"
-                                                            Command="{Binding DataContext.RepairDefectCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                            CommandParameter="{Binding Defect}"/>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Grade 52 | 48: Diagrama MRO + (Revisões OU Painel da zona selecionada) -->
-                        <Grid MinHeight="300">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="52*"/>
-                                <ColumnDefinition Width="10"/>
-                                <ColumnDefinition Width="48*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel x:Name="DiagramColumnPanel" Grid.Column="0" VerticalAlignment="Top" SizeChanged="DiagramOrReviews_SizeChanged">
-                                <controls:AircraftDiagram x:Name="MroDiagram"
-                                                          Blueprint="{Binding Blueprint}"
-                                                          Zones="{Binding Zones}"
-                                                          SelectZoneCommand="{Binding DataContext.SelectZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                          VerticalAlignment="Top"/>
-                            </StackPanel>
-
-                            <Grid Grid.Column="2" VerticalAlignment="Top">
-                                <StackPanel x:Name="ReviewsPanel" VerticalAlignment="Top" SizeChanged="DiagramOrReviews_SizeChanged">
-                                    <StackPanel.Style>
-                                        <Style TargetType="StackPanel">
+                        <!-- Sem pendências -->
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,2">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasActions}" Value="False">
                                             <Setter Property="Visibility" Value="Visible"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding DataContext.HasSelectedZone, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
-                                                    <Setter Property="Visibility" Value="Hidden"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </StackPanel.Style>
-                                    <!-- 1. Walkaround grátis -->
-                                <Button Style="{StaticResource HgMaintenanceBarTile}" Tag="Walkaround"
-                                        IsEnabled="{Binding CanService}"
-                                        Command="{Binding DataContext.WalkaroundCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        MouseEnter="InspectionRow_MouseEnter" MouseLeave="InspectionRow_MouseLeave"
-                                        ToolTip="Inspeção visual grátis: estima o estado de pneus, freios, trem, óleo e célula">
-                                    <StackPanel>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <Viewbox Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
+                                <Path Data="M12,2.5 A9.5,9.5 0 1 1 11.99,2.5 M7.5,12.5 L10.8,15.8 L16.8,9"
+                                      Stroke="{StaticResource HgGreen}" StrokeThickness="1.8"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                      Width="24" Height="24" Stretch="None"/>
+                            </Viewbox>
+                            <TextBlock Text="Nada pendente." Foreground="{StaticResource HgText}"
+                                       FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontBody}" VerticalAlignment="Center"/>
+                        </StackPanel>
+
+                        <!-- Lista priorizada -->
+                        <ItemsControl ItemsSource="{Binding VisibleActions}"
+                                      Visibility="{Binding HasActions, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="Transparent" BorderBrush="{StaticResource HgBorder}" BorderThickness="0,1,0,0"
+                                            Padding="0,8" ToolTip="{Binding Tooltip}">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="WALKAROUND PRÉ-VOO" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource HgCyan}" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding TextWalkaround}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource HgGreen}" Margin="6,0,0,0"/>
-                                        </Grid>
-                                        <TextBlock Text="Itens externos e óleo (grátis)" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                                    </StackPanel>
-                                </Button>
 
-                                <!-- Aviso de peças não inspecionadas -->
-                                <TextBlock Text="{Binding UninspectedPartsHint}" Foreground="{Binding UninspectedPartsHintBrush}"
-                                           FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap" Margin="2,0,0,7"
-                                           Visibility="{Binding HasPartsDriven, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,10,0">
+                                                <TextBlock Text="{Binding PriorityLabel}" Foreground="{Binding PriorityBrush}"
+                                                           FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"/>
+                                                <TextBlock Text="{Binding Title}" Foreground="{StaticResource HgText}"
+                                                           FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold"
+                                                           TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                                <TextBlock Text="{Binding Detail}" Foreground="{StaticResource HgText2}"
+                                                           FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}"
+                                                           TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            </StackPanel>
 
-                                <!-- 2. Óleo e filtros -->
-                                <Button Style="{StaticResource HgMaintenanceBarTile}" Tag="OilChange"
-                                        IsEnabled="{Binding CanService}"
-                                        Command="{Binding DataContext.Perform50hInspectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        MouseEnter="InspectionRow_MouseEnter" MouseLeave="InspectionRow_MouseLeave"
-                                        ToolTip="{Binding OilChangeLabel}">
-                                    <StackPanel>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding OilBar.Title}" Foreground="{StaticResource HgText2}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding OilBar.BadgeText}" Foreground="{Binding OilBadgeBrush}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0"/>
+                                            <Button Grid.Column="1" Style="{StaticResource HgSecondary}" VerticalAlignment="Center"
+                                                    Content="{Binding ButtonText}"
+                                                    IsEnabled="{Binding DataContext.SelectedAircraft.CanService, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    Command="{Binding DataContext.RunActionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding}"/>
                                         </Grid>
-                                        <Grid Margin="0,3,0,5">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding OilBar.ValueText}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding OilPriceText}" Foreground="{StaticResource HgAmber}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                                        </Grid>
-                                        <Grid Height="5">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="{Binding OilBarFill}"/>
-                                                <ColumnDefinition Width="{Binding OilBarEmpty}"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{StaticResource HgBase}" CornerRadius="2.5"/>
-                                            <Border Grid.Column="0" Background="{Binding OilBarBrush}" CornerRadius="2.5"/>
-                                        </Grid>
-                                    </StackPanel>
-                                </Button>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
 
-                                <!-- 3. Inspeção anual -->
-                                <Button Style="{StaticResource HgMaintenanceBarTile}" Tag="Annual"
-                                        IsEnabled="{Binding CanService}"
-                                        Command="{Binding DataContext.Perform100hInspectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        MouseEnter="InspectionRow_MouseEnter" MouseLeave="InspectionRow_MouseLeave"
-                                        ToolTip="{Binding AnnualInspectionLabel}">
-                                    <StackPanel>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding AnnualBar.Title}" Foreground="{StaticResource HgText2}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding AnnualBar.BadgeText}" Foreground="{Binding AnnualBadgeBrush}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0"/>
-                                        </Grid>
-                                        <Grid Margin="0,3,0,5">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding AnnualBar.ValueText}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding AnnualPriceText}" Foreground="{StaticResource HgAmber}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                                        </Grid>
-                                        <Grid Height="5">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="{Binding AnnualBarFill}"/>
-                                                <ColumnDefinition Width="{Binding AnnualBarEmpty}"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{StaticResource HgBase}" CornerRadius="2.5"/>
-                                            <Border Grid.Column="0" Background="{Binding AnnualBarBrush}" CornerRadius="2.5"/>
-                                        </Grid>
-                                    </StackPanel>
-                                </Button>
+                        <Button Style="{StaticResource HgSecondary}" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                Content="{Binding ToggleActionsText}"
+                                Visibility="{Binding HasMoreActions, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                Command="{Binding ToggleActionsCommand}"/>
+                    </StackPanel>
+                </Border>
 
-                                <!-- 4. Ignição (só pistão) -->
-                                <Button Style="{StaticResource HgMaintenanceBarTile}" Tag="Ignition"
-                                        Visibility="{Binding IsPiston, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                        IsEnabled="{Binding CanService}"
-                                        Command="{Binding DataContext.Perform500hInspectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        MouseEnter="InspectionRow_MouseEnter" MouseLeave="InspectionRow_MouseLeave"
-                                        ToolTip="{Binding IgnitionRevisionLabel}">
-                                    <StackPanel>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding IgnitionBar.Title}" Foreground="{StaticResource HgText2}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding IgnitionBar.BadgeText}" Foreground="{Binding IgnitionBadgeBrush}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0"/>
-                                        </Grid>
-                                        <Grid Margin="0,3,0,5">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding IgnitionBar.ValueText}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding IgnitionPriceText}" Foreground="{StaticResource HgAmber}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                                        </Grid>
-                                        <Grid Height="5">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="{Binding IgnitionBarFill}"/>
-                                                <ColumnDefinition Width="{Binding IgnitionBarEmpty}"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{StaticResource HgBase}" CornerRadius="2.5"/>
-                                            <Border Grid.Column="0" Background="{Binding IgnitionBarBrush}" CornerRadius="2.5"/>
-                                        </Grid>
-                                    </StackPanel>
-                                </Button>
+                <!-- 3. DIAGRAMA (52*) E ÁREAS DO AVIÃO / PAINEL DA ZONA (48*) -->
+                <Border Style="{StaticResource HgCard}">
+                    <Grid x:Name="DiagramAreasGrid" SizeChanged="DiagramAreasGrid_SizeChanged" MinHeight="300">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="52*"/>
+                            <ColumnDefinition Width="10"/>
+                            <ColumnDefinition Width="48*"/>
+                        </Grid.ColumnDefinitions>
 
-                                <!-- 5. Retífica / TBO -->
-                                <Button Style="{StaticResource HgMaintenanceBarTile}" Tag="Overhaul" Margin="0"
-                                        IsEnabled="{Binding CanService}"
-                                        Command="{Binding DataContext.PerformOverhaulCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        MouseEnter="InspectionRow_MouseEnter" MouseLeave="InspectionRow_MouseLeave"
-                                        ToolTip="{Binding TboTooltip}">
-                                    <StackPanel>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding TboBar.Title}" Foreground="{StaticResource HgText2}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding TboBar.BadgeText}" Foreground="{Binding TboBadgeBrush}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0"/>
-                                        </Grid>
-                                        <Grid Margin="0,3,0,5">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <TextBlock Grid.Column="0" Text="{Binding TboBar.ValueText}" Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontBody}" FontWeight="Bold" TextWrapping="Wrap"/>
-                                            <TextBlock Grid.Column="1" Text="{Binding OverhaulPriceText}" Foreground="{StaticResource HgAmber}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Margin="6,0,0,0" VerticalAlignment="Center"/>
-                                        </Grid>
-                                        <Grid Height="5">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="{Binding TboBarFill}"/>
-                                                <ColumnDefinition Width="{Binding TboBarEmpty}"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Border Grid.ColumnSpan="2" Background="{StaticResource HgBase}" CornerRadius="2.5"/>
-                                            <Border Grid.Column="0" Background="{Binding TboBarBrush}" CornerRadius="2.5"/>
-                                        </Grid>
-                                    </StackPanel>
-                                </Button>
+                        <StackPanel x:Name="DiagramColumnPanel" Grid.Row="0" Grid.Column="0" VerticalAlignment="Top" SizeChanged="DiagramOrReviews_SizeChanged">
+                            <controls:AircraftDiagram x:Name="MroDiagram"
+                                                      Blueprint="{Binding Blueprint}"
+                                                      Zones="{Binding Zones}"
+                                                      SelectZoneCommand="{Binding DataContext.SelectZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      VerticalAlignment="Top"/>
+                        </StackPanel>
 
-                                <TextBlock Text="Horas em ritmo acelerado (×4) para caber na carreira."
-                                           Foreground="{StaticResource HgMuted}" FontSize="{StaticResource FontCaption}" TextWrapping="Wrap" Margin="2,6,0,0"/>
+                        <Grid x:Name="AreasAndZoneContainer" Grid.Row="0" Grid.Column="2" VerticalAlignment="Top">
+                            <Border x:Name="AreasPanel" Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}"
+                                    BorderThickness="1" CornerRadius="10" Padding="10,8" VerticalAlignment="Top"
+                                    SizeChanged="DiagramOrReviews_SizeChanged">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DataContext.HasSelectedZone, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                                                <Setter Property="Visibility" Value="Hidden"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel>
+                                    <TextBlock Text="Áreas do avião" Style="{StaticResource HgCardTitle}" Margin="2,0,0,8"/>
+                                    <ItemsControl ItemsSource="{Binding Zones}" Margin="-2.5,0,-2.5,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Columns="{Binding AreasColumns, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Cursor="Hand" HorizontalContentAlignment="Stretch" Margin="2.5,0,2.5,5"
+                                                        ToolTip="{Binding Tooltip}"
+                                                        AutomationProperties.Name="{Binding AutomationName}"
+                                                        Command="{Binding DataContext.SelectZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}">
+                                                    <Button.Template>
+                                                        <ControlTemplate TargetType="Button">
+                                                            <Border x:Name="rowBd" Background="{StaticResource HgSurface}" BorderBrush="{StaticResource HgBorder}"
+                                                                    BorderThickness="1" CornerRadius="7" Padding="9,7">
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions>
+                                                                        <ColumnDefinition Width="Auto"/>
+                                                                        <ColumnDefinition Width="*"/>
+                                                                        <ColumnDefinition Width="Auto"/>
+                                                                    </Grid.ColumnDefinitions>
+                                                                    <Ellipse Grid.Column="0" Width="8" Height="8" Fill="{Binding Brush}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource HgText}"
+                                                                                   FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontBody}" FontWeight="SemiBold"
+                                                                                   TextWrapping="Wrap"/>
+                                                                        <TextBlock Text="{Binding StateSummaryText}" Foreground="{StaticResource HgText2}"
+                                                                                   FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}"
+                                                                                   TextWrapping="Wrap" Margin="0,1,0,0"/>
+                                                                    </StackPanel>
+                                                                    <TextBlock Grid.Column="2" Text="›" Foreground="{StaticResource HgText2}" FontSize="{StaticResource FontEmphasis}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                                                </Grid>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                    <Setter TargetName="rowBd" Property="Background" Value="{StaticResource HgHover}"/>
+                                                                    <Setter TargetName="rowBd" Property="BorderBrush" Value="{StaticResource HgCyan}"/>
+                                                                </Trigger>
+                                                                <DataTrigger Binding="{Binding IsHighlightedByInspection}" Value="True">
+                                                                    <Setter TargetName="rowBd" Property="BorderBrush" Value="{StaticResource HgCyan}"/>
+                                                                    <Setter TargetName="rowBd" Property="BorderThickness" Value="1.5"/>
+                                                                </DataTrigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Button.Template>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
                                 </StackPanel>
+                            </Border>
 
-                                <controls:HangarZonePanel x:Name="ZonePanel"
-                                                          VerticalAlignment="Top"
-                                                          MinHeight="300"
-                                                          Zone="{Binding DataContext.SelectedZone, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                          CanService="{Binding CanService}"
-                                                          CloseCommand="{Binding DataContext.CloseZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                          RepairZoneCommand="{Binding DataContext.RepairZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                          InspectPartCommand="{Binding DataContext.InspectPartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                          Visibility="{Binding DataContext.HasSelectedZone, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                            </Grid>
+                            <controls:HangarZonePanel x:Name="ZonePanel"
+                                                      VerticalAlignment="Top"
+                                                      MinHeight="300"
+                                                      Zone="{Binding DataContext.SelectedZone, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      CanService="{Binding CanService}"
+                                                      CloseCommand="{Binding DataContext.CloseZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      RepairZoneCommand="{Binding DataContext.RepairZoneCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      RunInspectionCommand="{Binding DataContext.RunInspectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                      Visibility="{Binding DataContext.HasSelectedZone, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BooleanToVisibilityConverter}}"/>
                         </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- 4. FAIXA "REVISÕES" (SEMPRE VISÍVEL) -->
+                <Border Style="{StaticResource HgCard}" Margin="0">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="Revisões" Style="{StaticResource HgCardTitle}" VerticalAlignment="Center"
+                                       ToolTip="1 h de voo no jogo equivale a 4 h reais de desgaste."/>
+                            <Button Style="{StaticResource HgSecondary}" HorizontalAlignment="Right"
+                                    Content="Walkaround · grátis" Tag="Walkaround"
+                                    IsEnabled="{Binding CanService}"
+                                    Command="{Binding DataContext.WalkaroundCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    MouseEnter="InspectionRow_MouseEnter" MouseLeave="InspectionRow_MouseLeave"
+                                    ToolTip="{Binding WalkaroundTooltip}"/>
+                        </Grid>
+
+                        <UniformGrid x:Name="ReviewsUniformGrid" Rows="1" Margin="-3,0,-3,-6" SizeChanged="ReviewsUniformGrid_SizeChanged">
+                            <!-- Óleo e filtros -->
+                            <Button Style="{StaticResource HgMaintenanceBarTile}" Tag="OilChange" Margin="3,0,3,6"
+                                    IsEnabled="{Binding CanService}"
+                                    Command="{Binding DataContext.Perform50hInspectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    MouseEnter="InspectionRow_MouseEnter" MouseLeave="InspectionRow_MouseLeave"
+                                    ToolTip="{Binding OilBarTooltip}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding OilBar.Title}" Foreground="{StaticResource HgText}"
+                                               FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding OilBar.ValueText}" Foreground="{Binding OilBadgeBrush}"
+                                               FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontBody}" FontWeight="Bold" TextWrapping="NoWrap" Margin="0,3,0,2"/>
+                                    <TextBlock Text="{Binding OilPriceText}" Foreground="{StaticResource HgText2}"
+                                               FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Margin="0,0,0,6"/>
+                                    <Grid Height="5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="{Binding OilBarFill}"/>
+                                            <ColumnDefinition Width="{Binding OilBarEmpty}"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.ColumnSpan="2" Background="{StaticResource HgBase}" CornerRadius="2.5"/>
+                                        <Border Grid.Column="0" Background="{Binding OilBarBrush}" CornerRadius="2.5"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Inspeção anual -->
+                            <Button Style="{StaticResource HgMaintenanceBarTile}" Tag="Annual" Margin="3,0,3,6"
+                                    IsEnabled="{Binding CanService}"
+                                    Command="{Binding DataContext.Perform100hInspectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    MouseEnter="InspectionRow_MouseEnter" MouseLeave="InspectionRow_MouseLeave"
+                                    ToolTip="{Binding AnnualBarTooltip}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding AnnualBar.Title}" Foreground="{StaticResource HgText}"
+                                               FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding AnnualBar.ValueText}" Foreground="{Binding AnnualBadgeBrush}"
+                                               FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontBody}" FontWeight="Bold" TextWrapping="NoWrap" Margin="0,3,0,2"/>
+                                    <TextBlock Text="{Binding AnnualPriceText}" Foreground="{StaticResource HgText2}"
+                                               FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Margin="0,0,0,6"/>
+                                    <Grid Height="5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="{Binding AnnualBarFill}"/>
+                                            <ColumnDefinition Width="{Binding AnnualBarEmpty}"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.ColumnSpan="2" Background="{StaticResource HgBase}" CornerRadius="2.5"/>
+                                        <Border Grid.Column="0" Background="{Binding AnnualBarBrush}" CornerRadius="2.5"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Ignição (só pistão) -->
+                            <Button Style="{StaticResource HgMaintenanceBarTile}" Tag="Ignition" Margin="3,0,3,6"
+                                    Visibility="{Binding IsPiston, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                    IsEnabled="{Binding CanService}"
+                                    Command="{Binding DataContext.Perform500hInspectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    MouseEnter="InspectionRow_MouseEnter" MouseLeave="InspectionRow_MouseLeave"
+                                    ToolTip="{Binding IgnitionBarTooltip}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding IgnitionBar.Title}" Foreground="{StaticResource HgText}"
+                                               FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding IgnitionBar.ValueText}" Foreground="{Binding IgnitionBadgeBrush}"
+                                               FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontBody}" FontWeight="Bold" TextWrapping="NoWrap" Margin="0,3,0,2"/>
+                                    <TextBlock Text="{Binding IgnitionPriceText}" Foreground="{StaticResource HgText2}"
+                                               FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Margin="0,0,0,6"/>
+                                    <Grid Height="5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="{Binding IgnitionBarFill}"/>
+                                            <ColumnDefinition Width="{Binding IgnitionBarEmpty}"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.ColumnSpan="2" Background="{StaticResource HgBase}" CornerRadius="2.5"/>
+                                        <Border Grid.Column="0" Background="{Binding IgnitionBarBrush}" CornerRadius="2.5"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Button>
+
+                            <!-- Retífica do motor -->
+                            <Button Style="{StaticResource HgMaintenanceBarTile}" Tag="Overhaul" Margin="3,0,3,6"
+                                    IsEnabled="{Binding CanService}"
+                                    Command="{Binding DataContext.PerformOverhaulCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                    MouseEnter="InspectionRow_MouseEnter" MouseLeave="InspectionRow_MouseLeave"
+                                    ToolTip="{Binding OverhaulBarTooltip}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding TboBar.Title}" Foreground="{StaticResource HgText}"
+                                               FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <TextBlock Text="{Binding TboBar.ValueText}" Foreground="{Binding TboBadgeBrush}"
+                                               FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontBody}" FontWeight="Bold" TextWrapping="NoWrap" Margin="0,3,0,2"/>
+                                    <TextBlock Text="{Binding OverhaulPriceText}" Foreground="{StaticResource HgText2}"
+                                               FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Margin="0,0,0,6"/>
+                                    <Grid Height="5">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="{Binding TboBarFill}"/>
+                                            <ColumnDefinition Width="{Binding TboBarEmpty}"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.ColumnSpan="2" Background="{StaticResource HgBase}" CornerRadius="2.5"/>
+                                        <Border Grid.Column="0" Background="{Binding TboBarBrush}" CornerRadius="2.5"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Button>
+                        </UniformGrid>
                     </StackPanel>
                 </Border>
 
             </StackPanel>
         </ScrollViewer>
 
-        <GridSplitter Grid.Column="3" Style="{StaticResource HgGridSplitter}"/>
+        <GridSplitter Grid.Column="3">
+            <GridSplitter.Style>
+                <Style TargetType="GridSplitter" BasedOn="{StaticResource HgGridSplitter}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedAircraft}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </GridSplitter.Style>
+        </GridSplitter>
 
         <!-- =============================================================== -->
-        <!-- COLUNA DIREITA (30*): ABASTECIMENTO, SEGURO E CABINE            -->
+        <!-- COLUNA DIREITA (26*): COMBUSTÍVEL, SEGURO, CUSTO/H E CABINE     -->
         <!-- =============================================================== -->
         <ScrollViewer Grid.Column="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                       Style="{StaticResource HgSelectedVisible}" Padding="0,0,4,0">
             <StackPanel DataContext="{Binding SelectedAircraft}">
 
-                <!-- ABASTECIMENTO NO PÁTIO -->
+                <!-- COMBUSTÍVEL (sempre aberto) -->
                 <Border Style="{StaticResource HgCard}">
                     <StackPanel>
                         <Grid Margin="0,0,0,10">
-                            <StackPanel>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,6,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Border Width="3" Height="14" Background="{StaticResource HgAmber}" CornerRadius="1.5" Margin="0,0,8,0"/>
-                                    <TextBlock Text="ABASTECIMENTO NO PÁTIO" Style="{StaticResource HgCardTitle}"/>
+                                    <TextBlock Text="Combustível" Style="{StaticResource HgCardTitle}"/>
                                 </StackPanel>
-                                <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="11,3,0,0">
-                                    <Run Text="Aeródromo "/><Run Text="{Binding Location, Mode=OneWay}" Foreground="{StaticResource HgAmber}" FontWeight="Bold"/>
+                                <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="11,3,0,0" TextWrapping="Wrap">
+                                    <Run Text="Pátio "/><Run Text="{Binding Location, Mode=OneWay}" Foreground="{StaticResource HgAmber}" FontWeight="Bold"/>
                                     <Run Text=" · "/><Run Text="{Binding FuelPricePerGallon, StringFormat={}{0:C2}/gal, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
                                 </TextBlock>
                             </StackPanel>
 
-                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Background="{StaticResource HgSurfaceDeep}" BorderBrush="{Binding FuelTypeBadgeBrush}" BorderThickness="1" CornerRadius="5" Padding="7,2">
+                            <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{StaticResource HgSurfaceDeep}" BorderBrush="{Binding FuelTypeBadgeBrush}" BorderThickness="1" CornerRadius="5" Padding="7,2">
                                 <TextBlock Text="{Binding FuelType}" Foreground="{Binding FuelTypeBadgeBrush}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"/>
                             </Border>
                         </Grid>
 
-                        <!-- Um tanque único com barra, gal e lbs -->
+                        <!-- Um tanque único com barra, gal e lb -->
                         <Border Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,8">
                             <StackPanel>
-                                <Grid Margin="0,0,0,5">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="TANQUE PRINCIPAL (TOTAL)" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
-                                    <TextBlock Grid.Column="1" HorizontalAlignment="Right" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText}">
-                                        <Run Text="Atual: "/><Run Text="{Binding FuelAmount, StringFormat={}{0:F1} gal, Mode=OneWay}" Foreground="{StaticResource HgAmber}" FontWeight="Bold"/>
-                                        <Run Text=" ("/><Run Text="{Binding FuelAmountLbs, StringFormat={}{0:N0} lbs, Mode=OneWay}"/><Run Text=")"/>
-                                    </TextBlock>
-                                </Grid>
+                                <TextBlock Text="Nos tanques" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}"/>
+                                <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText}" TextWrapping="Wrap" Margin="0,1,0,5">
+                                    <Run Text="Atual: "/><Run Text="{Binding FuelAmount, StringFormat={}{0:F1} gal, Mode=OneWay}" Foreground="{StaticResource HgAmber}" FontWeight="Bold"/>
+                                    <Run Text=" ("/><Run Text="{Binding FuelAmountLbs, StringFormat={}{0:N0} lb, Mode=OneWay}"/><Run Text=")"/>
+                                </TextBlock>
                                 <Grid MinHeight="22">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="{Binding TargetFuelFillWidth}"/>
@@ -854,7 +959,7 @@
                                                FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource HgText}">
                                         <Run Text="{Binding TargetFuel, StringFormat={}{0:F1} gal, Mode=OneWay}"/>
                                         <Run Text=" · "/>
-                                        <Run Text="{Binding TargetFuelLbs, StringFormat={}{0:N0} lbs, Mode=OneWay}"/>
+                                        <Run Text="{Binding TargetFuelLbs, StringFormat={}{0:N0} lb, Mode=OneWay}"/>
                                     </TextBlock>
                                 </Grid>
                             </StackPanel>
@@ -862,18 +967,15 @@
 
                         <!-- Planejado / máx. -->
                         <Border Background="{StaticResource HgBase}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="7" Padding="10,6" Margin="0,0,0,8">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="Planejado / máx." FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
-                                <TextBlock Grid.Column="1" HorizontalAlignment="Right" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText}" VerticalAlignment="Center">
+                            <StackPanel>
+                                <TextBlock Text="Planejado / máx." FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}"/>
+                                <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText}" TextWrapping="Wrap" Margin="0,2,0,0">
                                     <Run Text="{Binding TargetFuel, StringFormat={}{0:F1}, Mode=OneWay}" Foreground="{StaticResource HgCyan}" FontWeight="Bold"/>
                                     <Run Text=" / "/><Run Text="{Binding FuelCapacity, StringFormat={}{0:F0} gal, Mode=OneWay}"/>
-                                    <Run Text=" ("/><Run Text="{Binding TargetFuelLbs, StringFormat={}{0:N0}, Mode=OneWay}"/><Run Text=" / "/><Run Text="{Binding FuelCapacityLbs, StringFormat={}{0:N0} lbs, Mode=OneWay}"/><Run Text=")"/>
+                                    <LineBreak/>
+                                    <Run Text="{Binding TargetFuelLbs, StringFormat={}{0:N0}, Mode=OneWay}"/><Run Text=" / "/><Run Text="{Binding FuelCapacityLbs, StringFormat={}{0:N0} lb, Mode=OneWay}"/>
                                 </TextBlock>
-                            </Grid>
+                            </StackPanel>
                         </Border>
 
                         <Slider Style="{StaticResource HgFuelSlider}" Minimum="0" Maximum="{Binding FuelCapacity}" Value="{Binding TargetFuel}" Margin="0,0,0,8" IsEnabled="{Binding CanService}"/>
@@ -895,128 +997,193 @@
 
                         <!-- Custo e botão -->
                         <Border Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="8" Padding="10,8">
-                            <Grid>
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding RefuelDeltaLabel}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}"/>
-                                    <TextBlock Text="{Binding RefuelCostPrice, StringFormat={}{0:C2}}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="{StaticResource HgAmber}"/>
-                                </StackPanel>
-                                <Button Style="{StaticResource HgPrimary}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                        Content="{Binding RefuelButtonText}" IsEnabled="{Binding CanRefuel}"
-                                        Command="{Binding DataContext.RefuelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-                            </Grid>
+                            <StackPanel>
+                                <TextBlock Text="{Binding RefuelDeltaLabel}" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextWrapping="Wrap"/>
+                                <TextBlock Text="{Binding RefuelCostPrice, StringFormat={}{0:C2}}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="{StaticResource HgAmber}" Margin="0,2,0,8"/>
+                                <Button Style="{StaticResource HgPrimary}" HorizontalAlignment="Stretch" IsEnabled="{Binding CanRefuel}"
+                                        Command="{Binding DataContext.RefuelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                    <TextBlock Text="{Binding RefuelButtonText}" TextWrapping="Wrap" TextAlignment="Center"/>
+                                </Button>
+                            </StackPanel>
                         </Border>
                     </StackPanel>
                 </Border>
 
-                <!-- SEGURO AERONÁUTICO & CASCO -->
+                <!-- SEGURO (recolhível) -->
                 <Border Style="{StaticResource HgCard}">
                     <StackPanel>
-                        <Grid Margin="0,0,0,8">
-                            <StackPanel>
-                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <Border Width="3" Height="14" Background="{StaticResource HgGreen}" CornerRadius="1.5" Margin="0,0,8,0"/>
-                                    <TextBlock Text="SEGURO AERONÁUTICO &amp; CASCO" Style="{StaticResource HgCardTitle}"/>
-                                </StackPanel>
-                                <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="11,3,0,0">
-                                    <Run Text="Valor segurado: "/><Run Text="{Binding HullValue, StringFormat={}{0:C0}, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="Bold"/>
-                                </TextBlock>
-                            </StackPanel>
-                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" Background="{Binding InsuranceBrush}" CornerRadius="5" Padding="7,2">
-                                <TextBlock Text="{Binding InsuranceStatusText}" Foreground="{StaticResource HgBase}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
-                            </Border>
-                        </Grid>
-
-                        <TextBlock Text="{Binding InsuranceExpiryText}" Style="{StaticResource HgLabel}" FontSize="{StaticResource FontCaption}" Margin="0,0,0,8" TextWrapping="Wrap"/>
-
-                        <ItemsControl ItemsSource="{Binding InsurancePlans}" Margin="0,0,0,8">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border CornerRadius="8" Padding="9,7" Margin="0,0,0,6">
-                                        <Border.Style>
-                                            <Style TargetType="Border">
-                                                <Setter Property="Background" Value="{StaticResource HgSurfaceDeep}"/>
-                                                <Setter Property="BorderBrush" Value="{StaticResource HgBorder}"/>
-                                                <Setter Property="BorderThickness" Value="1"/>
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                        <Setter Property="Background" Value="{StaticResource HgHover}"/>
-                                                        <Setter Property="BorderBrush" Value="{StaticResource HgGreen}"/>
-                                                        <Setter Property="BorderThickness" Value="1.5"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Border.Style>
-                                        <RadioButton GroupName="InsurancePlans"
-                                                     IsChecked="{Binding IsSelected, Mode=OneWay}"
-                                                     Command="{Binding DataContext.SelectedAircraft.SelectInsurancePlanCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                     CommandParameter="{Binding Id}"
-                                                     Foreground="{StaticResource HgText}"
-                                                     HorizontalContentAlignment="Stretch"
-                                                     Cursor="Hand">
-                                            <StackPanel Margin="4,0,0,0">
-                                                <Grid>
-                                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Name}" Foreground="{StaticResource HgText}" FontSize="{StaticResource FontBody}" FontWeight="Bold" FontFamily="{StaticResource HgSans}"/>
-                                                        <Border Background="#2200E5FF" BorderBrush="{StaticResource HgCyan}" BorderThickness="1" CornerRadius="3" Padding="4,0" Margin="6,0,0,0"
-                                                                Visibility="{Binding IsCurrent, Converter={StaticResource BooleanToVisibilityConverter}}">
-                                                            <TextBlock Text="ATUAL" Foreground="{StaticResource HgCyan}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
-                                                        </Border>
-                                                    </StackPanel>
-                                                    <TextBlock Text="{Binding MonthlyText}" HorizontalAlignment="Right" Foreground="{StaticResource HgAmber}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
-                                                </Grid>
-                                                <TextBlock Text="{Binding Description}" Foreground="{StaticResource HgText2}" FontSize="{StaticResource FontCaption}" FontFamily="{StaticResource HgSans}" TextWrapping="Wrap" Margin="0,3,0,3"/>
-                                                <TextBlock Text="{Binding CoverageText}" Foreground="{StaticResource HgCyan}" FontSize="{StaticResource FontCaption}" FontFamily="{StaticResource HgMono}"/>
-                                            </StackPanel>
-                                        </RadioButton>
+                        <ToggleButton IsChecked="{Binding DataContext.IsInsuranceExpanded, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
+                                      Cursor="Hand" HorizontalContentAlignment="Stretch">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border Background="Transparent" Padding="0">
+                                        <StackPanel>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                                                    <Border Width="3" Height="14" Background="{StaticResource HgGreen}" CornerRadius="1.5" Margin="0,0,6,0"/>
+                                                    <TextBlock x:Name="arrow" Text="▸" FontSize="{StaticResource FontBody}" Foreground="{StaticResource HgText2}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                                    <TextBlock Text="Seguro" Style="{StaticResource HgCardTitle}" VerticalAlignment="Center"/>
+                                                </StackPanel>
+                                                <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Background="{Binding InsuranceBrush}" CornerRadius="5" Padding="7,2">
+                                                    <TextBlock Text="{Binding InsuranceStatusText}" Foreground="{StaticResource HgBase}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" FontFamily="{StaticResource HgSans}"/>
+                                                </Border>
+                                            </Grid>
+                                            <TextBlock Text="{Binding CurrentInsurancePlan.Name}" Margin="11,3,0,0" TextWrapping="Wrap"
+                                                       Foreground="{StaticResource HgText}" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold"/>
+                                        </StackPanel>
                                     </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="arrow" Property="Text" Value="▾"/>
+                                            <Setter TargetName="arrow" Property="Foreground" Value="{StaticResource HgCyan}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="arrow" Property="Foreground" Value="{StaticResource HgText}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
 
-                        <Button Style="{StaticResource HgPrimary}" HorizontalAlignment="Stretch" Content="{Binding InsuranceButtonText}" IsEnabled="{Binding CanBuyInsurance}"
-                                Command="{Binding DataContext.BuyInsuranceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                Margin="0,0,0,10"/>
+                        <TextBlock Text="{Binding InsuranceExpiryText}" Style="{StaticResource HgLabel}" FontSize="{StaticResource FontCaption}" Margin="11,2,0,0" TextWrapping="Wrap"/>
 
-                        <!-- Custo operacional estimado / hora (DOC) -->
-                        <Border Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="8" Padding="10,8">
+                        <StackPanel Margin="0,8,0,0"
+                                    Visibility="{Binding DataContext.IsInsuranceExpanded, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="0,0,0,8" TextWrapping="Wrap">
+                                <Run Text="Valor segurado: "/><Run Text="{Binding HullValue, StringFormat={}{0:C0}, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="Bold"/>
+                            </TextBlock>
+
+                            <ItemsControl ItemsSource="{Binding InsurancePlans}" Margin="0,0,0,8">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="8" Padding="9,7" Margin="0,0,0,6">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background" Value="{StaticResource HgSurfaceDeep}"/>
+                                                    <Setter Property="BorderBrush" Value="{StaticResource HgBorder}"/>
+                                                    <Setter Property="BorderThickness" Value="1"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                            <Setter Property="Background" Value="{StaticResource HgHover}"/>
+                                                            <Setter Property="BorderBrush" Value="{StaticResource HgGreen}"/>
+                                                            <Setter Property="BorderThickness" Value="1.5"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <RadioButton GroupName="InsurancePlans"
+                                                         IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                         Command="{Binding DataContext.SelectedAircraft.SelectInsurancePlanCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                         CommandParameter="{Binding Id}"
+                                                         Foreground="{StaticResource HgText}"
+                                                         HorizontalContentAlignment="Stretch"
+                                                         Cursor="Hand">
+                                                <StackPanel Margin="4,0,0,0">
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                                                            <TextBlock Text="{Binding Name}" Foreground="{StaticResource HgText}" FontSize="{StaticResource FontBody}" FontWeight="Bold" FontFamily="{StaticResource HgSans}" TextWrapping="Wrap"/>
+                                                            <Border Background="#2200E5FF" BorderBrush="{StaticResource HgCyan}" BorderThickness="1" CornerRadius="3" Padding="4,0" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                                    Visibility="{Binding IsCurrent, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                                <TextBlock Text="ATUAL" Foreground="{StaticResource HgCyan}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
+                                                            </Border>
+                                                        </WrapPanel>
+                                                        <TextBlock Grid.Column="1" Text="{Binding MonthlyText}" HorizontalAlignment="Right" VerticalAlignment="Top" Foreground="{StaticResource HgAmber}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" FontFamily="{StaticResource HgMono}"/>
+                                                    </Grid>
+                                                    <TextBlock Text="{Binding Description}" Foreground="{StaticResource HgText2}" FontSize="{StaticResource FontCaption}" FontFamily="{StaticResource HgSans}" TextWrapping="Wrap" Margin="0,3,0,3"/>
+                                                    <TextBlock Text="{Binding CoverageText}" Foreground="{StaticResource HgCyan}" FontSize="{StaticResource FontCaption}" FontFamily="{StaticResource HgMono}" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                            </RadioButton>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <Button Style="{StaticResource HgPrimary}" HorizontalAlignment="Stretch" IsEnabled="{Binding CanBuyInsurance}"
+                                    Command="{Binding DataContext.BuyInsuranceCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                <TextBlock Text="{Binding InsuranceButtonText}" TextWrapping="Wrap" TextAlignment="Center"/>
+                            </Button>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- CUSTO POR HORA (recolhível) -->
+                <Border Style="{StaticResource HgCard}">
+                    <StackPanel>
+                        <ToggleButton IsChecked="{Binding DataContext.IsCostsExpanded, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
+                                      Cursor="Hand" HorizontalContentAlignment="Stretch">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border Background="Transparent" Padding="0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                                                <Border Width="3" Height="14" Background="{StaticResource HgCyan}" CornerRadius="1.5" Margin="0,0,6,0"/>
+                                                <TextBlock x:Name="arrow" Text="▸" FontSize="{StaticResource FontBody}" Foreground="{StaticResource HgText2}" Margin="0,0,5,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Custo por hora" Style="{StaticResource HgCardTitle}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding DocTotalPerHourText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="{StaticResource HgText}" VerticalAlignment="Center"/>
+                                        </Grid>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="arrow" Property="Text" Value="▾"/>
+                                            <Setter TargetName="arrow" Property="Foreground" Value="{StaticResource HgCyan}"/>
+                                        </Trigger>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="arrow" Property="Foreground" Value="{StaticResource HgText}"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+
+                        <Border Background="{StaticResource HgSurfaceDeep}" BorderBrush="{StaticResource HgBorder}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,8,0,0"
+                                Visibility="{Binding DataContext.IsCostsExpanded, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <StackPanel>
-                                <Grid Margin="0,0,0,4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="CUSTO OPERACIONAL ESTIMADO / HORA" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextTrimming="CharacterEllipsis" Margin="0,0,6,0"/>
-                                    <TextBlock Grid.Column="1" Text="DOC" HorizontalAlignment="Right" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgCyan}" FontWeight="Bold"/>
-                                </Grid>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Grid.Column="0" Text="{Binding DocTotalPerHourText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold" Foreground="{StaticResource HgText}" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                                    <TextBlock Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextWrapping="Wrap" TextAlignment="Right">
-                                        <Run Text="Comb. "/><Run Text="{Binding DocFuelPerHourText, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
-                                        <Run Text=" + Retífica "/><Run Text="{Binding DocOverhaulPerHourText, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
-                                    </TextBlock>
+                                    <TextBlock Grid.Column="0" Text="Combustível" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="0,0,6,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding DocFuelPerHourText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource HgText}"/>
                                 </Grid>
-                                <TextBlock Text="{Binding DocInsuranceMonthlyText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgAmber}" Margin="0,3,0,0"/>
+                                <Grid Margin="0,4,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="Retífica do motor" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="0,0,6,0"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding DocOverhaulPerHourText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource HgText}"/>
+                                </Grid>
+                                <TextBlock Text="{Binding DocInsuranceMonthlyText}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgAmber}" Margin="0,5,0,0" TextWrapping="Wrap"/>
                             </StackPanel>
                         </Border>
                     </StackPanel>
                 </Border>
 
-                <!-- CONFIGURAÇÃO DA CABINE (SÓ CONVERSÍVEL) -->
+                <!-- CONFIGURAÇÃO DA CABINE (só conversível) -->
                 <Border Style="{StaticResource HgCard}" Margin="0"
                         Visibility="{Binding HasConvertibleCabin, Converter={StaticResource BooleanToVisibilityConverter}}">
-                    <Grid>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="CONFIGURAÇÃO DA CABINE" Style="{StaticResource HgCardTitle}" Margin="0,0,0,4"/>
-                            <TextBlock Text="{Binding ConfigurationDisplayText}" Style="{StaticResource HgValue}" Foreground="{StaticResource HgCyan}"/>
-                        </StackPanel>
-                        <Button Style="{StaticResource HgSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                Content="{Binding TextToggleConfiguration}" IsEnabled="{Binding CanService}"
-                                Command="{Binding DataContext.ToggleConfigurationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
-                    </Grid>
+                    <StackPanel>
+                        <TextBlock Text="Configuração da cabine" Style="{StaticResource HgCardTitle}" Margin="0,0,0,4"/>
+                        <TextBlock Text="{Binding ConfigurationDisplayText}" Style="{StaticResource HgValue}" Foreground="{StaticResource HgCyan}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                        <Button Style="{StaticResource HgSecondary}" HorizontalAlignment="Stretch" IsEnabled="{Binding CanService}"
+                                Command="{Binding DataContext.ToggleConfigurationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                            <TextBlock Text="{Binding TextToggleConfiguration}" TextWrapping="Wrap" TextAlignment="Center"/>
+                        </Button>
+                    </StackPanel>
                 </Border>
             </StackPanel>
         </ScrollViewer>

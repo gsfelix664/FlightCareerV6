@@ -1,5 +1,7 @@
 {
   "_comment": "Matrícula por país (@ = letra, # = dígito) e peso do país nos anúncios do Mercado. Os pesos são estimativas.",
+  "_changeFee": "Taxa da troca de matrícula no Hangar (US$): base + percentual do preço do modelo novo. Estimativas.",
+  "changeFee": { "base": 500, "newPricePercent": 0.1 },
   "modelCountries": { "CAP-4": "BR" },
   "countries": [
     {"country": "US", "name": "Estados Unidos", "weight": 30, "patterns": ["N###@@"]},
