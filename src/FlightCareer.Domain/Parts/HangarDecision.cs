@@ -328,6 +328,14 @@ namespace FlightCareer.Domain.Parts
                     input.AnnualCost));
             }
 
+            // A anual já mostra o motor: se ela está na lista, a troca de óleo não é sugerida só para inspecionar.
+            if (oilUncertain > 0 && (annualUncertain > 0 || serviceReasons.ContainsKey(HangarActionKind.AnnualInspection)))
+            {
+                annualUncertain += oilUncertain;
+                annualUncertainCritical |= oilUncertainCritical;
+                oilUncertain = 0;
+            }
+
             if (annualUncertain > 0)
             {
                 string title = annualUncertain == 1
