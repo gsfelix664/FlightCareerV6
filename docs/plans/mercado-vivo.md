@@ -6,7 +6,7 @@
 
 | Etapa | Conteúdo | Estado |
 |---|---|---|
-| 1. MERCADO-VIVO-1 | Estoque médio por modelo, entradas hora a hora, horas e estado coerentes com a idade | Spec em `docs/reviews/MERCADO-VIVO-1-spec.md`; delegada ao Gemini em 2026-12-23 (`feat/mercado-vivo-1`) |
+| 1. MERCADO-VIVO-1 | Estoque médio por modelo, entradas hora a hora, horas e estado coerentes com a idade | Na base (2026-12-23), com o MERCADO-BASE; revisão em `docs/reviews/MERCADO-VIVO-1-revisao.md` |
 | 1B. MERCADO-MUNDO | Matrículas e localização do mundo todo | Na base (merge `3b7fb06`, 2026-12-23) |
 | 2 | Demanda por categoria (0,7 a 1,4, volta aos poucos a 1) e concorrência entre anúncios parecidos, com indicador na tela | Sem spec |
 | 3 | Eventos (companhia aposenta frota, escola renova aviões) e tipos de vendedor (apressado, paciente, revenda) | Sem spec |
