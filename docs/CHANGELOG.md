@@ -4548,3 +4548,12 @@
 - Códigos das listas curadas que no MSFS 2024 são outro aeroporto passaram ao código do simulador: `hubs_data.json` (SBAC → SNAT Aracati, SBPG → SSZW Ponta Grossa, SBTG → SSTL Três Lagoas; saem SBOF, SJBA e FA18, sem equivalente), `training_aerodromes.json` (SBPO → SSPB, SAFS → SATW, EDRC → EDRC1; sai SETO) e `airline_routes.json` (AYTU → AYPN, CYHP → CPV7, SKRA → SKTA; saem RPSP e SWST). Perfis correspondentes movidos em `airport_profiles.json`; regras de tier na versão 5 (recálculo na próxima abertura).
 - Mantidos: `AirportNameCorrections` (corrige nome errado do MSFS), `SBWM` do normalizador (confere com o simulador) e `MsfsScenerySyncService` (só age em banco sem aeroporto do simulador).
 - Pendente: `build_places.py` e `build_routes.py` ainda leem o código do OurAirports; rodar de novo traz esses códigos de volta (BACKLOG B-51).
+
+## 2026-12-23 - Dados reais dos aviões e peso do combustível (DADOS-AVIOES) (Claude)
+
+- Briefing e quadro pesavam todo combustível a 6,0 lb/gal. Agora usam o combustível do avião (Avgas 6,0; Jet A 6,7), também no peso de decolagem planejado: King Air com tanque cheio = 3.611 lb, não 3.234.
+- Catálogo corrigido (fichas dos fabricantes e outras fontes públicas): tanque do Longitude (2.164 gal), A400M (16.775), BelugaXL (24.114), A330-300 (36.744) e NXCub (46); peso vazio do Longitude, C208B, C90GTx, NXCub, DA40NG e ATR 42; MTOW do C208B; consumo do C208B (66 gal/h, bloco do Grand Caravan EX) e do ATR 72 (250); DA40NG passa a Jet A-1. Carga máxima do G58, Bonanza, G36, NXCub e DA40NG reduzida para caber no MTOW.
+- ES-30 (protótipo): MTOW preliminar de 20 t; peso vazio de 34.600 lb é estimativa (MTOW − carga − tanque).
+- `SyncAircraftSeatsAsync` virou `SyncAircraftSpecsAsync`: na abertura, leva tanque, carga, consumo e combustível do CSV ao banco existente (preço não muda).
+- Sem fonte conferida: Cessna 404, J-3, Flight Design CT, Supertanker, CAP-4, DR400, OEW do 787-10 e do SkyCourier, e a maioria dos consumos.
+- Testes novos em `AircraftSeatsSyncTests`, inclusive carga máxima ≤ MTOW − vazio em todo o catálogo. Não testado no MSFS nem na janela do app.

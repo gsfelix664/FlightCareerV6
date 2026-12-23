@@ -24,3 +24,4 @@
 - Implementado via `SimWeightState` (`WeightStateRead`) e `SimLoadMath`:
   - Combustível total lido vem de `FUEL TOTAL QUANTITY EX1` (gal) e `FUEL TOTAL QUANTITY WEIGHT EX1` (lbs), que sempre incluem o não utilizável em tanques legados e modernos; se EX1 vier `0` ou indisponível, usa o caminho antigo de reserva (`FUEL TOTAL QUANTITY + UNUSABLE FUEL TOTAL QUANTITY`).
   - Payload do briefing vem da soma das estações `PAYLOAD STATION WEIGHT:1..15` (`StationsPayloadLbs`); se `HasWeightState` for falso ou todas as estações estiverem zeradas, usa a reserva `max(0, TOTAL WEIGHT − EMPTY WEIGHT − combustível)`.
+- **Peso por galão (2026-12-23):** sempre pelo combustível do avião (`FuelGallons.ToWeightLbs`: Avgas 6,0 lb; Jet A 6,7 lb), nunca 6,0 fixo. Tanque, carga e consumo vêm de `CSV/aircrafts.csv` e são levados ao banco existente na abertura (`SyncAircraftSpecsAsync`); MTOW e peso vazio ficam em `AircraftWeightSpecs`.
