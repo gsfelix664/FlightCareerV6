@@ -4673,3 +4673,9 @@
 - Voo pilotado: o avião vira o ativo e o piloto vai até ele. Translado imediato de avião não ativo move só o avião. Com voo em andamento, o translado de outro avião é bloqueado.
 - Hangar: botão "Usar no despacho" / "No despacho" passa a "Tornar ativa" / "Ativa".
 - Testes: `Tests/Missions/FerryPlannerTests.cs`. Não visto no app aberto; não testado no MSFS.
+
+## 2026-12-23 - Botões e custo do combustível na tela de translado (TRANSLADO-BOTOES) (Claude)
+
+- Defeito: "Gerar voo no briefing" e "Pagar e reposicionar agora" ficavam apagados quando liberados e acesos quando bloqueados (conversor de opacidade invertido). `InverseBooleanToOpacityConverter` virou `BooleanToOpacityConverter`: 100 % liberado, 35 % bloqueado. Só essa tela o usava.
+- A linha "Combustível Translado (Margem)" mostrava o custo sem a margem de 50 %, e as parcelas não somavam o total. Agora usa `JumpFuelCost`, o mesmo valor da confirmação. O total cobrado não muda.
+- Não visto no app aberto; MSFS não participa desta tarefa.

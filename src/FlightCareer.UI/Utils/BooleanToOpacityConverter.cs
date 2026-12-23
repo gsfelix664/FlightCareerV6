@@ -4,13 +4,13 @@ using System.Windows.Data;
 
 namespace FlightCareer.UI.Utils
 {
-    public class InverseBooleanToOpacityConverter : IValueConverter
+    public class BooleanToOpacityConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
         {
             if (value is bool boolValue)
             {
-                return boolValue ? 0.2 : 1.0;
+                return boolValue ? 1.0 : 0.35;
             }
             return 1.0;
         }
