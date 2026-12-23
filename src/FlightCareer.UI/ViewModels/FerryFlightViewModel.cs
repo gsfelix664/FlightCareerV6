@@ -49,6 +49,7 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private double _directFuelCost;
 
         // Custos do Translado Imediato (Pular)
+        [ObservableProperty] private double _jumpFuelCost; // combustível com margem de 50%
         [ObservableProperty] private double _jumpPilotFee;
         [ObservableProperty] private double _jumpHandlingFee;
         [ObservableProperty] private double _totalJumpCost;
@@ -174,9 +175,10 @@ namespace FlightCareer.UI.ViewModels
 
             // Fórmula do Translado Imediato (Pular):
             // Custo deve ser sempre superior ao voo real (combustível com margem + diária de piloto terceirizado + despacho operacional)
+            JumpFuelCost = Math.Round(DirectFuelCost * 1.5, 2);
             JumpPilotFee = Math.Round((EstimatedHours * 100.0) + 150.0, 2);
             JumpHandlingFee = Math.Round(80.0 + (DistanceNM * 0.15), 2);
-            TotalJumpCost = Math.Round((DirectFuelCost * 1.5) + JumpPilotFee + JumpHandlingFee, 2);
+            TotalJumpCost = Math.Round(JumpFuelCost + JumpPilotFee + JumpHandlingFee, 2);
 
             CanAffordJump = PilotBalance >= TotalJumpCost;
             HasValidDestination = true;
@@ -284,7 +286,7 @@ namespace FlightCareer.UI.ViewModels
                 $"Destino: {_destAirport.ICAO} ({_destAirport.Name})\n" +
                 $"Distância: {DistanceNM:F0} NM (~{EstimatedHours:F1}h)\n\n" +
                 $"DETALHAMENTO DO CUSTO:\n" +
-                $"- Combustível ({EstimatedFuelGallons:F1} GAL): {DirectFuelCost * 1.5:C2}\n" +
+                $"- Combustível ({EstimatedFuelGallons:F1} GAL): {JumpFuelCost:C2}\n" +
                 $"- Diária do Piloto de Translado: {JumpPilotFee:C2}\n" +
                 $"- Taxas de Despacho e Rampa: {JumpHandlingFee:C2}\n" +
                 $"TOTAL A PAGAR: {TotalJumpCost:C2}\n\n" +

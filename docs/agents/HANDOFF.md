@@ -14,6 +14,7 @@
 - **Horas das peças de usado** (HORAS-USADO): coerentes com a saúde; aviões já comprados são corrigidos ao abrir o app. Não visto no app aberto.
 - **Estados das peças** (ROTULO-DESGASTE): Ótima, Normal, Atenção, Crítica e Quebrada no Hangar e no HUD; o Mercado segue com "Bom"/"Íntegro".
 - **Anual cobre o óleo** (ANUAL-COBRE-OLEO): com a anual em "O que fazer", o óleo só aparece por prazo. Não visto no app aberto.
+- **Tela de translado** (TRANSLADO-BOTOES): botões acesos quando liberados e combustível com a margem. Não visto no app aberto.
 - Bugs abertos: só o B-51 (P3).
 - Testes: 2425 + 214 do piloto de teste (23/12). Nada disso foi testado no MSFS.
 
