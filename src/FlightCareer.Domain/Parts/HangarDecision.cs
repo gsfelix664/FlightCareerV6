@@ -274,7 +274,7 @@ namespace FlightCareer.Domain.Parts
                             HangarActionPriority.Recommended,
                             1,
                             comp.Name,
-                            "Crítica: chance de pane a cada hora de voo. Não impede o voo.",
+                            "Estado crítico: chance de pane a cada hora de voo. Não impede o voo.",
                             "Reparar",
                             comp.RepairCost,
                             Component: comp.Kind));
@@ -495,8 +495,8 @@ namespace FlightCareer.Domain.Parts
             {
                 int extra = blocks.Count - 1;
                 string reason = extra == 0
-                    ? $"{blocks[0].Title.TrimEnd('.')}."
-                    : $"{blocks[0].Title} e mais {extra} {(extra == 1 ? "pendência" : "pendências")} que {(extra == 1 ? "impede" : "impedem")} o voo.";
+                    ? $"{ReasonHead(blocks[0])}."
+                    : $"{ReasonHead(blocks[0])} e mais {extra} {(extra == 1 ? "pendência" : "pendências")} que {(extra == 1 ? "impede" : "impedem")} o voo.";
 
                 return new HangarDecision(
                     HangarVerdict.CannotFly,
@@ -510,9 +510,10 @@ namespace FlightCareer.Domain.Parts
             var recommended = sortedItems.Where(i => i.Priority == HangarActionPriority.Recommended).ToList();
             if (recommended.Count > 0)
             {
-                string reason = recommended.Count == 1
-                    ? $"{recommended[0].Title.TrimEnd('.')}."
-                    : $"{recommended.Count} itens recomendados antes do voo.";
+                int extra = recommended.Count - 1;
+                string reason = extra == 0
+                    ? $"{ReasonHead(recommended[0])}."
+                    : $"{ReasonHead(recommended[0])} e mais {extra} {(extra == 1 ? "item recomendado" : "itens recomendados")}.";
 
                 return new HangarDecision(
                     HangarVerdict.CanFlyWithRemarks,
@@ -537,6 +538,17 @@ namespace FlightCareer.Domain.Parts
                 canFlyReason,
                 certaintyText,
                 sortedItems);
+        }
+
+        /// <summary>Primeira parte do motivo. O nome de uma peça sozinho não diz o que há com ela.</summary>
+        private static string ReasonHead(HangarActionItem item)
+        {
+            string title = item.Title.TrimEnd('.');
+            if (item.Kind is not (HangarActionKind.ReplacePart or HangarActionKind.RepairComponent)) return title;
+
+            bool broken = item.Priority == HangarActionPriority.BlocksFlight || item.Rank == 0;
+            string state = broken ? "peça quebrada" : item.Rank == 1 ? "estado crítico" : "perto do limite";
+            return $"{title}: {state}";
         }
 
         private static string BuildCertaintyText(IReadOnlyList<HangarPartInput> parts)

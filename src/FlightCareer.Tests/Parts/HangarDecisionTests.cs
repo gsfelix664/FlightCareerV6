@@ -395,7 +395,7 @@ namespace FlightCareer.Tests.Parts
             });
 
             Assert.Equal(HangarVerdict.CanFlyWithRemarks, decision.Verdict);
-            Assert.Equal("2 itens recomendados antes do voo.", decision.Reason);
+            Assert.Equal("Motor: estado crítico e mais 1 item recomendado.", decision.Reason);
             Assert.Equal(string.Empty, decision.CertaintyText);
             Assert.Equal(2, decision.Items.Count);
 
@@ -404,7 +404,7 @@ namespace FlightCareer.Tests.Parts
             Assert.Equal(HangarActionPriority.Recommended, motor.Priority);
             Assert.Equal(1, motor.Rank);
             Assert.Equal("Motor", motor.Title);
-            Assert.Equal("Crítica: chance de pane a cada hora de voo. Não impede o voo.", motor.Detail);
+            Assert.Equal("Estado crítico: chance de pane a cada hora de voo. Não impede o voo.", motor.Detail);
             Assert.Equal("Reparar", motor.ButtonLabel);
             Assert.Equal(1500.0, motor.Cost);
             Assert.Equal(ComponentKind.Engine, motor.Component);

@@ -771,7 +771,7 @@ namespace FlightCareer.UI.ViewModels
         {
             MaintenanceBarStatus.Overdue => HangarPalette.Red,
             MaintenanceBarStatus.Attention => HangarPalette.Amber,
-            _ => bar.IsElapsedBar ? HangarPalette.Cyan : HangarPalette.Green
+            _ => HangarPalette.Green
         };
 
         private static SolidColorBrush BarBadgeBrush(MaintenanceBarInfo bar) => bar.Status switch

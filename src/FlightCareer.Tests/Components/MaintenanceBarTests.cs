@@ -6,24 +6,23 @@ namespace FlightCareer.Tests.Components
     public class MaintenanceBarTests
     {
         [Fact]
-        public void Oleo_RecemTrocado_FracaoZeroEOk()
+        public void Oleo_RecemTrocado_BarraCheiaEEmDia()
         {
             var bar = MaintenanceBar.Oil(MaintenancePricing.OilChangeIntervalHours);
 
             Assert.Equal("Óleo e filtros", bar.Title);
             Assert.Equal("faltam 12.0 h", bar.ValueText);
-            Assert.Equal("OK", bar.BadgeText);
+            Assert.Equal("EM DIA", bar.BadgeText);
             Assert.Equal(MaintenanceBarStatus.Ok, bar.Status);
-            Assert.Equal(0.0, bar.Fraction, 3);
-            Assert.True(bar.IsElapsedBar);
+            Assert.Equal(1.0, bar.Fraction, 3);
         }
 
         [Fact]
-        public void Oleo_EmUsoENoLimite_BarraCresceEAtencao()
+        public void Oleo_EmUsoENoLimite_BarraDiminuiEAtencao()
         {
             var mid = MaintenanceBar.Oil(6.0);
             Assert.Equal("faltam 6.0 h", mid.ValueText);
-            Assert.Equal("OK", mid.BadgeText);
+            Assert.Equal("EM DIA", mid.BadgeText);
             Assert.Equal(MaintenanceBarStatus.Ok, mid.Status);
             Assert.Equal(0.5, mid.Fraction, 3);
 
@@ -31,23 +30,23 @@ namespace FlightCareer.Tests.Components
             Assert.Equal("faltam 1.2 h", limit.ValueText);
             Assert.Equal("ATENÇÃO", limit.BadgeText);
             Assert.Equal(MaintenanceBarStatus.Attention, limit.Status);
-            Assert.Equal(0.9, limit.Fraction, 3);
+            Assert.Equal(0.1, limit.Fraction, 3);
         }
 
         [Fact]
-        public void Oleo_Vencido_FracaoLimitadaEmUmEVencido()
+        public void Oleo_Vencido_BarraVaziaEVencido()
         {
             var zero = MaintenanceBar.Oil(0.0);
-            Assert.Equal("vencida", zero.ValueText);
+            Assert.Equal("vencido", zero.ValueText);
             Assert.Equal("VENCIDO", zero.BadgeText);
             Assert.Equal(MaintenanceBarStatus.Overdue, zero.Status);
-            Assert.Equal(1.0, zero.Fraction, 3);
+            Assert.Equal(0.0, zero.Fraction, 3);
 
             var overdue = MaintenanceBar.Oil(-2.5);
-            Assert.Equal("vencida", overdue.ValueText);
+            Assert.Equal("vencido", overdue.ValueText);
             Assert.Equal("VENCIDO", overdue.BadgeText);
             Assert.Equal(MaintenanceBarStatus.Overdue, overdue.Status);
-            Assert.Equal(1.0, overdue.Fraction, 3);
+            Assert.Equal(0.0, overdue.Fraction, 3);
         }
 
         [Fact]
@@ -59,7 +58,6 @@ namespace FlightCareer.Tests.Components
             Assert.Equal("EM DIA", annualOk.BadgeText);
             Assert.Equal(MaintenanceBarStatus.Ok, annualOk.Status);
             Assert.Equal(1.0, annualOk.Fraction, 3);
-            Assert.False(annualOk.IsElapsedBar);
 
             var annualWarn = MaintenanceBar.Annual(MaintenanceBar.AnnualWarnHours);
             Assert.Equal("ATENÇÃO", annualWarn.BadgeText);

@@ -17,8 +17,7 @@ namespace FlightCareer.Domain.Components
         string ValueText,
         string BadgeText,
         MaintenanceBarStatus Status,
-        double Fraction,
-        bool IsElapsedBar);
+        double Fraction);
 
     /// <summary>
     /// Regras puras de cálculo (título, valor, selo, estado e fração) das barras de revisão e TBO.
@@ -34,22 +33,7 @@ namespace FlightCareer.Domain.Components
         public static MaintenanceBarInfo Oil(double remainingHours)
         {
             double interval = MaintenancePricing.OilChangeIntervalHours;
-            double rem = Math.Round(remainingHours, 1);
-            var status = ResolveStatus(rem, OilWarnHours);
-            double elapsed = Math.Max(0.0, Math.Round(interval - rem, 1));
-            double fraction = interval > 0.0 ? Math.Clamp(elapsed / interval, 0.0, 1.0) : 0.0;
-            string badge = status switch
-            {
-                MaintenanceBarStatus.Overdue => "VENCIDO",
-                MaintenanceBarStatus.Attention => "ATENÇÃO",
-                _ => "OK"
-            };
-            var inv = CultureInfo.InvariantCulture;
-            string title = "Óleo e filtros";
-            string valueText = rem <= 0.0
-                ? "vencida"
-                : $"faltam {rem.ToString("F1", inv)} h";
-            return new MaintenanceBarInfo(title, valueText, badge, status, fraction, IsElapsedBar: true);
+            return BuildRemaining("Óleo e filtros", remainingHours, interval, OilWarnHours, "F1", overdueText: "vencido");
         }
 
         public static MaintenanceBarInfo Annual(double remainingHours)
@@ -75,7 +59,8 @@ namespace FlightCareer.Domain.Components
             double remainingHours,
             double interval,
             double warnHours,
-            string numberFormat)
+            string numberFormat,
+            string overdueText = "vencida")
         {
             double rem = Math.Round(remainingHours, 1);
             var status = ResolveStatus(rem, warnHours);
@@ -87,9 +72,9 @@ namespace FlightCareer.Domain.Components
                 _ => "EM DIA"
             };
             string valueText = rem <= 0.0
-                ? "vencida"
+                ? overdueText
                 : $"faltam {rem.ToString(numberFormat, CultureInfo.InvariantCulture)} h";
-            return new MaintenanceBarInfo(title, valueText, badge, status, fraction, IsElapsedBar: false);
+            return new MaintenanceBarInfo(title, valueText, badge, status, fraction);
         }
 
         private static MaintenanceBarStatus ResolveStatus(double remainingHours, double warnHours)
