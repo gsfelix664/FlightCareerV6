@@ -14,11 +14,8 @@ namespace FlightCareer.Domain.Entities
         public string? OriginMsfsIdent { get; set; }
         public string? DestinationMsfsIdent { get; set; }
 
-        public bool HasOriginDivergence => !string.IsNullOrEmpty(OriginMsfsIdent) && !string.Equals(OriginICAO, OriginMsfsIdent, StringComparison.OrdinalIgnoreCase);
-        public bool HasDestinationDivergence => !string.IsNullOrEmpty(DestinationMsfsIdent) && !string.Equals(DestinationICAO, DestinationMsfsIdent, StringComparison.OrdinalIgnoreCase);
-
-        public string OriginDisplayIdent => HasOriginDivergence ? $"{OriginICAO} (MSFS: {OriginMsfsIdent})" : OriginICAO;
-        public string DestinationDisplayIdent => HasDestinationDivergence ? $"{DestinationICAO} (MSFS: {DestinationMsfsIdent})" : DestinationICAO;
+        /// <summary>Código a mostrar ao piloto: o do simulador; sem ele, o ICAO do banco.</summary>
+        public string DestinationDisplayIdent => string.IsNullOrWhiteSpace(DestinationMsfsIdent) ? DestinationICAO : DestinationMsfsIdent;
 
         public double PayloadLbs { get; set; }
         public int PassengerCount { get; set; }

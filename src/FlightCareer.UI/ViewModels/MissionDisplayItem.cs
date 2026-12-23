@@ -33,31 +33,8 @@ namespace FlightCareer.UI.ViewModels
         public bool IsUrgentDeadline { get; }
         public bool HasDeadlineSummary => !string.IsNullOrEmpty(DeadlineSummary);
 
-        // Dicionário de Códigos ICAO que divergiram entre a base DECEA/AISWEB e a base do MSFS (Asobo/NavBlue)
-        public static readonly System.Collections.Generic.Dictionary<string, string> MsfsIcaoAliases = new(StringComparer.OrdinalIgnoreCase)
-        {
-            { "SBPG", "SSZW" }, // Ponta Grossa - PR (Comandante Antonio Amilton Beraldo)
-            { "SBCA", "SSKW" }, // Cascavel - PR (Adalberto Mendes da Silva)
-            { "SBTD", "SSTW" }, // Toledo - PR (Luiz dal Canalle Filho)
-            { "SBPO", "SSPB" }, // Pato Branco - PR (Juvenal Cardoso)
-            { "SBPF", "SSPF" }, // Passo Fundo - RS (Lauro Kurtz)
-            { "SBNM", "SSAN" }  // Santo Ângelo - RS (Sepé Tiaraju)
-        };
-
-        public string? MsfsAliasIcao
-        {
-            get
-            {
-                if (!string.IsNullOrEmpty(Mission.DestinationMsfsIdent) && !string.Equals(DestinationICAO, Mission.DestinationMsfsIdent, StringComparison.OrdinalIgnoreCase))
-                    return Mission.DestinationMsfsIdent;
-
-                return MsfsIcaoAliases.TryGetValue(DestinationICAO, out var alias) ? alias : null;
-            }
-        }
-
-        public bool HasMsfsAlias => !string.IsNullOrEmpty(MsfsAliasIcao);
-        public string MsfsBadgeText => HasMsfsAlias ? $"MSFS: {MsfsAliasIcao}" : string.Empty;
-        public string DestinationIcaoWithMsfsNotice => HasMsfsAlias ? $"{DestinationICAO} (MSFS: {MsfsAliasIcao})" : DestinationICAO;
+        /// <summary>Código do destino como aparece no simulador.</summary>
+        public string DestinationDisplayIdent => Mission.DestinationDisplayIdent;
         public string DestinationTooltip
         {
             get
@@ -76,9 +53,7 @@ namespace FlightCareer.UI.ViewModels
                     info = $"{DestinationName} - {DestinationCity}";
                 }
 
-                return HasMsfsAlias 
-                    ? $"{info}\n💡 MSFS 2024: No simulador, este aeroporto utiliza o código '{MsfsAliasIcao}'."
-                    : info;
+                return info;
             }
         }
 

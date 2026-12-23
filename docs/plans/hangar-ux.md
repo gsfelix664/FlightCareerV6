@@ -1,7 +1,7 @@
 # Plano — UX do Hangar (HANGAR-UX)
 
 **Pedido do usuário (2026-12-21):** spec de melhoria de UX da tela do Hangar, com padrões modernos e elegantes; analisar as funções e definir o layout mais intuitivo e fácil de entender para o usuário final.
-**Estado:** levantamento feito (§§ 1 a 3); spec **não escrita**. As propostas do § 4 são do Claude, não aprovadas.
+**Estado:** opção A escolhida pelo usuário em 2026-12-22 (§ 6); spec em `docs/reviews/HANGAR-UX-spec.md` (3 tarefas).
 Imagem da tela atual: `referencias/hangar-ux/tela-atual-20261221.png` (só no PC de casa, fora do git).
 
 ## 1. O que a tela faz hoje (`HangarView.xaml`, 3 colunas)
@@ -53,5 +53,10 @@ A tela deve responder, nesta ordem: **posso voar? o que precisa de atenção? o 
 4. Não implementar, nem mudar regras de desgaste, preço ou inspeção.
 
 ## 6. Decisões
-
-- Nenhuma ainda. Registrar aqui com data.
+- **2026-12-22 (usuário): layout A, "uma tela só"**, entre dois protótipos (o B separava tudo em abas por tarefa). Mantém as 3 colunas, o diagrama e as peças ao lado do avião. No topo, um status único (pode voar, com ressalvas, não pode voar), o motivo e a ação recomendada com preço; depois a lista "O que fazer" por prioridade; revisões sempre visíveis numa faixa abaixo do diagrama; seguro e custos recolhíveis à direita.
+- **2026-12-22 (usuário): só horas do jogo** nas revisões e na vida das peças; o equivalente da vida real fica na dica do mouse (mesmo critério dos pousos, UI-CICLOS).
+- Consequências na spec (Claude, a confirmar no uso):
+  - seguro vencido entra em "não pode voar" (o voo já era bloqueado, mas o status não dizia);
+  - peça importante sem inspeção recente gera "com ressalvas"; a certeza ("45 de 59 peças com estado conhecido") aparece separada da situação;
+  - o botão "Inspecionar" da peça sai: a área mostra um botão por serviço, com nome, alcance e preço;
+  - "Prontas" e "Manut./AOG" viram "Podem voar" e "Paradas".

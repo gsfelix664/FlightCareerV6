@@ -9,7 +9,7 @@
     <Grid Margin="16,12,16,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/> <!-- Header -->
-            <RowDefinition Height="*"/>    <!-- Lista (460) | Mapa (*) | Painel Direito (440) -->
+            <RowDefinition Height="*"/>    <!-- Lista | Mapa (*) | Painel Direito -->
         </Grid.RowDefinitions>
 
         <!-- HEADER SUPERIOR (AVIONICS DARK MODE) -->
@@ -46,17 +46,17 @@
             </Button>
         </Grid>
 
-        <!-- ÁREA PRINCIPAL EM 3 COLUNAS: LISTA (460–700, conforme a janela) | MAPA (*) | PAINEL DIREITO (440) -->
+        <!-- ÁREA PRINCIPAL EM 3 COLUNAS: LISTA (460–760) | MAPA (*) | PAINEL DIREITO (440–620), conforme a janela -->
         <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition x:Name="ContractsColumn" Width="460" MinWidth="320"/>
                 <ColumnDefinition Width="12"/>
                 <ColumnDefinition Width="*" MinWidth="260"/>
                 <ColumnDefinition Width="12"/>
-                <ColumnDefinition Width="440" MinWidth="380"/>
+                <ColumnDefinition x:Name="DetailsColumn" Width="440" MinWidth="380"/>
             </Grid.ColumnDefinitions>
 
-            <!-- COLUNA 0 (460 px): LISTA DE CONTRATOS EM CARTÕES -->
+            <!-- COLUNA 0 (460 a 760 px): LISTA DE CONTRATOS EM CARTÕES -->
             <Border Grid.Column="0" Background="#141C24" BorderBrush="#263545" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
                 <Grid>
                     <Grid.RowDefinitions>
@@ -483,7 +483,7 @@
                                                 </StackPanel>
                                             </Grid>
 
-                                            <!-- Linha 2: Rota + MSFS + Cidade | Distância + Rumo -->
+                                            <!-- Linha 2: Rota + Cidade | Distância + Rumo -->
                                             <Border Background="#141C24" CornerRadius="6" Padding="8,5" Margin="0,6" ToolTip="{Binding DestinationTooltip}">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
@@ -498,11 +498,6 @@
                                                                 <ColumnDefinition Width="Auto"/>
                                                             </Grid.ColumnDefinitions>
                                                             <TextBlock Grid.Column="0" Text="{Binding RouteDisplay}" FontWeight="Bold" FontSize="{StaticResource FontBody}" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                                            <Border Grid.Column="1" Visibility="{Binding HasMsfsAlias, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                                                    Background="#102A45" BorderBrush="#00E5FF" BorderThickness="1" CornerRadius="3"
-                                                                    Padding="5,1.5" Margin="6,0,0,0" VerticalAlignment="Center">
-                                                                <TextBlock Text="{Binding MsfsBadgeText}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
-                                                            </Border>
                                                         </Grid>
                                                         <TextBlock Text="{Binding DestinationCity}" FontSize="{StaticResource FontCaption}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                                     </StackPanel>
@@ -624,7 +619,7 @@
                                             AutoFrameOnRouteChange="False"/>
 
                     <!-- Camada 1: Barra da Missão Selecionada sobre o mapa -->
-                    <Border Panel.ZIndex="10" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,10,76,10"
+                    <Border Panel.ZIndex="10" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="10,10,82,10"
                             Background="#E60B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="8" Padding="10,6"
                             IsHitTestVisible="False">
                         <Border.Style>
@@ -651,16 +646,26 @@
                         </TextBlock>
                     </Border>
 
-                    <!-- Camada 1: Meteorologia da Origem (QNH e Vento) no canto superior direito -->
-                    <Border Panel.ZIndex="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10,46,10,0"
+                    <!-- Camada 1: Meteorologia da Origem (QNH e Vento), alinhada sob as ferramentas do mapa -->
+                    <Border Panel.ZIndex="10" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="10,52,10,0"
                             Background="#E60B0F14" BorderBrush="#263545" BorderThickness="1" CornerRadius="8" Padding="10,6"
                             IsHitTestVisible="False">
-                        <StackPanel HorizontalAlignment="Right">
-                            <TextBlock Text="QNH ORIGEM" FontSize="{StaticResource FontCaption}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" HorizontalAlignment="Right"/>
-                            <TextBlock Text="{Binding OriginQnhDisplay}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace" HorizontalAlignment="Right"/>
-                            <TextBlock Text="VENTO ORIGEM" FontSize="{StaticResource FontCaption}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" HorizontalAlignment="Right" Margin="0,4,0,0"/>
-                            <TextBlock Text="{Binding OriginWindDisplay}" FontSize="{StaticResource FontCaption}" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" HorizontalAlignment="Right"/>
-                        </StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.ColumnSpan="2" Text="ORIGEM" FontWeight="Bold" FontSize="{StaticResource FontCaption}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,0,0,3"/>
+                            <TextBlock Grid.Row="1" Text="QNH" FontSize="{StaticResource FontCaption}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,0,12,2"/>
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding OriginQnhDisplay}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" HorizontalAlignment="Right"/>
+                            <TextBlock Grid.Row="2" Text="Vento" FontSize="{StaticResource FontCaption}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" Margin="0,0,12,0"/>
+                            <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding OriginWindDisplay}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" HorizontalAlignment="Right"/>
+                        </Grid>
                     </Border>
                 </Grid>
             </Border>
@@ -692,7 +697,7 @@
                 </GridSplitter.Template>
             </GridSplitter>
 
-            <!-- COLUNA 4 (440 px): MISSÃO SELECIONADA + PRÉ-DESPACHO DO VOO + CTA -->
+            <!-- COLUNA 4 (440 a 620 px): MISSÃO SELECIONADA + PRÉ-DESPACHO DO VOO + CTA -->
             <Grid Grid.Column="4">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="*"/>
@@ -759,14 +764,9 @@
                                     </Border>
                                 </Grid>
 
-                                <!-- Destino Detalhado (ICAO + Selo MSFS + Cidade + Tooltip) -->
+                                <!-- Destino Detalhado (ICAO + Cidade + Tooltip) -->
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8" ToolTip="{Binding SelectedMissionItem.DestinationTooltip}">
-                                    <TextBlock Text="{Binding SelectedMissionItem.DestinationIcaoWithMsfsNotice, FallbackValue='---'}" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center"/>
-                                    <Border Visibility="{Binding SelectedMissionItem.HasMsfsAlias, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}"
-                                            Background="#102A45" BorderBrush="#00E5FF" BorderThickness="1" CornerRadius="3"
-                                            Padding="5,1.5" Margin="6,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding SelectedMissionItem.MsfsBadgeText, FallbackValue=''}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="#00E5FF" FontFamily="JetBrains Mono, Consolas, monospace"/>
-                                    </Border>
+                                    <TextBlock Text="{Binding SelectedMissionItem.DestinationDisplayIdent, FallbackValue='---'}" FontSize="{StaticResource FontBody}" FontWeight="Bold" Foreground="#F0F4F8" FontFamily="JetBrains Mono, Consolas, monospace" VerticalAlignment="Center"/>
                                     <TextBlock Text=" · " FontSize="{StaticResource FontBody}" Foreground="#526375" VerticalAlignment="Center"/>
                                     <TextBlock Text="{Binding SelectedMissionItem.DestinationCity, FallbackValue='--'}" FontSize="{StaticResource FontBody}" Foreground="#8B9BAE" FontFamily="Inter, Segoe UI, sans-serif" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>

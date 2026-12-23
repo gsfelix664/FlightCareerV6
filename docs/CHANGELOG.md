@@ -4529,6 +4529,19 @@
 - B-50: `gear_extended_overspeed_vle` e `gear_operation_overspeed_vlo` dependiam de `GEAR TOTAL PCT EXTENDED`, obsoleta no SDK 2024 (1 nas 12 gravações com trem fixo). Agora usam `gear-position` (0 a 100).
 - Testes novos em `SensoresRecTests`. Voos refeitos: o normal sem excedência; o com abusos detecta ITT, Vle, Vlo e pouso duro. Não testado no MSFS.
 
+## 2026-12-22 - Ícones do mapa e larguras do quadro de missões (UI-MAPA) (Claude)
+
+- `FlightMapControl`: os dois botões do mapa viraram uma barra única com ícones vetoriais neutros (ciano ao passar o mouse), no lugar do caractere e do emoji. Vale para todos os mapas do app.
+- `MissionsView`: cartão de tempo da origem compacto (QNH e vento em linhas), alinhado sob a barra. Lista de contratos até 760 px e painel da missão até 620 px conforme a janela (pedido do usuário em 22/12, para os textos aparecerem inteiros); divisor arrastado continua valendo.
+- Corrigido: na janela padrão (1400 px) o painel direito saía ~90 px da tela; agora a lista encolhe.
+- Conferido por renderização da tela sem dados; não conferido no app aberto.
+
+## 2026-12-22 - Só o código do simulador no destino (UI-ICAO) (Claude)
+
+- A etiqueta "MSFS: SSKW" em Cascavel estava errada: vinha de uma lista fixa de 6 aeroportos (`MsfsIcaoAliases`, 08/11). No banco sincronizado com o MSFS 2024, Cascavel é `SBCA` e `SSKW` é Cacoal (RO); nenhum aeroporto tem ICAO diferente do código do simulador.
+- Removidas a lista, a etiqueta do quadro e do painel da missão, a dica do tooltip e o formato "XXXX (MSFS: YYYY)" do briefing. Se um dia houver divergência no banco, o destino mostra só o código do simulador (as escalas seguem com o ICAO do banco).
+- Teste novo em `MissionPinLayoutTests`. Não conferido na janela do app.
+
 ## 2026-12-22 - Regra de decisão do Hangar e textos em horas do jogo (HANGAR-UX-1) (Gemini)
 
 - Criado `Domain/Parts/HangarDecision.cs` (`HangarVerdict`, `HangarActionPriority`, `HangarActionKind`, records e `HangarDecisionPlanner.Build`) consolidando panes, peças (sem duplicar peça ligada a pane), componentes clássicos, revisões (fundindo motivos por serviço), seguro e perda total em um único veredito e lista priorizada de ações.

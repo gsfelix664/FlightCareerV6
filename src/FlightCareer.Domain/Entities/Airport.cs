@@ -44,7 +44,7 @@ namespace FlightCareer.Domain.Entities
         public string? SimFingerprint { get; set; }
         public DateTime? SimCheckedUtc { get; set; }
 
-        public bool HasMsfsDivergence => IsInSimulator && !string.IsNullOrEmpty(MsfsIdent) && !string.Equals(ICAO, MsfsIdent, StringComparison.OrdinalIgnoreCase);
-        public string DisplayIdent => HasMsfsDivergence ? $"{ICAO} (MSFS: {MsfsIdent})" : ICAO;
+        /// <summary>Código a mostrar ao piloto: o do simulador; sem ele, o ICAO do banco.</summary>
+        public string DisplayIdent => IsInSimulator && !string.IsNullOrWhiteSpace(MsfsIdent) ? MsfsIdent : ICAO;
     }
 }
