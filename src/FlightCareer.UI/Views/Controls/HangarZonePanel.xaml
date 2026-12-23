@@ -114,8 +114,8 @@
                     </Grid.ColumnDefinitions>
 
                     <Button Grid.Column="0" Style="{StaticResource ZpActionButton}"
-                            Content="‹ Revisões" Padding="8,4"
-                            ToolTip="Voltar às revisões (Esc)"
+                            Content="‹ Áreas" Padding="8,4"
+                            ToolTip="Voltar às áreas (Esc)"
                             Command="{Binding CloseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
 
                     <TextBlock Grid.Column="1"
@@ -139,6 +139,34 @@
                 <StackPanel>
                     <!-- Modo peças -->
                     <StackPanel Visibility="{Binding Zone.IsPartsDriven, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
+                        <!-- Serviços que revelam peças sem inspeção recente nesta área -->
+                        <ItemsControl ItemsSource="{Binding Zone.InspectionServices, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                      Visibility="{Binding Zone.HasInspectionServices, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"
+                                      Margin="0,0,0,8">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource ZpSurface}"
+                                            BorderBrush="#4400E5FF"
+                                            BorderThickness="1" CornerRadius="7"
+                                            Padding="9,8" Margin="0,0,0,5">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Detail}"
+                                                       Foreground="{StaticResource ZpText2}"
+                                                       FontFamily="Inter, Segoe UI, sans-serif"
+                                                       FontSize="{StaticResource FontCaption}"
+                                                       TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                            <Button Style="{StaticResource ZpInspectButton}"
+                                                    HorizontalAlignment="Left"
+                                                    Content="{Binding ButtonText}"
+                                                    IsEnabled="{Binding CanService, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    Command="{Binding RunInspectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding Kind}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
                         <!-- Sem problemas -->
                         <Border Background="{StaticResource ZpSurface}" BorderBrush="{StaticResource ZpBorder}" BorderThickness="1"
                                 CornerRadius="7" Padding="10,9" Margin="0,0,0,8">
@@ -184,21 +212,25 @@
                                                             BorderBrush="{StaticResource ZpBorder}"
                                                             BorderThickness="1" CornerRadius="7"
                                                             Padding="9,6" Margin="0,0,0,5" MinHeight="40">
-                                                        <Grid>
+                                                        <Grid SizeChanged="PartRowGrid_SizeChanged">
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="Auto"/>
+                                                                <RowDefinition Height="Auto"/>
+                                                            </Grid.RowDefinitions>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="Auto"/>
                                                                 <ColumnDefinition Width="*"/>
                                                                 <ColumnDefinition Width="Auto"/>
                                                             </Grid.ColumnDefinitions>
 
-                                                            <Viewbox Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                            <Viewbox Grid.Row="0" Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0">
                                                                 <Path Data="{Binding StateIconGeometry}"
                                                                       Stroke="{Binding ZoneStateBrush}" StrokeThickness="1.8"
                                                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                                                       Width="24" Height="24" Stretch="None"/>
                                                             </Viewbox>
 
-                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                            <StackPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
                                                                 <TextBlock Text="{Binding DisplayName}"
                                                                            Foreground="{StaticResource ZpText}"
                                                                            FontFamily="Inter, Segoe UI, sans-serif"
@@ -218,37 +250,29 @@
                                                                     <TextBlock Foreground="{StaticResource ZpAmber}"
                                                                                FontFamily="Inter, Segoe UI, sans-serif"
                                                                                FontSize="{StaticResource FontCaption}"
+                                                                               ToolTip="Passou ou está perto da vida recomendada. É um aviso: não impede o voo; o risco de pane vem do estado da peça."
                                                                                Visibility="{Binding HasLifeNote, Converter={StaticResource BoolToVis}}">
                                                                         <Run Text=" · "/><Run Text="{Binding LifeNote, Mode=OneWay}"/>
                                                                     </TextBlock>
                                                                 </WrapPanel>
                                                             </StackPanel>
 
-                                                            <Grid Grid.Column="2" VerticalAlignment="Center" Margin="8,0,0,0">
-                                                                <Button Style="{StaticResource ZpInspectButton}"
-                                                                        Content="Inspecionar"
-                                                                        ToolTip="{Binding RequiredInspectionText}"
-                                                                        IsEnabled="{Binding CanService, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                        Command="{Binding InspectPartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                        CommandParameter="{Binding}"
-                                                                        Visibility="{Binding IsUninspectedHidden, Converter={StaticResource BoolToVis}}"/>
-
-                                                                <Button Content="{Binding ReplaceText}"
-                                                                        IsEnabled="{Binding CanService, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                        Command="{Binding ReplaceCommand}"
-                                                                        CommandParameter="{Binding}">
-                                                                    <Button.Style>
-                                                                        <Style TargetType="Button" BasedOn="{StaticResource ZpActionButton}">
-                                                                            <Setter Property="Visibility" Value="Visible"/>
-                                                                            <Style.Triggers>
-                                                                                <DataTrigger Binding="{Binding IsUninspectedHidden}" Value="True">
-                                                                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                                                                </DataTrigger>
-                                                                            </Style.Triggers>
-                                                                        </Style>
-                                                                    </Button.Style>
-                                                                </Button>
-                                                            </Grid>
+                                                            <Button Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Margin="8,0,0,0"
+                                                                    Content="{Binding ReplaceText}"
+                                                                    IsEnabled="{Binding CanService, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    Command="{Binding ReplaceCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <Button.Style>
+                                                                    <Style TargetType="Button" BasedOn="{StaticResource ZpActionButton}">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsUninspectedHidden}" Value="True">
+                                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Button.Style>
+                                                            </Button>
                                                         </Grid>
                                                     </Border>
                                                 </DataTemplate>
@@ -298,21 +322,25 @@
                                                 BorderBrush="{StaticResource ZpBorder}"
                                                 BorderThickness="1" CornerRadius="7"
                                                 Padding="9,6" Margin="0,0,0,5" MinHeight="38">
-                                            <Grid>
+                                            <Grid SizeChanged="PartRowGrid_SizeChanged">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto"/>
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
 
-                                                <Viewbox Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                <Viewbox Grid.Row="0" Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0">
                                                     <Path Data="{Binding StateIconGeometry}"
                                                           Stroke="{Binding ZoneStateBrush}" StrokeThickness="1.8"
                                                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                                           Width="24" Height="24" Stretch="None"/>
                                                 </Viewbox>
 
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <StackPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding DisplayName}"
                                                                Foreground="{StaticResource ZpText}"
                                                                FontFamily="Inter, Segoe UI, sans-serif"
@@ -332,6 +360,7 @@
                                                         <TextBlock Foreground="{StaticResource ZpAmber}"
                                                                    FontFamily="Inter, Segoe UI, sans-serif"
                                                                    FontSize="{StaticResource FontCaption}"
+                                                                   ToolTip="Passou ou está perto da vida recomendada. É um aviso: não impede o voo; o risco de pane vem do estado da peça."
                                                                    Visibility="{Binding HasLifeNote, Converter={StaticResource BoolToVis}}">
                                                             <Run Text=" · "/><Run Text="{Binding LifeNote, Mode=OneWay}"/>
                                                         </TextBlock>
@@ -339,7 +368,7 @@
                                                 </StackPanel>
 
                                                 <!-- Troca preventiva (setas de troca); o preço fica na dica e na confirmação -->
-                                                <Button Grid.Column="2" Style="{StaticResource ZpIconButton}"
+                                                <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource ZpIconButton}"
                                                         Margin="8,0,0,0" VerticalAlignment="Center"
                                                         ToolTip="{Binding ReplaceText}"
                                                         ToolTipService.ShowOnDisabled="True"
@@ -380,21 +409,25 @@
                                         BorderBrush="{StaticResource ZpBorder}"
                                         BorderThickness="1" CornerRadius="7"
                                         Padding="9,6" Margin="0,0,0,6" MinHeight="40">
-                                    <Grid>
+                                    <Grid SizeChanged="PartRowGrid_SizeChanged">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
 
-                                        <Viewbox Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0">
+                                        <Viewbox Grid.Row="0" Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0">
                                             <Path Data="{Binding IconGeometry}"
                                                   Stroke="{Binding Brush}" StrokeThickness="1.7"
                                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                                   Width="24" Height="24" Stretch="None"/>
                                         </Viewbox>
 
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <StackPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}"
                                                        Foreground="{StaticResource ZpText}"
                                                        FontFamily="Inter, Segoe UI, sans-serif"
@@ -414,7 +447,7 @@
                                             </WrapPanel>
                                         </StackPanel>
 
-                                        <Button Grid.Column="2" Style="{StaticResource ZpActionButton}"
+                                        <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource ZpActionButton}"
                                                 Content="{Binding RepairButtonText}"
                                                 Margin="8,0,0,0" VerticalAlignment="Center"
                                                 IsEnabled="{Binding CanService, RelativeSource={RelativeSource AncestorType=UserControl}}"

@@ -17,8 +17,7 @@ namespace FlightCareer.Domain.Components
         string ValueText,
         string BadgeText,
         MaintenanceBarStatus Status,
-        double Fraction,
-        bool IsElapsedBar);
+        double Fraction);
 
     /// <summary>
     /// Regras puras de cálculo (título, valor, selo, estado e fração) das barras de revisão e TBO.
@@ -34,41 +33,25 @@ namespace FlightCareer.Domain.Components
         public static MaintenanceBarInfo Oil(double remainingHours)
         {
             double interval = MaintenancePricing.OilChangeIntervalHours;
-            double rem = Math.Round(remainingHours, 1);
-            var status = ResolveStatus(rem, OilWarnHours);
-            double elapsed = Math.Max(0.0, Math.Round(interval - rem, 1));
-            double fraction = interval > 0.0 ? Math.Clamp(elapsed / interval, 0.0, 1.0) : 0.0;
-            string badge = status switch
-            {
-                MaintenanceBarStatus.Overdue => "VENCIDO",
-                MaintenanceBarStatus.Attention => "ATENÇÃO",
-                _ => "OK"
-            };
-            var inv = CultureInfo.InvariantCulture;
-            string title = $"ÓLEO & FILTROS (CICLO {interval.ToString("F0", inv)}H)";
-            string valueText = $"{elapsed.ToString("F1", inv)} h / {interval.ToString("F0", inv)} h";
-            return new MaintenanceBarInfo(title, valueText, badge, status, fraction, IsElapsedBar: true);
+            return BuildRemaining("Óleo e filtros", remainingHours, interval, OilWarnHours, "F1", overdueText: "vencido");
         }
 
         public static MaintenanceBarInfo Annual(double remainingHours)
         {
             double interval = MaintenancePricing.AnnualInspectionIntervalHours;
-            string title = $"INSPEÇÃO ANUAL (CICLO {interval.ToString("F0", CultureInfo.InvariantCulture)}H)";
-            return BuildRemaining(title, remainingHours, interval, AnnualWarnHours, "F1");
+            return BuildRemaining("Inspeção anual", remainingHours, interval, AnnualWarnHours, "F1");
         }
 
         public static MaintenanceBarInfo Ignition(double remainingHours)
         {
             double interval = MaintenancePricing.IgnitionRevisionIntervalHours;
-            string title = $"IGNIÇÃO (CICLO {interval.ToString("F0", CultureInfo.InvariantCulture)}H)";
-            return BuildRemaining(title, remainingHours, interval, IgnitionWarnHours, "F1");
+            return BuildRemaining("Ignição", remainingHours, interval, IgnitionWarnHours, "F1");
         }
 
         public static MaintenanceBarInfo Tbo(double remainingHours, EngineClass engineClass)
         {
             double interval = MaintenancePricing.TboHoursFor(engineClass);
-            string title = $"RETÍFICA / TBO ({interval.ToString("F0", CultureInfo.InvariantCulture)}H)";
-            return BuildRemaining(title, remainingHours, interval, TboWarnHours, "F0");
+            return BuildRemaining("Retífica do motor", remainingHours, interval, TboWarnHours, "F0");
         }
 
         private static MaintenanceBarInfo BuildRemaining(
@@ -76,7 +59,8 @@ namespace FlightCareer.Domain.Components
             double remainingHours,
             double interval,
             double warnHours,
-            string numberFormat)
+            string numberFormat,
+            string overdueText = "vencida")
         {
             double rem = Math.Round(remainingHours, 1);
             var status = ResolveStatus(rem, warnHours);
@@ -87,9 +71,10 @@ namespace FlightCareer.Domain.Components
                 MaintenanceBarStatus.Attention => "ATENÇÃO",
                 _ => "EM DIA"
             };
-            double displayRem = Math.Max(0.0, rem);
-            string valueText = $"{displayRem.ToString(numberFormat, CultureInfo.InvariantCulture)} h restantes";
-            return new MaintenanceBarInfo(title, valueText, badge, status, fraction, IsElapsedBar: false);
+            string valueText = rem <= 0.0
+                ? overdueText
+                : $"faltam {rem.ToString(numberFormat, CultureInfo.InvariantCulture)} h";
+            return new MaintenanceBarInfo(title, valueText, badge, status, fraction);
         }
 
         private static MaintenanceBarStatus ResolveStatus(double remainingHours, double warnHours)

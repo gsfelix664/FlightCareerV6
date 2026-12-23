@@ -43,8 +43,8 @@ dotnet test src/FlightCareer.TestPilot.Tests
 dotnet run --project src/FlightCareer.UI
 
 # Saída filtrada para economia de quota (use sempre):
-dotnet build src/FlightCareer.slnx -v q -nologo 2>&1 | grep -E " error |Erro\(s\)"
-dotnet test src/FlightCareer.Tests 2>&1 | grep -E "Com falha!|Aprovado!|^\s+Com falha "
+dotnet build src/FlightCareer.slnx -v q -nologo 2>&1 | grep -E " error |Erro\(s\)|Error\(s\)"
+dotnet test src/FlightCareer.Tests 2>&1 | grep -E "Com falha!|Aprovado!|Failed!|Passed!|^\s+(Com falha|Failed) "
 ```
 
 - Sonda de SimVars, replay, fuzz e simulação de carreira: `docs/agents/COMANDOS.md`.
@@ -63,7 +63,7 @@ Os dois agentes editam o mesmo repositório. Para não sobrescrever um ao outro:
 6. Não reescreva o trabalho do outro agente sem motivo técnico; se discordar de uma decisão, explique ao usuário em vez de reverter.
 7. **Orquestração:** o Claude especifica, revisa e faz o merge; o Gemini implementa num worktree isolado. Fluxo, checklist e ferramentas em `docs/agents/ORQUESTRACAO.md` e `tools/agents/`.
 8. **Máquina nova:** siga `docs/agents/NOVA-MAQUINA.md` (`tools/agents/install-global.sh` instala instruções globais, ferramentas e hooks).
-9. **Uma tarefa por sessão** (economia de quota): comece por `docs/agents/HANDOFF.md`; ao terminar: build/testes, CHANGELOG e sistema, reescreva o HANDOFF (máx. 40 linhas), commit/push, sessão nova. Nunca leia `docs/CHANGELOG.md` inteiro nem arquivos grandes (`missions_golden.json`, catálogos): use `grep`/`tail`.
+9. **Uma tarefa por sessão** (economia de quota): comece por `docs/agents/HANDOFF.md`; ao terminar: build/testes, CHANGELOG e sistema, reescreva o HANDOFF (máx. 40 linhas curtas; conferências vão para `docs/agents/TESTES-PENDENTES.md`), commit/push, sessão nova. Nunca leia `docs/CHANGELOG.md` inteiro nem arquivos grandes (`missions_golden.json`, catálogos): use `grep`/`tail`.
 10. **Economia de quota**: Opus para spec, arquitetura e arquivos quentes; Sonnet para rotina; saída filtrada (§ 3); `git diff --stat` primeiro; decisões nos planos (`docs/plans/`). Detalhes em `docs/agents/ORQUESTRACAO.md`.
 11. **Hooks obrigatórios** (uma vez por clone): `git config core.hooksPath "$(pwd)/.githooks"`. Bloqueiam commit/push em `main` e `feat/component-health-system`, mensagem fora do padrão, force push e commit do banco. `FC_ALLOW_PROTECTED=1` libera branches protegidas (só revisor/usuário). Nunca use `--no-verify`.
 

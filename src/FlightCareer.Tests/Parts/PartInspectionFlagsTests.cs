@@ -56,7 +56,7 @@ namespace FlightCareer.Tests.Parts
             Assert.Equal(PartFlag.None, result.Level);
 
             var lifeNote = PartInspectionFlags.LifeNote(part, def, DateTime.UtcNow);
-            Assert.Equal("Vida 400 h (vida real) · faltam 10 h de voo", lifeNote);
+            Assert.Equal("90 h de voo · limite 100 (faltam 10)", lifeNote);
         }
 
         [Fact]
@@ -69,7 +69,7 @@ namespace FlightCareer.Tests.Parts
             Assert.Equal(PartFlag.None, result.Level);
 
             var lifeNote = PartInspectionFlags.LifeNote(part, def, DateTime.UtcNow);
-            Assert.Equal("Vida 1000 h (vida real) · vencida há 10 h de voo", lifeNote);
+            Assert.Equal("260 h de voo · limite 250 (vencido)", lifeNote);
         }
 
         [Fact]

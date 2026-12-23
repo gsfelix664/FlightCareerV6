@@ -51,3 +51,11 @@ dotnet run --project src/FlightCareer.TestPilot -- fuzz [--runs <n>] [--seed <n>
   - `--repro <caso.json>`: reproduz um caso exportado usando banco em arquivo (mesma saída do `replay`, com política de cenário do fuzz).
   - Saída do `fuzz`: `fuzz.csv` (`;`, UTF-8 com BOM, inclui `pernas`, `rota`, `d_pneus_principais`, `d_pneu_bequilha`, `d_freios`, `d_direcao_bequilha`), `resumo.md` (quebras agrupadas, exceções, totais por resultado, top 10 avisos, tabela de desgaste de solo e `WorkingSet64`) e `casos/<i:D4>-<semente>/` apenas para casos falhos (`caso.json` com `pernas` `1|2`, `voo-efetivo-input.jsonl.gz`, `relatorio.csv`, `resumo.md`, blackbox e opcionalmente `flightcareer.db`). O sorteio de aeronave explícita restringe-se aos prefixos do hangar cujo `AircraftType.Model` casa com o `Title` da semente; 15 % dos casos de sementes encadeáveis viram cadeia de 2 pernas (`pernas=2`, `--refuel truck`, sem mutações, caos ou estado), e nos demais 25 % sorteiam uma combinação de rota (`divert`, `offfield`, `stopgo`, `groundfuel`).
 - Códigos de saída: `0` = nenhuma verificação `FALHA` (no `fuzz`, nenhuma invariante quebrada ou exceção); `1` = alguma verificação `FALHA` ou erro de execução; `2` = erro de uso/argumentos/arquivo não encontrado.
+
+### Notas de uso do piloto de teste
+- `replay` num worktree precisa de `--db <banco do UI>`: o banco padrão e a pasta dos blackboxes originais são procurados ao lado dele.
+- Cadeias no `fuzz`: `--flights "<sensor-logs>/20261208-0542-Cessna_C152-input.jsonl.gz@auto"` (com `--seed 7`, 2 cadeias em 20 casos).
+- Voos gravados bons como semente: 06/12 09h14 e 23h16 (acidente real), 07/12 06h33, 16/12 05h08 (SDOI → SDLU, 16x) e 08/12 05h42 (4 pernas: `--start` auto, 1240, 2440 e 3290; a 3290 é a pane com pouso forçado; abastecimento real entre 1→2 e 3→4).
+- Gravações reais começam com pacotes da tela de carregamento (posição 0/90, no ar): código que varre a linha do tempo deve ignorá-los.
+- O blackbox grava em horário local; REC e `-input`, em UTC (a H-4g converte pelo fuso do PC).
+- O piloto de teste não escreve no banco do usuário. Cadeia de vários voos com contratos do quadro: arnês fora do git em `src/FlightCareer.TestPilot/bin/Debug/net10.0-windows/logs/test-pilot/cadeia-c152-20261217/arnes/`. Gravar no banco real só com o app fechado, backup e conferência de que o banco não mudou.

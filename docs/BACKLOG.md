@@ -18,6 +18,7 @@
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |
 |---|---|---|
+| HANGAR-UX | Tela do Hangar refeita: um veredito por avião, "O que fazer" por prioridade com preço, áreas do avião, revisões sempre visíveis, seguro e custos recolhíveis, só horas do jogo (2026-12-23) | Só o app: `agents/TESTES-PENDENTES.md` § 1 |
 | B-49 | Torque de turboélice comparado em libras-pé com o limite de 100 %: alerta falso desde o táxi, desgaste e bloqueio. As regras usam só `TURB ENG MAX TORQUE PERCENT` (2026-12-21) | King Air ou TBM em voo normal: blackbox sem `turboprop_torque_exceedance`; gravar com o REC e ver se `turb-max-torque-percent` bate com o torque do painel (0 a 100) |
 | B-50 | Trem baixado acima da Vle/Vlo não alertava: a regra dependia de `GEAR TOTAL PCT EXTENDED`, obsoleta; agora usa `GEAR POSITION` (2026-12-21) | Retrátil (King Air, Vle 182): no REC, `gear-position` vai de 0 a 100; baixar o trem acima da Vle gera a excedência e a inspeção |
 | F-3c | Pane do flap por disjuntor (`FLAP_CIRCUIT`), quando o painel de disjuntores quebra: C172 G1000 circuito 10, com rearme; C152 circuito 5, sem rearme, até o reparo no Hangar (2026-12-21). **Nunca vista no MSFS** | C152: `SimVarProbe circuits --pull 5` e ver se o flap para. C172 G1000 com a pane: o disjuntor salta e o flap para; rearmar uma vez resolve ou salta de novo em 2 a 8 s; recarregar o avião reabre o disjuntor e não conta como rearme; reparar no Hangar fecha o disjuntor |

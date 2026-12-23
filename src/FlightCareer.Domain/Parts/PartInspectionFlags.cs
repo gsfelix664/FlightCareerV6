@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Entities;
 
@@ -59,16 +60,15 @@ namespace FlightCareer.Domain.Parts
 
             if (def.LifeHours > 0)
             {
-                double realLife = MaintenancePricing.RealHours(def.LifeHours);
+                var inv = CultureInfo.InvariantCulture;
                 if (part.HoursSinceReplacement >= def.LifeHours)
                 {
-                    double overdue = part.HoursSinceReplacement - def.LifeHours;
-                    return $"Vida {realLife:F0} h (vida real) · vencida há {overdue:F0} h de voo";
+                    return $"{part.HoursSinceReplacement.ToString("F0", inv)} h de voo · limite {def.LifeHours.ToString("F0", inv)} (vencido)";
                 }
                 if (part.HoursSinceReplacement >= def.LifeHours * LifeWarningFraction)
                 {
                     double remaining = Math.Max(0.0, def.LifeHours - part.HoursSinceReplacement);
-                    return $"Vida {realLife:F0} h (vida real) · faltam {remaining:F0} h de voo";
+                    return $"{part.HoursSinceReplacement.ToString("F0", inv)} h de voo · limite {def.LifeHours.ToString("F0", inv)} (faltam {remaining.ToString("F0", inv)})";
                 }
             }
 

@@ -1139,7 +1139,7 @@
                                         <StackPanel>
                                             <Grid Margin="0,0,0,4">
                                                 <TextBlock Text="🔩 ESTADO DAS PEÇAS" Style="{StaticResource MetricLabel}" Foreground="#FBBF24"/>
-                                                <TextBlock Text="{Binding Hangar.SelectedAircraft.StatusText}" FontSize="10" FontWeight="Bold"
+                                                <TextBlock Text="{Binding Hangar.SelectedAircraft.StatusBadgeText}" FontSize="10" FontWeight="Bold"
                                                            Foreground="{Binding Hangar.SelectedAircraft.StatusBrush}" HorizontalAlignment="Right"/>
                                             </Grid>
                                             <TextBlock Text="{Binding Hangar.SelectedAircraft.PartsConditionSummaryText}" FontSize="10" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,6"/>
