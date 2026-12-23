@@ -4653,7 +4653,9 @@
 - Textos (`PartInspectionFlags.LifeNote`): "passou da vida recomendada (1500 h)" e "perto da vida recomendada" no lugar de "limite 1500 (vencido)" e "faltam X".
 - Testes: `Tests/Parts/PartUsageEstimateTests.cs`. Não visto no app aberto; MSFS não participa desta tarefa.
 
-## 2026-12-23 - Rótulo "Desgaste normal" no lugar de "Em uso" (ROTULO-DESGASTE) (Claude)
+## 2026-12-23 - Estados das peças com as mesmas palavras no Hangar e no HUD (ROTULO-DESGASTE) (Claude)
 
-- Peças entre 40 % e 80 % de saúde aparecem como "Desgaste normal" no Hangar (`HangarZoneSummary.StateLabel`) e no HUD (`HudGroupHealth.GetStatusText`). Só o texto muda.
+- Escala escolhida pelo usuário: Ótima (80 % ou mais, era "Íntegra"), Normal (40 a 80 %, era "Em uso"), Atenção, Crítica e Quebrada; "Não inspecionada" à parte. Faixas e regras não mudam.
+- O HUD (`HudGroupHealth.GetStatusText`) passa a usar `HangarZoneSummary.StateLabel`; antes dizia "Em ordem", "Risco" e "Incerta". Confirmação de troca preventiva: "peça em estado normal" / "peça em ótimo estado".
+- `HealthWords` (condições no Mercado e aviões sem peças individuais) segue com "Bom" e "Íntegro".
 - Não visto no app aberto; HUD não testado no MSFS.

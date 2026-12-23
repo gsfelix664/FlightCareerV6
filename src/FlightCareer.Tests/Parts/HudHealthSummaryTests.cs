@@ -14,7 +14,7 @@ namespace FlightCareer.Tests.Parts
         [Fact]
         public void Build_KnownHealthAbove80_ReportsInOrder_WithoutLeakingRealHealth()
         {
-            // Peça com Health 5 (real crítica/pane) e KnownHealth 90 visto há 0 h -> grupo "Em ordem"
+            // Peça com Health 5 (real crítica/pane) e KnownHealth 90 visto há 0 h -> grupo "Ótima"
             var part = new AircraftPart
             {
                 PartId = "engine.cylinders",
@@ -27,7 +27,7 @@ namespace FlightCareer.Tests.Parts
             var summary = HudHealthSummary.Build(new[] { part }, DefaultCatalog, airframeHours: 100.0, growthPerHour: 0.4);
 
             Assert.Equal(PartDisplayState.Green, summary.Engine.State);
-            Assert.Equal("Em ordem", summary.Engine.StatusText);
+            Assert.Equal("Ótima", summary.Engine.StatusText);
         }
 
         [Fact]
@@ -52,7 +52,7 @@ namespace FlightCareer.Tests.Parts
         [Fact]
         public void Build_UnknownPart_ReportsUncertain()
         {
-            // Peça nunca vista (sem KnownHealth) -> "Incerta"
+            // Peça nunca vista (sem KnownHealth) -> "Não inspecionada"
             var part = new AircraftPart
             {
                 PartId = "engine.cylinders",
@@ -65,13 +65,13 @@ namespace FlightCareer.Tests.Parts
             var summary = HudHealthSummary.Build(new[] { part }, DefaultCatalog, airframeHours: 100.0, growthPerHour: 0.4);
 
             Assert.Equal(PartDisplayState.Uncertain, summary.Engine.State);
-            Assert.Equal("Incerta", summary.Engine.StatusText);
+            Assert.Equal("Não inspecionada", summary.Engine.StatusText);
         }
 
         [Fact]
         public void Build_WornPart_ReportsInUse()
         {
-            // Peça com KnownHealth entre 40 e 80 -> "Desgaste normal"
+            // Peça com KnownHealth entre 40 e 80 -> "Normal"
             var part = new AircraftPart
             {
                 PartId = "airframe.wing_structure",
@@ -84,7 +84,7 @@ namespace FlightCareer.Tests.Parts
             var summary = HudHealthSummary.Build(new[] { part }, DefaultCatalog, airframeHours: 100.0, growthPerHour: 0.4);
 
             Assert.Equal(PartDisplayState.Worn, summary.Airframe.State);
-            Assert.Equal("Desgaste normal", summary.Airframe.StatusText);
+            Assert.Equal("Normal", summary.Airframe.StatusText);
         }
 
         [Fact]
@@ -160,13 +160,13 @@ namespace FlightCareer.Tests.Parts
                 visibility: new VisibilitySettings());
 
             Assert.Equal(PartDisplayState.Green, summary.Airframe.State);
-            Assert.Equal("Em ordem", summary.Airframe.StatusText);
+            Assert.Equal("Ótima", summary.Airframe.StatusText);
 
             Assert.Equal(PartDisplayState.Yellow, summary.Engine.State);
             Assert.Equal("Atenção", summary.Engine.StatusText);
 
             Assert.Equal(PartDisplayState.Red, summary.Tires.State);
-            Assert.Equal("Risco", summary.Tires.StatusText);
+            Assert.Equal("Crítica", summary.Tires.StatusText);
         }
     }
 }
