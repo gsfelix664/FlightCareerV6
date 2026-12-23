@@ -4644,3 +4644,11 @@
 - `Domain/Economy/MarketTierPicker.cs`: sorteia o tier; tier sem aeroporto adequado redistribui a parte dele. `MarketSimulationService.AssignNpcLocationsAsync` aplica o sorteio depois do país e da pista mínima.
 - Testes: `Tests/Economy/MarketTierPickerTests.cs`. A suíte do piloto de teste não pode rodar em dois processos na mesma pasta de saída (colisão no arquivo do blackbox).
 - Não visto no app aberto; MSFS não participa desta tarefa.
+
+## 2026-12-23 - Horas das peças de avião usado coerentes com a saúde (HORAS-USADO) (Claude)
+
+- Defeito: a compra de usado estimava horas e pousos com 30 pontos de saúde por vida, enquanto o voo gasta 70. Peças boas nasciam com até 2,3 vezes o uso real e apareciam como vencidas (PP-XIX: compensador com 55,8 % e 2210 h; o coerente é 947 h).
+- `Domain/Parts/PartUsageEstimate.cs`: escala única (70 pontos) usada na compra e na migração por `PartMigrationService`.
+- Aviões já comprados: `RepairInflatedUsageAsync`, chamado em `App.xaml.cs` na inicialização, reduz horas e pousos acima do que a saúde permite. Idempotente; não mexe na saúde.
+- Textos (`PartInspectionFlags.LifeNote`): "passou da vida recomendada (1500 h)" e "perto da vida recomendada" no lugar de "limite 1500 (vencido)" e "faltam X".
+- Testes: `Tests/Parts/PartUsageEstimateTests.cs`. Não visto no app aberto; MSFS não participa desta tarefa.

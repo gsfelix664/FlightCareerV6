@@ -63,12 +63,11 @@ namespace FlightCareer.Domain.Parts
                 var inv = CultureInfo.InvariantCulture;
                 if (part.HoursSinceReplacement >= def.LifeHours)
                 {
-                    return $"{part.HoursSinceReplacement.ToString("F0", inv)} h de voo · limite {def.LifeHours.ToString("F0", inv)} (vencido)";
+                    return $"{part.HoursSinceReplacement.ToString("F0", inv)} h de voo · passou da vida recomendada ({def.LifeHours.ToString("F0", inv)} h)";
                 }
                 if (part.HoursSinceReplacement >= def.LifeHours * LifeWarningFraction)
                 {
-                    double remaining = Math.Max(0.0, def.LifeHours - part.HoursSinceReplacement);
-                    return $"{part.HoursSinceReplacement.ToString("F0", inv)} h de voo · limite {def.LifeHours.ToString("F0", inv)} (faltam {remaining.ToString("F0", inv)})";
+                    return $"{part.HoursSinceReplacement.ToString("F0", inv)} h de voo · perto da vida recomendada ({def.LifeHours.ToString("F0", inv)} h)";
                 }
             }
 
@@ -77,12 +76,11 @@ namespace FlightCareer.Domain.Parts
                 int landings = part.CyclesSinceReplacement; // 1 ciclo = 1 pouso, na escala do jogo
                 if (landings >= def.LifeCycles.Value)
                 {
-                    return $"{landings} pousos · limite {def.LifeCycles.Value} (vencido)";
+                    return $"{landings} pousos · passou da vida recomendada ({def.LifeCycles.Value})";
                 }
                 if (landings >= def.LifeCycles.Value * LifeWarningFraction)
                 {
-                    int remaining = Math.Max(0, def.LifeCycles.Value - landings);
-                    return $"{landings} pousos · limite {def.LifeCycles.Value} (faltam {remaining})";
+                    return $"{landings} pousos · perto da vida recomendada ({def.LifeCycles.Value})";
                 }
             }
 
@@ -92,11 +90,11 @@ namespace FlightCareer.Domain.Parts
                 double months = elapsedDays / 30.4375;
                 if (months >= def.CalendarLifeMonths.Value)
                 {
-                    return $"Calendário vencido: {months:F0} / {def.CalendarLifeMonths.Value} meses";
+                    return $"{months:F0} meses · passou da vida recomendada ({def.CalendarLifeMonths.Value} meses)";
                 }
                 if (months >= def.CalendarLifeMonths.Value * LifeWarningFraction)
                 {
-                    return $"Calendário: {months:F0} / {def.CalendarLifeMonths.Value} meses";
+                    return $"{months:F0} meses · perto da vida recomendada ({def.CalendarLifeMonths.Value} meses)";
                 }
             }
 

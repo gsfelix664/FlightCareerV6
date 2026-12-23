@@ -186,7 +186,7 @@ namespace FlightCareer.Tests.Parts
             var row = PartHangarView.Build(part, def, engineCount: 1, airframeHours: 100.0, careerNow: DateTime.UtcNow);
 
             Assert.NotNull(row.LifeNote);
-            Assert.Contains("vencido", row.LifeNote);
+            Assert.Contains("passou da vida recomendada", row.LifeNote);
         }
 
         [Fact]

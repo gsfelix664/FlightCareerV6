@@ -114,6 +114,8 @@ namespace FlightCareer.UI
                     {
                         var migrationService = scope.ServiceProvider.GetRequiredService<FlightCareer.Infrastructure.Services.PartMigrationService>();
                         await migrationService.MigrateAllPendingAsync(dbContext);
+                        int usageRepaired = await migrationService.RepairInflatedUsageAsync(dbContext);
+                        System.Diagnostics.Debug.WriteLine($"[Peças] Horas/pousos inflados corrigidos: {usageRepaired}");
                     }
                     catch (Exception ex)
                     {

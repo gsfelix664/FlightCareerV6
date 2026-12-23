@@ -122,8 +122,8 @@ namespace FlightCareer.Infrastructure.Services
                         double delta = (rnd.NextDouble() * 6.0) - 3.0; // Variação pequena de +-3%
                         health = Math.Clamp(Math.Round(baseHealth + delta, 1), 10.0, 100.0);
 
-                        // Horas: clamp((100 - saúde) / 30 * vidaHoras, 0, horas de célula)
-                        double rawHours = def.LifeHours > 0 ? ((100.0 - health) / 30.0) * def.LifeHours : 0.0;
+                        // Horas: clamp((100 - saúde) / 70 * vidaHoras, 0, horas de célula), como no desgaste em voo
+                        double rawHours = PartUsageEstimate.FromHealth(health, def.LifeHours);
                         hoursSince = Math.Clamp(rawHours, 0.0, aircraft.CurrentAirframeHours);
 
                         // Peças do motor coerentes com o TSMO (nunca mais horas que o TSMO)
@@ -133,12 +133,12 @@ namespace FlightCareer.Infrastructure.Services
                             hoursSince = Math.Min(hoursSince, tsmoHours.Value);
                         }
 
-                        // Ciclos: clamp((100 - saúde) / 30 * vidaCiclos, 0, pousos estimados)
+                        // Ciclos: clamp((100 - saúde) / 70 * vidaCiclos, 0, pousos estimados)
                         int estimatedLandings = aircraft.LandingsCount > 0 
                             ? aircraft.LandingsCount 
                             : (int)Math.Round(aircraft.CurrentAirframeHours);
 
-                        double rawCycles = def.LifeCycles.HasValue ? ((100.0 - health) / 30.0) * def.LifeCycles.Value : 0.0;
+                        double rawCycles = PartUsageEstimate.FromHealth(health, def.LifeCycles ?? 0);
                         cyclesSince = def.LifeCycles.HasValue ? (int)Math.Clamp(Math.Round(rawCycles), 0, estimatedLandings) : 0;
                     }
 
@@ -262,10 +262,9 @@ namespace FlightCareer.Infrastructure.Services
                     double delta = (rnd.NextDouble() * 6.0) - 3.0; // +-3%
                     double estimatedHealth = Math.Clamp(Math.Round(baseHealth + delta, 1), 10.0, 100.0);
 
-                    double deficit = Math.Max(0.0, 100.0 - estimatedHealth);
-                    double estHours = def.LifeHours > 0 ? (deficit / 70.0) * def.LifeHours : 0.0;
+                    double estHours = PartUsageEstimate.FromHealth(estimatedHealth, def.LifeHours);
                     estHours = Math.Min(aircraft.CurrentAirframeHours, Math.Max(0.0, estHours));
-                    int estCycles = def.LifeCycles.HasValue ? (int)Math.Round((deficit / 70.0) * def.LifeCycles.Value) : 0;
+                    int estCycles = (int)Math.Round(PartUsageEstimate.FromHealth(estimatedHealth, def.LifeCycles ?? 0));
                     estCycles = Math.Min(aircraft.LandingsCount, Math.Max(0, estCycles));
 
                     bool found = existingMap.TryGetValue(key, out var existingPart);
@@ -354,6 +353,30 @@ namespace FlightCareer.Infrastructure.Services
             }
 
             return migratedCount;
+        }
+
+        /// <summary>
+        /// Corrige horas e pousos inflados das peças de aviões usados já comprados (<see cref="PartUsageEstimate.CapToHealth"/>).
+        /// Roda em toda inicialização: idempotente e sem mexer na saúde.
+        /// </summary>
+        /// <returns>Quantidade de peças corrigidas.</returns>
+        public async Task<int> RepairInflatedUsageAsync(IAppDbContext db)
+        {
+            if (db == null) throw new ArgumentNullException(nameof(db));
+
+            var aircraft = await db.PilotAircrafts.Include(a => a.Parts).ToListAsync();
+            int repaired = 0;
+            foreach (var plane in aircraft)
+            {
+                foreach (var part in plane.Parts)
+                {
+                    var def = _partCatalog.Get(part.PartId);
+                    if (def != null && PartUsageEstimate.CapToHealth(part, def, plane.CurrentAirframeHours)) repaired++;
+                }
+            }
+
+            if (repaired > 0) await db.SaveChangesAsync();
+            return repaired;
         }
 
         private double GetBaseHealthFromComponents(PilotAircraft aircraft, string group)

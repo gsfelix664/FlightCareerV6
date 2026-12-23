@@ -56,7 +56,7 @@ namespace FlightCareer.Tests.Parts
             Assert.Equal(PartFlag.None, result.Level);
 
             var lifeNote = PartInspectionFlags.LifeNote(part, def, DateTime.UtcNow);
-            Assert.Equal("90 h de voo · limite 100 (faltam 10)", lifeNote);
+            Assert.Equal("90 h de voo · perto da vida recomendada (100 h)", lifeNote);
         }
 
         [Fact]
@@ -69,7 +69,7 @@ namespace FlightCareer.Tests.Parts
             Assert.Equal(PartFlag.None, result.Level);
 
             var lifeNote = PartInspectionFlags.LifeNote(part, def, DateTime.UtcNow);
-            Assert.Equal("260 h de voo · limite 250 (vencido)", lifeNote);
+            Assert.Equal("260 h de voo · passou da vida recomendada (250 h)", lifeNote);
         }
 
         [Fact]
@@ -82,7 +82,7 @@ namespace FlightCareer.Tests.Parts
             Assert.Equal(PartFlag.None, result.Level);
 
             var lifeNote = PartInspectionFlags.LifeNote(part, def, DateTime.UtcNow);
-            Assert.Equal("90 pousos · limite 100 (faltam 10)", lifeNote);
+            Assert.Equal("90 pousos · perto da vida recomendada (100)", lifeNote);
         }
 
         [Fact]
@@ -91,7 +91,7 @@ namespace FlightCareer.Tests.Parts
             var part = new AircraftPart { Health = 45, CyclesSinceReplacement = 125 };
             var def = CreateDef(lifeHours: 0, lifeCycles: 60);
 
-            Assert.Equal("125 pousos · limite 60 (vencido)", PartInspectionFlags.LifeNote(part, def, DateTime.UtcNow));
+            Assert.Equal("125 pousos · passou da vida recomendada (60)", PartInspectionFlags.LifeNote(part, def, DateTime.UtcNow));
         }
 
         [Fact]
@@ -107,7 +107,7 @@ namespace FlightCareer.Tests.Parts
 
             var lifeNote = PartInspectionFlags.LifeNote(part, def, nowUtc);
             Assert.NotNull(lifeNote);
-            Assert.Contains("11 / 12 meses", lifeNote);
+            Assert.Equal("11 meses · perto da vida recomendada (12 meses)", lifeNote);
         }
 
         [Fact]
