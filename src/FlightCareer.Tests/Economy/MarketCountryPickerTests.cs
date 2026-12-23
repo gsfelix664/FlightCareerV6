@@ -19,7 +19,7 @@ namespace FlightCareer.Tests.Economy
         private const double Tolerance = 0.015;
 
         [Fact]
-        public void BaseBrasil_40_20_40()
+        public void BaseBrasil_40_40_20()
         {
             var registrations = AircraftRegistrations.Default;
             var available = registrations.Countries.Select(c => c.Country).ToList();
@@ -37,12 +37,12 @@ namespace FlightCareer.Tests.Economy
             }
 
             Assert.InRange(home / (double)SampleSize, 0.40 - Tolerance, 0.40 + Tolerance);
-            Assert.InRange(continent / (double)SampleSize, 0.20 - Tolerance, 0.20 + Tolerance);
-            Assert.InRange(world / (double)SampleSize, 0.40 - Tolerance, 0.40 + Tolerance);
+            Assert.InRange(continent / (double)SampleSize, 0.40 - Tolerance, 0.40 + Tolerance);
+            Assert.InRange(world / (double)SampleSize, 0.20 - Tolerance, 0.20 + Tolerance);
         }
 
         [Fact]
-        public void BaseFranca_40_20_40()
+        public void BaseFranca_40_40_20()
         {
             var registrations = AircraftRegistrations.Default;
             var available = registrations.Countries.Select(c => c.Country).ToList();
@@ -60,8 +60,8 @@ namespace FlightCareer.Tests.Economy
             }
 
             Assert.InRange(home / (double)SampleSize, 0.40 - Tolerance, 0.40 + Tolerance);
-            Assert.InRange(continent / (double)SampleSize, 0.20 - Tolerance, 0.20 + Tolerance);
-            Assert.InRange(world / (double)SampleSize, 0.40 - Tolerance, 0.40 + Tolerance);
+            Assert.InRange(continent / (double)SampleSize, 0.40 - Tolerance, 0.40 + Tolerance);
+            Assert.InRange(world / (double)SampleSize, 0.20 - Tolerance, 0.20 + Tolerance);
         }
 
         [Fact]
@@ -83,8 +83,8 @@ namespace FlightCareer.Tests.Economy
             }
 
             Assert.Equal(0, cuba);
-            Assert.InRange(northAmerica / (double)SampleSize, (1.0 / 3.0) - Tolerance, (1.0 / 3.0) + Tolerance);
-            Assert.InRange(world / (double)SampleSize, (2.0 / 3.0) - Tolerance, (2.0 / 3.0) + Tolerance);
+            Assert.InRange(northAmerica / (double)SampleSize, (2.0 / 3.0) - Tolerance, (2.0 / 3.0) + Tolerance);
+            Assert.InRange(world / (double)SampleSize, (1.0 / 3.0) - Tolerance, (1.0 / 3.0) + Tolerance);
         }
 
         [Fact]
@@ -106,8 +106,8 @@ namespace FlightCareer.Tests.Economy
             }
 
             Assert.Equal(0, brazil);
-            Assert.InRange(southAmerica / (double)SampleSize, (1.0 / 3.0) - Tolerance, (1.0 / 3.0) + Tolerance);
-            Assert.InRange(world / (double)SampleSize, (2.0 / 3.0) - Tolerance, (2.0 / 3.0) + Tolerance);
+            Assert.InRange(southAmerica / (double)SampleSize, (2.0 / 3.0) - Tolerance, (2.0 / 3.0) + Tolerance);
+            Assert.InRange(world / (double)SampleSize, (1.0 / 3.0) - Tolerance, (1.0 / 3.0) + Tolerance);
         }
 
         [Fact]

@@ -13,19 +13,28 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 
 namespace FlightCareer.UI.ViewModels
 {
+    public sealed record MarketRegionOption(MarketRegion Region, string Label)
+    {
+        public override string ToString() => Label;
+    }
+
     public partial class MarketViewModel : ObservableObject
     {
+        private static readonly CultureInfo PtBrCulture = CultureInfo.GetCultureInfo("pt-BR");
+
         private readonly AppDbContext _context;
         private readonly IPilotRepository _pilotRepository;
         private readonly IMarketSimulationService _marketService;
         private readonly ComponentCatalog _componentCatalog;
         private string _currentPilotName = string.Empty;
+        private string? _baseCountry;
         private AircraftBlueprint? _selectedOfferBlueprint;
 
         [ObservableProperty] private ObservableCollection<MarketOffer> _offers = new();
@@ -39,6 +48,8 @@ namespace FlightCareer.UI.ViewModels
 
         // Filtros rápidos e Ordenação
         [ObservableProperty] private string _selectedCategoryFilter = "TODAS";
+        [ObservableProperty] private IReadOnlyList<MarketRegionOption> _regionOptions = BuildRegionOptions(null);
+        [ObservableProperty] private MarketRegionOption? _selectedRegion;
         [ObservableProperty] private string _selectedSortOption = "MENOR PREÇO";
         public IReadOnlyList<string> SortOptions { get; } = new[]
         {
@@ -88,6 +99,7 @@ namespace FlightCareer.UI.ViewModels
             _pilotRepository = pilotRepository;
             _marketService = marketService;
             _componentCatalog = componentCatalog;
+            _selectedRegion = _regionOptions[0];
         }
 
         public async Task InitializeAsync(string pilotName, double balance)
@@ -104,7 +116,23 @@ namespace FlightCareer.UI.ViewModels
 
         partial void OnSearchTextChanged(string value) => ApplyFilter();
         partial void OnSelectedCategoryFilterChanged(string value) => ApplyFilter();
+        partial void OnSelectedRegionChanged(MarketRegionOption? value) => ApplyFilter();
         partial void OnSelectedSortOptionChanged(string value) => ApplyFilter();
+
+        private static IReadOnlyList<MarketRegionOption> BuildRegionOptions(string? baseCountry)
+        {
+            string? name = AircraftRegistrations.Default.For(baseCountry)?.Name;
+            string homeLabel = string.IsNullOrWhiteSpace(name)
+                ? "SÓ PAÍS DA BASE"
+                : $"SÓ {name.Trim().ToUpper(PtBrCulture)}";
+
+            return new[]
+            {
+                new MarketRegionOption(MarketRegion.All, "TODOS OS PAÍSES"),
+                new MarketRegionOption(MarketRegion.HomeCountry, homeLabel),
+                new MarketRegionOption(MarketRegion.HomeContinent, "MEU CONTINENTE")
+            };
+        }
 
         partial void OnSelectedTabChanged(int value)
         {
@@ -206,7 +234,14 @@ namespace FlightCareer.UI.ViewModels
                 }
             }
 
-            // 3. Ordenação
+            // 3. Filtro de região (vale também para vendidos)
+            var activeRegion = SelectedRegion?.Region ?? MarketRegion.All;
+            if (activeRegion != MarketRegion.All)
+            {
+                query = query.Where(o => MarketRegionFilter.Matches(activeRegion, o.Country, _baseCountry));
+            }
+
+            // 4. Ordenação
             query = SelectedSortOption switch
             {
                 "MAIOR CONDIÇÃO" => query.OrderBy(o => o.IsSold).ThenByDescending(o => o.AverageCondition),
@@ -298,17 +333,31 @@ namespace FlightCareer.UI.ViewModels
                                           join a in _context.Airports.AsNoTracking() on p.CurrentAirportICAO equals a.ICAO
                                           where p.Name == _currentPilotName
                                           select a).FirstOrDefaultAsync();
+                string? baseCountry = await (from p in _context.Pilots.AsNoTracking()
+                                             join a in _context.Airports.AsNoTracking() on p.InitialBaseICAO equals a.ICAO
+                                             where p.Name == _currentPilotName
+                                             select a.Country).FirstOrDefaultAsync();
                 foreach (var offer in generatedOffers)
                 {
                     if (!locations.TryGetValue(offer.Id, out var location)) continue;
                     offer.Location = location.Text;
                     offer.LocationIdent = location.Ident;
+                    offer.Country = location.Country;
                     if (pilotAirport != null)
                     {
                         offer.DistanceNm = FlightCareer.Domain.Utils.LocationUtils.CalculateDistance(
                             pilotAirport.Latitude, pilotAirport.Longitude, location.Latitude, location.Longitude);
                     }
                 }
+
+                MarketRegion currentRegion = SelectedRegion?.Region ?? MarketRegion.All;
+                _baseCountry = baseCountry;
+                var newOptions = BuildRegionOptions(baseCountry);
+                if (!RegionOptions.SequenceEqual(newOptions))
+                {
+                    RegionOptions = newOptions;
+                }
+                SelectedRegion = RegionOptions.FirstOrDefault(o => o.Region == currentRegion) ?? RegionOptions[0];
 
                 _allOffers = generatedOffers;
                 ApplyFilter();

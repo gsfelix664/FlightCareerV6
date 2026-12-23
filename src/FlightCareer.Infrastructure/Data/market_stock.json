@@ -1,6 +1,6 @@
 {
   "_comment": "Calibração do estoque por modelo e coerência dos anúncios do Mercado (estimativas ajustáveis).",
-  "rulesVersion": 1,
+  "rulesVersion": 2,
   "minCorrection": 0.25,
   "maxCorrection": 2.0,
   "dealFactors": {
@@ -16,8 +16,8 @@
   "staleFactor": 3.0,
   "countryShares": {
     "home": 0.40,
-    "continent": 0.20,
-    "world": 0.40
+    "continent": 0.40,
+    "world": 0.20
   },
   "tierShares": {
     "tier1": 0.25,
@@ -34,10 +34,11 @@
   "groups": [
     {
       "id": "treino",
-      "targetPerModel": 5,
+      "targetPerModel": 7.5,
       "saleDays": 4,
       "annualHours": 300,
       "maxAirframeHours": 15000,
+      "homeMinimum": 1,
       "models": [
         "Cessna C152",
         "C172SP G1000",
@@ -50,10 +51,11 @@
     },
     {
       "id": "desempenho",
-      "targetPerModel": 2.7,
+      "targetPerModel": 4.05,
       "saleDays": 5,
       "annualHours": 120,
       "maxAirframeHours": 8000,
+      "homeMinimum": 1,
       "models": [
         "Cirrus SR22",
         "C400 Corvalis",
@@ -68,10 +70,11 @@
     },
     {
       "id": "bimotor",
-      "targetPerModel": 3,
+      "targetPerModel": 4.5,
       "saleDays": 6,
       "annualHours": 150,
       "maxAirframeHours": 12000,
+      "homeMinimum": 1,
       "models": [
         "Beechcraft Baron G58",
         "Diamond DA62",
@@ -80,10 +83,11 @@
     },
     {
       "id": "turboelice",
-      "targetPerModel": 1.75,
+      "targetPerModel": 2.625,
       "saleDays": 7,
       "annualHours": 400,
       "maxAirframeHours": 25000,
+      "homeMinimum": 1,
       "models": [
         "C208B",
         "Asobo TBM 930",
@@ -97,10 +101,11 @@
     },
     {
       "id": "executivo",
-      "targetPerModel": 2,
+      "targetPerModel": 3,
       "saleDays": 10,
       "annualHours": 350,
       "maxAirframeHours": 20000,
+      "homeMinimum": 1,
       "models": [
         "Cessna Citation CJ4",
         "Pilatus PC-24",
@@ -109,10 +114,11 @@
     },
     {
       "id": "regional",
-      "targetPerModel": 1.5,
+      "targetPerModel": 2.25,
       "saleDays": 12,
       "annualHours": 2000,
       "maxAirframeHours": 60000,
+      "homeMinimum": 1,
       "models": [
         "ATR 42-600",
         "ATR 72-600"
@@ -120,10 +126,11 @@
     },
     {
       "id": "corredor_unico",
-      "targetPerModel": 1,
+      "targetPerModel": 1.5,
       "saleDays": 12,
       "annualHours": 3000,
       "maxAirframeHours": 90000,
+      "homeMinimum": 1,
       "models": [
         "A320neo",
         "A321",
@@ -133,10 +140,11 @@
     },
     {
       "id": "fuselagem_larga",
-      "targetPerModel": 0.5,
+      "targetPerModel": 0.75,
       "saleDays": 15,
       "annualHours": 4000,
       "maxAirframeHours": 110000,
+      "homeMinimum": 1,
       "models": [
         "A310",
         "A330-200",
@@ -148,10 +156,11 @@
     },
     {
       "id": "raro",
-      "targetPerModel": 0.1,
+      "targetPerModel": 0.15,
       "saleDays": 20,
       "annualHours": 800,
       "maxAirframeHours": 40000,
+      "homeMinimum": 0,
       "models": [
         "A330-BelugaXL",
         "A400M",

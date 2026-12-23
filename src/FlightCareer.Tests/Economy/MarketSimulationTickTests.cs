@@ -124,9 +124,9 @@ namespace FlightCareer.Tests.Economy
 
                     var savedState = await db2.MarketStates.AsNoTracking().SingleAsync(s => s.Id == 1);
                     Assert.Equal(startUtc.AddHours(10), DateTime.SpecifyKind(savedState.LastTickUtc!.Value, DateTimeKind.Utc));
-                    // Estoque inicial de C172 = 5 anúncios com ListedAtUtc = startUtc - 48h (máx 58h em 10h, sem queda);
-                    // cada hora faz 5 sorteios de venda + 1 sorteio de entrada do modelo = (5 + 1) * 10 = 60 chamadas.
-                    Assert.Equal((5 + 1) * 10, rng2.Calls);
+                    // Estoque inicial de C172 = 7 anúncios (alvo 7.5 com amostra 0.5) com ListedAtUtc = startUtc - 48h (máx 58h em 10h, sem queda);
+                    // cada hora faz 7 sorteios de venda + 1 sorteio de entrada do modelo = (7 + 1) * 10 = 80 chamadas.
+                    Assert.Equal((7 + 1) * 10, rng2.Calls);
                 }
             }
             finally

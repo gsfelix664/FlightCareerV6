@@ -438,7 +438,7 @@
                     </StackPanel>
 
                     <!-- Filtros compactos, busca e ordenação -->
-                    <StackPanel Grid.Row="1" Margin="0,0,0,8">
+                    <StackPanel Grid.Row="1" Margin="0,0,0,8" Grid.IsSharedSizeScope="True">
                         <WrapPanel Margin="0,0,0,4">
                             <Button Content="TODAS" Command="{Binding SetCategoryFilterCommand}" CommandParameter="TODAS">
                                 <Button.Style>
@@ -537,10 +537,24 @@
                             </Grid>
                         </Border>
 
+                        <!-- Região -->
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="MarketFilterLabel"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="REGIÃO:" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
+                                       Foreground="{StaticResource MkText2}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <ComboBox Grid.Column="1"
+                                      ItemsSource="{Binding RegionOptions}"
+                                      SelectedItem="{Binding SelectedRegion}"
+                                      Style="{StaticResource MkComboBox}"/>
+                        </Grid>
+
                         <!-- Ordenação -->
                         <Grid>
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto" SharedSizeGroup="MarketFilterLabel"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="ORDENAR:" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"
@@ -564,6 +578,16 @@
                              ScrollViewer.CanContentScroll="True"
                              VirtualizingStackPanel.IsVirtualizing="True"
                              VirtualizingStackPanel.VirtualizationMode="Recycling">
+                        <ListBox.Style>
+                            <Style TargetType="ListBox">
+                                <Setter Property="Visibility" Value="Visible"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Offers.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </ListBox.Style>
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="Background" Value="Transparent"/>
@@ -689,6 +713,28 @@
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+
+                    <TextBlock Grid.Row="2"
+                               Text="Nenhum avião à venda com esses filtros."
+                               FontFamily="{StaticResource MkSans}"
+                               FontSize="{StaticResource FontBody}"
+                               Foreground="{StaticResource MkMuted}"
+                               TextWrapping="Wrap"
+                               TextAlignment="Center"
+                               HorizontalAlignment="Center"
+                               VerticalAlignment="Center"
+                               Margin="12,24">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Offers.Count}" Value="0">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </Grid>
             </Border>
 
