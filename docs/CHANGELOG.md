@@ -4541,3 +4541,10 @@
 - A etiqueta "MSFS: SSKW" em Cascavel estava errada: vinha de uma lista fixa de 6 aeroportos (`MsfsIcaoAliases`, 08/11). No banco sincronizado com o MSFS 2024, Cascavel é `SBCA` e `SSKW` é Cacoal (RO); nenhum aeroporto tem ICAO diferente do código do simulador.
 - Removidas a lista, a etiqueta do quadro e do painel da missão, a dica do tooltip e o formato "XXXX (MSFS: YYYY)" do briefing. Se um dia houver divergência no banco, o destino mostra só o código do simulador (as escalas seguem com o ICAO do banco).
 - Teste novo em `MissionPinLayoutTests`. Não conferido na janela do app.
+
+## 2026-12-22 - Limpeza de listas antigas de ICAO (UI-ICAO-2) (Claude)
+
+- Removido `G20Destinations.cs` (647 linhas de destinos por país, sem nenhum uso).
+- Códigos das listas curadas que no MSFS 2024 são outro aeroporto passaram ao código do simulador: `hubs_data.json` (SBAC → SNAT Aracati, SBPG → SSZW Ponta Grossa, SBTG → SSTL Três Lagoas; saem SBOF, SJBA e FA18, sem equivalente), `training_aerodromes.json` (SBPO → SSPB, SAFS → SATW, EDRC → EDRC1; sai SETO) e `airline_routes.json` (AYTU → AYPN, CYHP → CPV7, SKRA → SKTA; saem RPSP e SWST). Perfis correspondentes movidos em `airport_profiles.json`; regras de tier na versão 5 (recálculo na próxima abertura).
+- Mantidos: `AirportNameCorrections` (corrige nome errado do MSFS), `SBWM` do normalizador (confere com o simulador) e `MsfsScenerySyncService` (só age em banco sem aeroporto do simulador).
+- Pendente: `build_places.py` e `build_routes.py` ainda leem o código do OurAirports; rodar de novo traz esses códigos de volta (BACKLOG B-51).
