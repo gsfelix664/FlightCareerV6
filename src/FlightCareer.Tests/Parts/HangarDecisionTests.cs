@@ -61,6 +61,68 @@ namespace FlightCareer.Tests.Parts
         }
 
         [Fact]
+        public void MotorEInternasSemInspecao_SoSugereAnual()
+        {
+            var decision = HangarDecisionPlanner.Build(BaseInput() with
+            {
+                Parts =
+                [
+                    Part("Cilindros", PartDisplayState.Uncertain, isCritical: true, revealedBy: HangarInspectionKind.OilChange),
+                    Part("Alternador", PartDisplayState.Uncertain, revealedBy: HangarInspectionKind.Annual)
+                ]
+            });
+
+            var item = Assert.Single(decision.Items);
+            Assert.Equal(HangarActionKind.AnnualInspection, item.Kind);
+            Assert.Equal(HangarActionPriority.Recommended, item.Priority);
+            Assert.Equal("2 peças internas sem inspeção recente", item.Title);
+        }
+
+        [Theory]
+        [InlineData(true, 0.0)]
+        [InlineData(false, 0.5)]
+        public void MotorSemInspecao_AnualVencidaOuPerto_NaoSugereOleo(bool interditada, double horasAnual)
+        {
+            var decision = HangarDecisionPlanner.Build(BaseInput() with
+            {
+                IsInterdicted = interditada,
+                HoursUntilAnnual = horasAnual,
+                Parts = [Part("Cilindros", PartDisplayState.Uncertain, isCritical: true, revealedBy: HangarInspectionKind.OilChange)]
+            });
+
+            Assert.Equal(HangarActionKind.AnnualInspection, Assert.Single(decision.Items).Kind);
+        }
+
+        [Fact]
+        public void OleoVencido_ContinuaNaListaJuntoComAnual()
+        {
+            var decision = HangarDecisionPlanner.Build(BaseInput() with
+            {
+                HoursUntilOil = 0.0,
+                Parts =
+                [
+                    Part("Cilindros", PartDisplayState.Uncertain, revealedBy: HangarInspectionKind.OilChange),
+                    Part("Alternador", PartDisplayState.Uncertain, revealedBy: HangarInspectionKind.Annual)
+                ]
+            });
+
+            Assert.Equal(2, decision.Items.Count);
+            Assert.Contains(decision.Items, i => i.Kind == HangarActionKind.AnnualInspection);
+            Assert.Contains(decision.Items, i => i.Kind == HangarActionKind.OilChange && i.Title == "Troca de óleo vencida");
+        }
+
+        [Fact]
+        public void SoMotorSemInspecao_SugereOleo()
+        {
+            var decision = HangarDecisionPlanner.Build(BaseInput() with
+            {
+                Parts = [Part("Cilindros", PartDisplayState.Uncertain, revealedBy: HangarInspectionKind.OilChange)]
+            });
+
+            Assert.Equal(HangarActionKind.OilChange, Assert.Single(decision.Items).Kind);
+        }
+
+        [Fact]
         public void SoIncertezaExternaNaoCritica_ComRessalvas_MainEhWalkaround()
         {
             var input = BaseInput() with
@@ -464,7 +526,7 @@ namespace FlightCareer.Tests.Parts
                 ]
             });
 
-            Assert.Equal(3, decision.Items.Count);
+            Assert.Equal(2, decision.Items.Count); // walkaround e anual (que cobre o motor)
             foreach (var item in decision.Items)
             {
                 Assert.DoesNotContain(nomeOculta1, item.Title);

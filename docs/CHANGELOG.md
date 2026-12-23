@@ -4660,6 +4660,12 @@
 - `HealthWords` (condições no Mercado e aviões sem peças individuais) segue com "Bom" e "Íntegro".
 - Não visto no app aberto; HUD não testado no MSFS.
 
+## 2026-12-23 - "O que fazer" não sugere óleo só para ver o motor quando há anual (ANUAL-COBRE-OLEO) (Claude)
+
+- `HangarDecisionPlanner.Build`: se a anual já está na lista (vencida, perto do prazo ou por peças internas sem inspeção), as peças do motor sem inspeção entram na conta dela. A troca de óleo continua por prazo, ou quando só o motor está sem inspeção.
+- Preços, prazos e alcance de cada serviço não mudam. Decisão do usuário (23/12).
+- Testes em `HangarDecisionTests`. Não visto no app aberto; MSFS não participa desta tarefa.
+
 ## 2026-12-23 - Translado sai de onde está o avião selecionado (TRANSLADO-ORIGEM) (Claude)
 
 - Defeito: o botão "Translado" do Hangar ignorava o avião selecionado e usava sempre o ativo e o aeroporto do piloto. Avião comprado em EDPA gerava rota SBMT → SBSJ.
