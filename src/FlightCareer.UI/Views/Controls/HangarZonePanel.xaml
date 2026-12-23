@@ -212,21 +212,25 @@
                                                             BorderBrush="{StaticResource ZpBorder}"
                                                             BorderThickness="1" CornerRadius="7"
                                                             Padding="9,6" Margin="0,0,0,5" MinHeight="40">
-                                                        <Grid>
+                                                        <Grid SizeChanged="PartRowGrid_SizeChanged">
+                                                            <Grid.RowDefinitions>
+                                                                <RowDefinition Height="Auto"/>
+                                                                <RowDefinition Height="Auto"/>
+                                                            </Grid.RowDefinitions>
                                                             <Grid.ColumnDefinitions>
                                                                 <ColumnDefinition Width="Auto"/>
                                                                 <ColumnDefinition Width="*"/>
                                                                 <ColumnDefinition Width="Auto"/>
                                                             </Grid.ColumnDefinitions>
 
-                                                            <Viewbox Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                            <Viewbox Grid.Row="0" Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0">
                                                                 <Path Data="{Binding StateIconGeometry}"
                                                                       Stroke="{Binding ZoneStateBrush}" StrokeThickness="1.8"
                                                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                                                       Width="24" Height="24" Stretch="None"/>
                                                             </Viewbox>
 
-                                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                            <StackPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
                                                                 <TextBlock Text="{Binding DisplayName}"
                                                                            Foreground="{StaticResource ZpText}"
                                                                            FontFamily="Inter, Segoe UI, sans-serif"
@@ -253,7 +257,7 @@
                                                                 </WrapPanel>
                                                             </StackPanel>
 
-                                                            <Button Grid.Column="2" VerticalAlignment="Center" Margin="8,0,0,0"
+                                                            <Button Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Margin="8,0,0,0"
                                                                     Content="{Binding ReplaceText}"
                                                                     IsEnabled="{Binding CanService, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                                     Command="{Binding ReplaceCommand}"
@@ -318,21 +322,25 @@
                                                 BorderBrush="{StaticResource ZpBorder}"
                                                 BorderThickness="1" CornerRadius="7"
                                                 Padding="9,6" Margin="0,0,0,5" MinHeight="38">
-                                            <Grid>
+                                            <Grid SizeChanged="PartRowGrid_SizeChanged">
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto"/>
+                                                    <RowDefinition Height="Auto"/>
+                                                </Grid.RowDefinitions>
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="Auto"/>
                                                     <ColumnDefinition Width="*"/>
                                                     <ColumnDefinition Width="Auto"/>
                                                 </Grid.ColumnDefinitions>
 
-                                                <Viewbox Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                <Viewbox Grid.Row="0" Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0">
                                                     <Path Data="{Binding StateIconGeometry}"
                                                           Stroke="{Binding ZoneStateBrush}" StrokeThickness="1.8"
                                                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                                           Width="24" Height="24" Stretch="None"/>
                                                 </Viewbox>
 
-                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <StackPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
                                                     <TextBlock Text="{Binding DisplayName}"
                                                                Foreground="{StaticResource ZpText}"
                                                                FontFamily="Inter, Segoe UI, sans-serif"
@@ -360,7 +368,7 @@
                                                 </StackPanel>
 
                                                 <!-- Troca preventiva (setas de troca); o preço fica na dica e na confirmação -->
-                                                <Button Grid.Column="2" Style="{StaticResource ZpIconButton}"
+                                                <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource ZpIconButton}"
                                                         Margin="8,0,0,0" VerticalAlignment="Center"
                                                         ToolTip="{Binding ReplaceText}"
                                                         ToolTipService.ShowOnDisabled="True"
@@ -401,21 +409,25 @@
                                         BorderBrush="{StaticResource ZpBorder}"
                                         BorderThickness="1" CornerRadius="7"
                                         Padding="9,6" Margin="0,0,0,6" MinHeight="40">
-                                    <Grid>
+                                    <Grid SizeChanged="PartRowGrid_SizeChanged">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
 
-                                        <Viewbox Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0">
+                                        <Viewbox Grid.Row="0" Grid.Column="0" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,8,0">
                                             <Path Data="{Binding IconGeometry}"
                                                   Stroke="{Binding Brush}" StrokeThickness="1.7"
                                                   StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
                                                   Width="24" Height="24" Stretch="None"/>
                                         </Viewbox>
 
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <StackPanel Grid.Row="0" Grid.Column="1" VerticalAlignment="Center">
                                             <TextBlock Text="{Binding Name}"
                                                        Foreground="{StaticResource ZpText}"
                                                        FontFamily="Inter, Segoe UI, sans-serif"
@@ -435,7 +447,7 @@
                                             </WrapPanel>
                                         </StackPanel>
 
-                                        <Button Grid.Column="2" Style="{StaticResource ZpActionButton}"
+                                        <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource ZpActionButton}"
                                                 Content="{Binding RepairButtonText}"
                                                 Margin="8,0,0,0" VerticalAlignment="Center"
                                                 IsEnabled="{Binding CanService, RelativeSource={RelativeSource AncestorType=UserControl}}"

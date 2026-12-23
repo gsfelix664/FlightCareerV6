@@ -44,24 +44,6 @@ namespace FlightCareer.Domain.Parts
             };
         }
 
-        public static string RequiredInspectionLabel(HangarInspectionKind kind) => kind switch
-        {
-            HangarInspectionKind.Walkaround => "Requer Walkaround",
-            HangarInspectionKind.OilChange => "Requer Troca de Óleo",
-            HangarInspectionKind.Annual or HangarInspectionKind.Ignition or HangarInspectionKind.Overhaul => "Requer Anual",
-            HangarInspectionKind.None => string.Empty,
-            _ => string.Empty
-        };
-
-        public static string SourceTooltip(HangarInspectionKind kind) => kind switch
-        {
-            HangarInspectionKind.Walkaround => "Verificável no Walkaround",
-            HangarInspectionKind.OilChange => "Verificada na Troca de óleo",
-            HangarInspectionKind.Annual or HangarInspectionKind.Ignition or HangarInspectionKind.Overhaul => "Verificada na Inspeção anual",
-            HangarInspectionKind.None => string.Empty,
-            _ => string.Empty
-        };
-
         public static string ServiceName(HangarInspectionKind kind) => kind switch
         {
             HangarInspectionKind.Walkaround => "Walkaround",

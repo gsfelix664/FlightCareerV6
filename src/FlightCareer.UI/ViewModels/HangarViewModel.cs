@@ -44,6 +44,8 @@ namespace FlightCareer.UI.ViewModels
         [NotifyPropertyChangedFor(nameof(HasSelectedZone))]
         private string? _selectedZoneId;
         [ObservableProperty] private bool _isMonitoring;
+        [ObservableProperty] private bool _isInsuranceExpanded;
+        [ObservableProperty] private bool _isCostsExpanded;
         [ObservableProperty] private string _careerDateText = string.Empty;
         [ObservableProperty] private string _readyCountText = "0";
         [ObservableProperty] private string _maintenanceCountText = "0";
@@ -196,6 +198,10 @@ namespace FlightCareer.UI.ViewModels
                 _lastSelectedAircraftId = newId;
                 SelectedZoneId = null;
                 value.ShowAllActions = false;
+                if (!value.IsInsured)
+                {
+                    IsInsuranceExpanded = true;
+                }
             }
 
             RefreshSelectedAircraftParts();

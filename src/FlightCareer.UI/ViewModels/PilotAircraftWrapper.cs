@@ -226,85 +226,17 @@ namespace FlightCareer.UI.ViewModels
         public bool HasConvertibleCabin { get; }
         public CabinCapacity EffectiveCapacity => CabinConversion.GetEffectiveCapacity(MaxPax, MaxPayloadLbs, Configuration, HasConvertibleCabin);
         public string ConfigurationDisplayText => !HasConvertibleCabin
-            ? $"Passageiro: até {EffectiveCapacity.MaxPax} PAX e {EffectiveCapacity.MaxCargoLbs:N0} lb"
+            ? $"Passageiro: até {EffectiveCapacity.MaxPax} passageiros e {EffectiveCapacity.MaxCargoLbs:N0} lb"
             : (IsCargoConfig
                 ? $"Carga: até {EffectiveCapacity.MaxCargoLbs:N0} lb"
-                : $"Passageiro: até {EffectiveCapacity.MaxPax} PAX e {EffectiveCapacity.MaxCargoLbs:N0} lb bagagem");
+                : $"Passageiro: até {EffectiveCapacity.MaxPax} passageiros e {EffectiveCapacity.MaxCargoLbs:N0} lb bagagem");
 
         [ObservableProperty] private bool _isActive;
 
         // --- Saúde geral e status ---
         public bool HasPartsDriven => PartComponentBridge.HasParts(Aircraft);
 
-        private AircraftHealthSummary Summary =>
-            AircraftHealthSummary.Compute(_allApplicableComponents, _catalog, EngineClass, Aircraft.CurrentAirframeHours);
-
-        private bool IsAirworthinessInterdicted =>
-            HasGroundingDefects || Status.Level is AircraftStatusLevel.Interdicted or AircraftStatusLevel.Destroyed;
-
-        public string AirworthinessText
-        {
-            get
-            {
-                if (IsAirworthinessInterdicted)
-                    return "Interditada";
-
-                if (HasPartsDriven)
-                {
-                    return PartsAirworthinessState switch
-                    {
-                        PartDisplayState.Broken => "Peça quebrada",
-                        PartDisplayState.Red => "Risco de pane",
-                        PartDisplayState.Yellow => "Atenção",
-                        PartDisplayState.Green => "Em ordem",
-                        PartDisplayState.Worn => "Em ordem",
-                        PartDisplayState.Uncertain => "Incerta — faça uma inspeção",
-                        _ => "Em ordem"
-                    };
-                }
-                return Summary.DisplayedAirworthiness.ToString();
-            }
-        }
-
-        public string ConditionText
-        {
-            get
-            {
-                if (HasPartsDriven)
-                {
-                    return PartsConditionSummaryText;
-                }
-                return Summary.DisplayedCondition.ToString();
-            }
-        }
-
-        public double AirworthinessMid => Summary.DisplayedAirworthiness.Mid;
-
-        public SolidColorBrush AirworthinessBrush
-        {
-            get
-            {
-                if (IsAirworthinessInterdicted)
-                    return HangarPalette.Red;
-
-                if (HasPartsDriven)
-                {
-                    return PartsAirworthinessBrush;
-                }
-                return HangarPalette.ForHealth(AirworthinessMid);
-            }
-        }
-
-        // --- Suporte a peças no topo ---
-        private PartDisplayState _partsAirworthinessState = PartDisplayState.Green;
-        public PartDisplayState PartsAirworthinessState => _partsAirworthinessState;
-
-        public Geometry PartsAirworthinessIconGeometry =>
-            IsAirworthinessInterdicted ? HangarIcons.Broken : HangarIcons.ForDisplayState(_partsAirworthinessState);
-
-        public SolidColorBrush PartsAirworthinessBrush =>
-            IsAirworthinessInterdicted ? HangarPalette.Red : HangarPalette.ForDisplayState(_partsAirworthinessState);
-
+        // --- Suporte a peças (HUD e linha de certeza) ---
         private string _partsConditionSummaryText = string.Empty;
         public string PartsConditionSummaryText => _partsConditionSummaryText;
 
@@ -312,19 +244,6 @@ namespace FlightCareer.UI.ViewModels
         [NotifyPropertyChangedFor(nameof(PartsLine))]
         [NotifyPropertyChangedFor(nameof(HasPartsLine))]
         private string _latestCheckText = string.Empty;
-
-        [ObservableProperty]
-        [NotifyPropertyChangedFor(nameof(UninspectedPartsHint))]
-        [NotifyPropertyChangedFor(nameof(UninspectedPartsHintBrush))]
-        private int _uninspectedCount;
-
-        public string UninspectedPartsHint => !HasPartsDriven
-            ? string.Empty
-            : UninspectedCount > 0
-                ? (UninspectedCount == 1 ? "1 componente não inspecionado" : $"{UninspectedCount} componentes não inspecionados")
-                : "Todas as peças inspecionadas";
-
-        public SolidColorBrush UninspectedPartsHintBrush => UninspectedCount > 0 ? HangarPalette.Amber : HangarPalette.Green;
 
         private HangarInspectionKind _hoveredInspection = HangarInspectionKind.None;
 
@@ -354,10 +273,9 @@ namespace FlightCareer.UI.ViewModels
         {
             if (!HasPartsDriven)
             {
-                _partsAirworthinessState = PartDisplayState.Green;
                 _partsConditionSummaryText = string.Empty;
                 LatestCheckText = string.Empty;
-                UninspectedCount = 0;
+                OnPropertyChanged(nameof(PartsConditionSummaryText));
                 ReapplyHover();
                 return;
             }
@@ -372,106 +290,32 @@ namespace FlightCareer.UI.ViewModels
             _partsConditionSummaryText = HangarPalette.CountsText(overallCounts);
             LatestCheckText = PartHangarView.LatestCheckText(allPartDisplays);
 
-            UninspectedCount = allPartDisplays.Count(d => PartHangarView.MatchesFilter(d, HangarPartFilter.Uninspected));
-
-            var criticalKinds = _catalog.Components
-                .Where(d => d.Critical)
-                .Select(d => d.Kind)
-                .ToHashSet();
-
-            var criticalDisplays = Components
-                .SelectMany(c => c.Parts)
-                .Where(p => p.ComponentKind.HasValue && criticalKinds.Contains(p.ComponentKind.Value))
-                .Select(p => p.Row.Display)
-                .ToList();
-
-            var (worstCritical, _) = PartHangarView.Summarize(criticalDisplays);
-            _partsAirworthinessState = worstCritical;
-
-            OnPropertyChanged(nameof(PartsAirworthinessState));
-            OnPropertyChanged(nameof(PartsAirworthinessIconGeometry));
-            OnPropertyChanged(nameof(PartsAirworthinessBrush));
             OnPropertyChanged(nameof(PartsConditionSummaryText));
-            OnPropertyChanged(nameof(AirworthinessText));
-            OnPropertyChanged(nameof(ConditionText));
-            OnPropertyChanged(nameof(AirworthinessBrush));
-
             ReapplyHover();
-        }
-
-        private AircraftStatus Status
-        {
-            get
-            {
-                var status = AircraftStatusEvaluator.Evaluate(Aircraft, _allApplicableComponents, _catalog, EngineClass);
-                if (status.Level is AircraftStatusLevel.Destroyed or AircraftStatusLevel.Interdicted) return status;
-
-                // Peças quebradas que bloqueiam voo: interdita antes da checagem de panes
-                if (PartComponentBridge.HasParts(Aircraft))
-                {
-                    var groundingParts = PartAirworthiness.GroundingParts(Aircraft.Parts, _partCatalog);
-                    if (groundingParts.Count > 0)
-                    {
-                        int engineCount = Aircraft.Parts.Select(p => p.EngineIndex).DefaultIfEmpty(0).Max();
-                        string nomes = string.Join(", ", groundingParts.Select(p =>
-                        {
-                            var def = _partCatalog.Get(p.PartId);
-                            return def != null ? PartHangarView.DisplayName(p, def, engineCount) : p.PartId;
-                        }));
-                        return new AircraftStatus(AircraftStatusLevel.Interdicted, "INTERDITADA (PEÇA)",
-                            $"Peça quebrada: {nomes}. Troque a peça no Hangar.");
-                    }
-                }
-
-                // Panes persistentes abertas: NO-GO interdita; diferida rebaixa "pronta" para atenção
-                var grounding = OpenDefects.Where(d => d.IsGrounding).ToList();
-                if (grounding.Count > 0)
-                {
-                    bool allGroundingInspection = DefectText.AllInspectionOnly(grounding, Aircraft.Parts);
-                    string action = allGroundingInspection ? "Faça a inspeção na oficina." : "Repare a pane na oficina.";
-                    return new AircraftStatus(AircraftStatusLevel.Interdicted, "GROUNDED (PANE)",
-                        "Item inoperante: " + string.Join(", ", grounding.Select(d => d.Title)) + ". " + action);
-                }
-
-                if (OpenDefects.Count > 0 && status.Level is AircraftStatusLevel.Ready or AircraftStatusLevel.MaintenanceDue)
-                    return new AircraftStatus(AircraftStatusLevel.Attention, "PANE DIFERIDA",
-                        "Voo permitido com: " + string.Join(", ", OpenDefects.Select(d => d.Title)) + ".");
-                return status;
-            }
         }
 
         // --- Panes persistentes (discrepâncias abertas, addon ou simulador) ---
         public ObservableCollection<AircraftDefect> OpenDefects { get; } = new();
-        public ObservableCollection<DefectRowViewModel> DefectRows { get; } = new();
         public bool HasOpenDefects => OpenDefects.Count > 0;
         public bool HasGroundingDefects => OpenDefects.Any(d => d.IsGrounding);
-        public string DefectsPanelTitle => DefectText.DefectsPanelTitle(OpenDefects, Aircraft.Parts);
 
         public void SetOpenDefects(IEnumerable<AircraftDefect> defects)
         {
             OpenDefects.Clear();
-            DefectRows.Clear();
             foreach (var d in defects)
             {
                 OpenDefects.Add(d);
-                DefectRows.Add(new DefectRowViewModel(d, _economy, DefectRowRepairCost(d), Aircraft.Parts));
             }
             OnPropertyChanged(nameof(HasOpenDefects));
             OnPropertyChanged(nameof(HasGroundingDefects));
-            OnPropertyChanged(nameof(DefectsPanelTitle));
             OnPropertyChanged(nameof(TotalRepairCost));
             OnPropertyChanged(nameof(HasRepairs));
             OnPropertyChanged(nameof(ShowTopRepairAllButton));
             OnPropertyChanged(nameof(RepairAllLabel));
             OnPropertyChanged(nameof(RepairAllText));
-            OnPropertyChanged(nameof(StatusLevel));
             OnPropertyChanged(nameof(StatusText));
             OnPropertyChanged(nameof(StatusDetail));
             OnPropertyChanged(nameof(StatusBrush));
-            OnPropertyChanged(nameof(AirworthinessText));
-            OnPropertyChanged(nameof(AirworthinessBrush));
-            OnPropertyChanged(nameof(PartsAirworthinessBrush));
-            OnPropertyChanged(nameof(PartsAirworthinessIconGeometry));
             RebuildDecision();
         }
 
@@ -638,7 +482,6 @@ namespace FlightCareer.UI.ViewModels
             OnPropertyChanged(nameof(ShowTopRepairAllButton));
         }
 
-        public AircraftStatusLevel StatusLevel => Status.Level;
         public string StatusText => Decision.Title;
         public string StatusBadgeText => Decision.ShortTitle;
         public string StatusDetail => Decision.Reason;
@@ -836,8 +679,8 @@ namespace FlightCareer.UI.ViewModels
         public GridLength TargetFuelFillWidth => new(TargetFuelFraction * 100.0, GridUnitType.Star);
         public GridLength TargetFuelEmptyWidth => new(Math.Max(0.0, 100.0 - TargetFuelFraction * 100.0), GridUnitType.Star);
         public string RefuelDeltaLabel => CanRefuel
-            ? $"ABASTECER +{RefuelGallons:F1} GAL (+{Math.Round(new FuelGallons(RefuelGallons).ToWeightLbs(FuelType), 0):N0} LBS)"
-            : "TANQUE SINCRONIZADO";
+            ? $"Abastecer +{RefuelGallons:F1} gal (+{Math.Round(new FuelGallons(RefuelGallons).ToWeightLbs(FuelType), 0):N0} lb)"
+            : "Nada a abastecer";
 
         partial void OnTargetFuelChanged(double value)
         {
@@ -888,7 +731,9 @@ namespace FlightCareer.UI.ViewModels
         public bool IsInsured => InsurancePolicy.IsActive(Aircraft.InsuranceExpirationDate, CareerClock);
         public int InsuranceDaysLeft => InsurancePolicy.DaysLeft(Aircraft.InsuranceExpirationDate, CareerClock);
         public string InsurancePlanBadge => IsInsured ? CurrentInsurancePlan.Badge : "SEG. VENCIDO";
-        public string InsuranceStatusText => IsInsured ? $"ATIVA ({InsuranceDaysLeft} DIAS)" : "SEM COBERTURA / VENCIDO";
+        public string InsuranceStatusText => IsInsured
+            ? $"Ativo, {InsuranceDaysLeft} {(InsuranceDaysLeft == 1 ? "dia" : "dias")}"
+            : "Vencido";
         public SolidColorBrush InsuranceBrush => IsInsured ? HangarPalette.Green : HangarPalette.Red;
         public string InsuranceExpiryText => IsInsured
             ? $"vence em {Aircraft.InsuranceExpirationDate:dd/MM/yyyy} ({InsuranceDaysLeft} dias) · {CurrentInsurancePlan.Name}"
@@ -1025,7 +870,6 @@ namespace FlightCareer.UI.ViewModels
                 }
                 RebuildZones();
                 RecalculateTopBoxes();
-                OnPropertyChanged(nameof(DefectsPanelTitle));
                 OnPropertyChanged(nameof(TotalRepairCost));
                 OnPropertyChanged(nameof(HasRepairs));
                 OnPropertyChanged(nameof(ShowTopRepairAllButton));
@@ -1095,7 +939,6 @@ namespace FlightCareer.UI.ViewModels
             RebuildZones();
             RecalculateTopBoxes();
 
-            OnPropertyChanged(nameof(DefectsPanelTitle));
             OnPropertyChanged(nameof(TotalRepairCost));
             OnPropertyChanged(nameof(HasRepairs));
             OnPropertyChanged(nameof(ShowTopRepairAllButton));

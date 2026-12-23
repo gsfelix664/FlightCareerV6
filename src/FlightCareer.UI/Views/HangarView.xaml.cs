@@ -11,6 +11,24 @@ namespace FlightCareer.UI.Views;
 
 public partial class HangarView : UserControl
 {
+    public static readonly DependencyProperty AreasColumnsProperty =
+        DependencyProperty.Register(
+            nameof(AreasColumns),
+            typeof(int),
+            typeof(HangarView),
+            new PropertyMetadata(1));
+
+    public int AreasColumns
+    {
+        get => (int)GetValue(AreasColumnsProperty);
+        set => SetValue(AreasColumnsProperty, value);
+    }
+
+    private bool? _isDecisionStacked;
+    private bool? _isFleetChipsStacked;
+    private bool? _isDiagramStacked;
+    private bool? _isReviewsTwoCol;
+
     public HangarView()
     {
         InitializeComponent();
@@ -33,7 +51,11 @@ public partial class HangarView : UserControl
 
     private void DecisionMainGrid_SizeChanged(object sender, SizeChangedEventArgs e)
     {
+        if (!e.WidthChanged && _isDecisionStacked.HasValue) return;
         bool stacked = DecisionMainGrid.ActualWidth < 520.0;
+        if (_isDecisionStacked == stacked) return;
+        _isDecisionStacked = stacked;
+
         if (stacked)
         {
             Grid.SetRow(DecisionStatusStack, 0);
@@ -60,12 +82,140 @@ public partial class HangarView : UserControl
         }
     }
 
+    private void FleetChipsGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.WidthChanged && _isFleetChipsStacked.HasValue) return;
+        bool stacked = FleetChipsGrid.ActualWidth < 228.0;
+        if (_isFleetChipsStacked == stacked) return;
+        _isFleetChipsStacked = stacked;
+
+        if (stacked)
+        {
+            ChipCol0.Width = new GridLength(1, GridUnitType.Star);
+            ChipCol1.Width = new GridLength(1, GridUnitType.Star);
+            ChipCol2.Width = new GridLength(0);
+
+            Grid.SetRow(ChipReady, 0);
+            Grid.SetColumn(ChipReady, 0);
+            Grid.SetColumnSpan(ChipReady, 1);
+            ChipReady.Margin = new Thickness(0, 0, 4, 0);
+
+            Grid.SetRow(ChipStopped, 0);
+            Grid.SetColumn(ChipStopped, 1);
+            Grid.SetColumnSpan(ChipStopped, 1);
+            ChipStopped.Margin = new Thickness(0);
+
+            Grid.SetRow(ChipBalance, 1);
+            Grid.SetColumn(ChipBalance, 0);
+            Grid.SetColumnSpan(ChipBalance, 2);
+            ChipBalance.Margin = new Thickness(0, 5, 0, 0);
+        }
+        else
+        {
+            ChipCol0.Width = new GridLength(1.3, GridUnitType.Star);
+            ChipCol1.Width = new GridLength(1.0, GridUnitType.Star);
+            ChipCol2.Width = new GridLength(1.25, GridUnitType.Star);
+
+            Grid.SetRow(ChipReady, 0);
+            Grid.SetColumn(ChipReady, 0);
+            Grid.SetColumnSpan(ChipReady, 1);
+            ChipReady.Margin = new Thickness(0, 0, 4, 0);
+
+            Grid.SetRow(ChipStopped, 0);
+            Grid.SetColumn(ChipStopped, 1);
+            Grid.SetColumnSpan(ChipStopped, 1);
+            ChipStopped.Margin = new Thickness(0, 0, 4, 0);
+
+            Grid.SetRow(ChipBalance, 0);
+            Grid.SetColumn(ChipBalance, 2);
+            Grid.SetColumnSpan(ChipBalance, 1);
+            ChipBalance.Margin = new Thickness(0);
+        }
+    }
+
+    private void DiagramAreasGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.WidthChanged && _isDiagramStacked.HasValue) return;
+        bool stacked = DiagramAreasGrid.ActualWidth < 700.0;
+        if (_isDiagramStacked == stacked) return;
+        _isDiagramStacked = stacked;
+
+        if (stacked)
+        {
+            Grid.SetRow(DiagramColumnPanel, 0);
+            Grid.SetColumn(DiagramColumnPanel, 0);
+            Grid.SetColumnSpan(DiagramColumnPanel, 3);
+            DiagramColumnPanel.MaxWidth = 420.0;
+            DiagramColumnPanel.HorizontalAlignment = HorizontalAlignment.Stretch;
+            DiagramColumnPanel.Margin = new Thickness(0, 0, 0, 10);
+
+            Grid.SetRow(AreasAndZoneContainer, 1);
+            Grid.SetColumn(AreasAndZoneContainer, 0);
+            Grid.SetColumnSpan(AreasAndZoneContainer, 3);
+
+            AreasColumns = 2;
+            if (double.IsNaN(ZonePanel.Height) || Math.Abs(ZonePanel.Height - 420.0) > 0.5)
+            {
+                ZonePanel.Height = 420.0;
+            }
+        }
+        else
+        {
+            Grid.SetRow(DiagramColumnPanel, 0);
+            Grid.SetColumn(DiagramColumnPanel, 0);
+            Grid.SetColumnSpan(DiagramColumnPanel, 1);
+            DiagramColumnPanel.MaxWidth = double.PositiveInfinity;
+            DiagramColumnPanel.HorizontalAlignment = HorizontalAlignment.Stretch;
+            DiagramColumnPanel.Margin = new Thickness(0);
+
+            Grid.SetRow(AreasAndZoneContainer, 0);
+            Grid.SetColumn(AreasAndZoneContainer, 2);
+            Grid.SetColumnSpan(AreasAndZoneContainer, 1);
+
+            AreasColumns = 1;
+            UpdateSideBySideZoneHeight();
+        }
+    }
+
     private void DiagramOrReviews_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_isDiagramStacked == true)
+        {
+            if (double.IsNaN(ZonePanel.Height) || Math.Abs(ZonePanel.Height - 420.0) > 0.5)
+            {
+                ZonePanel.Height = 420.0;
+            }
+            return;
+        }
+
+        UpdateSideBySideZoneHeight();
+    }
+
+    private void UpdateSideBySideZoneHeight()
     {
         double targetHeight = Math.Max(300.0, Math.Max(DiagramColumnPanel.ActualHeight, AreasPanel.ActualHeight));
         if (double.IsNaN(ZonePanel.Height) || Math.Abs(ZonePanel.Height - targetHeight) > 0.5)
         {
             ZonePanel.Height = targetHeight;
+        }
+    }
+
+    private void ReviewsUniformGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!e.WidthChanged && _isReviewsTwoCol.HasValue) return;
+        bool twoCol = ReviewsUniformGrid.ActualWidth < 560.0;
+        if (_isReviewsTwoCol == twoCol) return;
+        _isReviewsTwoCol = twoCol;
+
+        if (twoCol)
+        {
+            ReviewsUniformGrid.Rows = 0;
+            ReviewsUniformGrid.Columns = 2;
+        }
+        else
+        {
+            ReviewsUniformGrid.Columns = 0;
+            ReviewsUniformGrid.Rows = 1;
         }
     }
 

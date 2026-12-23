@@ -398,18 +398,6 @@ namespace FlightCareer.Tests.Parts
 
             Assert.False(PartInspectionScope.IsRevealedBy(walkaroundDef, ComponentKind.Tires, HangarInspectionKind.None));
 
-            Assert.Equal("Requer Walkaround", PartInspectionScope.RequiredInspectionLabel(HangarInspectionKind.Walkaround));
-            Assert.Equal("Requer Troca de Óleo", PartInspectionScope.RequiredInspectionLabel(HangarInspectionKind.OilChange));
-            Assert.Equal("Requer Anual", PartInspectionScope.RequiredInspectionLabel(HangarInspectionKind.Annual));
-            Assert.Equal("Requer Anual", PartInspectionScope.RequiredInspectionLabel(HangarInspectionKind.Ignition));
-            Assert.Equal("Requer Anual", PartInspectionScope.RequiredInspectionLabel(HangarInspectionKind.Overhaul));
-            Assert.Equal(string.Empty, PartInspectionScope.RequiredInspectionLabel(HangarInspectionKind.None));
-
-            Assert.Equal("Verificável no Walkaround", PartInspectionScope.SourceTooltip(HangarInspectionKind.Walkaround));
-            Assert.Equal("Verificada na Troca de óleo", PartInspectionScope.SourceTooltip(HangarInspectionKind.OilChange));
-            Assert.Equal("Verificada na Inspeção anual", PartInspectionScope.SourceTooltip(HangarInspectionKind.Annual));
-            Assert.Equal(string.Empty, PartInspectionScope.SourceTooltip(HangarInspectionKind.None));
-
             Assert.Equal("Walkaround", PartInspectionScope.ServiceName(HangarInspectionKind.Walkaround));
             Assert.Equal("Troca de óleo", PartInspectionScope.ServiceName(HangarInspectionKind.OilChange));
             Assert.Equal("Inspeção anual", PartInspectionScope.ServiceName(HangarInspectionKind.Annual));
