@@ -1,7 +1,7 @@
 # Plano — UX do Hangar (HANGAR-UX)
 
 **Pedido do usuário (2026-12-21):** spec de melhoria de UX da tela do Hangar, com padrões modernos e elegantes; analisar as funções e definir o layout mais intuitivo e fácil de entender para o usuário final.
-**Estado:** opção A escolhida pelo usuário em 2026-12-22 (§ 6); spec em `docs/reviews/HANGAR-UX-spec.md` (3 tarefas).
+**Estado:** opção A escolhida pelo usuário em 2026-12-22 (§ 6); spec em `docs/reviews/HANGAR-UX-spec.md`. **Implementada em 2026-12-23** (HANGAR-UX-1 a 3; revisões em `docs/reviews/`); falta conferir no app.
 Imagem da tela atual: `referencias/hangar-ux/tela-atual-20261221.png` (só no PC de casa, fora do git).
 
 ## 1. O que a tela faz hoje (`HangarView.xaml`, 3 colunas)

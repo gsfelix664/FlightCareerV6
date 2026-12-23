@@ -4583,3 +4583,10 @@
 - Responsividade da coluna central e do painel de zona (`HangarView.xaml(.cs)` e `HangarZonePanel.xaml(.cs)`): diagrama e `Áreas do avião` / `HangarZonePanel` empilham abaixo de 700 px úteis (diagrama com `MaxWidth` 420, áreas em 2 colunas via `AreasColumns`, `ZonePanel.Height = 420`); `HangarZonePanel` desce o botão de ação abaixo do texto quando o nome tem menos de 160 px livres; faixa `Revisões` usa 2 colunas abaixo de 560 px úteis e `TextWrapping="NoWrap"` no `ValueText`.
 - Limpeza: removidos `DefectRowViewModel.cs`, `DefectText.DefectsPanelTitle`, `PartInspectionScope.RequiredInspectionLabel`/`SourceTooltip`, `HangarPalette.ForStatus`, `PartRowViewModel.RequiredInspectionText`, `AircraftStatusLevel`, `AircraftStatus`, `AircraftStatusEvaluator.Evaluate` (mantido `IsDestroyed`) e propriedades legadas em `PilotAircraftWrapper` (mantida `PartsConditionSummaryText` do HUD). Atualizados `DefectTextTests`, `PartHangarViewTests` e `MaintenanceTests` (adicionado `IsDestroyed_so_quando_motor_e_celula_zerados`), além de `docs/sistemas/manutencao-hangar.md`.
 - Build com 0 erros e 2356/2356 testes aprovados. Não testado no app nem no MSFS.
+
+## 2026-12-23 - Revisão da UX do Hangar e documentação de passagem (HANGAR-UX) (Claude)
+
+- Revisão das três tarefas com imagens geradas da tela (924 a 2284 px, nove situações do avião e hangar vazio). Ajustes: o motivo do veredito diz o problema da peça, barra do óleo no sentido das outras, chips e textos inteiros na janela padrão, seguro recolhido sem repetição, divisor fora do texto no hangar vazio.
+- `HANDOFF.md` reescrito em linhas curtas. A lista "Conferir no voo" foi inteira para `docs/agents/TESTES-PENDENTES.md`, separada em "só no app" e "no MSFS"; as notas do piloto de teste foram para `COMANDOS.md`.
+- `AGENTS.md` § 3: os filtros de build e teste pegam também a saída em inglês do `dotnet`.
+- Não conferido com o app aberto (cliques, dicas, HUD) nem no MSFS.
