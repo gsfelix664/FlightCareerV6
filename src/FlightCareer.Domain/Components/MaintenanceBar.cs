@@ -45,30 +45,29 @@ namespace FlightCareer.Domain.Components
                 _ => "OK"
             };
             var inv = CultureInfo.InvariantCulture;
-            string title = $"ÓLEO & FILTROS (CICLO {interval.ToString("F0", inv)}H)";
-            string valueText = $"{elapsed.ToString("F1", inv)} h / {interval.ToString("F0", inv)} h";
+            string title = "Óleo e filtros";
+            string valueText = rem <= 0.0
+                ? "vencida"
+                : $"faltam {rem.ToString("F1", inv)} h";
             return new MaintenanceBarInfo(title, valueText, badge, status, fraction, IsElapsedBar: true);
         }
 
         public static MaintenanceBarInfo Annual(double remainingHours)
         {
             double interval = MaintenancePricing.AnnualInspectionIntervalHours;
-            string title = $"INSPEÇÃO ANUAL (CICLO {interval.ToString("F0", CultureInfo.InvariantCulture)}H)";
-            return BuildRemaining(title, remainingHours, interval, AnnualWarnHours, "F1");
+            return BuildRemaining("Inspeção anual", remainingHours, interval, AnnualWarnHours, "F1");
         }
 
         public static MaintenanceBarInfo Ignition(double remainingHours)
         {
             double interval = MaintenancePricing.IgnitionRevisionIntervalHours;
-            string title = $"IGNIÇÃO (CICLO {interval.ToString("F0", CultureInfo.InvariantCulture)}H)";
-            return BuildRemaining(title, remainingHours, interval, IgnitionWarnHours, "F1");
+            return BuildRemaining("Ignição", remainingHours, interval, IgnitionWarnHours, "F1");
         }
 
         public static MaintenanceBarInfo Tbo(double remainingHours, EngineClass engineClass)
         {
             double interval = MaintenancePricing.TboHoursFor(engineClass);
-            string title = $"RETÍFICA / TBO ({interval.ToString("F0", CultureInfo.InvariantCulture)}H)";
-            return BuildRemaining(title, remainingHours, interval, TboWarnHours, "F0");
+            return BuildRemaining("Retífica do motor", remainingHours, interval, TboWarnHours, "F0");
         }
 
         private static MaintenanceBarInfo BuildRemaining(
@@ -87,8 +86,9 @@ namespace FlightCareer.Domain.Components
                 MaintenanceBarStatus.Attention => "ATENÇÃO",
                 _ => "EM DIA"
             };
-            double displayRem = Math.Max(0.0, rem);
-            string valueText = $"{displayRem.ToString(numberFormat, CultureInfo.InvariantCulture)} h restantes";
+            string valueText = rem <= 0.0
+                ? "vencida"
+                : $"faltam {rem.ToString(numberFormat, CultureInfo.InvariantCulture)} h";
             return new MaintenanceBarInfo(title, valueText, badge, status, fraction, IsElapsedBar: false);
         }
 

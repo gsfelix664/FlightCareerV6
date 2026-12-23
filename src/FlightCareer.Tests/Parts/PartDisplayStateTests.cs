@@ -267,7 +267,10 @@ namespace FlightCareer.Tests.Parts
 
             var text = PartHangarView.GroupLifeText(ComponentKind.Oil, aircraft, EngineClass.Piston);
 
-            Assert.Equal("Troca de óleo a cada 48 h (vida real) · faltam 8 h de voo", text);
+            Assert.Equal("Troca de óleo em 8 h de voo", text);
+
+            var overdue = PartHangarView.GroupLifeInfo(ComponentKind.Oil, new PilotAircraft { HoursUntilNext50hInspection = 0.0 }, EngineClass.Piston);
+            Assert.Equal(("Troca de óleo vencida", true), overdue);
         }
 
         [Fact]
@@ -280,7 +283,10 @@ namespace FlightCareer.Tests.Parts
 
             var text = PartHangarView.GroupLifeText(ComponentKind.Ignition, aircraft, EngineClass.Piston);
 
-            Assert.Equal("Revisão de ignição vencida há 3 h de voo", text);
+            Assert.Equal("Revisão da ignição vencida", text);
+
+            var remaining = PartHangarView.GroupLifeInfo(ComponentKind.Ignition, new PilotAircraft { HoursUntilNext500hInspection = 12.4 }, EngineClass.Piston);
+            Assert.Equal(("Revisão da ignição em 12 h de voo", false), remaining);
         }
 
         [Fact]
@@ -303,7 +309,10 @@ namespace FlightCareer.Tests.Parts
 
             var text = PartHangarView.GroupLifeText(ComponentKind.Engine, aircraft, EngineClass.Piston);
 
-            Assert.Equal("TBO 2.000 h (vida real) · faltam 450 h de voo", text);
+            Assert.Equal("Retífica do motor em 450 h de voo", text);
+
+            var overdue = PartHangarView.GroupLifeInfo(ComponentKind.Engine, new PilotAircraft { EngineTboRemainingHours = -2.0 }, EngineClass.Piston);
+            Assert.Equal(("Retífica do motor vencida", true), overdue);
         }
 
         [Fact]

@@ -4528,3 +4528,10 @@
 - B-49: `turboprop_torque_exceedance` lia `turb-eng-torque` (ft·lbf) contra `torqueMaxPct` (100 %). Agora só `turb-max-torque-percent`; as métricas de transiente de potência e de óleo frio no `PartEventDeriver` também deixaram de cair no valor em ft·lbf.
 - B-50: `gear_extended_overspeed_vle` e `gear_operation_overspeed_vlo` dependiam de `GEAR TOTAL PCT EXTENDED`, obsoleta no SDK 2024 (1 nas 12 gravações com trem fixo). Agora usam `gear-position` (0 a 100).
 - Testes novos em `SensoresRecTests`. Voos refeitos: o normal sem excedência; o com abusos detecta ITT, Vle, Vlo e pouso duro. Não testado no MSFS.
+
+## 2026-12-22 - Regra de decisão do Hangar e textos em horas do jogo (HANGAR-UX-1) (Gemini)
+
+- Criado `Domain/Parts/HangarDecision.cs` (`HangarVerdict`, `HangarActionPriority`, `HangarActionKind`, records e `HangarDecisionPlanner.Build`) consolidando panes, peças (sem duplicar peça ligada a pane), componentes clássicos, revisões (fundindo motivos por serviço), seguro e perda total em um único veredito e lista priorizada de ações.
+- Atualizados textos para exibir apenas horas do jogo (sem "vida real"): `MaintenanceBar` (`Óleo e filtros`, `Inspeção anual`, `Ignição`, `Retífica do motor`, `faltam X h` / `vencida`, mantendo a barra de óleo crescente), `PartInspectionFlags.LifeNote` e `PartHangarView.GroupLifeInfo`.
+- Acrescentados `PartInspectionScope.ServiceName`/`ServiceReach` e `HangarZoneSummary.CountsLabel`. `src/FlightCareer.UI` não foi alterado.
+- Criado `HangarDecisionTests` (14 testes) e atualizados `MaintenanceBarTests`, `PartInspectionFlagsTests`, `PartDisplayStateTests`, `PartHangarViewTests`, `PartHealthBandsAndFailuresTests` e `HangarZonesTests` (2355/2355 aprovados). Não testado no app nem no MSFS.

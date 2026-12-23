@@ -240,6 +240,36 @@ namespace FlightCareer.Tests.Parts
         }
 
         [Fact]
+        public void HangarZoneSummary_CountsLabel_OrdemEPlurais()
+        {
+            Assert.Equal("em bom estado", HangarZoneSummary.CountsLabel(null));
+            Assert.Equal("em bom estado", HangarZoneSummary.CountsLabel(new Dictionary<PartDisplayState, int>
+            {
+                [PartDisplayState.Green] = 3,
+                [PartDisplayState.Worn] = 2
+            }));
+
+            Assert.Equal(
+                "1 quebrada · 1 crítica · 2 em atenção · 3 sem inspeção recente",
+                HangarZoneSummary.CountsLabel(new Dictionary<PartDisplayState, int>
+                {
+                    [PartDisplayState.Uncertain] = 3,
+                    [PartDisplayState.Yellow] = 2,
+                    [PartDisplayState.Red] = 1,
+                    [PartDisplayState.Broken] = 1,
+                    [PartDisplayState.Green] = 4
+                }));
+
+            Assert.Equal(
+                "2 quebradas · 3 críticas",
+                HangarZoneSummary.CountsLabel(new Dictionary<PartDisplayState, int>
+                {
+                    [PartDisplayState.Broken] = 2,
+                    [PartDisplayState.Red] = 3
+                }));
+        }
+
+        [Fact]
         public void HangarZoneOrder_OrdemDosEstados()
         {
             Assert.Equal(0, HangarZoneOrder.Rank(PartDisplayState.Broken));

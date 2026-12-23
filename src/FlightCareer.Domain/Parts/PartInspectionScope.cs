@@ -61,5 +61,27 @@ namespace FlightCareer.Domain.Parts
             HangarInspectionKind.None => string.Empty,
             _ => string.Empty
         };
+
+        public static string ServiceName(HangarInspectionKind kind) => kind switch
+        {
+            HangarInspectionKind.Walkaround => "Walkaround",
+            HangarInspectionKind.OilChange => "Troca de óleo",
+            HangarInspectionKind.Annual => "Inspeção anual",
+            HangarInspectionKind.Ignition => "Revisão da ignição",
+            HangarInspectionKind.Overhaul => "Retífica do motor",
+            HangarInspectionKind.None => string.Empty,
+            _ => string.Empty
+        };
+
+        public static string ServiceReach(HangarInspectionKind kind) => kind switch
+        {
+            HangarInspectionKind.Walkaround => "peças visíveis por fora",
+            HangarInspectionKind.OilChange => "motor e óleo",
+            HangarInspectionKind.Annual => "avião inteiro",
+            HangarInspectionKind.Ignition => "ignição",
+            HangarInspectionKind.Overhaul => "motor",
+            HangarInspectionKind.None => string.Empty,
+            _ => string.Empty
+        };
     }
 }

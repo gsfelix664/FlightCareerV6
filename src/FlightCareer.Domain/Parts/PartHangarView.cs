@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using FlightCareer.Domain.Components;
 using FlightCareer.Domain.Entities;
@@ -188,41 +189,36 @@ namespace FlightCareer.Domain.Parts
         {
             if (aircraft == null) return (string.Empty, false);
 
+            var inv = CultureInfo.InvariantCulture;
             switch (kind)
             {
                 case ComponentKind.Engine:
                 {
                     double remaining = Math.Round(aircraft.EngineTboRemainingHours, 1);
-                    double totalReal = MaintenancePricing.RealHours(MaintenancePricing.TboHoursFor(engineClass));
                     if (remaining <= 0)
                     {
-                        double overdue = Math.Abs(remaining);
-                        return ($"TBO vencido há {overdue:F0} h de voo", true);
+                        return ("Retífica do motor vencida", true);
                     }
-                    return ($"TBO {totalReal:N0} h (vida real) · faltam {remaining:F0} h de voo", false);
+                    return ($"Retífica do motor em {remaining.ToString("F0", inv)} h de voo", false);
                 }
                 case ComponentKind.Oil:
                 {
                     double remaining = Math.Round(aircraft.HoursUntilNext50hInspection, 1);
-                    double totalReal = MaintenancePricing.RealHours(MaintenancePricing.OilChangeIntervalHours);
                     if (remaining <= 0)
                     {
-                        double overdue = Math.Abs(remaining);
-                        return ($"Troca de óleo vencida há {overdue:F0} h de voo", true);
+                        return ("Troca de óleo vencida", true);
                     }
-                    return ($"Troca de óleo a cada {totalReal:F0} h (vida real) · faltam {remaining:F0} h de voo", false);
+                    return ($"Troca de óleo em {remaining.ToString("F0", inv)} h de voo", false);
                 }
                 case ComponentKind.Ignition:
                 {
                     if (engineClass != EngineClass.Piston) return (string.Empty, false);
                     double remaining = Math.Round(aircraft.HoursUntilNext500hInspection, 1);
-                    double totalReal = MaintenancePricing.RealHours(MaintenancePricing.IgnitionRevisionIntervalHours);
                     if (remaining <= 0)
                     {
-                        double overdue = Math.Abs(remaining);
-                        return ($"Revisão de ignição vencida há {overdue:F0} h de voo", true);
+                        return ("Revisão da ignição vencida", true);
                     }
-                    return ($"Revisão de ignição a cada {totalReal:F0} h (vida real) · faltam {remaining:F0} h de voo", false);
+                    return ($"Revisão da ignição em {remaining.ToString("F0", inv)} h de voo", false);
                 }
                 default:
                     return (string.Empty, false);
