@@ -441,6 +441,7 @@ namespace FlightCareer.Infrastructure.Persistence
                     Id INTEGER PRIMARY KEY,
                     LastTickUtc TEXT NULL
                 );",
+                "ALTER TABLE MarketStates ADD COLUMN RulesVersion INTEGER NOT NULL DEFAULT 0;",
                 // B-45: panes de aviões vendidos ou descartados antes da limpeza em SaveChanges
                 "DELETE FROM AircraftDefects WHERE upper(PilotAircraftId) NOT IN (SELECT upper(Id) FROM PilotAircrafts);"
             };

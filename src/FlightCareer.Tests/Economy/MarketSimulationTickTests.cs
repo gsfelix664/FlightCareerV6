@@ -124,8 +124,9 @@ namespace FlightCareer.Tests.Economy
 
                     var savedState = await db2.MarketStates.AsNoTracking().SingleAsync(s => s.Id == 1);
                     Assert.Equal(startUtc.AddHours(10), DateTime.SpecifyKind(savedState.LastTickUtc!.Value, DateTimeKind.Utc));
-                    // 100 anúncios iniciais (sem reposição pois >= 95) com ListedAtUtc = startUtc - 60h (máx 70h em 10h, sem queda) x 10h = 1000 chamadas
-                    Assert.Equal(100 * 10, rng2.Calls);
+                    // Estoque inicial de C172 = 5 anúncios com ListedAtUtc = startUtc - 48h (máx 58h em 10h, sem queda);
+                    // cada hora faz 5 sorteios de venda + 1 sorteio de entrada do modelo = (5 + 1) * 10 = 60 chamadas.
+                    Assert.Equal((5 + 1) * 10, rng2.Calls);
                 }
             }
             finally
@@ -172,7 +173,8 @@ namespace FlightCareer.Tests.Economy
                     var state = await db.MarketStates.AsNoTracking().SingleAsync(s => s.Id == 1);
                     Assert.Equal(nowUtc, DateTime.SpecifyKind(state.LastTickUtc!.Value, DateTimeKind.Utc));
 
-                    Assert.Equal(100 * 72, rng.Calls);
+                    // 100 anúncios + 1 sorteio de entrada do modelo por hora x 72h = 7272 chamadas se rodar só 72h.
+                    Assert.Equal((100 + 1) * 72, rng.Calls);
                 }
             }
             finally
@@ -369,7 +371,7 @@ namespace FlightCareer.Tests.Economy
         }
 
         [Fact]
-        public async Task Reposicao_72h_FicaEntre95e110()
+        public async Task EntradasGraduais_72h_NaoSaltaPara95()
         {
             string tempDb = Path.Combine(Path.GetTempPath(), $"fc_mkt_repl_{Guid.NewGuid():N}.db");
             try
@@ -383,12 +385,7 @@ namespace FlightCareer.Tests.Economy
                     await db.Database.EnsureCreatedAsync();
                     var type = CreateType("C172SP G1000");
                     db.AircraftTypes.Add(type);
-                    db.MarketStates.Add(new MarketState { Id = 1, LastTickUtc = t0 });
-
-                    for (int i = 0; i < 40; i++)
-                    {
-                        db.MarketListings.Add(CreateNpcListing(type, nowUtc.AddHours(-1), year: 2015));
-                    }
+                    db.MarketStates.Add(new MarketState { Id = 1, LastTickUtc = t0, RulesVersion = MarketStockRules.Default.RulesVersion });
                     await db.SaveChangesAsync();
                 }
 
@@ -397,12 +394,12 @@ namespace FlightCareer.Tests.Economy
                     var service = new MarketSimulationService(
                         db,
                         clock: new VirtualClock(nowUtc),
-                        random: new FixedRandomSource(0.999));
+                        random: new SystemRandomSource(42));
 
                     await service.ProcessSimulationTicksAsync();
 
                     int activeCount = await db.MarketListings.CountAsync(l => !l.IsSold);
-                    Assert.InRange(activeCount, 95, 110);
+                    Assert.InRange(activeCount, 1, 20);
                 }
             }
             finally
@@ -413,7 +410,7 @@ namespace FlightCareer.Tests.Economy
         }
 
         [Fact]
-        public async Task Encalhados_RemovidosNaoContam_ReposicaoChegaA95()
+        public async Task Encalhados_RemovidosPorStaleFactorDoGrupo()
         {
             string tempDb = Path.Combine(Path.GetTempPath(), $"fc_mkt_enc_{Guid.NewGuid():N}.db");
             try
@@ -421,47 +418,46 @@ namespace FlightCareer.Tests.Economy
                 var options = CreateSqliteOptions(tempDb);
                 var t0 = new DateTime(2026, 12, 16, 10, 0, 0, DateTimeKind.Utc);
                 var nowUtc = t0.AddHours(1);
+                Guid treinoStaleId;
+                Guid execKeepId;
 
                 await using (var db = new AppDbContext(options))
                 {
                     await db.Database.EnsureCreatedAsync();
-                    var type = CreateType("C172SP G1000");
-                    db.AircraftTypes.Add(type);
-                    db.MarketStates.Add(new MarketState { Id = 1, LastTickUtc = t0 });
+                    var c172 = CreateType("C172SP G1000"); // treino: 4 * 24 * 3 = 288h
+                    var cj4 = CreateType("Cessna Citation CJ4", 10_750_000, "Comercial", "Jet A-1"); // executivo: 10 * 24 * 3 = 720h
+                    db.AircraftTypes.AddRange(c172, cj4);
+                    db.MarketStates.Add(new MarketState { Id = 1, LastTickUtc = t0, RulesVersion = MarketStockRules.Default.RulesVersion });
 
-                    // 50 anúncios normais + 28 anúncios encalhados (3 quedas, > 15 dias) = 78 ativos iniciais
-                    for (int i = 0; i < 50; i++)
-                    {
-                        db.MarketListings.Add(CreateNpcListing(type, nowUtc.AddHours(-10), year: 2015));
-                    }
-                    for (int i = 0; i < 28; i++)
-                    {
-                        db.MarketListings.Add(CreateNpcListing(
-                            type,
-                            nowUtc.AddDays(-20),
-                            year: 2015,
-                            priceDrops: 3,
-                            lastDropUtc: nowUtc.AddDays(-5)));
-                    }
+                    // Ambos com 3 quedas e 400h (16,6 dias): remove só o de treino (288h), mantém o executivo (720h)
+                    var treinoStale = CreateNpcListing(
+                        c172,
+                        nowUtc.AddHours(-400),
+                        year: 2015,
+                        priceDrops: 3,
+                        lastDropUtc: nowUtc.AddDays(-5));
+                    treinoStaleId = treinoStale.Id;
+
+                    var execKeep = CreateNpcListing(
+                        cj4,
+                        nowUtc.AddHours(-400),
+                        year: 2015,
+                        priceDrops: 3,
+                        lastDropUtc: nowUtc.AddDays(-5));
+                    execKeepId = execKeep.Id;
+                    execKeep.CategoryBadge = "Jato";
+
+                    db.MarketListings.AddRange(treinoStale, execKeep);
                     await db.SaveChangesAsync();
                 }
 
-                // Retorna 0.999 nas checagens de venda (não vende) e 0.0 quando escolhe alvo (alvo mínimo = 95)
-                int call = 0;
-                var rng = new DelegateRandomSource(() =>
-                {
-                    call++;
-                    return call <= 78 ? 0.999 : 0.0;
-                });
-
                 await using (var db = new AppDbContext(options))
                 {
-                    var service = new MarketSimulationService(db, clock: new VirtualClock(nowUtc), random: rng);
+                    var service = new MarketSimulationService(db, clock: new VirtualClock(nowUtc), random: new FixedRandomSource(0.999));
                     await service.ProcessSimulationTicksAsync();
 
-                    int activeCount = await db.MarketListings.CountAsync(l => !l.IsSold);
-                    Assert.True(activeCount >= 95, $"Esperado >= 95 ativos após remover encalhados e repor, mas obteve {activeCount}.");
-                    Assert.InRange(activeCount, 95, 110);
+                    Assert.False(await db.MarketListings.AnyAsync(l => l.Id == treinoStaleId));
+                    Assert.True(await db.MarketListings.AnyAsync(l => l.Id == execKeepId && !l.IsSold));
                 }
             }
             finally
@@ -571,7 +567,7 @@ namespace FlightCareer.Tests.Economy
                 "Cessna C152",
                 "Piper J-3 Cub",
                 "C172SP G1000",
-                "A330-BelugaXL",
+                "A321",
                 "Cessna 408 SkyCourier"
             };
 
