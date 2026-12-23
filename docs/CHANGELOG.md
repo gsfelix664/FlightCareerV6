@@ -4659,3 +4659,11 @@
 - O HUD (`HudGroupHealth.GetStatusText`) passa a usar `HangarZoneSummary.StateLabel`; antes dizia "Em ordem", "Risco" e "Incerta". Confirmação de troca preventiva: "peça em estado normal" / "peça em ótimo estado".
 - `HealthWords` (condições no Mercado e aviões sem peças individuais) segue com "Bom" e "Íntegro".
 - Não visto no app aberto; HUD não testado no MSFS.
+
+## 2026-12-23 - Translado sai de onde está o avião selecionado (TRANSLADO-ORIGEM) (Claude)
+
+- Defeito: o botão "Translado" do Hangar ignorava o avião selecionado e usava sempre o ativo e o aeroporto do piloto. Avião comprado em EDPA gerava rota SBMT → SBSJ.
+- `HangarView.xaml` passa o avião selecionado; `Domain/Missions/FerryPlanner` escolhe o avião e a origem (pátio do avião). Pela tela de Missões continua valendo o ativo.
+- Voo pilotado: o avião vira o ativo e o piloto vai até ele. Translado imediato de avião não ativo move só o avião. Com voo em andamento, o translado de outro avião é bloqueado.
+- Hangar: botão "Usar no despacho" / "No despacho" passa a "Tornar ativa" / "Ativa".
+- Testes: `Tests/Missions/FerryPlannerTests.cs`. Não visto no app aberto; não testado no MSFS.

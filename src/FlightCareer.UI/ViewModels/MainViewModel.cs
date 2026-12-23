@@ -424,7 +424,7 @@ namespace FlightCareer.UI.ViewModels
             ShowDebugCommand = new RelayCommand(ShowDebug);
             ShowOverlayCommand = new RelayCommand(ShowOverlay);
             PromoteCompanyTierCommand = new AsyncRelayCommand(PromoteCompanyTierAsync);
-            OpenFerryWindowCommand = new RelayCommand(OpenFerryWindow);
+            OpenFerryWindowCommand = new RelayCommand<Guid?>(OpenFerryWindow);
             RefreshMarketMissionsCommand = new AsyncRelayCommand(RefreshMarketMissionsAsync);
 
             _simConnect.OnConnected += (s, e) => {
@@ -642,13 +642,20 @@ namespace FlightCareer.UI.ViewModels
             }
         }
 
-        private void OpenFerryWindow()
+        /// <summary>Hangar passa o avião selecionado; sem parâmetro (Missões), vale o ativo.</summary>
+        private void OpenFerryWindow(Guid? aircraftId)
         {
             var pilots = _pilotRepository.GetAllAsync().GetAwaiter().GetResult();
             var pilot = pilots.FirstOrDefault(p => p.Name == PilotName);
-            if (pilot == null || pilot.ActiveAircraftId == null)
+            if (pilot == null || (aircraftId ?? pilot.ActiveAircraftId) == null)
             {
                 Views.AppMessageBox.Show("Você precisa ter uma aeronave ativa selecionada no Hangar para planejar um translado.", "Aeronave Necessária", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
+                return;
+            }
+
+            if (_flightMonitor.IsFlightActive && aircraftId != null && aircraftId != pilot.ActiveAircraftId)
+            {
+                Views.AppMessageBox.Show("Encerre o voo atual antes de planejar o translado de outra aeronave.", "Voo em andamento", System.Windows.MessageBoxButton.OK, System.Windows.MessageBoxImage.Warning);
                 return;
             }
 
@@ -660,7 +667,8 @@ namespace FlightCareer.UI.ViewModels
                 {
                     await InitializeForPilotAsync(PilotName);
                     CurrentView = "Briefing";
-                });
+                },
+                aircraftId);
 
             var window = new Views.FerryFlightWindow
             {
