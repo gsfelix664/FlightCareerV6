@@ -15,7 +15,7 @@ Conferiu? Apague a linha aqui e no BACKLOG. Deu errado? Abra um `B-n` no BACKLOG
 - B-45: vender um avião com pane aberta: `AircraftDefects` fica sem linhas dele; na 1ª abertura as 8 órfãs do banco real somem.
 
 **Mercado**
-- MERCADO-MUNDO (23/12): anúncios em vários países, com cidade no cartão e aeroporto e distância na ficha; busca por cidade, país ou ICAO e ordem "MAIS PRÓXIMAS"; o avião comprado fica no aeroporto do anúncio. Hangar › `Matrícula`: troca por uma sorteada do país onde o avião está; recusa se a atual já for de lá.
+- MERCADO-MUNDO (23/12): anúncios em vários países, com cidade no cartão e aeroporto e distância na ficha; busca por cidade, país ou ICAO e ordem "MAIS PRÓXIMAS"; o avião comprado fica no aeroporto do anúncio. Hangar › `Matrícula`: troca por uma sorteada do país onde o avião está; recusa se a atual já for de lá. O diálogo mostra a taxa (C152 US$ 560), que sai do saldo e aparece no extrato como "Certificação" (MATRICULA-TAXA).
 - UI-MERCADO (23/12): imagem maior e ficha da aeronave inteiras também em janela estreita.
 - B-36: fechar por algumas horas e abrir: anúncios mudam, 95 a 110 ativos, saldo certo se o avião do piloto foi vendido.
 - B-35/B-39: usados antigos bem mais baratos; venda com "Ano 1980" no C152, "Ano 2012" no King Air e "DESCONTO (20%)"; no Hangar, "Valor segurado" do King Air ≈ US$ 4,38 milhões.

@@ -115,7 +115,7 @@ namespace FlightCareer.Tests.Economy
                 await using var db = new AppDbContext(options);
                 await db.Database.EnsureCreatedAsync();
 
-                var type = new AircraftType { Id = Guid.NewGuid(), Model = "Cessna C152", Type = "Geral", FuelType = "Avgas", MinRunwayLength = 1340 };
+                var type = new AircraftType { Id = Guid.NewGuid(), Model = "Cessna C152", Type = "Geral", FuelType = "Avgas", MinRunwayLength = 1340, PurchasePrice = 60_000 };
                 var pilot = new Pilot { Id = Guid.NewGuid(), Name = "Comprador", Balance = 100_000, CurrentAirportICAO = "ZZBR" };
                 var br = Airport("ZZBR", "Base", 5000);
                 var us = Airport("ZZUS", "Miami", 5000, "US");
@@ -139,10 +139,22 @@ namespace FlightCareer.Tests.Economy
                 Assert.False((await AircraftReRegistration.ApplyAsync(db, bought.Id, random)).Success); // já é dos EUA
 
                 bought.CurrentLocationICAO = "ZZBR";
+                string foreignPrefix = bought.Prefix;
+                pilot = await db.Pilots.SingleAsync(); // a compra recarrega o contexto
+                pilot.Balance = 559;
+                await db.SaveChangesAsync();
+                Assert.False((await AircraftReRegistration.ApplyAsync(db, bought.Id, random)).Success); // sem saldo para a taxa
+                Assert.Equal(foreignPrefix, bought.Prefix);
+                Assert.Equal(559, pilot.Balance);
+
+                pilot.Balance = 1_000;
                 await db.SaveChangesAsync();
                 Assert.True((await AircraftReRegistration.ApplyAsync(db, bought.Id, random)).Success);
+                Assert.Equal(440, pilot.Balance); // 500 + 0,1 % de 60.000
+                Assert.Equal(560, (await db.FinancialTransactions.AsNoTracking().SingleAsync(t => t.Category == "Certificação")).Amount);
                 Assert.True(AircraftRegistrations.Default.For("BR")!.Matches(bought.Prefix), bought.Prefix);
                 Assert.False((await AircraftReRegistration.ApplyAsync(db, bought.Id, random)).Success); // sem repetir o sorteio
+                Assert.Equal(440, pilot.Balance);
             }
             finally
             {

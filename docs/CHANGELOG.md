@@ -4611,3 +4611,8 @@
 - `HANDOFF.md` reescrito em linhas curtas. A lista "Conferir no voo" foi inteira para `docs/agents/TESTES-PENDENTES.md`, separada em "só no app" e "no MSFS"; as notas do piloto de teste foram para `COMANDOS.md`.
 - `AGENTS.md` § 3: os filtros de build e teste pegam também a saída em inglês do `dotnet`.
 - Não conferido com o app aberto (cliques, dicas, HUD) nem no MSFS.
+
+## 2026-12-23 - Taxa na troca de matrícula (MATRICULA-TAXA) (Claude)
+
+- Decisão do usuário: a troca de matrícula no Hangar é paga. Valor proposto (estimativa): US$ 500 + 0,1 % do preço do modelo novo (C152 US$ 560, King Air US$ 8.400), em `aircraft_registrations.json` › `changeFee`.
+- O diálogo mostra a taxa; sem saldo, a troca é recusada. Sai no extrato como "Certificação". Teste em `MarketOfferDetailsTests`. Não testado no app aberto.

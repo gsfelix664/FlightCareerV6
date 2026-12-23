@@ -1596,7 +1596,7 @@ namespace FlightCareer.UI.ViewModels
             }
 
             if (!ThemedDialog.Confirm("Trocar matrícula",
-                    $"Registrar {aircraft.Prefix} no país onde ela está ({country.Name})? A nova matrícula é sorteada e não dá para escolher nem repetir o sorteio.",
+                    $"Registrar {aircraft.Prefix} no país onde ela está ({country.Name})? A nova matrícula é sorteada e não dá para escolher nem repetir o sorteio.\n\nTaxa: {AircraftReRegistration.Fee(aircraft):C2}",
                     "Trocar", DialogKind.Info)) return;
 
             var (success, message) = await AircraftReRegistration.ApplyAsync(context, aircraft.Id, _random);
