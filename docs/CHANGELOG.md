@@ -4652,3 +4652,10 @@
 - Aviões já comprados: `RepairInflatedUsageAsync`, chamado em `App.xaml.cs` na inicialização, reduz horas e pousos acima do que a saúde permite. Idempotente; não mexe na saúde.
 - Textos (`PartInspectionFlags.LifeNote`): "passou da vida recomendada (1500 h)" e "perto da vida recomendada" no lugar de "limite 1500 (vencido)" e "faltam X".
 - Testes: `Tests/Parts/PartUsageEstimateTests.cs`. Não visto no app aberto; MSFS não participa desta tarefa.
+
+## 2026-12-23 - Estados das peças com as mesmas palavras no Hangar e no HUD (ROTULO-DESGASTE) (Claude)
+
+- Escala escolhida pelo usuário: Ótima (80 % ou mais, era "Íntegra"), Normal (40 a 80 %, era "Em uso"), Atenção, Crítica e Quebrada; "Não inspecionada" à parte. Faixas e regras não mudam.
+- O HUD (`HudGroupHealth.GetStatusText`) passa a usar `HangarZoneSummary.StateLabel`; antes dizia "Em ordem", "Risco" e "Incerta". Confirmação de troca preventiva: "peça em estado normal" / "peça em ótimo estado".
+- `HealthWords` (condições no Mercado e aviões sem peças individuais) segue com "Bom" e "Íntegro".
+- Não visto no app aberto; HUD não testado no MSFS.

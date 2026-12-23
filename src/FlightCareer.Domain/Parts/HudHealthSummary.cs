@@ -11,16 +11,8 @@ namespace FlightCareer.Domain.Parts
         PartDisplayState State,
         string StatusText)
     {
-        public static string GetStatusText(PartDisplayState state) => state switch
-        {
-            PartDisplayState.Green => "Em ordem",
-            PartDisplayState.Worn => "Em uso",
-            PartDisplayState.Yellow => "Atenção",
-            PartDisplayState.Red => "Risco",
-            PartDisplayState.Broken => "Quebrada",
-            PartDisplayState.Uncertain => "Incerta",
-            _ => "Em ordem"
-        };
+        /// <summary>Mesmas palavras do Hangar.</summary>
+        public static string GetStatusText(PartDisplayState state) => HangarZoneSummary.StateLabel(state);
     }
 
     /// <summary>

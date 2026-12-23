@@ -119,8 +119,8 @@ namespace FlightCareer.Domain.Parts
                     else
                     {
                         reason = part.KnownHealth.Value < PartHangarView.GoodAbovePct
-                            ? "Troca preventiva, peça boa"
-                            : "Troca preventiva, peça íntegra";
+                            ? "Troca preventiva, peça em estado normal"
+                            : "Troca preventiva, peça em ótimo estado";
                     }
                 }
                 else

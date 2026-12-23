@@ -9,7 +9,7 @@ Conferiu? Apague a linha aqui e no BACKLOG. Deu errado? Abra um `B-n` no BACKLOG
 **Hangar**
 - HANGAR-UX (23/12): tela nova. Um veredito por avião ("Pode voar", "Pode voar, com ressalvas", "Não pode voar") igual no cartão da frota e no centro; "O que fazer" em ordem de prioridade, cada botão abre o serviço certo com o mesmo preço; seguro vencido impede o voo; "Revisões" sempre visível; `Esc` fecha a área; seguro e custos recolhem. Conferir também o HUD (selo do avião).
 - UI-CICLOS (21/12): área Trem mostra "N pousos · passou da vida recomendada (N)" nas peças por ciclo que passaram dela.
-- HORAS-USADO (23/12): PP-XIX › Cauda: nenhuma peça "Em uso" com aviso de vida recomendada; saúde e estados iguais aos de antes.
+- HORAS-USADO (23/12): PP-XIX › Cauda: nenhuma peça "Normal" com aviso de vida recomendada; saúde e estados iguais aos de antes.
 - B-17: pane nativa ligada a peça quebrada: o botão da linha tem o mesmo valor do diálogo de cobrança.
 - B-42: trocar o óleo; bomba e radiador de óleo mantêm saúde e horas.
 - B-41: avião em SILL (Tier 4): preço por galão do Hangar igual ao do briefing (~US$ 8,28).

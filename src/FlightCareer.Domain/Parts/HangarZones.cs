@@ -306,8 +306,8 @@ namespace FlightCareer.Domain.Parts
             PartDisplayState.Red => "Crítica",
             PartDisplayState.Yellow => "Atenção",
             PartDisplayState.Uncertain => "Não inspecionada",
-            PartDisplayState.Worn => "Em uso",
-            PartDisplayState.Green => "Íntegra",
+            PartDisplayState.Worn => "Normal",
+            PartDisplayState.Green => "Ótima",
             _ => "Não inspecionada"
         };
 

@@ -162,17 +162,17 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private double _weightPercentage = 0;
 
         // --- SAÚDE DA CÉLULA E DESGASTE (HANGAR - SAÚDE CONHECIDA / SEM VAZAR REAL) ---
-        [ObservableProperty] private string _airframeStatusText = "Em ordem";
+        [ObservableProperty] private string _airframeStatusText = "Ótima";
         [ObservableProperty] private string _airframeStatusColor = "#00E676";
         [ObservableProperty] private SolidColorBrush _airframeStatusBrush = HangarPalette.Green;
         [ObservableProperty] private Geometry _airframeStatusIconGeometry = HangarIcons.Check;
 
-        [ObservableProperty] private string _engineStatusText = "Em ordem";
+        [ObservableProperty] private string _engineStatusText = "Ótima";
         [ObservableProperty] private string _engineStatusColor = "#00E676";
         [ObservableProperty] private SolidColorBrush _engineStatusBrush = HangarPalette.Green;
         [ObservableProperty] private Geometry _engineStatusIconGeometry = HangarIcons.Check;
 
-        [ObservableProperty] private string _tiresStatusText = "Em ordem";
+        [ObservableProperty] private string _tiresStatusText = "Ótima";
         [ObservableProperty] private string _tiresStatusColor = "#00E676";
         [ObservableProperty] private SolidColorBrush _tiresStatusBrush = HangarPalette.Green;
         [ObservableProperty] private Geometry _tiresStatusIconGeometry = HangarIcons.Check;

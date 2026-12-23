@@ -235,8 +235,8 @@ namespace FlightCareer.Tests.Parts
             Assert.Equal("Crítica", HangarZoneSummary.StateLabel(PartDisplayState.Red));
             Assert.Equal("Atenção", HangarZoneSummary.StateLabel(PartDisplayState.Yellow));
             Assert.Equal("Não inspecionada", HangarZoneSummary.StateLabel(PartDisplayState.Uncertain));
-            Assert.Equal("Em uso", HangarZoneSummary.StateLabel(PartDisplayState.Worn));
-            Assert.Equal("Íntegra", HangarZoneSummary.StateLabel(PartDisplayState.Green));
+            Assert.Equal("Normal", HangarZoneSummary.StateLabel(PartDisplayState.Worn));
+            Assert.Equal("Ótima", HangarZoneSummary.StateLabel(PartDisplayState.Green));
         }
 
         [Fact]
