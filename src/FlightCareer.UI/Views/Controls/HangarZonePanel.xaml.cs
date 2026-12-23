@@ -36,9 +36,9 @@ public partial class HangarZonePanel : UserControl
             typeof(HangarZonePanel),
             new PropertyMetadata(null));
 
-    public static readonly DependencyProperty InspectPartCommandProperty =
+    public static readonly DependencyProperty RunInspectionCommandProperty =
         DependencyProperty.Register(
-            nameof(InspectPartCommand),
+            nameof(RunInspectionCommand),
             typeof(ICommand),
             typeof(HangarZonePanel),
             new PropertyMetadata(null));
@@ -67,14 +67,61 @@ public partial class HangarZonePanel : UserControl
         set => SetValue(RepairZoneCommandProperty, value);
     }
 
-    public ICommand? InspectPartCommand
+    public ICommand? RunInspectionCommand
     {
-        get => (ICommand?)GetValue(InspectPartCommandProperty);
-        set => SetValue(InspectPartCommandProperty, value);
+        get => (ICommand?)GetValue(RunInspectionCommandProperty);
+        set => SetValue(RunInspectionCommandProperty, value);
     }
+
+    private const double MinPartNameWidth = 160.0;
+    private const double IconSlotWidth = 24.0;
+    private const double ButtonLeftMargin = 8.0;
 
     public HangarZonePanel()
     {
         InitializeComponent();
+    }
+
+    private void PartRowGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is not Grid grid || grid.Children.Count < 3) return;
+        if (!e.WidthChanged && grid.Tag is bool) return;
+        if (grid.Children[1] is not FrameworkElement textBlock || grid.Children[2] is not FrameworkElement actionBtn) return;
+
+        bool stacked = false;
+        if (actionBtn.Visibility == Visibility.Visible)
+        {
+            double btnWidth = actionBtn.ActualWidth > 0 ? actionBtn.ActualWidth : actionBtn.DesiredSize.Width;
+            double availableForName = grid.ActualWidth - IconSlotWidth - btnWidth - ButtonLeftMargin;
+            stacked = availableForName < MinPartNameWidth;
+        }
+
+        if (grid.Tag is bool prev && prev == stacked) return;
+        grid.Tag = stacked;
+
+        if (stacked)
+        {
+            Grid.SetRow(textBlock, 0);
+            Grid.SetColumn(textBlock, 1);
+            Grid.SetColumnSpan(textBlock, 2);
+
+            Grid.SetRow(actionBtn, 1);
+            Grid.SetColumn(actionBtn, 1);
+            Grid.SetColumnSpan(actionBtn, 2);
+            actionBtn.HorizontalAlignment = HorizontalAlignment.Left;
+            actionBtn.Margin = new Thickness(0, 6, 0, 0);
+        }
+        else
+        {
+            Grid.SetRow(textBlock, 0);
+            Grid.SetColumn(textBlock, 1);
+            Grid.SetColumnSpan(textBlock, 1);
+
+            Grid.SetRow(actionBtn, 0);
+            Grid.SetColumn(actionBtn, 2);
+            Grid.SetColumnSpan(actionBtn, 1);
+            actionBtn.HorizontalAlignment = HorizontalAlignment.Right;
+            actionBtn.Margin = new Thickness(ButtonLeftMargin, 0, 0, 0);
+        }
     }
 }

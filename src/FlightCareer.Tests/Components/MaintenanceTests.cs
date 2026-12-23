@@ -56,64 +56,17 @@ namespace FlightCareer.Tests.Components
             Assert.True(tireCycles);
         }
 
-        private static (PilotAircraft Aircraft, List<AircraftComponent> Components) Fresh()
-        {
-            var aircraft = new PilotAircraft { CurrentAirframeHours = 100, HoursUntilNext50hInspection = 30, HoursUntilNext100hInspection = 80, HoursUntilNext500hInspection = 400, EngineTboRemainingHours = 1500 };
-            var comps = NewComponents(EngineClass.Piston);
-            foreach (var c in comps) c.LastInspectionAirframeHours = 100; // valores exatos
-            return (aircraft, comps);
-        }
-
         [Fact]
-        public void Status_pronta_atencao_risco_interditada_e_perda_total()
+        public void IsDestroyed_so_quando_motor_e_celula_zerados()
         {
-            var (aircraft, comps) = Fresh();
-            Assert.Equal(AircraftStatusLevel.Ready, AircraftStatusEvaluator.Evaluate(aircraft, comps, Catalog, EngineClass.Piston).Level);
-
-            comps.Get(ComponentKind.Brakes).Health = 25;
-            var attention = AircraftStatusEvaluator.Evaluate(aircraft, comps, Catalog, EngineClass.Piston);
-            Assert.Equal(AircraftStatusLevel.Attention, attention.Level);
-            Assert.DoesNotContain("%", attention.Detail);
-
-            comps.Get(ComponentKind.Oil).Health = 12;
-            var risk = AircraftStatusEvaluator.Evaluate(aircraft, comps, Catalog, EngineClass.Piston);
-            Assert.Equal(AircraftStatusLevel.FailureRisk, risk.Level);
-            Assert.Contains("Óleo", risk.Detail);
-            Assert.DoesNotContain("%", risk.Detail);
-
-            aircraft.IsInterdicted = true;
-            aircraft.InterdictionReason = "Inspeção de 100 h vencida";
-            Assert.Equal(AircraftStatusLevel.Interdicted, AircraftStatusEvaluator.Evaluate(aircraft, comps, Catalog, EngineClass.Piston).Level);
+            var comps = NewComponents(EngineClass.Piston);
+            Assert.False(AircraftStatusEvaluator.IsDestroyed(comps));
 
             comps.Get(ComponentKind.Engine).Health = 0;
+            Assert.False(AircraftStatusEvaluator.IsDestroyed(comps));
+
             comps.Get(ComponentKind.Airframe).Health = 0;
-            Assert.Equal(AircraftStatusLevel.Destroyed, AircraftStatusEvaluator.Evaluate(aircraft, comps, Catalog, EngineClass.Piston).Level);
-        }
-
-        [Fact]
-        public void Status_avisa_manutencao_proxima()
-        {
-            var (aircraft, comps) = Fresh();
-            aircraft.HoursUntilNext50hInspection = 1.0;
-
-            var status = AircraftStatusEvaluator.Evaluate(aircraft, comps, Catalog, EngineClass.Piston);
-
-            Assert.Equal(AircraftStatusLevel.MaintenanceDue, status.Level);
-            Assert.Contains("óleo", status.Detail);
-        }
-
-        [Fact]
-        public void Status_usa_a_faixa_exibida_e_nao_revela_o_valor_real()
-        {
-            var (aircraft, comps) = Fresh();
-            var oil = comps.Get(ComponentKind.Oil);
-            oil.Health = 15;                         // real: risco de pane
-            oil.LastInspectionAirframeHours = 0;     // 100 h sem inspeção: faixa de ±25%
-            oil.InspectionBias = 0.6;                // centro da faixa deslocado para cima (15 + 15 = 30)
-
-            var status = AircraftStatusEvaluator.Evaluate(aircraft, comps, Catalog, EngineClass.Piston);
-
-            Assert.NotEqual(AircraftStatusLevel.FailureRisk, status.Level);
+            Assert.True(AircraftStatusEvaluator.IsDestroyed(comps));
         }
     }
 }

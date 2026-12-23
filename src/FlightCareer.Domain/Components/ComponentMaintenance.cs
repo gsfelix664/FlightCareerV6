@@ -72,21 +72,8 @@ namespace FlightCareer.Domain.Components
         }
     }
 
-    public enum AircraftStatusLevel
-    {
-        Ready = 0,          // Todos os componentes acima da faixa de sintomas
-        MaintenanceDue = 1, // Inspeção ou revisão vencendo/vencida
-        Attention = 2,      // Algum componente na faixa de sintomas (20–30%)
-        FailureRisk = 3,    // Algum componente abaixo de 20%: risco de pane
-        Interdicted = 4,    // Impedida de voar (inspeção obrigatória / TBO)
-        Destroyed = 5       // Perda total
-    }
-
-    public sealed record AircraftStatus(AircraftStatusLevel Level, string Text, string Detail);
-
     /// <summary>
-    /// Status da aeronave como o jogador o percebe: usa o centro da faixa exibida (saúde oculta),
-    /// não o valor real, para não revelar o que ainda não foi inspecionado.
+    /// Avaliação de perda total da aeronave (compartilhada entre Hangar e despacho do voo).
     /// </summary>
     public static class AircraftStatusEvaluator
     {
@@ -97,43 +84,6 @@ namespace FlightCareer.Domain.Components
             var engine = list.FirstOrDefault(c => c.Kind == ComponentKind.Engine);
             var airframe = list.FirstOrDefault(c => c.Kind == ComponentKind.Airframe);
             return engine != null && airframe != null && engine.Health <= 0 && airframe.Health <= 0;
-        }
-
-        public static AircraftStatus Evaluate(PilotAircraft aircraft, IReadOnlyList<AircraftComponent> components, ComponentCatalog catalog, EngineClass engineClass)
-        {
-            if (IsDestroyed(components))
-                return new AircraftStatus(AircraftStatusLevel.Destroyed, "PERDA TOTAL", "A aeronave foi destruída. Acione o seguro ou descarte-a.");
-
-            if (aircraft.IsInterdicted)
-                return new AircraftStatus(AircraftStatusLevel.Interdicted, "INTERDITADA", aircraft.InterdictionReason);
-
-            var shown = components
-                .Select(c => (Component: c, Def: catalog.Components.FirstOrDefault(d => d.Kind == c.Kind), Range: HealthVisibility.GetDisplayedRange(c, aircraft.CurrentAirframeHours, catalog.Visibility)))
-                .Where(x => x.Def != null && x.Def.AppliesTo.Contains(engineClass))
-                .OrderBy(x => x.Range.Mid)
-                .ToList();
-
-            var worst = shown.FirstOrDefault();
-            if (worst.Def != null && worst.Range.Mid < catalog.Hazard.Threshold)
-                return new AircraftStatus(AircraftStatusLevel.FailureRisk, "RISCO DE PANE", $"{worst.Def.Name}: estado crítico, chance de pane a cada hora de voo. Repare antes de voar.");
-
-            if (worst.Def != null && worst.Range.Mid < catalog.SymptomThreshold)
-                return new AircraftStatus(AircraftStatusLevel.Attention, "ATENÇÃO", $"{worst.Def.Name}: requer atenção, componente perto do limite.");
-
-            var due = new List<string>();
-            if (aircraft.HoursUntilNext50hInspection <= 1.2) due.Add("troca de óleo");
-            if (aircraft.HoursUntilNext100hInspection <= 2.5) due.Add("inspeção anual");
-            if (engineClass == EngineClass.Piston && aircraft.HoursUntilNext500hInspection <= 12.5) due.Add("revisão de ignição");
-            if (aircraft.EngineTboRemainingHours <= 12.5) due.Add("TBO do motor");
-            foreach (var x in shown)
-            {
-                var (remaining, life, isCycles) = ComponentMaintenance.RemainingLife(x.Def!, x.Component, engineClass);
-                if (life > 0 && remaining <= 0) due.Add($"{x.Def!.Name.ToLowerInvariant()} (vida útil vencida)");
-            }
-            if (due.Count > 0)
-                return new AircraftStatus(AircraftStatusLevel.MaintenanceDue, "MANUTENÇÃO PRÓXIMA", "Vencendo: " + string.Join(", ", due) + ".");
-
-            return new AircraftStatus(AircraftStatusLevel.Ready, "PRONTA PARA VOO", "Todos os componentes dentro dos limites.");
         }
     }
 }

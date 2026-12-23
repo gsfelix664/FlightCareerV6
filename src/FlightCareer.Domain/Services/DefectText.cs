@@ -126,18 +126,6 @@ namespace FlightCareer.Domain.Services
             return ServiceAllLabel(hasFaults, hasInspections, hasExtraParts, isPartsDriven);
         }
 
-        public static string DefectsPanelTitle(bool hasFaults, bool hasInspections)
-        {
-            if (hasInspections && !hasFaults) return "INSPEÇÕES PENDENTES";
-            if (hasFaults && hasInspections) return "PANES E INSPEÇÕES";
-            return "PANES EM ABERTO";
-        }
-
-        public static string DefectsPanelTitle(IEnumerable<AircraftDefect>? defects, IEnumerable<AircraftPart>? installedParts = null)
-        {
-            ClassifyDefects(defects, installedParts, out bool hasFaults, out bool hasInspections);
-            return DefectsPanelTitle(hasFaults, hasInspections);
-        }
         private static readonly Dictionary<string, string> Bases = new(StringComparer.OrdinalIgnoreCase)
         {
             [DefectCatalog.EngineFailure] = "O motor parou de funcionar",

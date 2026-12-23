@@ -44,20 +44,24 @@ namespace FlightCareer.Domain.Parts
             };
         }
 
-        public static string RequiredInspectionLabel(HangarInspectionKind kind) => kind switch
+        public static string ServiceName(HangarInspectionKind kind) => kind switch
         {
-            HangarInspectionKind.Walkaround => "Requer Walkaround",
-            HangarInspectionKind.OilChange => "Requer Troca de Óleo",
-            HangarInspectionKind.Annual or HangarInspectionKind.Ignition or HangarInspectionKind.Overhaul => "Requer Anual",
+            HangarInspectionKind.Walkaround => "Walkaround",
+            HangarInspectionKind.OilChange => "Troca de óleo",
+            HangarInspectionKind.Annual => "Inspeção anual",
+            HangarInspectionKind.Ignition => "Revisão da ignição",
+            HangarInspectionKind.Overhaul => "Retífica do motor",
             HangarInspectionKind.None => string.Empty,
             _ => string.Empty
         };
 
-        public static string SourceTooltip(HangarInspectionKind kind) => kind switch
+        public static string ServiceReach(HangarInspectionKind kind) => kind switch
         {
-            HangarInspectionKind.Walkaround => "Verificável no Walkaround",
-            HangarInspectionKind.OilChange => "Verificada na Troca de óleo",
-            HangarInspectionKind.Annual or HangarInspectionKind.Ignition or HangarInspectionKind.Overhaul => "Verificada na Inspeção anual",
+            HangarInspectionKind.Walkaround => "peças visíveis por fora",
+            HangarInspectionKind.OilChange => "motor e óleo",
+            HangarInspectionKind.Annual => "avião inteiro",
+            HangarInspectionKind.Ignition => "ignição",
+            HangarInspectionKind.Overhaul => "motor",
             HangarInspectionKind.None => string.Empty,
             _ => string.Empty
         };
