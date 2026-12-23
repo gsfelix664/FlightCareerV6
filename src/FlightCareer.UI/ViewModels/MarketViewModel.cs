@@ -293,7 +293,7 @@ namespace FlightCareer.UI.ViewModels
                     });
                 }
 
-                var locations = await _marketService.GetListingLocationsAsync(activeListings.Concat(recentlySold).ToList());
+                var locations = await _marketService.GetListingLocationsAsync(activeListings.Concat(recentlySold).ToList(), _currentPilotName);
                 var pilotAirport = await (from p in _context.Pilots.AsNoTracking()
                                           join a in _context.Airports.AsNoTracking() on p.CurrentAirportICAO equals a.ICAO
                                           where p.Name == _currentPilotName

@@ -4616,3 +4616,24 @@
 
 - Decisão do usuário: a troca de matrícula no Hangar é paga. Valor proposto (estimativa): US$ 500 + 0,1 % do preço do modelo novo (C152 US$ 560, King Air US$ 8.400), em `aircraft_registrations.json` › `changeFee`.
 - O diálogo mostra a taxa; sem saldo, a troca é recusada. Sai no extrato como "Certificação". Teste em `MarketOfferDetailsTests`. Não testado no app aberto.
+
+## 2026-12-23 - Mercado vivo, etapa 1 (MERCADO-VIVO-1) (Gemini)
+
+- Calibração por grupo e modelo em `Infrastructure/Data/market_stock.json` (9 grupos, 46 modelos do `aircrafts.csv`, `rulesVersion = 1`).
+- Domínio puro: `Domain/Economy/MarketStockRules.cs` (leitura, validação com fallback e `Debug.WriteLine`, resolução por modelo e fallback por `CategoryBadge`) e `Domain/Economy/MarketStockModel.cs` (correção de estoque, taxa/hora por `1 - e^(-λ)`, quedas com piso `minPriceRatio` 0,82, remoção por `staleFactor` e geração coerente de horas/TSMO/estados).
+- Banco: `MarketState.RulesVersion` + `ALTER TABLE MarketStates ADD COLUMN RulesVersion INTEGER NOT NULL DEFAULT 0;` em `EnsureSchemaUpdatedAsync` (idempotente).
+- `MarketSimulationService`: inicialização e troca única de versão (mantendo anúncios do piloto, vendidos e `LastTickUtc` existente), entradas graduais por modelo (no máximo 1/hora, sem recuo), piso de queda contra arbitragem de venda imediata, remoção por `staleFactor` do grupo e anúncios NPC nascendo sem `LocationICAO` (para `AssignNpcLocationsAsync`). Venda do avião do piloto preservada (8 / 2,5 / 0,3 % × `GetCategoryMultiplier`, corretagem 8 %).
+- Testes: `MarketStockModelTests`, `MarketStockSimulationTests` (incluindo simulação de 90 dias em 10 sementes com SQLite `:memory:`: total médio 99,07, jatos 12,3 %, menor disponibilidade em treino 99,83 %) e ajustes pontuais nos 5 testes de `MarketSimulationTickTests` previstos na spec. Não conferido na tela do app; MSFS não participa desta tarefa.
+
+## 2026-12-23 - Mercado pela base inicial do piloto (MERCADO-BASE) (Gemini)
+
+- Calibração em `Infrastructure/Data/market_stock.json`: bloco `countryShares` (`home = 0.40`, `continent = 0.20`, `world = 0.40`, confirmado pelo usuário em 23/12). `rulesVersion` mantido em 1.
+- Domínio puro:
+  - `Domain/Economy/MarketCountryPicker.cs`: lê `Infrastructure/Data/country_continents.json`, agrupa países disponíveis com peso > 0 em casa, mesmo continente (sem a casa) e resto do mundo, redistribui proporcionalmente quando um grupo está vazio (ou cai em `registrations.Pick` se sem base ou só restarem grupos com parte zero) e sorteia dentro do grupo pelos pesos de `aircraft_registrations.json`.
+  - `Domain/Economy/MarketStockRules.cs`: adicionado `MarketCountryShares` e validação de `countryShares` com fallback interno (único lugar com 0,40 / 0,20 / 0,40 no código) e `Debug.WriteLine`.
+- Serviço e UI:
+  - `IMarketSimulationService.GetListingLocationsAsync(listings, string? pilotName = null)` e `MarketSimulationService.AssignNpcLocationsAsync` (consulta única para obter `Airport.Country` de `Pilot.InitialBaseICAO`, preservando precedência de `registrations.CountryOfModel`, como CAP-4 → BR). Anúncios já localizados e anúncios do piloto não mudam.
+  - `MarketViewModel.LoadOffersAsync` passa `_currentPilotName` para `GetListingLocationsAsync`.
+- Testes: `Tests/Economy/MarketCountryPickerTests.cs` cobrindo distribuições 40/20/40 (BR e FR), base fora da lista (`CU`), país sem pista (BR excluído), só casa disponível, sem base idêntico ao sorteio atual, pesos dentro do grupo (`AR` ≈ 3× `BO`), cobertura dos 57 países, continente desconhecido, grupos restantes com parte zero, JSON inválido/negativo/soma zero e 4 cenários SQLite (`Anuncio_UsaBaseInicialENaoPosicaoAtual`, `Cap4_SoNoBrasil`, `OutroPiloto_NaoMudaAnuncioJaLocalizado`, `AnuncioDoPiloto_NaoMuda`). `MarketOfferDetailsTests` inalterado.
+- Documentação: `docs/sistemas/economia-dificuldade.md`, `docs/plans/mercado-vivo.md` e `docs/agents/TESTES-PENDENTES.md` atualizados.
+- Não testado no app aberto; MSFS não participa desta tarefa.

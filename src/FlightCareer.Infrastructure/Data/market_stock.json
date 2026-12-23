@@ -1,0 +1,158 @@
+{
+  "_comment": "Calibração do estoque por modelo e coerência dos anúncios do Mercado (estimativas ajustáveis).",
+  "rulesVersion": 1,
+  "minCorrection": 0.25,
+  "maxCorrection": 2.0,
+  "dealFactors": {
+    "cheap": 3.0,
+    "fair": 1.0,
+    "expensive": 0.35
+  },
+  "cheapRatio": 1.15,
+  "fairRatio": 0.95,
+  "minMarkup": 0.82,
+  "maxMarkup": 1.25,
+  "minPriceRatio": 0.82,
+  "staleFactor": 3.0,
+  "countryShares": {
+    "home": 0.40,
+    "continent": 0.20,
+    "world": 0.40
+  },
+  "categoryFallback": {
+    "Monomotor Pistão": "desempenho",
+    "STOL / Utilitário": "desempenho",
+    "Bimotor Pistão": "bimotor",
+    "Turboélice": "turboelice",
+    "Jato": "executivo"
+  },
+  "groups": [
+    {
+      "id": "treino",
+      "targetPerModel": 5,
+      "saleDays": 4,
+      "annualHours": 300,
+      "maxAirframeHours": 15000,
+      "models": [
+        "Cessna C152",
+        "C172SP G1000",
+        "Piper PA28-236 Dakota",
+        "Robin DR400",
+        "Piper J-3 Cub",
+        "CAP-4",
+        "Flight Design CT"
+      ]
+    },
+    {
+      "id": "desempenho",
+      "targetPerModel": 2.7,
+      "saleDays": 5,
+      "annualHours": 120,
+      "maxAirframeHours": 8000,
+      "models": [
+        "Cirrus SR22",
+        "C400 Corvalis",
+        "Beechcraft Bonanza",
+        "Beechcraft Bonanza V35",
+        "Beechcraft Bonanza G36",
+        "Diamond DA40NG",
+        "Cessna 207T Stationair",
+        "NXCub",
+        "Cessna 188 AGTruck"
+      ]
+    },
+    {
+      "id": "bimotor",
+      "targetPerModel": 3,
+      "saleDays": 6,
+      "annualHours": 150,
+      "maxAirframeHours": 12000,
+      "models": [
+        "Beechcraft Baron G58",
+        "Diamond DA62",
+        "Cessna 404 Titan"
+      ]
+    },
+    {
+      "id": "turboelice",
+      "targetPerModel": 1.75,
+      "saleDays": 7,
+      "annualHours": 400,
+      "maxAirframeHours": 25000,
+      "models": [
+        "C208B",
+        "Asobo TBM 930",
+        "PC-12 NGX",
+        "Beechcraft King Air",
+        "Beechcraft King Air 250",
+        "Beechcraft King Air C90GTx",
+        "DHC-6-300 Twin",
+        "Cessna 408 SkyCourier"
+      ]
+    },
+    {
+      "id": "executivo",
+      "targetPerModel": 2,
+      "saleDays": 10,
+      "annualHours": 350,
+      "maxAirframeHours": 20000,
+      "models": [
+        "Cessna Citation CJ4",
+        "Pilatus PC-24",
+        "Cessna Citation Longitude"
+      ]
+    },
+    {
+      "id": "regional",
+      "targetPerModel": 1.5,
+      "saleDays": 12,
+      "annualHours": 2000,
+      "maxAirframeHours": 60000,
+      "models": [
+        "ATR 42-600",
+        "ATR 72-600"
+      ]
+    },
+    {
+      "id": "corredor_unico",
+      "targetPerModel": 1,
+      "saleDays": 12,
+      "annualHours": 3000,
+      "maxAirframeHours": 90000,
+      "models": [
+        "A320neo",
+        "A321",
+        "Airbus A321LR",
+        "737 Max 8"
+      ]
+    },
+    {
+      "id": "fuselagem_larga",
+      "targetPerModel": 0.5,
+      "saleDays": 15,
+      "annualHours": 4000,
+      "maxAirframeHours": 110000,
+      "models": [
+        "A310",
+        "A330-200",
+        "Airbus A330-300",
+        "Boeing 747-400",
+        "747-8i",
+        "Boeing 787-10 Dreamliner"
+      ]
+    },
+    {
+      "id": "raro",
+      "targetPerModel": 0.1,
+      "saleDays": 20,
+      "annualHours": 800,
+      "maxAirframeHours": 40000,
+      "models": [
+        "A330-BelugaXL",
+        "A400M",
+        "Boeing 747-400 Global Supertanker",
+        "ES30"
+      ]
+    }
+  ]
+}

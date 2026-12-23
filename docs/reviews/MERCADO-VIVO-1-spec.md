@@ -2,7 +2,7 @@
 
 Plano, decisões e etapas seguintes: `docs/plans/mercado-vivo.md`.
 
-**Pré-requisito:** partir da base com o UI-MERCADO (`feat/mercado-imagem-maior`) já mesclado. Ele muda os mesmos arquivos (`MarketListing`, `MarketSimulationService`, `AppDbContext`). Em 23/12 ainda não estava commitado.
+**Base:** merge `3b7fb06` (MERCADO-MUNDO e UI-MERCADO já incluídos). Spec revista em 2026-12-23 contra esse código.
 
 ## 1. Objetivo
 
@@ -10,13 +10,14 @@ Trocar o sorteio igual entre modelos por um estoque médio próprio de cada mode
 
 ## 2. Fatos já levantados (não redescobrir)
 
-Tudo em `src/FlightCareer.Infrastructure/Services/MarketSimulationService.cs`, salvo indicação (procure pelo nome do método; as linhas mudam com o UI-MERCADO):
+Tudo em `src/FlightCareer.Infrastructure/Services/MarketSimulationService.cs`, salvo indicação (procure pelo nome do método):
 
 - `EnsureMarketInitializedAsync`: sem anúncio ativo, cria 90 a 110 com modelo sorteado por igual.
 - `ProcessSimulationTicksAsync`: roda só ao carregar a tela do Mercado (`MarketViewModel`), em horas reais inteiras, no máximo 72. Cada hora tem venda, queda de preço e reposição (menos de 95 → sorteia alvo de 95 a 110 e completa de uma vez).
 - Venda: 8 % / 2,5 % / 0,3 % por hora, conforme `BaseMarketValue / AskingPrice` ≥ 1,15 / ≥ 0,95 / menor, vezes `GetCategoryMultiplier`.
 - Queda de preço: a partir de 72 h, 3 a 7 %, até 3 vezes, 24 h entre elas. Remoção: 3 quedas e 360 h.
 - `CreateProceduralListing`: horas de 120 a 9.500, estados e ano sorteados sem relação entre si; `ListedAtUtc` recuado de 1 a 119 h mesmo na reposição.
+- **Localização e matrícula (MERCADO-MUNDO, pronto):** `CreateProceduralListing` deixa `LocationICAO` nulo e põe uma matrícula provisória (`GeneratePrefix`). Ao carregar a tela, `MarketViewModel` chama `EnsureMarketInitializedAsync` → `ProcessSimulationTicksAsync` → `GetListingLocationsAsync`, que passa os anúncios sem aeroporto por `AssignNpcLocationsAsync` (país por peso, pista para o modelo, matrícula do país). O avião comprado fica no aeroporto do anúncio.
 - `BuyMarketListingAsync` passa estados e `TsmoHours` a `PartMigrationService.ProvisionPurchasedAircraft`, que usa 30 pontos de saúde por vida da peça. A fórmula do motor da § 4.4 segue a mesma proporção.
 - TBO do jogo: 500 h pistão, 900 h turbina (não mudar).
 - `AircraftValuationRules` (`Domain/Economy`) é o **padrão a copiar** para carregar JSON: `Default`, `Load(directory)`, `LoadFromJson`, `CreateFallback`. Dele vem também `ProductionRange`.
@@ -41,7 +42,8 @@ Tudo em `src/FlightCareer.Infrastructure/Services/MarketSimulationService.cs`, s
 **Fora do escopo**
 - Venda do avião do piloto: chances atuais (8 / 2,5 / 0,3 % × `GetCategoryMultiplier`), corretagem de 8 % e pagamento **não mudam**.
 - `AircraftValuation`, `aircraft_valuation.json`, `BuyMarketListingAsync`, `ReevaluateActiveNpcListingsAsync`, `MarketCategoryClassifier`, telas e ViewModels.
-- Matrículas e localização: seguem brasileiras (UI-MERCADO); mundo todo é a etapa 1B do plano.
+- Matrícula e localização: `AssignNpcLocationsAsync`, `GetListingLocationsAsync`, `GeneratePrefix`, `AircraftRegistrations`, `AircraftReRegistration` e `aircraft_registrations.json` **não mudam**. Todo anúncio novo (estoque inicial, troca de versão e entradas) nasce com `LocationICAO` nulo, para passar por `AssignNpcLocationsAsync`. Não atribua aeroporto nem matrícula em outro lugar.
+- `HangarView` e `HangarViewModel`: outra tarefa (HANGAR-UX) está mexendo neles.
 - Demanda, concorrência, eventos, tipos de vendedor (etapas 2 e 3).
 - Relógio: continua o tempo real (`IClock`), com o limite de 72 h.
 
@@ -134,7 +136,7 @@ Em `EnsureMarketInitializedAsync`, gerar o estoque se não houver anúncio ativo
 3. `ListedAtUtc` = agora − `U(0, saleDays × 24)` horas.
 4. Gravar `RulesVersion`. Preencher `LastTickUtc` só se estiver nulo, para não engolir horas de venda do avião do piloto.
 
-Tudo numa única gravação. Chamada repetida não muda nada.
+Tudo numa única gravação. Chamada repetida não muda nada. Os anúncios nascem sem `LocationICAO`; o aeroporto vem no `GetListingLocationsAsync` da mesma abertura da tela.
 
 ## 5. Testes
 
@@ -152,6 +154,7 @@ Tudo numa única gravação. Chamada repetida não muda nada.
 - `QuedaDePreco_NaoPassaDoPiso`: anúncio a 0,83 do valor, com 72 h → fica em 0,82 ou mais.
 - `CompraERevendaImediata_NaoDaLucro`: nenhum NPC ativo com `AskingPrice` ≤ `InstantSaleNet(BaseMarketValue)`.
 - `VersaoNova_RefazEstoqueUmaVez`: banco com 44 jatos de NPC, 1 anúncio do piloto e 1 vendido → o do piloto e o vendido ficam; segunda chamada mantém os mesmos Ids.
+- `VersaoNova_AnunciosGanhamAeroportoEMatricula`: banco com aeroportos de 2 países cadastrados em `aircraft_registrations.json`; após `EnsureMarketInitializedAsync`, `ProcessSimulationTicksAsync` (com 1 h ou mais) e `GetListingLocationsAsync(GetActiveListingsAsync())`, todo NPC ativo tem `LocationICAO` e matrícula que casa com o país do aeroporto (`RegistrationCountry.Matches`).
 - `VersaoNova_NaoAvancaLastTick`: `LastTickUtc` de 10 h atrás continua igual após a inicialização.
 - `AviaoDoPiloto_ChanceDeVendaNaoMudou`: C172 a preço justo vende com sorteio logo abaixo de 0,0325 e não vende logo acima.
 - `BancoAntigo_GanhaRulesVersion`: tabela `MarketStates` sem a coluna → `EnsureSchemaUpdatedAsync` duas vezes, sem erro e com valor 0.
@@ -159,6 +162,8 @@ Tudo numa única gravação. Chamada repetida não muda nada.
 ### 5.3 Testes existentes que mudam (`MarketSimulationTickTests`)
 - `UltimoTick_SobreviveAoReinicio` e `AppFechado30Dias_SimulaSo72h`: contam chamadas do sorteio. Somar 1 por modelo por hora e ajustar o estoque inicial; a intenção (10 h e 72 h processadas) fica.
 - `Reposicao_72h_FicaEntre95e110` e `Encalhados_RemovidosNaoContam_ReposicaoChegaA95`: a regra acabou. Substituir por entradas graduais e por remoção com `staleFactor`.
+- `AnuncioGerado_AnoDentroDaFaixa`: o A330-BelugaXL tem alvo 0,1 e quase nunca gera anúncio no estoque inicial. Trocar por `A321` (faixa fechada, 1994 a 2021, alvo 1).
+- `MarketOfferDetailsTests` não muda.
 - Os demais devem passar **sem alteração**. Se algum quebrar, pare e relate.
 
 ## 6. Critérios de aceite
@@ -170,7 +175,7 @@ Tudo numa única gravação. Chamada repetida não muda nada.
 5. Sem `new Random()`, `DateTime.Now`/`UtcNow` ou número de calibração solto no serviço.
 6. O relatório diz que a tela não foi conferida no app. O MSFS não participa desta tarefa.
 7. `docs/CHANGELOG.md` (`## AAAA-MM-DD - Mercado vivo, etapa 1 (MERCADO-VIVO-1) (Gemini)`), `docs/sistemas/economia-dificuldade.md` (item do mercado de usados) e linha B-36 do `HANDOFF.md`, que ainda manda conferir "95 a 110 ativos".
-8. Um commit: `feat(economy): estoque por modelo e anúncios coerentes no mercado (MERCADO-VIVO-1)`.
+8. Não alterar esta spec nem o plano. Um commit: `feat(economy): estoque por modelo e anúncios coerentes no mercado (MERCADO-VIVO-1)`.
 
 ## 7. Referência: simulação da calibração (2026-12-23)
 
