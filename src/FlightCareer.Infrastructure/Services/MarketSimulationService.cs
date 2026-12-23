@@ -449,7 +449,7 @@ namespace FlightCareer.Infrastructure.Services
                 .ToDictionary(p => p.Key, p =>
                 {
                     var airport = airports[p.Value];
-                    return new ListingLocation(airport.ICAO, airport.DisplayIdent, texts[airport.ICAO], airport.Latitude, airport.Longitude);
+                    return new ListingLocation(airport.ICAO, airport.DisplayIdent, texts[airport.ICAO], airport.Latitude, airport.Longitude, airport.Country);
                 });
         }
 
@@ -485,22 +485,87 @@ namespace FlightCareer.Infrastructure.Services
             if (airports.Count == 0) return;
 
             int longest = airports.Max(a => a.LongestRunwayFt);
+
+            // 1. Sorteia o país de todos os pendentes como antes (inclusive os vendidos).
+            var entries = new List<(MarketListing Listing, ILookup<string, (string ICAO, string Country, int Tier, int LongestRunwayFt)> Suitable, string? ModelHome, RegistrationCountry? Country)>(pending.Count);
+            var airportRows = airports.Select(a => (a.ICAO, a.Country, a.Tier, a.LongestRunwayFt)).ToList();
             foreach (var listing in pending)
             {
                 int needed = Math.Min(listing.AircraftType?.MinRunwayLength ?? 0, longest);
-                var suitable = airports.Where(a => a.LongestRunwayFt >= needed).ToLookup(a => a.Country, StringComparer.OrdinalIgnoreCase);
+                var suitable = airportRows.Where(a => a.LongestRunwayFt >= needed).ToLookup(a => a.Country, StringComparer.OrdinalIgnoreCase);
 
                 string? home = registrations.CountryOfModel(listing.AircraftType?.Model);
                 var country = home != null && suitable.Contains(home)
                     ? registrations.Pick(new[] { home }, _random)
                     : MarketCountryPicker.Pick(suitable.Select(g => g.Key), baseCountry, registrations, _stockRules.CountryShares, _random);
-                if (country == null) continue;
 
-                var options = suitable[country.Country].ToList();
+                entries.Add((listing, suitable, home, country));
+            }
+
+            // 2. Aplica o mínimo por grupo no país da base antes de sortear tier, aeroporto e matrícula.
+            if (!string.IsNullOrWhiteSpace(baseCountry) && registrations.For(baseCountry) is { } baseReg)
+            {
+                string ResolveGroupId(AircraftType? type, string? fallbackBadge)
+                {
+                    string badge = type != null ? DetermineCategoryBadge(type) : (fallbackBadge ?? string.Empty);
+                    return _stockRules.ResolveGroup(type?.Model, badge).Id;
+                }
+
+                var existingInBase = await (from l in _context.MarketListings.AsNoTracking()
+                                            join a in _context.Airports.AsNoTracking() on l.LocationICAO equals a.ICAO
+                                            where !l.IsSold && !l.IsPlayerOwned
+                                                  && l.LocationICAO != null && l.LocationICAO != ""
+                                                  && a.Country == baseCountry
+                                            select new { l.Id, l.AircraftType, l.CategoryBadge })
+                    .ToListAsync();
+
+                var existingCountByGroup = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                foreach (var row in existingInBase.DistinctBy(x => x.Id))
+                {
+                    string groupId = ResolveGroupId(row.AircraftType, row.CategoryBadge);
+                    existingCountByGroup[groupId] = existingCountByGroup.GetValueOrDefault(groupId, 0) + 1;
+                }
+
+                var candidates = new List<HomeMinimumCandidate>();
+                for (int i = 0; i < entries.Count; i++)
+                {
+                    var item = entries[i];
+                    if (item.Listing.IsSold) continue;
+
+                    if (string.Equals(item.Country?.Country, baseReg.Country, StringComparison.OrdinalIgnoreCase))
+                    {
+                        string groupId = ResolveGroupId(item.Listing.AircraftType, item.Listing.CategoryBadge);
+                        existingCountByGroup[groupId] = existingCountByGroup.GetValueOrDefault(groupId, 0) + 1;
+                        continue;
+                    }
+
+                    if (item.ModelHome != null) continue;
+                    if (!item.Suitable.Contains(baseReg.Country)) continue;
+
+                    candidates.Add(new HomeMinimumCandidate(i, ResolveGroupId(item.Listing.AircraftType, item.Listing.CategoryBadge)));
+                }
+
+                var minimumByGroup = _stockRules.Groups.ToDictionary(g => g.Id, g => g.HomeMinimum, StringComparer.OrdinalIgnoreCase);
+                var promoted = MarketHomeMinimum.SelectPromotions(candidates, existingCountByGroup, minimumByGroup, _random);
+                foreach (int idx in promoted)
+                {
+                    var item = entries[idx];
+                    entries[idx] = (item.Listing, item.Suitable, item.ModelHome, baseReg);
+                }
+            }
+
+            // 3. Sorteia tier, aeroporto e matrícula com o país final.
+            foreach (var item in entries)
+            {
+                if (item.Country == null) continue;
+
+                var options = item.Suitable[item.Country.Country].ToList();
+                if (options.Count == 0) continue;
+
                 int? tier = MarketTierPicker.Pick(options.Select(a => a.Tier), _stockRules.TierShares, _random);
                 if (tier != null) options = options.Where(a => a.Tier == tier).ToList();
-                listing.LocationICAO = options[NextInt(0, options.Count)].ICAO;
-                listing.Prefix = await AircraftReRegistration.NewPrefixAsync(_context, country, _random);
+                item.Listing.LocationICAO = options[NextInt(0, options.Count)].ICAO;
+                item.Listing.Prefix = await AircraftReRegistration.NewPrefixAsync(_context, item.Country, _random);
             }
             await _context.SaveChangesAsync();
         }

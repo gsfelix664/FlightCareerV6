@@ -93,6 +93,7 @@ namespace FlightCareer.Tests.Economy
                 Assert.Equal(jg.SaleDays, fg.SaleDays);
                 Assert.Equal(jg.AnnualHours, fg.AnnualHours);
                 Assert.Equal(jg.MaxAirframeHours, fg.MaxAirframeHours);
+                Assert.Equal(jg.HomeMinimum, fg.HomeMinimum);
                 Assert.Equal(jg.Models, fg.Models);
             }
         }
@@ -102,9 +103,10 @@ namespace FlightCareer.Tests.Economy
         {
             var rules = MarketStockRules.LoadDefault();
             Assert.True(rules.TryGetGroup("treino", out var treino));
+            Assert.True(rules.TryGetGroup("executivo", out var executivo));
 
             Assert.Equal(2.0, MarketStockModel.StockCorrection(0, treino.TargetPerModel, rules));
-            Assert.Equal(1.0, MarketStockModel.StockCorrection(5, treino.TargetPerModel, rules));
+            Assert.Equal(1.0, MarketStockModel.StockCorrection(3, executivo.TargetPerModel, rules));
             Assert.Equal(0.25, MarketStockModel.StockCorrection(20, treino.TargetPerModel, rules));
 
             var zeroTarget = new MarketStockGroup("zero", 0.0, 10.0, 100.0, 5000.0, Array.Empty<string>());
@@ -219,6 +221,101 @@ namespace FlightCareer.Tests.Economy
             Assert.Equal(fbTreino.SaleDays, treino.SaleDays);
             Assert.Equal(fbTreino.AnnualHours, treino.AnnualHours);
             Assert.Equal(fbTreino.MaxAirframeHours, treino.MaxAirframeHours);
+        }
+
+        [Fact]
+        public void HomeMinimum_JsonAusenteOuNegativo_UsaFallback()
+        {
+            const string json = """
+            {
+              "rulesVersion": 2,
+              "groups": [
+                {
+                  "id": "treino",
+                  "targetPerModel": 7.5,
+                  "saleDays": 4,
+                  "annualHours": 300,
+                  "maxAirframeHours": 15000,
+                  "models": ["Cessna C152"]
+                },
+                {
+                  "id": "raro",
+                  "targetPerModel": 0.15,
+                  "saleDays": 20,
+                  "annualHours": 800,
+                  "maxAirframeHours": 40000,
+                  "models": ["ES30"]
+                },
+                {
+                  "id": "desempenho",
+                  "targetPerModel": 4.05,
+                  "saleDays": 5,
+                  "annualHours": 120,
+                  "maxAirframeHours": 8000,
+                  "homeMinimum": -1,
+                  "models": ["Cirrus SR22"]
+                },
+                {
+                  "id": "bimotor",
+                  "targetPerModel": 4.5,
+                  "saleDays": 6,
+                  "annualHours": 150,
+                  "maxAirframeHours": 12000,
+                  "homeMinimum": 0,
+                  "models": ["Diamond DA62"]
+                },
+                {
+                  "id": "executivo",
+                  "targetPerModel": 3,
+                  "saleDays": 10,
+                  "annualHours": 350,
+                  "maxAirframeHours": 20000,
+                  "homeMinimum": 2,
+                  "models": ["Pilatus PC-24"]
+                },
+                {
+                  "id": "custom_sem_campo",
+                  "targetPerModel": 1,
+                  "saleDays": 10,
+                  "annualHours": 100,
+                  "maxAirframeHours": 5000,
+                  "models": ["Modelo A"]
+                },
+                {
+                  "id": "custom_negativo",
+                  "targetPerModel": 1,
+                  "saleDays": 10,
+                  "annualHours": 100,
+                  "maxAirframeHours": 5000,
+                  "homeMinimum": -2,
+                  "models": ["Modelo B"]
+                }
+              ]
+            }
+            """;
+
+            var parsed = MarketStockRules.LoadFromJson(json);
+
+            Assert.True(parsed.TryGetGroup("treino", out var treino));
+            Assert.Equal(1, treino.HomeMinimum);
+
+            Assert.True(parsed.TryGetGroup("raro", out var raro));
+            Assert.Equal(0, raro.HomeMinimum);
+
+            Assert.True(parsed.TryGetGroup("desempenho", out var desempenho));
+            Assert.Equal(1, desempenho.HomeMinimum);
+
+            Assert.True(parsed.TryGetGroup("bimotor", out var bimotor));
+            Assert.Equal(0, bimotor.HomeMinimum);
+
+            Assert.True(parsed.TryGetGroup("executivo", out var executivo));
+            Assert.Equal(2, executivo.HomeMinimum);
+
+            Assert.True(parsed.TryGetGroup("custom_sem_campo", out var customSem));
+            Assert.Equal(0, customSem.HomeMinimum);
+
+            Assert.True(parsed.TryGetGroup("custom_negativo", out var customNeg));
+            Assert.Equal(0, customNeg.HomeMinimum);
         }
     }
 }

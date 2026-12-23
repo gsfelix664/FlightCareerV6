@@ -26,7 +26,8 @@ namespace FlightCareer.Domain.Economy
         double SaleDays,
         double AnnualHours,
         double MaxAirframeHours,
-        IReadOnlyList<string> Models);
+        IReadOnlyList<string> Models,
+        int HomeMinimum = 0);
 
     /// <summary>
     /// Regras de estoque por modelo, giro e coerência dos anúncios carregadas de market_stock.json.
@@ -40,7 +41,7 @@ namespace FlightCareer.Domain.Economy
             AllowTrailingCommas = true
         };
 
-        private static readonly MarketCountryShares DefaultCountryShares = new(Home: 0.40, Continent: 0.20, World: 0.40);
+        private static readonly MarketCountryShares DefaultCountryShares = new(Home: 0.40, Continent: 0.40, World: 0.20);
         private static readonly MarketTierShares DefaultTierShares = new(Tier1: 0.25, Tier2: 0.35, Tier3: 0.40);
 
         private static readonly Lazy<MarketStockRules> _default = new(LoadDefault);
@@ -321,12 +322,26 @@ namespace FlightCareer.Domain.Economy
                         ? g.MaxAirframeHours
                         : FallbackWithLog(fbGroup?.MaxAirframeHours ?? 8000.0, $"groups[{id}].maxAirframeHours", g.MaxAirframeHours);
 
+                    int homeMinimum;
+                    if (g.HomeMinimum is int hm && hm >= 0)
+                    {
+                        homeMinimum = hm;
+                    }
+                    else if (g.HomeMinimum is int negHm)
+                    {
+                        homeMinimum = FallbackWithLog(fbGroup?.HomeMinimum ?? 0, $"groups[{id}].homeMinimum", negHm);
+                    }
+                    else
+                    {
+                        homeMinimum = fbGroup?.HomeMinimum ?? 0;
+                    }
+
                     var models = g.Models?
                         .Where(m => !string.IsNullOrWhiteSpace(m))
                         .Select(m => m.Trim())
                         .ToList() ?? new List<string>();
 
-                    groups.Add(new MarketStockGroup(id, target, saleDays, annualHours, maxAirframeHours, models));
+                    groups.Add(new MarketStockGroup(id, target, saleDays, annualHours, maxAirframeHours, models, homeMinimum));
                 }
             }
 
@@ -431,7 +446,7 @@ namespace FlightCareer.Domain.Economy
         {
             var groups = new List<MarketStockGroup>
             {
-                new("treino", 5, 4, 300, 15000, new[]
+                new("treino", 7.5, 4, 300, 15000, new[]
                 {
                     "Cessna C152",
                     "C172SP G1000",
@@ -440,8 +455,8 @@ namespace FlightCareer.Domain.Economy
                     "Piper J-3 Cub",
                     "CAP-4",
                     "Flight Design CT"
-                }),
-                new("desempenho", 2.7, 5, 120, 8000, new[]
+                }, HomeMinimum: 1),
+                new("desempenho", 4.05, 5, 120, 8000, new[]
                 {
                     "Cirrus SR22",
                     "C400 Corvalis",
@@ -452,14 +467,14 @@ namespace FlightCareer.Domain.Economy
                     "Cessna 207T Stationair",
                     "NXCub",
                     "Cessna 188 AGTruck"
-                }),
-                new("bimotor", 3, 6, 150, 12000, new[]
+                }, HomeMinimum: 1),
+                new("bimotor", 4.5, 6, 150, 12000, new[]
                 {
                     "Beechcraft Baron G58",
                     "Diamond DA62",
                     "Cessna 404 Titan"
-                }),
-                new("turboelice", 1.75, 7, 400, 25000, new[]
+                }, HomeMinimum: 1),
+                new("turboelice", 2.625, 7, 400, 25000, new[]
                 {
                     "C208B",
                     "Asobo TBM 930",
@@ -469,26 +484,26 @@ namespace FlightCareer.Domain.Economy
                     "Beechcraft King Air C90GTx",
                     "DHC-6-300 Twin",
                     "Cessna 408 SkyCourier"
-                }),
-                new("executivo", 2, 10, 350, 20000, new[]
+                }, HomeMinimum: 1),
+                new("executivo", 3, 10, 350, 20000, new[]
                 {
                     "Cessna Citation CJ4",
                     "Pilatus PC-24",
                     "Cessna Citation Longitude"
-                }),
-                new("regional", 1.5, 12, 2000, 60000, new[]
+                }, HomeMinimum: 1),
+                new("regional", 2.25, 12, 2000, 60000, new[]
                 {
                     "ATR 42-600",
                     "ATR 72-600"
-                }),
-                new("corredor_unico", 1, 12, 3000, 90000, new[]
+                }, HomeMinimum: 1),
+                new("corredor_unico", 1.5, 12, 3000, 90000, new[]
                 {
                     "A320neo",
                     "A321",
                     "Airbus A321LR",
                     "737 Max 8"
-                }),
-                new("fuselagem_larga", 0.5, 15, 4000, 110000, new[]
+                }, HomeMinimum: 1),
+                new("fuselagem_larga", 0.75, 15, 4000, 110000, new[]
                 {
                     "A310",
                     "A330-200",
@@ -496,14 +511,14 @@ namespace FlightCareer.Domain.Economy
                     "Boeing 747-400",
                     "747-8i",
                     "Boeing 787-10 Dreamliner"
-                }),
-                new("raro", 0.1, 20, 800, 40000, new[]
+                }, HomeMinimum: 1),
+                new("raro", 0.15, 20, 800, 40000, new[]
                 {
                     "A330-BelugaXL",
                     "A400M",
                     "Boeing 747-400 Global Supertanker",
                     "ES30"
-                })
+                }, HomeMinimum: 0)
             };
 
             var categoryFallback = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -516,7 +531,7 @@ namespace FlightCareer.Domain.Economy
             };
 
             return new MarketStockRules(
-                rulesVersion: 1,
+                rulesVersion: 2,
                 minCorrection: 0.25,
                 maxCorrection: 2.0,
                 dealFactors: new MarketDealFactors(Cheap: 3.0, Fair: 1.0, Expensive: 0.35),
@@ -588,6 +603,7 @@ namespace FlightCareer.Domain.Economy
             public double SaleDays { get; set; }
             public double AnnualHours { get; set; }
             public double MaxAirframeHours { get; set; }
+            public int? HomeMinimum { get; set; }
             public List<string>? Models { get; set; }
         }
     }

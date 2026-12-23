@@ -26,6 +26,7 @@ namespace FlightCareer.UI.Models
         /// <summary>Onde o avião está e fica depois da compra: "Cidade/UF, país".</summary>
         public string Location { get; set; } = "—";
         public string LocationIdent { get; set; } = "—";
+        public string? Country { get; set; }
         /// <summary>Distância até o piloto; nulo sem posição conhecida.</summary>
         public double? DistanceNm { get; set; }
         public string AirportText => DistanceNm is double nm ? $"{LocationIdent} · {nm:N0} NM" : LocationIdent;

@@ -4679,3 +4679,11 @@
 - Defeito: "Gerar voo no briefing" e "Pagar e reposicionar agora" ficavam apagados quando liberados e acesos quando bloqueados (conversor de opacidade invertido). `InverseBooleanToOpacityConverter` virou `BooleanToOpacityConverter`: 100 % liberado, 35 % bloqueado. Só essa tela o usava.
 - A linha "Combustível Translado (Margem)" mostrava o custo sem a margem de 50 %, e as parcelas não somavam o total. Agora usa `JumpFuelCost`, o mesmo valor da confirmação. O total cobrado não muda.
 - Não visto no app aberto; MSFS não participa desta tarefa.
+
+## 2026-12-23 - Mercado: mais aviões no país da base e filtro de região (MERCADO-REGIAO) (Gemini)
+
+- `market_stock.json` e `MarketStockRules`: `rulesVersion` passou para 2, `countryShares` para 40/40/20 (país da base / continente / mundo), `targetPerModel` +50 % em todos os grupos e novo campo `homeMinimum` (1 em todos, 0 em `raro`; ausente ou negativo cai no fallback do grupo, com `Debug.WriteLine` só quando negativo). `tierShares` 25/35/40 mantido.
+- `Domain/Economy/MarketHomeMinimum.cs`: seleção aleatória (`IRandomSource`) de pendentes ativos elegíveis para cumprir `homeMinimum` por grupo no país da base.
+- `MarketSimulationService`: `AssignNpcLocationsAsync` sorteia todos os pendentes primeiro (inclusive vendidos), consulta ativos já localizados no país da base em uma única query `AsNoTracking`, aplica `MarketHomeMinimum` respeitando `CountryOfModel` e pista mínima, e só depois sorteia tier, aeroporto e matrícula. `ListingLocation` ganhou `Country` no fim.
+- `Domain/Economy/MarketRegionFilter.cs`, `MarketOffer.Country`, `MarketViewModel` e `MarketView.xaml`: filtro de região (`TODOS OS PAÍSES`, `SÓ <PAÍS>`, `MEU CONTINENTE`, com continente incluindo o país da base) logo acima de `ORDENAR:`, colunas alinhadas por `SharedSizeGroup`, combinando com busca e categoria (inclusive vendidos), e mensagem `Nenhum avião à venda com esses filtros.` quando a lista fica vazia.
+- Testes atualizados e novos em `Tests/Economy/` (`MarketHomeMinimumTests`, `MarketRegionFilterTests`, `MarketStockModelTests`, `MarketCountryPickerTests`, `MarketStockSimulationTests`, `MarketSimulationTickTests`). Não conferido visualmente no app aberto; MSFS não participa desta tarefa.

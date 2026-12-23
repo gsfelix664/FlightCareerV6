@@ -205,7 +205,7 @@ namespace FlightCareer.Tests.Economy
             sb.AppendLine($"Menor disponibilidade em treino: {minTreinoAvailPct:F2}%");
             _output.WriteLine(sb.ToString());
 
-            Assert.InRange(avgTotal, 90.0, 106.0);
+            Assert.InRange(avgTotal, 135.0, 159.0);
             Assert.InRange(jetPct, 9.0, 17.0);
 
             foreach (var groupId in new[] { "treino", "desempenho", "bimotor", "turboelice" })
@@ -490,8 +490,15 @@ namespace FlightCareer.Tests.Economy
                         .OrderBy(id => id)
                         .ToListAsync();
 
-                    // 5 C172 + 1 A320neo + 1 anúncio do piloto = 7
-                    Assert.Equal(7, activeAfterFirst.Count);
+                    // C172 (treino, alvo 7.5 → 7 ou 8) + A320neo (corredor_unico, alvo 1.5 → 1 ou 2) + 1 anúncio do piloto
+                    var activeModels = await db.MarketListings
+                        .AsNoTracking()
+                        .Where(l => !l.IsSold && !l.IsPlayerOwned)
+                        .Select(l => l.AircraftType!.Model)
+                        .ToListAsync();
+                    Assert.InRange(activeModels.Count(m => m == "C172SP G1000"), 7, 8);
+                    Assert.InRange(activeModels.Count(m => m == "A320neo"), 1, 2);
+                    Assert.Equal(activeModels.Count + 1, activeAfterFirst.Count);
 
                     await service.EnsureMarketInitializedAsync();
 
