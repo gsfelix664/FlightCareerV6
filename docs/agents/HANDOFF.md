@@ -6,7 +6,7 @@
 
 ## Estado
 - **HANGAR-UX pronta e mesclada** (3 tarefas): um veredito por avião, "O que fazer" por prioridade, revisões sempre visíveis, só horas do jogo. Conferida em imagens geradas da tela; **falta clicar no app**.
-- **Mercado mundial mesclado** (MERCADO-MUNDO, UI-MERCADO): anúncios em até 57 países, avião fica onde foi vendido, troca de matrícula no Hangar.
+- **Mercado mundial mesclado** (MERCADO-MUNDO, UI-MERCADO): anúncios em até 57 países, avião fica onde foi vendido, troca de matrícula no Hangar. Não visto no app aberto.
 - Também entraram desde 21/12: DADOS-AVIOES, UI-MAPA, UI-ICAO, B-49 e B-50.
 - Outra sessão está na branch `feat/taxa-matricula`, no checkout principal (23/12): traga a base nova antes de mesclar.
 - Bugs abertos: só o B-51 (P3).
@@ -14,14 +14,14 @@
 
 ## Próxima tarefa
 1. **Usuário, no app:** abrir o Hangar e o Mercado e conferir as telas novas (`TESTES-PENDENTES.md` § 1).
-2. **Código: MERCADO-VIVO-1** (estoque médio por modelo e entradas hora a hora). Spec autorizada e pronta em `docs/reviews/MERCADO-VIVO-1-spec.md`; plano em `docs/plans/mercado-vivo.md`. Confira antes se outra sessão já começou.
+2. **Código, em andamento em outra sessão: MERCADO-VIVO-1** (estoque médio por modelo e entradas hora a hora). Spec em `docs/reviews/MERCADO-VIVO-1-spec.md`; plano em `docs/plans/mercado-vivo.md`.
 3. **Usuário, no MSFS:** roteiro da F-3c, C152 com `SimVarProbe circuits --pull 5` (`TESTES-PENDENTES.md` § 2).
 4. Depois, à escolha do usuário (sem P1 nem P2 aberto): B-51, panes dos outros circuitos (resto da F-3), F-5, F-6 ou F-11.
 
 ## Decisões abertas (usuário)
 - Confirmar estimativas: anos de produção (`aircraft_valuation.json` › `productionYears`), disjuntores (`component_catalog.json` › `circuitBreakers`) e F-3c (reparo US$ 300, peso 60, dano de 20 %).
 - Hangar: seguro vencido conta como "não pode voar" e peça importante sem inspeção recente como "com ressalvas" (`plans/hangar-ux.md` § 6): manter?
-- Mercado vivo: propostas da spec a confirmar (`plans/mercado-vivo.md` › Decisões).
+- Mercado: pesos dos anúncios por país (estimativa), troca de matrícula grátis ou com taxa, e propostas da MERCADO-VIVO-1 (`plans/mercado-vivo.md` › Decisões).
 - As demais estão no fim do `BACKLOG.md`.
 
 ## Notas
