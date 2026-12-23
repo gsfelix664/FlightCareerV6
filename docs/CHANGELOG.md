@@ -4578,3 +4578,8 @@
 - Hangar, botão MATRÍCULA: troca por uma sorteada do país onde o avião está (`AircraftReRegistration`), sem custo. Só vale se a atual for de outro país, para não repetir o sorteio até sair a desejada. Anúncio ativo do avião acompanha.
 - Mercado: cidade no cartão, aeroporto e distância na ficha, busca por cidade, país ou ICAO e ordem "MAIS PRÓXIMAS".
 - Conferido com cópia do banco real: 97 anúncios em 31 países, 30 nos EUA e 10 no Brasil. Não testado no app aberto nem no MSFS.
+
+## 2026-12-23 - Taxa na troca de matrícula (MATRICULA-TAXA) (Claude)
+
+- Decisão do usuário: a troca de matrícula no Hangar é paga. Valor proposto (estimativa): US$ 500 + 0,1 % do preço do modelo novo (C152 US$ 560, King Air US$ 8.400), em `aircraft_registrations.json` › `changeFee`.
+- O diálogo mostra a taxa; sem saldo, a troca é recusada. Sai no extrato como "Certificação". Teste em `MarketOfferDetailsTests`. Não testado no app aberto.
