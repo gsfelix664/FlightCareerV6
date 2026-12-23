@@ -85,7 +85,7 @@ public partial class HangarView : UserControl
     private void FleetChipsGrid_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (!e.WidthChanged && _isFleetChipsStacked.HasValue) return;
-        bool stacked = FleetChipsGrid.ActualWidth < 228.0;
+        bool stacked = FleetChipsGrid.ActualWidth < 300.0;
         if (_isFleetChipsStacked == stacked) return;
         _isFleetChipsStacked = stacked;
 
@@ -154,10 +154,8 @@ public partial class HangarView : UserControl
             Grid.SetColumnSpan(AreasAndZoneContainer, 3);
 
             AreasColumns = 2;
-            if (double.IsNaN(ZonePanel.Height) || Math.Abs(ZonePanel.Height - 420.0) > 0.5)
-            {
-                ZonePanel.Height = 420.0;
-            }
+            ZonePanel.Height = double.NaN;
+            ZonePanel.MaxHeight = 420.0;
         }
         else
         {
@@ -173,20 +171,14 @@ public partial class HangarView : UserControl
             Grid.SetColumnSpan(AreasAndZoneContainer, 1);
 
             AreasColumns = 1;
+            ZonePanel.MaxHeight = double.PositiveInfinity;
             UpdateSideBySideZoneHeight();
         }
     }
 
     private void DiagramOrReviews_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (_isDiagramStacked == true)
-        {
-            if (double.IsNaN(ZonePanel.Height) || Math.Abs(ZonePanel.Height - 420.0) > 0.5)
-            {
-                ZonePanel.Height = 420.0;
-            }
-            return;
-        }
+        if (_isDiagramStacked == true) return;
 
         UpdateSideBySideZoneHeight();
     }

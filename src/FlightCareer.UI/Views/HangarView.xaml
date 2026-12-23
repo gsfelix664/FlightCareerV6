@@ -378,11 +378,12 @@
                                                         <ColumnDefinition Width="*"/>
                                                         <ColumnDefinition Width="Auto"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <TextBlock Grid.Column="0" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextWrapping="Wrap" Margin="0,0,6,0">
+                                                    <TextBlock Grid.Column="0" FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" TextWrapping="Wrap" Margin="0,0,6,0">
                                                         <Run Text="Combustível "/><Run Text="{Binding FuelAmount, StringFormat={}{0:F1} gal, Mode=OneWay}" Foreground="{Binding FuelBarBrush}" FontWeight="Bold"/>
                                                     </TextBlock>
                                                     <TextBlock Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top" Text="{Binding InsurancePlanBadge}" Foreground="{Binding InsuranceBadgeBrush}"
-                                                               FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold"/>
+                                                               ToolTip="{Binding CurrentInsurancePlan.Name}"
+                                                               FontFamily="{StaticResource HgSans}" FontSize="{StaticResource FontCaption}" FontWeight="SemiBold"/>
                                                 </Grid>
 
                                                 <Grid Height="4" Margin="0">
@@ -888,7 +889,17 @@
             </StackPanel>
         </ScrollViewer>
 
-        <GridSplitter Grid.Column="3" Style="{StaticResource HgGridSplitter}"/>
+        <GridSplitter Grid.Column="3">
+            <GridSplitter.Style>
+                <Style TargetType="GridSplitter" BasedOn="{StaticResource HgGridSplitter}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedAircraft}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </GridSplitter.Style>
+        </GridSplitter>
 
         <!-- =============================================================== -->
         <!-- COLUNA DIREITA (26*): COMBUSTÍVEL, SEGURO, CUSTO/H E CABINE     -->
@@ -911,7 +922,7 @@
                                     <TextBlock Text="Combustível" Style="{StaticResource HgCardTitle}"/>
                                 </StackPanel>
                                 <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="11,3,0,0" TextWrapping="Wrap">
-                                    <Run Text="Aeródromo "/><Run Text="{Binding Location, Mode=OneWay}" Foreground="{StaticResource HgAmber}" FontWeight="Bold"/>
+                                    <Run Text="Pátio "/><Run Text="{Binding Location, Mode=OneWay}" Foreground="{StaticResource HgAmber}" FontWeight="Bold"/>
                                     <Run Text=" · "/><Run Text="{Binding FuelPricePerGallon, StringFormat={}{0:C2}/gal, Mode=OneWay}" Foreground="{StaticResource HgText}"/>
                                 </TextBlock>
                             </StackPanel>
@@ -953,7 +964,8 @@
                                 <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText}" TextWrapping="Wrap" Margin="0,2,0,0">
                                     <Run Text="{Binding TargetFuel, StringFormat={}{0:F1}, Mode=OneWay}" Foreground="{StaticResource HgCyan}" FontWeight="Bold"/>
                                     <Run Text=" / "/><Run Text="{Binding FuelCapacity, StringFormat={}{0:F0} gal, Mode=OneWay}"/>
-                                    <Run Text=" ("/><Run Text="{Binding TargetFuelLbs, StringFormat={}{0:N0}, Mode=OneWay}"/><Run Text=" / "/><Run Text="{Binding FuelCapacityLbs, StringFormat={}{0:N0} lb, Mode=OneWay}"/><Run Text=")"/>
+                                    <LineBreak/>
+                                    <Run Text="{Binding TargetFuelLbs, StringFormat={}{0:N0}, Mode=OneWay}"/><Run Text=" / "/><Run Text="{Binding FuelCapacityLbs, StringFormat={}{0:N0} lb, Mode=OneWay}"/>
                                 </TextBlock>
                             </StackPanel>
                         </Border>

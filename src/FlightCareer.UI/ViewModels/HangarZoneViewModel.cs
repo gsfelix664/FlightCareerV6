@@ -180,7 +180,7 @@ namespace FlightCareer.UI.ViewModels
                     ? $"{serviceName} · grátis"
                     : $"{serviceName} · {economy.ApplyCost(kind == HangarInspectionKind.OilChange ? oilCost : annualCost):C0}";
                 string pecas = count == 1 ? "peça" : "peças";
-                string detail = $"Mostra {count} {pecas} desta área; verifica {PartInspectionScope.ServiceReach(kind)}.";
+                string detail = $"Mostra {count} {pecas} desta área. Verifica: {PartInspectionScope.ServiceReach(kind)}.";
                 InspectionServices.Add(new HangarZoneInspectionServiceViewModel(kind, buttonText, detail));
             }
 

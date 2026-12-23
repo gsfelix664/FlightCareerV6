@@ -730,14 +730,16 @@ namespace FlightCareer.UI.ViewModels
         public double InsurancePayout => InsurancePolicy.Payout(_insuranceRules, CurrentInsurancePlan.Id, HullValue);
         public bool IsInsured => InsurancePolicy.IsActive(Aircraft.InsuranceExpirationDate, CareerClock);
         public int InsuranceDaysLeft => InsurancePolicy.DaysLeft(Aircraft.InsuranceExpirationDate, CareerClock);
-        public string InsurancePlanBadge => IsInsured ? CurrentInsurancePlan.Badge : "SEG. VENCIDO";
+        public string InsurancePlanBadge => IsInsured
+            ? $"Seguro {CurrentInsurancePlan.Name.Split('(')[0].Trim().ToLowerInvariant()}"
+            : "Sem seguro";
         public string InsuranceStatusText => IsInsured
             ? $"Ativo, {InsuranceDaysLeft} {(InsuranceDaysLeft == 1 ? "dia" : "dias")}"
             : "Vencido";
         public SolidColorBrush InsuranceBrush => IsInsured ? HangarPalette.Green : HangarPalette.Red;
         public string InsuranceExpiryText => IsInsured
-            ? $"vence em {Aircraft.InsuranceExpirationDate:dd/MM/yyyy} ({InsuranceDaysLeft} dias) · {CurrentInsurancePlan.Name}"
-            : "sem cobertura";
+            ? $"Vence em {Aircraft.InsuranceExpirationDate:dd/MM/yyyy}"
+            : "Sem cobertura: ative um plano para voar.";
 
         public ObservableCollection<InsurancePlanOptionViewModel> InsurancePlans { get; } = new();
 
