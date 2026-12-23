@@ -24,6 +24,7 @@ public partial class HangarView : UserControl
         set => SetValue(AreasColumnsProperty, value);
     }
 
+    private bool? _isHeaderStacked;
     private bool? _isDecisionStacked;
     private bool? _isFleetChipsStacked;
     private bool? _isDiagramStacked;
@@ -47,6 +48,19 @@ public partial class HangarView : UserControl
     private void InspectionRow_MouseLeave(object sender, MouseEventArgs e)
     {
         (DataContext as HangarViewModel)?.SetHoveredInspection(HangarInspectionKind.None);
+    }
+
+    private void DecisionHeaderGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool stacked = DecisionHeaderGrid.ActualWidth < 440.0;
+        if (_isHeaderStacked == stacked) return;
+        _isHeaderStacked = stacked;
+
+        Grid.SetColumnSpan(DecisionHeaderName, stacked ? 2 : 1);
+        Grid.SetRow(DecisionHeaderButtons, stacked ? 1 : 0);
+        Grid.SetColumn(DecisionHeaderButtons, stacked ? 0 : 1);
+        Grid.SetColumnSpan(DecisionHeaderButtons, stacked ? 2 : 1);
+        DecisionHeaderButtons.Margin = new Thickness(0, stacked ? 8 : 0, 0, 0);
     }
 
     private void DecisionMainGrid_SizeChanged(object sender, SizeChangedEventArgs e)

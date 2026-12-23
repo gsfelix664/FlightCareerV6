@@ -448,14 +448,18 @@
                 <!-- 1. CARTÃO DE DECISÃO -->
                 <Border Style="{StaticResource HgCard}" BorderBrush="{Binding StatusBrush}" BorderThickness="3,1,1,1">
                     <StackPanel>
-                        <!-- Linha 1: matrícula, modelo, pátio e botões de translado/despacho -->
-                        <Grid Margin="0,0,0,10">
+                        <!-- Linha 1: matrícula, modelo, pátio e botões (descem para baixo do nome em coluna estreita) -->
+                        <Grid x:Name="DecisionHeaderGrid" SizeChanged="DecisionHeaderGrid_SizeChanged" Margin="0,0,0,10">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
 
-                            <WrapPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                            <WrapPanel x:Name="DecisionHeaderName" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
                                 <Border Background="#2400E5FF" BorderBrush="#6600E5FF" BorderThickness="1" CornerRadius="5" Padding="8,2" Margin="0,0,8,0" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding Prefix}" Foreground="{StaticResource HgCyan}" FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Bold"/>
                                 </Border>
@@ -465,11 +469,15 @@
                                 </TextBlock>
                             </WrapPanel>
 
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <StackPanel x:Name="DecisionHeaderButtons" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Style="{StaticResource HgSecondary}" Margin="0,0,6,0" Padding="10,6"
                                         Content="Translado"
                                         Command="{Binding DataContext.OpenFerryWindowCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                         ToolTip="Planejar voo de translado para reposicionar a aeronave"/>
+                                <Button Style="{StaticResource HgSecondary}" Margin="0,0,6,0" Padding="10,6"
+                                        Content="Matrícula"
+                                        Command="{Binding DataContext.ChangeRegistrationCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        ToolTip="Trocar por uma matrícula sorteada do país onde a aeronave está"/>
                                 <Button Command="{Binding DataContext.SetActiveCommand, RelativeSource={RelativeSource AncestorType=UserControl}}">
                                     <Button.Style>
                                         <Style TargetType="Button" BasedOn="{StaticResource HgSecondary}">

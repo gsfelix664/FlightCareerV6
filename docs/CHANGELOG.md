@@ -4558,6 +4558,27 @@
 - Sem fonte conferida: Cessna 404, J-3, Flight Design CT, Supertanker, CAP-4, DR400, OEW do 787-10 e do SkyCourier, e a maioria dos consumos.
 - Testes novos em `AircraftSeatsSyncTests`, inclusive carga máxima ≤ MTOW − vazio em todo o catálogo. Não testado no MSFS nem na janela do app.
 
+## 2026-12-23 - Mercado: imagem maior e ficha da aeronave (UI-MERCADO) (Claude)
+
+- Dossiê do Mercado: desenho da aeronave grande à esquerda (até 460 px de altura) e, à direita, ficha com prefixo, fabricante, modelo, ano, assentos (passageiros), horas da célula e localização. TSMO/TBO foi para a grade de especificações, abaixo.
+- Fabricante: `AircraftManufacturers` (Domain), a partir do nome do modelo.
+- Localização: coluna nova `MarketListings.LocationICAO`, com o estado vindo do `iso_region` do `airports.csv` (`AirportRegionLookup`), que não fica no banco. Anúncio do piloto mostra onde o avião está agora.
+- Testes em `MarketOfferDetailsTests`. Layout conferido em imagem gerada fora do app, com dados de exemplo.
+
+## 2026-12-23 - Mercado de Aeronaves em janela estreita (Claude)
+
+- `MarketView`: abaixo de 1000 de largura, abas, saldo e indicadores da frota descem para baixo do texto (`IsNarrow`), em vez de espremê-lo.
+- Aba Comprar: abaixo de 990 as três colunas rolam na horizontal, em vez de serem cortadas.
+- `MainWindow`: tamanho mínimo de 860 x 500.
+
+## 2026-12-23 - Mercado mundial: avião fica onde foi vendido e matrícula do país (MERCADO-MUNDO) (Claude)
+
+- Decisão do usuário (referência: FSEconomy): o avião comprado fica no aeroporto do anúncio. O piloto vai até lá definindo-o para despacho no Hangar (sem custo, como já era) e o traz voando ou por translado.
+- Anúncios em até 57 países, em aeroporto tier 1 a 3 do simulador com pista para o modelo, e matrícula no formato do país: `Infrastructure/Data/aircraft_registrations.json` (`AircraftRegistrations`). Os pesos por país são estimativas; o CAP-4 só aparece no Brasil. Os anúncios existentes ganham aeroporto e matrícula na primeira abertura do Mercado.
+- Hangar, botão MATRÍCULA: troca por uma sorteada do país onde o avião está (`AircraftReRegistration`), sem custo. Só vale se a atual for de outro país, para não repetir o sorteio até sair a desejada. Anúncio ativo do avião acompanha.
+- Mercado: cidade no cartão, aeroporto e distância na ficha, busca por cidade, país ou ICAO e ordem "MAIS PRÓXIMAS".
+- Conferido com cópia do banco real: 97 anúncios em 31 países, 30 nos EUA e 10 no Brasil. Não testado no app aberto nem no MSFS.
+
 ## 2026-12-22 - Regra de decisão do Hangar e textos em horas do jogo (HANGAR-UX-1) (Gemini)
 
 - Criado `Domain/Parts/HangarDecision.cs` (`HangarVerdict`, `HangarActionPriority`, `HangarActionKind`, records e `HangarDecisionPlanner.Build`) consolidando panes, peças (sem duplicar peça ligada a pane), componentes clássicos, revisões (fundindo motivos por serviço), seguro e perda total em um único veredito e lista priorizada de ações.
