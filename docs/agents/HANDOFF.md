@@ -8,6 +8,7 @@
 - **HANGAR-UX pronta e mesclada** (3 tarefas): um veredito por avião, "O que fazer" por prioridade, revisões sempre visíveis, só horas do jogo. Conferida em imagens geradas da tela; **falta clicar no app**.
 - **Mercado mundial mesclado** (MERCADO-MUNDO, UI-MERCADO): anúncios em até 57 países, avião fica onde foi vendido, troca de matrícula no Hangar.
 - Também entraram desde 21/12: DADOS-AVIOES, UI-MAPA, UI-ICAO, B-49 e B-50.
+- Outra sessão está na branch `feat/taxa-matricula`, no checkout principal (23/12): traga a base nova antes de mesclar.
 - Bugs abertos: só o B-51 (P3).
 - Testes: 2375 + 214 do piloto de teste (23/12). Nada disso foi testado no MSFS.
 
