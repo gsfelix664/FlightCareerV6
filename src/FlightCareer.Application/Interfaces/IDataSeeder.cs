@@ -10,7 +10,7 @@ namespace FlightCareer.Application.Interfaces
 
         /// <summary>Abertura do app: cria a base se estiver vazia; se já existe, recalcula os tiers quando a versão das regras mudou.</summary>
         Task EnsureReadyAsync(Action<string, double>? progressCallback = null);
-        Task SyncAircraftSeatsAsync();
+        Task SyncAircraftSpecsAsync();
         Task<int> RepairAirportTextAsync();
     }
 }

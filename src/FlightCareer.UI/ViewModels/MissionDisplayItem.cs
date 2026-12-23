@@ -455,7 +455,7 @@ namespace FlightCareer.UI.ViewModels
                 HasDispatchEstimate = true;
                 TripFuelDisplay = $"{estimate.TripFuelGal:N1} gal";
                 ReserveFuelDisplay = $"{estimate.ReserveFuelGal:N1} gal";
-                TotalFuelDisplay = $"{estimate.TotalFuelGal:N1} gal · {estimate.TotalFuelGal * 6.0:N0} lb";
+                TotalFuelDisplay = $"{estimate.TotalFuelGal:N1} gal · {new FlightCareer.Domain.ValueObjects.FuelGallons(estimate.TotalFuelGal).ToWeightLbs(type?.FuelType ?? "Avgas"):N0} lb";
                 FuelCostDisplay = estimate.FuelCost.ToString("C0");
                 FeesDisplay = estimate.Fees.ToString("C0");
                 NetEstimateDisplay = estimate.NetBeforeMaintenance.ToString("C0");
