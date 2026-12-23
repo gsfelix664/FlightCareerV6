@@ -14,6 +14,11 @@
   "maxMarkup": 1.25,
   "minPriceRatio": 0.82,
   "staleFactor": 3.0,
+  "countryShares": {
+    "home": 0.40,
+    "continent": 0.20,
+    "world": 0.40
+  },
   "categoryFallback": {
     "Monomotor Pistão": "desempenho",
     "STOL / Utilitário": "desempenho",

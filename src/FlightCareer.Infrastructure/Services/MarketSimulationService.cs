@@ -421,9 +421,9 @@ namespace FlightCareer.Infrastructure.Services
                 .ToListAsync();
         }
 
-        public async Task<Dictionary<Guid, ListingLocation>> GetListingLocationsAsync(IReadOnlyCollection<MarketListing> listings)
+        public async Task<Dictionary<Guid, ListingLocation>> GetListingLocationsAsync(IReadOnlyCollection<MarketListing> listings, string? pilotName = null)
         {
-            await AssignNpcLocationsAsync(listings);
+            await AssignNpcLocationsAsync(listings, pilotName);
 
             // Avião do piloto: vale onde ele está agora, não onde estava ao ser anunciado
             var playerIds = listings.Where(l => l.PlayerAircraftId != null).Select(l => l.PlayerAircraftId!.Value).ToList();
@@ -455,12 +455,21 @@ namespace FlightCareer.Infrastructure.Services
 
         /// <summary>
         /// Dá um aeroporto fixo, e a matrícula do país dele, aos anúncios do mercado que ainda não têm
-        /// (novos e os de antes da coluna). O país sai pelo peso de aircraft_registrations.json, entre os que têm pista para o modelo.
+        /// (novos e os de antes da coluna). Favorece o país da base inicial do piloto informado, depois o continente e o resto do mundo.
         /// </summary>
-        private async Task AssignNpcLocationsAsync(IReadOnlyCollection<MarketListing> listings)
+        private async Task AssignNpcLocationsAsync(IReadOnlyCollection<MarketListing> listings, string? pilotName)
         {
             var pending = listings.Where(l => !l.IsPlayerOwned && string.IsNullOrEmpty(l.LocationICAO)).ToList();
             if (pending.Count == 0) return;
+
+            string? baseCountry = null;
+            if (!string.IsNullOrWhiteSpace(pilotName))
+            {
+                baseCountry = await (from p in _context.Pilots.AsNoTracking()
+                                     join a in _context.Airports.AsNoTracking() on p.InitialBaseICAO equals a.ICAO
+                                     where p.Name == pilotName
+                                     select a.Country).FirstOrDefaultAsync();
+            }
 
             var registrations = AircraftRegistrations.Default;
             var countries = registrations.Countries.Select(c => c.Country).ToList();
@@ -478,11 +487,12 @@ namespace FlightCareer.Infrastructure.Services
             foreach (var listing in pending)
             {
                 int needed = Math.Min(listing.AircraftType?.MinRunwayLength ?? 0, longest);
-                var suitable = airports.Where(a => a.LongestRunwayFt >= needed).ToLookup(a => a.Country);
+                var suitable = airports.Where(a => a.LongestRunwayFt >= needed).ToLookup(a => a.Country, StringComparer.OrdinalIgnoreCase);
 
                 string? home = registrations.CountryOfModel(listing.AircraftType?.Model);
-                var available = home != null && suitable.Contains(home) ? new[] { home } : suitable.Select(g => g.Key);
-                var country = registrations.Pick(available, _random);
+                var country = home != null && suitable.Contains(home)
+                    ? registrations.Pick(new[] { home }, _random)
+                    : MarketCountryPicker.Pick(suitable.Select(g => g.Key), baseCountry, registrations, _stockRules.CountryShares, _random);
                 if (country == null) continue;
 
                 var options = suitable[country.Country].ToList();

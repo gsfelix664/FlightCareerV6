@@ -10,6 +10,9 @@ namespace FlightCareer.Domain.Economy
     /// <summary>Multiplicadores da chance de venda conforme a atratividade do preço.</summary>
     public sealed record MarketDealFactors(double Cheap, double Fair, double Expensive);
 
+    /// <summary>Proporções de sorteio de país para anúncios NPC (país da base, continente e resto do mundo).</summary>
+    public sealed record MarketCountryShares(double Home, double Continent, double World);
+
     /// <summary>Parâmetros de estoque, giro e uso anual de um grupo de modelos do Mercado.</summary>
     public sealed record MarketStockGroup(
         string Id,
@@ -31,6 +34,8 @@ namespace FlightCareer.Domain.Economy
             AllowTrailingCommas = true
         };
 
+        private static readonly MarketCountryShares DefaultCountryShares = new(Home: 0.40, Continent: 0.20, World: 0.40);
+
         private static readonly Lazy<MarketStockRules> _default = new(LoadDefault);
         public static MarketStockRules Default => _default.Value;
 
@@ -44,6 +49,7 @@ namespace FlightCareer.Domain.Economy
         public double MaxMarkup { get; }
         public double MinPriceRatio { get; }
         public double StaleFactor { get; }
+        public MarketCountryShares CountryShares { get; }
         public IReadOnlyList<MarketStockGroup> Groups { get; }
         public IReadOnlyDictionary<string, string> CategoryFallback { get; }
 
@@ -62,7 +68,8 @@ namespace FlightCareer.Domain.Economy
             double minPriceRatio,
             double staleFactor,
             IReadOnlyList<MarketStockGroup> groups,
-            IReadOnlyDictionary<string, string> categoryFallback)
+            IReadOnlyDictionary<string, string> categoryFallback,
+            MarketCountryShares? countryShares = null)
         {
             RulesVersion = rulesVersion;
             MinCorrection = minCorrection;
@@ -74,6 +81,7 @@ namespace FlightCareer.Domain.Economy
             MaxMarkup = maxMarkup;
             MinPriceRatio = minPriceRatio;
             StaleFactor = staleFactor;
+            CountryShares = countryShares ?? DefaultCountryShares;
             Groups = groups;
             CategoryFallback = new Dictionary<string, string>(categoryFallback, StringComparer.OrdinalIgnoreCase);
 
@@ -226,6 +234,30 @@ namespace FlightCareer.Domain.Economy
                 ? dto.StaleFactor
                 : FallbackWithLog(fallback.StaleFactor, "staleFactor", dto.StaleFactor);
 
+            var countryShares = fallback.CountryShares;
+            if (dto.CountryShares != null)
+            {
+                double home = dto.CountryShares.Home;
+                double continent = dto.CountryShares.Continent;
+                double world = dto.CountryShares.World;
+                double sum = home + continent + world;
+                if (IsNonNegativeFinite(home) &&
+                    IsNonNegativeFinite(continent) &&
+                    IsNonNegativeFinite(world) &&
+                    double.IsFinite(sum) && sum > 0.0)
+                {
+                    countryShares = new MarketCountryShares(home, continent, world);
+                }
+                else
+                {
+                    Debug.WriteLine($"[MarketStockRules] countryShares inválido (home={home}, continent={continent}, world={world}); usando fallback.");
+                }
+            }
+            else
+            {
+                Debug.WriteLine("[MarketStockRules] countryShares ausente; usando fallback.");
+            }
+
             var fallbackGroupsById = fallback.Groups.ToDictionary(g => g.Id, StringComparer.OrdinalIgnoreCase);
             var groups = new List<MarketStockGroup>();
 
@@ -306,7 +338,8 @@ namespace FlightCareer.Domain.Economy
                 minPriceRatio,
                 staleFactor,
                 groups,
-                categoryFallback);
+                categoryFallback,
+                countryShares);
         }
 
         public bool TryGetGroup(string id, out MarketStockGroup group)
@@ -462,7 +495,8 @@ namespace FlightCareer.Domain.Economy
                 minPriceRatio: 0.82,
                 staleFactor: 3.0,
                 groups: groups,
-                categoryFallback: categoryFallback);
+                categoryFallback: categoryFallback,
+                countryShares: DefaultCountryShares);
         }
 
         private static bool IsPositiveFinite(double value) => double.IsFinite(value) && value > 0.0;
@@ -487,8 +521,16 @@ namespace FlightCareer.Domain.Economy
             public double MaxMarkup { get; set; }
             public double MinPriceRatio { get; set; }
             public double StaleFactor { get; set; }
+            public MarketCountrySharesDto? CountryShares { get; set; }
             public Dictionary<string, string>? CategoryFallback { get; set; }
             public List<MarketStockGroupDto>? Groups { get; set; }
+        }
+
+        private sealed class MarketCountrySharesDto
+        {
+            public double Home { get; set; }
+            public double Continent { get; set; }
+            public double World { get; set; }
         }
 
         private sealed class MarketDealFactorsDto
