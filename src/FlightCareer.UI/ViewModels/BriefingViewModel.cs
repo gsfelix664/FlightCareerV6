@@ -41,6 +41,10 @@ namespace FlightCareer.UI.ViewModels
         private string _nearestAirportMsfsIdent = string.Empty;
         private CancellationTokenSource? _weatherCts;
         private AircraftType? _activeAircraftType;
+
+        /// <summary>Peso do galão conforme o combustível do avião ativo (Avgas 6,0 lb; Jet A 6,7 lb).</summary>
+        private double FuelLbsPerGal =>
+            new Domain.ValueObjects.FuelGallons(1.0).ToWeightLbs(_activeAircraftType?.FuelType ?? "Avgas");
         private string? _activeAircraftConfiguration;
         private DifficultyMode _pilotDifficulty = DifficultyMode.Medium;
         private Guid? _pilotId;
@@ -512,7 +516,7 @@ namespace FlightCareer.UI.ViewModels
                     AircraftTitle = data.Title;
                     var weight = _simConnect.CurrentWeightState;
                     bool hasWeight = _simConnect.HasWeightState;
-                    double fuelWeightPerGal = data.FuelWeightPerGallon > 0 ? data.FuelWeightPerGallon : 6.0;
+                    double fuelWeightPerGal = data.FuelWeightPerGallon > 0 ? data.FuelWeightPerGallon : FuelLbsPerGal;
                     UnusableFuelWeightLbs = Math.Round(data.UnusableFuelGallons * fuelWeightPerGal, 1);
                     FuelQuantity = Math.Round(SimLoadMath.TotalFuelGallons(
                         hasWeight ? weight.FuelTotalGallonsEx1 : 0.0,
@@ -538,7 +542,7 @@ namespace FlightCareer.UI.ViewModels
                     var planning = PlanningWeights;
                     HangarAircraftMtow = planning.MtowLbs;
 
-                    double plannedFuelLbs = sameAircraft ? FuelWeightLbs : HangarAircraftFuel * 6.0;
+                    double plannedFuelLbs = sameAircraft ? FuelWeightLbs : HangarAircraftFuel * FuelLbsPerGal;
                     CalculatedTotalWeight = TotalManifestWeight + plannedFuelLbs + planning.EmptyWeightLbs;
 
                     // O aviso de MTOW é montado com as pernas: refaz quando os pesos mudam.
@@ -864,7 +868,7 @@ namespace FlightCareer.UI.ViewModels
 
                     var weights = PlanningWeights;
                     double emptyW = weights.EmptyWeightLbs;
-                    double fuelW = HangarAircraftFuel > 0 ? (HangarAircraftFuel * 6.0) : 0.0;
+                    double fuelW = HangarAircraftFuel > 0 ? (HangarAircraftFuel * FuelLbsPerGal) : 0.0;
                     double tow = emptyW + fuelW + legPayload;
                     double mtow = weights.MtowLbs;
                     double mtowPct = Math.Round((tow / mtow) * 100.0, 1);
@@ -1205,7 +1209,7 @@ namespace FlightCareer.UI.ViewModels
             InitializeChecklistItems();
             UpdateConnectionStatus();
 
-            double fuelWeightPerGal = (FuelQuantity > 0 && FuelWeightLbs > 0) ? (FuelWeightLbs / FuelQuantity) : 6.0;
+            double fuelWeightPerGal = (FuelQuantity > 0 && FuelWeightLbs > 0) ? (FuelWeightLbs / FuelQuantity) : FuelLbsPerGal;
 
             // CASO 1: MONITORAMENTO EM ANDAMENTO (EM VOO / TÁXI)
             if (IsMonitoring)
@@ -1253,7 +1257,7 @@ namespace FlightCareer.UI.ViewModels
 
                 UpdateChecklistItem(3, "⛽", "COMBUSTÍVEL RESTANTE",
                     $"Início: {HangarAircraftFuel:F1} gal",
-                    $"✓ Tanques: {FuelQuantity:F1} gal ({FuelQuantity * 6.0:N0} lbs)",
+                    $"✓ Tanques: {FuelQuantity:F1} gal ({FuelQuantity * FuelLbsPerGal:N0} lbs)",
                     true,
                     "Consumo e fluxo de combustível monitorados em tempo real.",
                     "EM USO");
@@ -1398,7 +1402,7 @@ namespace FlightCareer.UI.ViewModels
                 toleranceBadge: payloadTolerance);
 
             // 4. Combustível nos Tanques
-            string fuelSoftware = $"Combustível Solicitado: {HangarAircraftFuel:F1} gal ({HangarAircraftFuel * 6.0:N0} lbs)";
+            string fuelSoftware = $"Combustível Solicitado: {HangarAircraftFuel:F1} gal ({HangarAircraftFuel * FuelLbsPerGal:N0} lbs)";
             string fuelSim;
             string fuelExplanation;
             string fuelTolerance;
@@ -1410,7 +1414,7 @@ namespace FlightCareer.UI.ViewModels
             }
             else if (fuelOk)
             {
-                fuelSim = $"✓ Abastecido no MSFS: {FuelQuantity:F1} gal ({FuelQuantity * 6.0:N0} lbs)";
+                fuelSim = $"✓ Abastecido no MSFS: {FuelQuantity:F1} gal ({FuelQuantity * FuelLbsPerGal:N0} lbs)";
                 fuelExplanation = "Nível de combustível conferido e seguro para completar as pernas da rota.";
                 fuelTolerance = Math.Abs(fuelDiff) < 0.1 ? "✓ 100% EXATO" : $"✓ ±{Math.Abs(fuelDiff):F1} gal";
             }
@@ -1422,8 +1426,8 @@ namespace FlightCareer.UI.ViewModels
                 fuelExplanation = $"⚠️ Abasteça {HangarAircraftFuel:F1} galões nos tanques do MSFS ou abasteça a aeronave no Hangar.";
             }
             UpdateChecklistItem(3, "⛽", "COMBUSTÍVEL NOS TANQUES", fuelSoftware, fuelSim, fuelOk, fuelExplanation, fuelOk ? "OK" : "DIVERGENTE",
-                cleanPlanned: $"{HangarAircraftFuel:F1} gal ({HangarAircraftFuel * 6.0:N0} lbs)",
-                cleanSim: !connectionOk ? "--" : $"{FuelQuantity:F1} gal ({FuelQuantity * 6.0:N0} lbs)",
+                cleanPlanned: $"{HangarAircraftFuel:F1} gal ({HangarAircraftFuel * FuelLbsPerGal:N0} lbs)",
+                cleanSim: !connectionOk ? "--" : $"{FuelQuantity:F1} gal ({FuelQuantity * FuelLbsPerGal:N0} lbs)",
                 toleranceBadge: fuelTolerance);
 
             string simIcaoForGate = !string.IsNullOrEmpty(simLocation)
@@ -1546,7 +1550,7 @@ namespace FlightCareer.UI.ViewModels
         {
             try
             {
-                double fuelLbs = HangarAircraftFuel * 6.0;
+                double fuelLbs = HangarAircraftFuel * FuelLbsPerGal;
                 string text = 
 $@"=== FLIGHTCAREER V6 - PRE-FLIGHT W&B DISPATCH ===
 Voo: {FlightNumber} | Rota: {RouteSummaryDisplay}
@@ -1866,7 +1870,7 @@ Localização: {HangarAircraftLocation}
             var weights = PlanningWeights;
             double oew = weights.EmptyWeightLbs;
             double fuelGal = Math.Max(0.0, HangarAircraftFuel);
-            double fuelLbs = Math.Round(fuelGal * 6.0, 0);
+            double fuelLbs = Math.Round(fuelGal * FuelLbsPerGal, 0);
             double mtow = weights.MtowLbs;
             double payloadLbs = SelectedLeg?.LegPayloadLbs ?? TotalManifestWeight;
             double towLbs = oew + fuelLbs + payloadLbs;
@@ -1917,12 +1921,11 @@ Localização: {HangarAircraftLocation}
             int originTier = (!string.IsNullOrWhiteSpace(tierIcao) && _airportTiers.TryGetValue(tierIcao, out int t)) ? t : 3;
             double pricePerGal = FuelPriceService.GetCurrentPrice(fuelTypeRaw, originTier);
 
-            // Mesma densidade de 6,0 lbs/gal usada no W&B acima.
             ActiveSpecOewText = string.Create(PtBr, $"{oew:N0} lbs");
             ActiveSpecMtowText = string.Create(PtBr, $"{mtow:N0} lbs");
-            ActiveSpecMaxFuelText = tankGal > 0 ? string.Create(PtBr, $"{tankGal * 6.0:N0} lbs") : "—";
+            ActiveSpecMaxFuelText = tankGal > 0 ? string.Create(PtBr, $"{tankGal * FuelLbsPerGal:N0} lbs") : "—";
             ActiveSpecCruiseText = gph > 0
-                ? string.Create(PtBr, $"{cruiseKts:N0} KTS ({gph * 6.0:N0} lbs/h)")
+                ? string.Create(PtBr, $"{cruiseKts:N0} KTS ({gph * FuelLbsPerGal:N0} lbs/h)")
                 : string.Create(PtBr, $"{cruiseKts:N0} KTS");
 
             var endurance = FuelEndurance.Compute(fuelGal, tankGal, gph, cruiseKts, legNm, pricePerGal);

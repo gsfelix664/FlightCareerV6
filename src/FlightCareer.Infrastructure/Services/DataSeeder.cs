@@ -1074,35 +1074,43 @@ namespace FlightCareer.Infrastructure.Services
         }
 
         /// <summary>
-        /// Atualiza em bancos existentes o número de passageiros (sem o assento do piloto) conforme o CSV.
+        /// Leva para bancos existentes as correções do CSV: passageiros (sem o assento do piloto), tanque,
+        /// carga máxima, consumo e tipo de combustível.
         /// </summary>
-        public async Task SyncAircraftSeatsAsync()
+        public async Task SyncAircraftSpecsAsync()
         {
             var filePath = Path.Combine(_csvPath, "aircrafts.csv");
             if (!File.Exists(filePath)) return;
 
-            var seats = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var specs = new Dictionary<string, (int MaxPax, double TankGal, int PayloadLbs, double Gph, string Fuel)>(StringComparer.OrdinalIgnoreCase);
             using (var reader = new StreamReader(filePath))
             using (var csv = new CsvReader(reader, CultureInfo.InvariantCulture))
             {
                 foreach (var record in csv.GetRecords<dynamic>())
                 {
                     var dict = (IDictionary<string, object>)record;
-                    seats[dict["Modelo"].ToString()!] = int.Parse(dict["PaxMax"].ToString()!, CultureInfo.InvariantCulture);
+                    specs[dict["Modelo"].ToString()!] = (
+                        int.Parse(dict["PaxMax"].ToString()!, CultureInfo.InvariantCulture),
+                        double.Parse(dict["Tanque(gal)"].ToString()!, CultureInfo.InvariantCulture),
+                        int.Parse(dict["CargaMax(lbs)"].ToString()!, CultureInfo.InvariantCulture),
+                        double.Parse(dict["ConsumoHora(GPH)"].ToString()!, CultureInfo.InvariantCulture),
+                        dict["Combustivel"].ToString()!);
                 }
             }
 
-            bool changed = false;
             foreach (var type in await _context.AircraftTypes.ToListAsync())
             {
-                if (seats.TryGetValue(type.Model, out var maxPax) && type.MaxPax != maxPax)
-                {
-                    type.MaxPax = maxPax;
-                    changed = true;
-                }
+                if (!specs.TryGetValue(type.Model, out var spec)) continue;
+
+                type.MaxPax = spec.MaxPax;
+                type.FuelTankGallons = spec.TankGal;
+                type.MaxPayloadLbs = spec.PayloadLbs;
+                type.FuelConsumptionGPH = spec.Gph;
+                type.FuelType = spec.Fuel;
             }
 
-            if (changed) await _context.SaveChangesAsync();
+            // O EF só grava as linhas que mudaram
+            await _context.SaveChangesAsync();
         }
 
         private async Task SeedAirportsAsync(Action<string, double>? progressCallback, Dictionary<string, (int LongestLengthFt, bool IsPaved)> runwayInfo)

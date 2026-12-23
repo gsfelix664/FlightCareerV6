@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.ValueObjects;
 
 namespace FlightCareer.Domain.Services
 {
@@ -23,14 +24,14 @@ namespace FlightCareer.Domain.Services
             ["CAP-4"] = new(1450, 900),
             ["Flight Design CT"] = new(1320, 720),
             ["Robin DR400"] = new(2205, 1300),
-            ["NXCub"] = new(2300, 1216),
+            ["NXCub"] = new(2300, 1342),
 
             // --- MONOMOTORES E PISTÃO AVANÇADOS ---
             ["C172SP G1000"] = new(2550, 1665),
             ["C172"] = new(2550, 1665),
             ["Cessna 172"] = new(2550, 1665),
-            ["Diamond DA40NG"] = new(2888, 1938),
-            ["DA40"] = new(2888, 1938),
+            ["Diamond DA40NG"] = new(2888, 1991),
+            ["DA40"] = new(2888, 1991),
             ["Piper PA28-236 Dakota"] = new(3000, 1680),
             ["PA28"] = new(3000, 1680),
             ["Beechcraft Bonanza"] = new(3650, 2517),
@@ -54,13 +55,13 @@ namespace FlightCareer.Domain.Services
             // --- TURBOÉLICES ---
             ["Asobo TBM 930"] = new(7394, 4629),
             ["TBM 930"] = new(7394, 4629),
-            ["C208B"] = new(8750, 4700),
-            ["Caravan"] = new(8750, 4700),
-            ["Cessna 208B Grand Caravan"] = new(8750, 4700),
+            ["C208B"] = new(8807, 5310),
+            ["Caravan"] = new(8807, 5310),
+            ["Cessna 208B Grand Caravan"] = new(8807, 5310),
             ["PC-12 NGX"] = new(10450, 6800),
             ["PC-12"] = new(10450, 6800),
-            ["Beechcraft King Air C90GTx"] = new(10485, 6950),
-            ["King Air C90"] = new(10485, 6950),
+            ["Beechcraft King Air C90GTx"] = new(10485, 7265),
+            ["King Air C90"] = new(10485, 7265),
             ["Beechcraft King Air 250"] = new(12500, 8780),
             ["King Air 250"] = new(12500, 8780),
             ["Beechcraft King Air"] = new(15000, 9955),
@@ -69,9 +70,10 @@ namespace FlightCareer.Domain.Services
             ["Twin Otter"] = new(12500, 7415),
             ["Cessna 408 SkyCourier"] = new(19000, 11000),
             ["SkyCourier"] = new(19000, 11000),
-            ["ES30"] = new(26000, 15000),
-            ["ATR 42-600"] = new(41005, 24800),
-            ["ATR 42"] = new(41005, 24800),
+            // Protótipo: MTOW preliminar (20 t); vazio estimado = MTOW − carga máxima − tanque cheio
+            ["ES30"] = new(44092, 34600),
+            ["ATR 42-600"] = new(41005, 25904),
+            ["ATR 42"] = new(41005, 25904),
             ["ATR 72-600"] = new(50705, 29320),
             ["ATR 72"] = new(50705, 29320),
 
@@ -81,8 +83,8 @@ namespace FlightCareer.Domain.Services
             ["CJ4"] = new(17110, 10280),
             ["Pilatus PC-24"] = new(18300, 11000),
             ["PC-24"] = new(18300, 11000),
-            ["Cessna Citation Longitude"] = new(39500, 23389),
-            ["Citation Longitude"] = new(39500, 23389),
+            ["Cessna Citation Longitude"] = new(39500, 23600),
+            ["Citation Longitude"] = new(39500, 23600),
 
             // --- LINHA AÉREA COMERCIAL / CARGA PESADA ---
             ["737 Max 8"] = new(181200, 99200),
@@ -134,7 +136,7 @@ namespace FlightCareer.Domain.Services
             if (aircraftType != null && aircraftType.MaxPayloadLbs > 0)
             {
                 bool isHeavy = string.Equals(aircraftType.Type, "Comercial", StringComparison.OrdinalIgnoreCase) || aircraftType.MaxPax >= 20;
-                double fuelFuelWeightLbs = aircraftType.FuelTankGallons * (isHeavy ? 6.7 : 6.0);
+                double fuelFuelWeightLbs = new FuelGallons(aircraftType.FuelTankGallons).ToWeightLbs(aircraftType.FuelType);
 
                 if (isHeavy)
                 {
