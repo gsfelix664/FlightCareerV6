@@ -13,7 +13,7 @@
 ## Aberto (bugs)
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
-| — | | | Nenhum bug aberto em 2026-12-21 | |
+| B-51 | P3 | Limpeza de ICAO, 22/12 | `build_places.py` e `build_routes.py` usam o código do OurAirports sem conferir a posição no simulador: gerar de novo desfaz as correções (ex.: SBPO em vez de SSPB) | `tools/places/`; o `airport_profiles.py` já compara a posição |
 
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |
