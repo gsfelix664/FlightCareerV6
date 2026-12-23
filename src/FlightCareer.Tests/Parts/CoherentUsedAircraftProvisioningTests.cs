@@ -69,7 +69,7 @@ namespace FlightCareer.Tests.Parts
             });
 
             // 3. Peças fora do motor (ex: célula, superfícies de comando) com vida útil de 2.000 h e saúde ~55%
-            // Cálculo: (100 - 55) / 30 * 2000 = 3000 h (limitado pelas horas de célula 7.221 h)
+            // Cálculo: (100 - 55) / 70 * 2000 = 1286 h (limitado pelas horas de célula 7.221 h)
             var airframePart = plane.Parts.FirstOrDefault(p =>
             {
                 var def = catalog.Get(p.PartId);

@@ -218,7 +218,7 @@ namespace FlightCareer.Tests.Services
             Assert.Equal(PartFlag.None, resultComCarreira.Level); // Vida/calendário não marca mais Suspect
             var lifeNote = PartInspectionFlags.LifeNote(part, def, careerNow3Meses);
             Assert.NotNull(lifeNote);
-            Assert.Contains("Calendário", lifeNote);
+            Assert.Contains("vida recomendada", lifeNote);
         }
 
         [Fact]

@@ -542,10 +542,10 @@ namespace FlightCareer.Tests.Parts
             {
                 Parts =
                 [
-                    Part("Pneu", PartDisplayState.Yellow, lifeNote: "125 pousos · limite 60 (vencido)")
+                    Part("Pneu", PartDisplayState.Yellow, lifeNote: "125 pousos · passou da vida recomendada (60)")
                 ]
             });
-            Assert.Equal("Atenção: perto do limite. Não impede o voo. 125 pousos · limite 60 (vencido).", lifeDecision.Items[0].Detail);
+            Assert.Equal("Atenção: perto do limite. Não impede o voo. 125 pousos · passou da vida recomendada (60).", lifeDecision.Items[0].Detail);
 
             var inspDefect = HangarDecisionPlanner.Build(BaseInput() with
             {
