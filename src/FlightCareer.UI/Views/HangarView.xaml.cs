@@ -31,9 +31,38 @@ public partial class HangarView : UserControl
         (DataContext as HangarViewModel)?.SetHoveredInspection(HangarInspectionKind.None);
     }
 
+    private void DecisionMainGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool stacked = DecisionMainGrid.ActualWidth < 520.0;
+        if (stacked)
+        {
+            Grid.SetRow(DecisionStatusStack, 0);
+            Grid.SetColumn(DecisionStatusStack, 0);
+            Grid.SetColumnSpan(DecisionStatusStack, 2);
+
+            Grid.SetRow(DecisionMainButton, 1);
+            Grid.SetColumn(DecisionMainButton, 0);
+            Grid.SetColumnSpan(DecisionMainButton, 2);
+            DecisionMainButton.HorizontalAlignment = HorizontalAlignment.Left;
+            DecisionMainButton.Margin = new Thickness(0, 8, 0, 0);
+        }
+        else
+        {
+            Grid.SetRow(DecisionStatusStack, 0);
+            Grid.SetColumn(DecisionStatusStack, 0);
+            Grid.SetColumnSpan(DecisionStatusStack, 1);
+
+            Grid.SetRow(DecisionMainButton, 0);
+            Grid.SetColumn(DecisionMainButton, 1);
+            Grid.SetColumnSpan(DecisionMainButton, 1);
+            DecisionMainButton.HorizontalAlignment = HorizontalAlignment.Right;
+            DecisionMainButton.Margin = new Thickness(12, 0, 0, 0);
+        }
+    }
+
     private void DiagramOrReviews_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        double targetHeight = Math.Max(300.0, Math.Max(DiagramColumnPanel.ActualHeight, ReviewsPanel.ActualHeight));
+        double targetHeight = Math.Max(300.0, Math.Max(DiagramColumnPanel.ActualHeight, AreasPanel.ActualHeight));
         if (double.IsNaN(ZonePanel.Height) || Math.Abs(ZonePanel.Height - targetHeight) > 0.5)
         {
             ZonePanel.Height = targetHeight;

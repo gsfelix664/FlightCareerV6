@@ -114,8 +114,8 @@
                     </Grid.ColumnDefinitions>
 
                     <Button Grid.Column="0" Style="{StaticResource ZpActionButton}"
-                            Content="‹ Revisões" Padding="8,4"
-                            ToolTip="Voltar às revisões (Esc)"
+                            Content="‹ Áreas" Padding="8,4"
+                            ToolTip="Voltar às áreas (Esc)"
                             Command="{Binding CloseCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"/>
 
                     <TextBlock Grid.Column="1"
@@ -139,6 +139,34 @@
                 <StackPanel>
                     <!-- Modo peças -->
                     <StackPanel Visibility="{Binding Zone.IsPartsDriven, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}">
+                        <!-- Serviços que revelam peças sem inspeção recente nesta área -->
+                        <ItemsControl ItemsSource="{Binding Zone.InspectionServices, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                      Visibility="{Binding Zone.HasInspectionServices, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"
+                                      Margin="0,0,0,8">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Background="{StaticResource ZpSurface}"
+                                            BorderBrush="#4400E5FF"
+                                            BorderThickness="1" CornerRadius="7"
+                                            Padding="9,8" Margin="0,0,0,5">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Detail}"
+                                                       Foreground="{StaticResource ZpText2}"
+                                                       FontFamily="Inter, Segoe UI, sans-serif"
+                                                       FontSize="{StaticResource FontCaption}"
+                                                       TextWrapping="Wrap" Margin="0,0,0,6"/>
+                                            <Button Style="{StaticResource ZpInspectButton}"
+                                                    HorizontalAlignment="Left"
+                                                    Content="{Binding ButtonText}"
+                                                    IsEnabled="{Binding CanService, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    Command="{Binding RunInspectionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding Kind}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
                         <!-- Sem problemas -->
                         <Border Background="{StaticResource ZpSurface}" BorderBrush="{StaticResource ZpBorder}" BorderThickness="1"
                                 CornerRadius="7" Padding="10,9" Margin="0,0,0,8">
@@ -218,37 +246,29 @@
                                                                     <TextBlock Foreground="{StaticResource ZpAmber}"
                                                                                FontFamily="Inter, Segoe UI, sans-serif"
                                                                                FontSize="{StaticResource FontCaption}"
+                                                                               ToolTip="Passou ou está perto da vida recomendada. É um aviso: não impede o voo; o risco de pane vem do estado da peça."
                                                                                Visibility="{Binding HasLifeNote, Converter={StaticResource BoolToVis}}">
                                                                         <Run Text=" · "/><Run Text="{Binding LifeNote, Mode=OneWay}"/>
                                                                     </TextBlock>
                                                                 </WrapPanel>
                                                             </StackPanel>
 
-                                                            <Grid Grid.Column="2" VerticalAlignment="Center" Margin="8,0,0,0">
-                                                                <Button Style="{StaticResource ZpInspectButton}"
-                                                                        Content="Inspecionar"
-                                                                        ToolTip="{Binding RequiredInspectionText}"
-                                                                        IsEnabled="{Binding CanService, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                        Command="{Binding InspectPartCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                        CommandParameter="{Binding}"
-                                                                        Visibility="{Binding IsUninspectedHidden, Converter={StaticResource BoolToVis}}"/>
-
-                                                                <Button Content="{Binding ReplaceText}"
-                                                                        IsEnabled="{Binding CanService, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                                        Command="{Binding ReplaceCommand}"
-                                                                        CommandParameter="{Binding}">
-                                                                    <Button.Style>
-                                                                        <Style TargetType="Button" BasedOn="{StaticResource ZpActionButton}">
-                                                                            <Setter Property="Visibility" Value="Visible"/>
-                                                                            <Style.Triggers>
-                                                                                <DataTrigger Binding="{Binding IsUninspectedHidden}" Value="True">
-                                                                                    <Setter Property="Visibility" Value="Collapsed"/>
-                                                                                </DataTrigger>
-                                                                            </Style.Triggers>
-                                                                        </Style>
-                                                                    </Button.Style>
-                                                                </Button>
-                                                            </Grid>
+                                                            <Button Grid.Column="2" VerticalAlignment="Center" Margin="8,0,0,0"
+                                                                    Content="{Binding ReplaceText}"
+                                                                    IsEnabled="{Binding CanService, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                    Command="{Binding ReplaceCommand}"
+                                                                    CommandParameter="{Binding}">
+                                                                <Button.Style>
+                                                                    <Style TargetType="Button" BasedOn="{StaticResource ZpActionButton}">
+                                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding IsUninspectedHidden}" Value="True">
+                                                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </Button.Style>
+                                                            </Button>
                                                         </Grid>
                                                     </Border>
                                                 </DataTemplate>
@@ -332,6 +352,7 @@
                                                         <TextBlock Foreground="{StaticResource ZpAmber}"
                                                                    FontFamily="Inter, Segoe UI, sans-serif"
                                                                    FontSize="{StaticResource FontCaption}"
+                                                                   ToolTip="Passou ou está perto da vida recomendada. É um aviso: não impede o voo; o risco de pane vem do estado da peça."
                                                                    Visibility="{Binding HasLifeNote, Converter={StaticResource BoolToVis}}">
                                                             <Run Text=" · "/><Run Text="{Binding LifeNote, Mode=OneWay}"/>
                                                         </TextBlock>

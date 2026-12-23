@@ -36,9 +36,9 @@ public partial class HangarZonePanel : UserControl
             typeof(HangarZonePanel),
             new PropertyMetadata(null));
 
-    public static readonly DependencyProperty InspectPartCommandProperty =
+    public static readonly DependencyProperty RunInspectionCommandProperty =
         DependencyProperty.Register(
-            nameof(InspectPartCommand),
+            nameof(RunInspectionCommand),
             typeof(ICommand),
             typeof(HangarZonePanel),
             new PropertyMetadata(null));
@@ -67,10 +67,10 @@ public partial class HangarZonePanel : UserControl
         set => SetValue(RepairZoneCommandProperty, value);
     }
 
-    public ICommand? InspectPartCommand
+    public ICommand? RunInspectionCommand
     {
-        get => (ICommand?)GetValue(InspectPartCommandProperty);
-        set => SetValue(InspectPartCommandProperty, value);
+        get => (ICommand?)GetValue(RunInspectionCommandProperty);
+        set => SetValue(RunInspectionCommandProperty, value);
     }
 
     public HangarZonePanel()

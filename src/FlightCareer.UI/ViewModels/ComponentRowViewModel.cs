@@ -364,14 +364,21 @@ namespace FlightCareer.UI.ViewModels
         };
 
         public string ReplaceText { get; }
+        public double ReplaceCost { get; }
         public IRelayCommand<PartRowViewModel>? ReplaceCommand { get; }
 
-        public PartRowViewModel(PartHangarRow row, string replaceText, IRelayCommand<PartRowViewModel>? replaceCommand = null, ComponentKind? componentKind = null)
+        public PartRowViewModel(
+            PartHangarRow row,
+            string replaceText,
+            IRelayCommand<PartRowViewModel>? replaceCommand = null,
+            ComponentKind? componentKind = null,
+            double replaceCost = 0.0)
         {
             Row = row ?? throw new ArgumentNullException(nameof(row));
             ReplaceText = replaceText;
             ReplaceCommand = replaceCommand;
             _componentKind = componentKind;
+            ReplaceCost = replaceCost;
         }
     }
 }
