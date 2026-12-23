@@ -4627,7 +4627,7 @@
 
 ## 2026-12-23 - Mercado pela base inicial do piloto (MERCADO-BASE) (Gemini)
 
-- Calibração em `Infrastructure/Data/market_stock.json`: bloco `countryShares` (`home = 0.40`, `continent = 0.20`, `world = 0.40`, proposta a confirmar). `rulesVersion` mantido em 1.
+- Calibração em `Infrastructure/Data/market_stock.json`: bloco `countryShares` (`home = 0.40`, `continent = 0.20`, `world = 0.40`, confirmado pelo usuário em 23/12). `rulesVersion` mantido em 1.
 - Domínio puro:
   - `Domain/Economy/MarketCountryPicker.cs`: lê `Infrastructure/Data/country_continents.json`, agrupa países disponíveis com peso > 0 em casa, mesmo continente (sem a casa) e resto do mundo, redistribui proporcionalmente quando um grupo está vazio (ou cai em `registrations.Pick` se sem base ou só restarem grupos com parte zero) e sorteia dentro do grupo pelos pesos de `aircraft_registrations.json`.
   - `Domain/Economy/MarketStockRules.cs`: adicionado `MarketCountryShares` e validação de `countryShares` com fallback interno (único lugar com 0,40 / 0,20 / 0,40 no código) e `Debug.WriteLine`.

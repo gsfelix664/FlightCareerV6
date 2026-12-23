@@ -21,7 +21,7 @@
 ## Decisões abertas (usuário)
 - Confirmar estimativas: anos de produção (`aircraft_valuation.json` › `productionYears`), disjuntores (`component_catalog.json` › `circuitBreakers`) e F-3c (reparo US$ 300, peso 60, dano de 20 %).
 - Hangar: seguro vencido conta como "não pode voar" e peça importante sem inspeção recente como "com ressalvas" (`plans/hangar-ux.md` § 6): manter?
-- Mercado: pesos dos anúncios por país (pedido de 23/12: mais aviões no país da base inicial; proposta 40 % base, 20 % continente, 40 % mundo, na MERCADO-VIVO-1), valor da taxa de matrícula, e propostas da MERCADO-VIVO-1 (`plans/mercado-vivo.md` › Decisões).
+- Mercado: valor da taxa de matrícula, e propostas da MERCADO-VIVO-1 (`plans/mercado-vivo.md` › Decisões).
 - As demais estão no fim do `BACKLOG.md`.
 
 ## Notas
