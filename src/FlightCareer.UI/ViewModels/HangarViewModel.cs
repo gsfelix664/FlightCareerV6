@@ -10,6 +10,7 @@ using FlightCareer.Domain.Limits;
 using FlightCareer.Domain.Parts;
 using FlightCareer.Domain.Services;
 using FlightCareer.Infrastructure.Persistence;
+using FlightCareer.Infrastructure.Services;
 using FlightCareer.UI.Views;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -1524,6 +1525,41 @@ namespace FlightCareer.UI.ViewModels
 
             SelectedAircraft = null;
             await LoadFleetAsync();
+        }
+
+        // ------------------------------------------------------------------ Matrícula
+
+        [RelayCommand]
+        private async Task ChangeRegistration()
+        {
+            if (SelectedAircraft == null || !CanOperate()) return;
+            var aircraft = SelectedAircraft.Aircraft;
+
+            await using var context = await _contextFactory.CreateDbContextAsync();
+            var (country, block) = await AircraftReRegistration.CheckAsync(context, aircraft);
+            if (country == null)
+            {
+                ThemedDialog.Info("Troca de matrícula", block!, DialogKind.Warning);
+                return;
+            }
+
+            if (!ThemedDialog.Confirm("Trocar matrícula",
+                    $"Registrar {aircraft.Prefix} no país onde ela está ({country.Name})? A nova matrícula é sorteada e não dá para escolher nem repetir o sorteio.",
+                    "Trocar", DialogKind.Info)) return;
+
+            var (success, message) = await AircraftReRegistration.ApplyAsync(context, aircraft.Id, _random);
+            if (!success)
+            {
+                ThemedDialog.Info("Troca de matrícula", message, DialogKind.Warning);
+                return;
+            }
+
+            await LoadFleetAsync();
+            if (System.Windows.Application.Current.MainWindow?.DataContext is MainViewModel mainVM)
+            {
+                await mainVM.InitializeForPilotAsync(mainVM.PilotName);
+            }
+            AppToast.Show("Matrícula trocada", message);
         }
 
         // ------------------------------------------------------------------ Aeronave ativa

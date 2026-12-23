@@ -274,6 +274,19 @@
             </Setter>
         </Style>
 
+        <!-- Bloco lateral de cabeçalho: à direita; em janela estreita desce para baixo do texto -->
+        <Style x:Key="MkHeaderSide" TargetType="FrameworkElement">
+            <Setter Property="DockPanel.Dock" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsNarrow, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="True">
+                    <Setter Property="DockPanel.Dock" Value="Bottom"/>
+                    <Setter Property="HorizontalAlignment" Value="Left"/>
+                    <Setter Property="Margin" Value="0,8,0,0"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="MkOfferSelectedVisible" TargetType="FrameworkElement">
             <Setter Property="Visibility" Value="Visible"/>
             <Style.Triggers>
@@ -294,15 +307,73 @@
         <!-- CABEÇALHO UNIFICADO (§ 4.1)                                     -->
         <!-- =============================================================== -->
         <Border Grid.Row="0" Style="{StaticResource MkCard}" Padding="14,10" Margin="0,0,0,10">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
+            <DockPanel LastChildFill="True">
+                <WrapPanel Style="{StaticResource MkHeaderSide}">
+                    <!-- Centro: Abas segmentadas com contagem -->
+                    <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}"
+                            BorderThickness="1" CornerRadius="9" Padding="3" VerticalAlignment="Center" Margin="0,2,12,2">
+                        <StackPanel Orientation="Horizontal">
+                            <Button Command="{Binding SelectTabCommand}" CommandParameter="0">
+                                <Button.Content>
+                                    <TextBlock>
+                                        <Run Text="🛒 COMPRAR AERONAVES ("/>
+                                        <Run Text="{Binding Offers.Count, Mode=OneWay}"/>
+                                        <Run Text=")"/>
+                                    </TextBlock>
+                                </Button.Content>
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource MkTabButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedTab}" Value="0">
+                                                <Setter Property="Background" Value="{StaticResource MkHover}"/>
+                                                <Setter Property="BorderBrush" Value="{StaticResource MkCyan}"/>
+                                                <Setter Property="Foreground" Value="{StaticResource MkText}"/>
+                                                <Setter Property="FontWeight" Value="Bold"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+
+                            <Button Command="{Binding SelectTabCommand}" CommandParameter="1" Margin="4,0,0,0">
+                                <Button.Content>
+                                    <TextBlock>
+                                        <Run Text="🏷️ VENDER / AVALIAR FROTA ("/>
+                                        <Run Text="{Binding PlayerAircraftsForSale.Count, Mode=OneWay}"/>
+                                        <Run Text=")"/>
+                                    </TextBlock>
+                                </Button.Content>
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource MkTabButton}">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding SelectedTab}" Value="1">
+                                                <Setter Property="Background" Value="{StaticResource MkHover}"/>
+                                                <Setter Property="BorderBrush" Value="{StaticResource MkCyan}"/>
+                                                <Setter Property="Foreground" Value="{StaticResource MkText}"/>
+                                                <Setter Property="FontWeight" Value="Bold"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Direita: Saldo disponível -->
+                    <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="#3300E676"
+                            BorderThickness="1" CornerRadius="9" Padding="12,5" Margin="0,2" VerticalAlignment="Center">
+                        <StackPanel>
+                            <TextBlock Text="SALDO DISPONÍVEL" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
+                                       FontWeight="Bold" Foreground="{StaticResource MkText2}"/>
+                            <TextBlock Text="{Binding UserBalance, StringFormat={}${0:N2}}"
+                                       FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Black"
+                                       Foreground="{StaticResource MkGreen}"/>
+                        </StackPanel>
+                    </Border>
+                </WrapPanel>
 
                 <!-- Esquerda: Identidade e resumo -->
-                <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border Width="9" Height="9" Background="{StaticResource MkCyan}" CornerRadius="2" Margin="0,0,8,0" VerticalAlignment="Center"/>
                         <TextBlock Text="MERCADO DE AERONAVES &amp; CORRETAGEM"
@@ -317,77 +388,15 @@
                         <Run Text=" ofertas no mercado"/>
                     </TextBlock>
                 </StackPanel>
-
-                <!-- Centro: Abas segmentadas com contagem -->
-                <Border Grid.Column="1" Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}"
-                        BorderThickness="1" CornerRadius="9" Padding="3" VerticalAlignment="Center" Margin="0,0,12,0">
-                    <StackPanel Orientation="Horizontal">
-                        <Button Command="{Binding SelectTabCommand}" CommandParameter="0">
-                            <Button.Content>
-                                <TextBlock>
-                                    <Run Text="🛒 COMPRAR AERONAVES ("/>
-                                    <Run Text="{Binding Offers.Count, Mode=OneWay}"/>
-                                    <Run Text=")"/>
-                                </TextBlock>
-                            </Button.Content>
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource MkTabButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SelectedTab}" Value="0">
-                                            <Setter Property="Background" Value="{StaticResource MkHover}"/>
-                                            <Setter Property="BorderBrush" Value="{StaticResource MkCyan}"/>
-                                            <Setter Property="Foreground" Value="{StaticResource MkText}"/>
-                                            <Setter Property="FontWeight" Value="Bold"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-
-                        <Button Command="{Binding SelectTabCommand}" CommandParameter="1" Margin="4,0,0,0">
-                            <Button.Content>
-                                <TextBlock>
-                                    <Run Text="🏷️ VENDER / AVALIAR FROTA ("/>
-                                    <Run Text="{Binding PlayerAircraftsForSale.Count, Mode=OneWay}"/>
-                                    <Run Text=")"/>
-                                </TextBlock>
-                            </Button.Content>
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource MkTabButton}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SelectedTab}" Value="1">
-                                            <Setter Property="Background" Value="{StaticResource MkHover}"/>
-                                            <Setter Property="BorderBrush" Value="{StaticResource MkCyan}"/>
-                                            <Setter Property="Foreground" Value="{StaticResource MkText}"/>
-                                            <Setter Property="FontWeight" Value="Bold"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-                    </StackPanel>
-                </Border>
-
-                <!-- Direita: Saldo disponível -->
-                <Border Grid.Column="2" Background="{StaticResource MkSurfaceDeep}" BorderBrush="#3300E676"
-                        BorderThickness="1" CornerRadius="9" Padding="12,5" VerticalAlignment="Center">
-                    <StackPanel>
-                        <TextBlock Text="SALDO DISPONÍVEL" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}"
-                                   FontWeight="Bold" Foreground="{StaticResource MkText2}"/>
-                        <TextBlock Text="{Binding UserBalance, StringFormat={}${0:N2}}"
-                                   FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontEmphasis}" FontWeight="Black"
-                                   Foreground="{StaticResource MkGreen}"/>
-                    </StackPanel>
-                </Border>
-            </Grid>
+            </DockPanel>
         </Border>
 
         <!-- =============================================================== -->
         <!-- ABA 1: COMPRAR (3 COLUNAS 26* | 44* | 30*)                      -->
         <!-- =============================================================== -->
-        <Grid Grid.Row="1">
-            <Grid.Style>
-                <Style TargetType="Grid">
+        <ScrollViewer x:Name="BuyScroll" Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <ScrollViewer.Style>
+                <Style TargetType="ScrollViewer">
                     <Setter Property="Visibility" Value="Collapsed"/>
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding SelectedTab}" Value="0">
@@ -395,8 +404,10 @@
                         </DataTrigger>
                     </Style.Triggers>
                 </Style>
-            </Grid.Style>
+            </ScrollViewer.Style>
 
+            <!-- Ocupa a largura visível; abaixo de 990 (soma dos mínimos das colunas) rola na horizontal -->
+            <Grid MinWidth="990" Width="{Binding ViewportWidth, ElementName=BuyScroll}">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="26*" MinWidth="276"/>
                 <ColumnDefinition Width="12"/>
@@ -621,6 +632,9 @@
                                             <Run Text="{Binding YearOfManufacture, Mode=OneWay, StringFormat={} ({0})}" FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkText2}"/>
                                         </TextBlock>
 
+                                        <TextBlock Text="{Binding Location}" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}"
+                                                   Foreground="{StaticResource MkText2}" Margin="0,-2,0,5" TextTrimming="CharacterEllipsis" ToolTip="{Binding AirportText}"/>
+
                                         <!-- Linha 3: Caixa MkSurfaceDeep com TTAF e Combustível -->
                                         <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="#1B2734" BorderThickness="1"
                                                 CornerRadius="6" Padding="8,4" Margin="0,0,0,6">
@@ -749,60 +763,82 @@
                             </StackPanel>
                         </DockPanel>
 
-                        <!-- 2. Blueprint + KPIs TTAF / TSMO -->
+                        <!-- 2. Imagem da aeronave (esquerda) + informações (direita) -->
                         <Grid Margin="0,0,0,12">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="185"/>
+                                <ColumnDefinition Width="58*"/>
+                                <ColumnDefinition Width="10"/>
+                                <ColumnDefinition Width="42*" MinWidth="200"/>
                             </Grid.ColumnDefinitions>
 
                             <Border Grid.Column="0" Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}"
-                                    BorderThickness="1" CornerRadius="10" Padding="8" Margin="0,0,10,0">
-                                <StackPanel>
-                                    <TextBlock FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCaption}" FontWeight="Bold" Foreground="{StaticResource MkText2}" Margin="2,0,0,6">
-                                        <Run Text="BLUEPRINT · "/>
-                                        <Run Text="{Binding SelectedOffer.Prefix, Mode=OneWay}" Foreground="{StaticResource MkCyan}"/>
-                                    </TextBlock>
-                                    <Viewbox Height="150" Stretch="Uniform">
-                                        <controls:AircraftDiagram Blueprint="{Binding SelectedOfferBlueprint}" ToolTip="Silhueta técnica da aeronave"/>
-                                    </Viewbox>
-                                </StackPanel>
+                                    BorderThickness="1" CornerRadius="10" Padding="8">
+                                <!-- O desenho (360 x 300) já escala sozinho: ocupa a largura da coluna até o teto de altura -->
+                                <controls:AircraftDiagram Blueprint="{Binding SelectedOfferBlueprint}" MaxHeight="460" VerticalAlignment="Center"
+                                                          ToolTip="Silhueta técnica da aeronave"/>
                             </Border>
 
-                            <Grid Grid.Column="1">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="*"/>
-                                    <RowDefinition Height="8"/>
-                                    <RowDefinition Height="*"/>
-                                </Grid.RowDefinitions>
-
-                                <Border Grid.Row="0" Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}"
-                                        BorderThickness="1" CornerRadius="10" Padding="10,8">
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="TTAF (CÉLULA)" Style="{StaticResource MkMetricCaption}"/>
-                                        <TextBlock Text="{Binding SelectedOffer.AirframeHours, StringFormat={}{0:N0} h}"
-                                                   FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontCardTitle}" FontWeight="Black"
-                                                   Foreground="{StaticResource MkText}" Margin="0,4,0,2"/>
-                                        <TextBlock Text="Horas totais acumuladas" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}"
-                                                   Foreground="{StaticResource MkMuted}" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                </Border>
-
-                                <Border Grid.Row="2" Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}"
-                                        BorderThickness="1" CornerRadius="10" Padding="10,8">
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="MOTOR TSMO / TBO" Style="{StaticResource MkMetricCaption}"/>
-                                        <TextBlock FontFamily="{StaticResource MkMono}" FontSize="{StaticResource FontBody}" FontWeight="Black"
-                                                   Foreground="{StaticResource MkCyan}" Margin="0,4,0,2" TextWrapping="Wrap">
-                                            <Run Text="{Binding SelectedOffer.TsmoHours, Mode=OneWay, StringFormat={}{0:N0}h}"/>
-                                            <Run Text=" / " Foreground="{StaticResource MkMuted}"/>
-                                            <Run Text="{Binding SelectedOffer.TboHours, Mode=OneWay, StringFormat={}{0:N0}h}" Foreground="{StaticResource MkText2}"/>
-                                        </TextBlock>
-                                        <TextBlock Text="Tempo após revisão geral" FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontCaption}"
-                                                   Foreground="{StaticResource MkMuted}" TextWrapping="Wrap"/>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
+                            <Border Grid.Column="2" Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}"
+                                    BorderThickness="1" CornerRadius="10" Padding="12,6">
+                                <UniformGrid Columns="1">
+                                    <Border BorderBrush="{StaticResource MkBorder}" BorderThickness="0,0,0,1" Padding="0,4">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" Text="PREFIXO" Style="{StaticResource MkMetricCaption}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{Binding SelectedOffer.Prefix}" ToolTip="{Binding SelectedOffer.Prefix}" Style="{StaticResource MkValue}" Foreground="{StaticResource MkCyan}"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                        </DockPanel>
+                                    </Border>
+                                    <Border BorderBrush="{StaticResource MkBorder}" BorderThickness="0,0,0,1" Padding="0,4">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" Text="FABRICANTE" Style="{StaticResource MkMetricCaption}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{Binding SelectedOffer.Manufacturer}" ToolTip="{Binding SelectedOffer.Manufacturer}" Style="{StaticResource MkValue}"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                        </DockPanel>
+                                    </Border>
+                                    <Border BorderBrush="{StaticResource MkBorder}" BorderThickness="0,0,0,1" Padding="0,4">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" Text="MODELO" Style="{StaticResource MkMetricCaption}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{Binding SelectedOffer.BaseType.Model}" ToolTip="{Binding SelectedOffer.BaseType.Model}" Style="{StaticResource MkValue}"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                        </DockPanel>
+                                    </Border>
+                                    <Border BorderBrush="{StaticResource MkBorder}" BorderThickness="0,0,0,1" Padding="0,4">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" Text="ANO DE FABRICAÇÃO" Style="{StaticResource MkMetricCaption}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{Binding SelectedOffer.YearOfManufacture}" ToolTip="{Binding SelectedOffer.YearOfManufacture}" Style="{StaticResource MkValue}"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                        </DockPanel>
+                                    </Border>
+                                    <Border BorderBrush="{StaticResource MkBorder}" BorderThickness="0,0,0,1" Padding="0,4">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" Text="ASSENTOS (PAX)" Style="{StaticResource MkMetricCaption}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{Binding SelectedOffer.BaseType.MaxPax}" ToolTip="{Binding SelectedOffer.BaseType.MaxPax}" Style="{StaticResource MkValue}"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                        </DockPanel>
+                                    </Border>
+                                    <Border BorderBrush="{StaticResource MkBorder}" BorderThickness="0,0,0,1" Padding="0,4">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" Text="HORAS DA CÉLULA" Style="{StaticResource MkMetricCaption}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{Binding SelectedOffer.AirframeHours, StringFormat={}{0:N0} h}" ToolTip="Horas totais da célula (TTAF)" Style="{StaticResource MkValue}"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                        </DockPanel>
+                                    </Border>
+                                    <Border BorderBrush="{StaticResource MkBorder}" BorderThickness="0,0,0,1" Padding="0,4">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" Text="LOCALIZAÇÃO" Style="{StaticResource MkMetricCaption}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{Binding SelectedOffer.Location}" ToolTip="{Binding SelectedOffer.Location}" Style="{StaticResource MkValue}"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                        </DockPanel>
+                                    </Border>
+                                    <Border BorderBrush="{StaticResource MkBorder}" BorderThickness="0" Padding="0,4">
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" Text="AEROPORTO" Style="{StaticResource MkMetricCaption}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                            <TextBlock Text="{Binding SelectedOffer.AirportText}" ToolTip="Onde o avião está e a distância até você" Style="{StaticResource MkValue}"
+                                                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" HorizontalAlignment="Right"/>
+                                        </DockPanel>
+                                    </Border>
+                                </UniformGrid>
+                            </Border>
                         </Grid>
 
                         <!-- 3. Especificações do fabricante (Grade 4 x 2) -->
@@ -835,8 +871,10 @@
 
                             <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="7" Padding="7,6" Margin="0,0,5,0">
                                 <StackPanel>
-                                    <TextBlock Text="ASSENTOS (PAX)" Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis" ToolTip="ASSENTOS (PAX)"/>
-                                    <TextBlock Text="{Binding SelectedOffer.BaseType.MaxPax, StringFormat={}{0} PAX}" Style="{StaticResource MkValue}" FontSize="{StaticResource FontCaption}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                                    <TextBlock Text="MOTOR TSMO / TBO" Style="{StaticResource MkMetricCaption}" TextTrimming="CharacterEllipsis" ToolTip="Tempo do motor após revisão geral / intervalo entre revisões"/>
+                                    <TextBlock Style="{StaticResource MkValue}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource MkCyan}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0">
+                                        <Run Text="{Binding SelectedOffer.TsmoHours, Mode=OneWay, StringFormat={}{0:N0}h}"/><Run Text=" / " Foreground="{StaticResource MkMuted}"/><Run Text="{Binding SelectedOffer.TboHours, Mode=OneWay, StringFormat={}{0:N0}h}" Foreground="{StaticResource MkText2}"/>
+                                    </TextBlock>
                                 </StackPanel>
                             </Border>
                             <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="7" Padding="7,6" Margin="0,0,5,0">
@@ -1227,7 +1265,8 @@
                     </Button>
                 </Grid>
             </Border>
-        </Grid>
+            </Grid>
+        </ScrollViewer>
 
         <!-- =============================================================== -->
         <!-- ABA 2: VENDER / AVALIAR FROTA (§ 4.5)                           -->
@@ -1251,23 +1290,8 @@
 
             <!-- Faixa do topo -->
             <Border Grid.Row="0" Style="{StaticResource MkCard}" Padding="16,12" Margin="0,0,0,12">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,16,0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Border Width="3" Height="14" Background="{StaticResource MkCyan}" CornerRadius="1.5" Margin="0,0,8,0"/>
-                            <TextBlock Text="AVALIAÇÃO DE FROTA &amp; DESINVESTIMENTO" Style="{StaticResource MkCardTitle}"/>
-                        </StackPanel>
-                        <TextBlock Text="Avaliação oficial pelo índice Bluebook com liquidação imediata na conta da empresa ou anúncio no mercado aberto. A venda imediata paga menos que anunciar no mercado."
-                                   FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontBody}" Foreground="{StaticResource MkText2}"
-                                   Margin="0,4,0,0" TextWrapping="Wrap"/>
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <DockPanel LastChildFill="True">
+                    <StackPanel Orientation="Horizontal" Style="{StaticResource MkHeaderSide}">
                         <Border Background="{StaticResource MkSurfaceDeep}" BorderBrush="{StaticResource MkBorder}" BorderThickness="1" CornerRadius="8" Padding="12,6">
                             <StackPanel>
                                 <TextBlock Text="PATRIMÔNIO EM FROTA" Style="{StaticResource MkMetricCaption}"/>
@@ -1289,7 +1313,17 @@
                             </StackPanel>
                         </Border>
                     </StackPanel>
-                </Grid>
+
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="3" Height="14" Background="{StaticResource MkCyan}" CornerRadius="1.5" Margin="0,0,8,0"/>
+                            <TextBlock Text="AVALIAÇÃO DE FROTA &amp; DESINVESTIMENTO" Style="{StaticResource MkCardTitle}"/>
+                        </StackPanel>
+                        <TextBlock Text="Avaliação oficial pelo índice Bluebook com liquidação imediata na conta da empresa ou anúncio no mercado aberto. A venda imediata paga menos que anunciar no mercado."
+                                   FontFamily="{StaticResource MkSans}" FontSize="{StaticResource FontBody}" Foreground="{StaticResource MkText2}"
+                                   Margin="0,4,0,0" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </DockPanel>
             </Border>
 
             <!-- Estado vazio -->

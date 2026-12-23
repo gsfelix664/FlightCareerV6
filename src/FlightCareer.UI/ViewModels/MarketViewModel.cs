@@ -43,6 +43,7 @@ namespace FlightCareer.UI.ViewModels
         public IReadOnlyList<string> SortOptions { get; } = new[]
         {
             "MENOR PREÇO",
+            "MAIS PRÓXIMAS",
             "MAIOR CONDIÇÃO",
             "MENOS HORAS (TTAF)",
             "MELHORES OPORTUNIDADES"
@@ -174,7 +175,9 @@ namespace FlightCareer.UI.ViewModels
                     (o.BaseType?.Model != null && o.BaseType.Model.ToLowerInvariant().Contains(term)) ||
                     (o.BaseType?.Type != null && o.BaseType.Type.ToLowerInvariant().Contains(term)) ||
                     (o.CategoryBadge != null && o.CategoryBadge.ToLowerInvariant().Contains(term)) ||
-                    (o.Prefix != null && o.Prefix.ToLowerInvariant().Contains(term)));
+                    (o.Prefix != null && o.Prefix.ToLowerInvariant().Contains(term)) ||
+                    o.Location.ToLowerInvariant().Contains(term) ||
+                    o.LocationIdent.ToLowerInvariant().Contains(term));
             }
 
             // 2. Filtro rápido de categoria
@@ -207,6 +210,7 @@ namespace FlightCareer.UI.ViewModels
             query = SelectedSortOption switch
             {
                 "MAIOR CONDIÇÃO" => query.OrderBy(o => o.IsSold).ThenByDescending(o => o.AverageCondition),
+                "MAIS PRÓXIMAS" => query.OrderBy(o => o.IsSold).ThenBy(o => o.DistanceNm ?? double.MaxValue),
                 "MENOS HORAS (TTAF)" => query.OrderBy(o => o.IsSold).ThenBy(o => o.AirframeHours),
                 "MELHORES OPORTUNIDADES" => query.OrderBy(o => o.IsSold).ThenByDescending(o => o.DealRatio),
                 _ => query.OrderBy(o => o.IsSold).ThenBy(o => o.SalePrice) // Padrão: "MENOR PREÇO"
@@ -287,6 +291,23 @@ namespace FlightCareer.UI.ViewModels
                         IsPlayerOwned = s.IsPlayerOwned,
                         PlayerAircraftId = s.PlayerAircraftId
                     });
+                }
+
+                var locations = await _marketService.GetListingLocationsAsync(activeListings.Concat(recentlySold).ToList());
+                var pilotAirport = await (from p in _context.Pilots.AsNoTracking()
+                                          join a in _context.Airports.AsNoTracking() on p.CurrentAirportICAO equals a.ICAO
+                                          where p.Name == _currentPilotName
+                                          select a).FirstOrDefaultAsync();
+                foreach (var offer in generatedOffers)
+                {
+                    if (!locations.TryGetValue(offer.Id, out var location)) continue;
+                    offer.Location = location.Text;
+                    offer.LocationIdent = location.Ident;
+                    if (pilotAirport != null)
+                    {
+                        offer.DistanceNm = FlightCareer.Domain.Utils.LocationUtils.CalculateDistance(
+                            pilotAirport.Latitude, pilotAirport.Longitude, location.Latitude, location.Longitude);
+                    }
                 }
 
                 _allOffers = generatedOffers;
@@ -389,7 +410,7 @@ namespace FlightCareer.UI.ViewModels
             }
 
             var result = Views.AppMessageBox.Show(
-                $"Confirmar a compra do {SelectedOffer.BaseType?.Model} ({SelectedOffer.Prefix}) por {SelectedOffer.SalePrice:C2}?", 
+                $"Confirmar a compra do {SelectedOffer.BaseType?.Model} ({SelectedOffer.Prefix}) por {SelectedOffer.SalePrice:C2}?\n\nO avião fica em {SelectedOffer.Location} ({SelectedOffer.AirportText}). Para usá-lo, vá até lá pelo Hangar.", 
                 "Mercado de Aeronaves", 
                 MessageBoxButton.YesNo, 
                 MessageBoxImage.Question);

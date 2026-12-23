@@ -7,7 +7,7 @@
         xmlns:views="clr-namespace:FlightCareer.UI.Views"
         xmlns:controls="clr-namespace:FlightCareer.UI.Views.Controls"
         mc:Ignorable="d"
-        Title="Flight Career V6" Height="800" Width="1400"
+        Title="Flight Career V6" Height="800" Width="1400" MinWidth="860" MinHeight="500"
         WindowStartupLocation="CenterScreen"
         Background="#0B0F14" Foreground="#F0F4F8"
         FontFamily="Inter, Segoe UI, sans-serif" FontSize="{StaticResource FontBody}">
