@@ -38,6 +38,7 @@ Conferiu? Apague a linha aqui e no BACKLOG. Deu errado? Abra um `B-n` no BACKLOG
 **Briefing, carreira e telas gerais**
 - DADOS-AVIOES (23/12): King Air no briefing com MAX FUEL 3.611 lbs e 670 lbs/h; o peso planejado do combustível sobe ~12 % nos aviões a querosene.
 - UI-CARREIRA: cartão lateral com anel de nível e requisitos da próxima fase; clicar na fase abre o painel em modal (fecha com X, Esc ou clique fora); homologar cobra a taxa uma vez e passa à fase seguinte; o cartão segue certo depois de alguns minutos no quadro (recarga de 60 s).
+- TRANSLADO-ORIGEM (23/12): no Hangar, selecionar um avião não ativo em outro país e clicar em "Translado": a origem é o pátio dele; voar o torna ativo e o imediato não move o piloto. Botão "Tornar ativa" / "✓ Ativa".
 - UI-AVISOS (21/12): descartar contrato pede uma confirmação e mostra aviso no canto que some sozinho; idem Hangar, Mercado e translado.
 - Layout (18/12): Seleção de Piloto com a lixeira inteira; Novo Piloto com INICIAR CARREIRA visível e lista de dificuldade escura; lista de ordenação do quadro igual a antes.
 - B-43: circuito em menos de 13,5 min sem "Prazo Cumprido" no resumo do XP.

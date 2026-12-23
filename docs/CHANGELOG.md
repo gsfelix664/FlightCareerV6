@@ -4665,3 +4665,11 @@
 - `HangarDecisionPlanner.Build`: se a anual já está na lista (vencida, perto do prazo ou por peças internas sem inspeção), as peças do motor sem inspeção entram na conta dela. A troca de óleo continua por prazo, ou quando só o motor está sem inspeção.
 - Preços, prazos e alcance de cada serviço não mudam. Decisão do usuário (23/12).
 - Testes em `HangarDecisionTests`. Não visto no app aberto; MSFS não participa desta tarefa.
+
+## 2026-12-23 - Translado sai de onde está o avião selecionado (TRANSLADO-ORIGEM) (Claude)
+
+- Defeito: o botão "Translado" do Hangar ignorava o avião selecionado e usava sempre o ativo e o aeroporto do piloto. Avião comprado em EDPA gerava rota SBMT → SBSJ.
+- `HangarView.xaml` passa o avião selecionado; `Domain/Missions/FerryPlanner` escolhe o avião e a origem (pátio do avião). Pela tela de Missões continua valendo o ativo.
+- Voo pilotado: o avião vira o ativo e o piloto vai até ele. Translado imediato de avião não ativo move só o avião. Com voo em andamento, o translado de outro avião é bloqueado.
+- Hangar: botão "Usar no despacho" / "No despacho" passa a "Tornar ativa" / "Ativa".
+- Testes: `Tests/Missions/FerryPlannerTests.cs`. Não visto no app aberto; não testado no MSFS.

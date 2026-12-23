@@ -473,6 +473,7 @@
                                 <Button Style="{StaticResource HgSecondary}" Margin="0,0,6,0" Padding="10,6"
                                         Content="Translado"
                                         Command="{Binding DataContext.OpenFerryWindowCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                        CommandParameter="{Binding Aircraft.Id}"
                                         ToolTip="Planejar voo de translado para reposicionar a aeronave"/>
                                 <Button Style="{StaticResource HgSecondary}" Margin="0,0,6,0" Padding="10,6"
                                         Content="Matrícula"
@@ -483,7 +484,7 @@
                                         <Style TargetType="Button" BasedOn="{StaticResource HgSecondary}">
                                             <Setter Property="Padding" Value="10,6"/>
                                             <Setter Property="FontSize" Value="{StaticResource FontCaption}"/>
-                                            <Setter Property="Content" Value="Usar no despacho"/>
+                                            <Setter Property="Content" Value="Tornar ativa"/>
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding HasMainAction}" Value="False">
                                                     <Setter Property="Background" Value="{StaticResource HgCyan}"/>
@@ -491,7 +492,7 @@
                                                     <Setter Property="Foreground" Value="{StaticResource HgBase}"/>
                                                 </DataTrigger>
                                                 <DataTrigger Binding="{Binding IsActive}" Value="True">
-                                                    <Setter Property="Content" Value="✓ No despacho"/>
+                                                    <Setter Property="Content" Value="✓ Ativa"/>
                                                     <Setter Property="Background" Value="#1E00E676"/>
                                                     <Setter Property="BorderBrush" Value="{StaticResource HgGreen}"/>
                                                     <Setter Property="Foreground" Value="{StaticResource HgGreen}"/>

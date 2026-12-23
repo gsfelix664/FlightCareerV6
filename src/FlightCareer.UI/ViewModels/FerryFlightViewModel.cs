@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using FlightCareer.Domain.Entities;
+using FlightCareer.Domain.Missions;
 using FlightCareer.Domain.Repositories;
 using FlightCareer.Domain.Utils;
 using FlightCareer.Infrastructure.Persistence;
@@ -19,6 +20,7 @@ namespace FlightCareer.UI.ViewModels
         private readonly AppDbContext _context;
         private readonly IPilotRepository _pilotRepository;
         private readonly Action _onFerryCompleted;
+        private readonly Guid? _requestedAircraftId;
 
         [ObservableProperty] private string _pilotName = string.Empty;
         [ObservableProperty] private double _pilotBalance;
@@ -63,8 +65,10 @@ namespace FlightCareer.UI.ViewModels
             AppDbContext context, 
             IPilotRepository pilotRepository,
             string pilotName,
-            Action onFerryCompleted)
+            Action onFerryCompleted,
+            Guid? aircraftId = null) // null = aeronave ativa
         {
+            _requestedAircraftId = aircraftId;
             _context = context;
             _pilotRepository = pilotRepository;
             _pilotName = pilotName;
@@ -90,7 +94,18 @@ namespace FlightCareer.UI.ViewModels
             if (_pilot == null) return;
 
             PilotBalance = _pilot.Balance;
-            OriginIcao = _pilot.CurrentAirportICAO;
+
+            _aircraft = FerryPlanner.SelectAircraft(_pilot.Hangar, _requestedAircraftId, _pilot.ActiveAircraftId);
+            var aircraftId = _requestedAircraftId ?? _pilot.ActiveAircraftId;
+            if (_aircraft == null && aircraftId != null)
+            {
+                _aircraft = await _context.PilotAircrafts
+                    .Include(a => a.AircraftType)
+                    .FirstOrDefaultAsync(a => a.Id == aircraftId.Value && a.PilotId == _pilot.Id);
+            }
+
+            // A rota sai de onde o avião do translado está, que pode não ser onde o piloto está
+            OriginIcao = FerryPlanner.ResolveOrigin(_aircraft, _pilot.CurrentAirportICAO);
 
             var originAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == OriginIcao);
             if (originAirport != null)
@@ -99,14 +114,6 @@ namespace FlightCareer.UI.ViewModels
                 OriginLocation = $"{originAirport.City}, {originAirport.Country} (Tier {originAirport.Tier})";
                 OriginLat = originAirport.Latitude;
                 OriginLon = originAirport.Longitude;
-            }
-
-            _aircraft = _pilot.Hangar?.FirstOrDefault(a => a.Id == _pilot.ActiveAircraftId);
-            if (_aircraft == null && _pilot.ActiveAircraftId != null)
-            {
-                _aircraft = await _context.PilotAircrafts
-                    .Include(a => a.AircraftType)
-                    .FirstOrDefaultAsync(a => a.Id == _pilot.ActiveAircraftId.Value);
             }
 
             if (_aircraft != null)
@@ -206,6 +213,14 @@ namespace FlightCareer.UI.ViewModels
                 return;
             }
 
+            // Voar o translado exige estar no avião: ele vira o ativo e o piloto vai até ele (mesma regra do "Tornar ativa" do Hangar).
+            // Piloto relido: o contexto é compartilhado e pode ter sido limpo com a janela aberta.
+            var pilot = await _context.Pilots.FirstOrDefaultAsync(p => p.Id == _pilot.Id);
+            if (pilot == null) return;
+            bool becameActive = pilot.ActiveAircraftId != _aircraft.Id;
+            pilot.ActiveAircraftId = _aircraft.Id;
+            pilot.CurrentAirportICAO = OriginIcao;
+
             // Criar missão de Translado no Manifesto
             var ferryMission = new Mission
             {
@@ -234,7 +249,8 @@ namespace FlightCareer.UI.ViewModels
             await _context.Missions.AddAsync(ferryMission);
             await _context.SaveChangesAsync();
 
-            Views.AppToast.Show("Translado no manifesto", $"{OriginIcao} → {_destAirport.ICAO}, {DistanceNM:F0} NM (~{EstimatedHours:F1} h).");
+            Views.AppToast.Show("Translado no manifesto", $"{OriginIcao} → {_destAirport.ICAO}, {DistanceNM:F0} NM (~{EstimatedHours:F1} h)."
+                + (becameActive ? $" {AircraftPrefix} agora é a aeronave ativa e você está em {OriginIcao}." : string.Empty));
 
             _onFerryCompleted?.Invoke();
             window?.Close();
@@ -300,8 +316,9 @@ namespace FlightCareer.UI.ViewModels
                 // 1. Debitar saldo
                 _pilot.Balance -= TotalJumpCost;
 
-                // 2. Reposicionar piloto e aeronave
-                _pilot.CurrentAirportICAO = _destAirport.ICAO;
+                // 2. Reposicionar a aeronave; o piloto só vai junto quando ela é a ativa
+                bool isActive = _pilot.ActiveAircraftId == _aircraft.Id;
+                if (isActive) _pilot.CurrentAirportICAO = _destAirport.ICAO;
                 _aircraft.CurrentLocationICAO = _destAirport.ICAO;
 
                 // 3. Aplicar desgaste de horas na aeronave
@@ -330,7 +347,9 @@ namespace FlightCareer.UI.ViewModels
 
                 await _context.SaveChangesAsync();
 
-                Views.AppToast.Show("Translado concluído", $"{AircraftPrefix} e sua empresa agora estão em {_destAirport.ICAO} ({_destAirport.Name}).");
+                Views.AppToast.Show("Translado concluído", isActive
+                    ? $"{AircraftPrefix} e sua empresa agora estão em {_destAirport.ICAO} ({_destAirport.Name})."
+                    : $"{AircraftPrefix} agora está em {_destAirport.ICAO} ({_destAirport.Name}). Você continua em {_pilot.CurrentAirportICAO}.");
 
                 _onFerryCompleted?.Invoke();
                 window?.Close();
