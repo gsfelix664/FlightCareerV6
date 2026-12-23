@@ -11,8 +11,9 @@
 - **Troca de matrícula paga** (MATRICULA-TAXA): US$ 500 + 0,1 % do preço do modelo novo (`aircraft_registrations.json` › `changeFee`).
 - **Estoque do mercado por modelo** (MERCADO-VIVO-1) e **40/20/40 pelo país da base inicial** (MERCADO-BASE): na 1ª abertura os anúncios do mercado são refeitos uma vez; os do piloto ficam. Não visto no app aberto.
 - **Tier do aeroporto no mercado** (MERCADO-TIER): anúncios novos 25/35/40 em Tier 1/2/3 (`market_stock.json` › `tierShares`).
+- **Horas das peças de usado** (HORAS-USADO): coerentes com a saúde; aviões já comprados são corrigidos ao abrir o app. Não visto no app aberto.
 - Bugs abertos: só o B-51 (P3).
-- Testes: 2415 + 214 do piloto de teste (23/12). Nada disso foi testado no MSFS.
+- Testes: 2420 + 214 do piloto de teste (23/12). Nada disso foi testado no MSFS.
 
 ## Próxima tarefa
 1. **Usuário, no app:** abrir o Hangar e o Mercado e conferir as telas novas (`TESTES-PENDENTES.md` § 1).
