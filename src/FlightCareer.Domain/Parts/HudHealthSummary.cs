@@ -14,7 +14,7 @@ namespace FlightCareer.Domain.Parts
         public static string GetStatusText(PartDisplayState state) => state switch
         {
             PartDisplayState.Green => "Em ordem",
-            PartDisplayState.Worn => "Em uso",
+            PartDisplayState.Worn => "Desgaste normal",
             PartDisplayState.Yellow => "Atenção",
             PartDisplayState.Red => "Risco",
             PartDisplayState.Broken => "Quebrada",

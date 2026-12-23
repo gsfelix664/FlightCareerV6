@@ -19,7 +19,7 @@ namespace FlightCareer.Domain.Parts
     public enum PartDisplayState
     {
         Green,      // conhecida >= 80 %: nova ou quase nova
-        Worn,       // conhecida 80–40 %: em uso, desgaste normal, ainda boa
+        Worn,       // conhecida 80–40 %: desgaste normal, ainda boa
         Yellow,
         Red,
         Broken,

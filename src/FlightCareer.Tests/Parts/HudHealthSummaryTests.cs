@@ -71,7 +71,7 @@ namespace FlightCareer.Tests.Parts
         [Fact]
         public void Build_WornPart_ReportsInUse()
         {
-            // Peça com KnownHealth entre 40 e 80 -> "Em uso"
+            // Peça com KnownHealth entre 40 e 80 -> "Desgaste normal"
             var part = new AircraftPart
             {
                 PartId = "airframe.wing_structure",
@@ -84,7 +84,7 @@ namespace FlightCareer.Tests.Parts
             var summary = HudHealthSummary.Build(new[] { part }, DefaultCatalog, airframeHours: 100.0, growthPerHour: 0.4);
 
             Assert.Equal(PartDisplayState.Worn, summary.Airframe.State);
-            Assert.Equal("Em uso", summary.Airframe.StatusText);
+            Assert.Equal("Desgaste normal", summary.Airframe.StatusText);
         }
 
         [Fact]

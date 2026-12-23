@@ -4652,3 +4652,8 @@
 - Aviões já comprados: `RepairInflatedUsageAsync`, chamado em `App.xaml.cs` na inicialização, reduz horas e pousos acima do que a saúde permite. Idempotente; não mexe na saúde.
 - Textos (`PartInspectionFlags.LifeNote`): "passou da vida recomendada (1500 h)" e "perto da vida recomendada" no lugar de "limite 1500 (vencido)" e "faltam X".
 - Testes: `Tests/Parts/PartUsageEstimateTests.cs`. Não visto no app aberto; MSFS não participa desta tarefa.
+
+## 2026-12-23 - Rótulo "Desgaste normal" no lugar de "Em uso" (ROTULO-DESGASTE) (Claude)
+
+- Peças entre 40 % e 80 % de saúde aparecem como "Desgaste normal" no Hangar (`HangarZoneSummary.StateLabel`) e no HUD (`HudGroupHealth.GetStatusText`). Só o texto muda.
+- Não visto no app aberto; HUD não testado no MSFS.
