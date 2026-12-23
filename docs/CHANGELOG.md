@@ -4637,3 +4637,10 @@
 - Testes: `Tests/Economy/MarketCountryPickerTests.cs` cobrindo distribuições 40/20/40 (BR e FR), base fora da lista (`CU`), país sem pista (BR excluído), só casa disponível, sem base idêntico ao sorteio atual, pesos dentro do grupo (`AR` ≈ 3× `BO`), cobertura dos 57 países, continente desconhecido, grupos restantes com parte zero, JSON inválido/negativo/soma zero e 4 cenários SQLite (`Anuncio_UsaBaseInicialENaoPosicaoAtual`, `Cap4_SoNoBrasil`, `OutroPiloto_NaoMudaAnuncioJaLocalizado`, `AnuncioDoPiloto_NaoMuda`). `MarketOfferDetailsTests` inalterado.
 - Documentação: `docs/sistemas/economia-dificuldade.md`, `docs/plans/mercado-vivo.md` e `docs/agents/TESTES-PENDENTES.md` atualizados.
 - Não testado no app aberto; MSFS não participa desta tarefa.
+
+## 2026-12-23 - Mercado favorece aeroportos maiores (MERCADO-TIER) (Claude)
+
+- `market_stock.json`: bloco `tierShares` (`tier1 = 0.25`, `tier2 = 0.35`, `tier3 = 0.40`, aprovado pelo usuário), com validação e fallback em `MarketStockRules`. `rulesVersion` mantido em 1: os anúncios atuais não são refeitos.
+- `Domain/Economy/MarketTierPicker.cs`: sorteia o tier; tier sem aeroporto adequado redistribui a parte dele. `MarketSimulationService.AssignNpcLocationsAsync` aplica o sorteio depois do país e da pista mínima.
+- Testes: `Tests/Economy/MarketTierPickerTests.cs`. A suíte do piloto de teste não pode rodar em dois processos na mesma pasta de saída (colisão no arquivo do blackbox).
+- Não visto no app aberto; MSFS não participa desta tarefa.

@@ -19,6 +19,11 @@
     "continent": 0.20,
     "world": 0.40
   },
+  "tierShares": {
+    "tier1": 0.25,
+    "tier2": 0.35,
+    "tier3": 0.40
+  },
   "categoryFallback": {
     "Monomotor Pistão": "desempenho",
     "STOL / Utilitário": "desempenho",
