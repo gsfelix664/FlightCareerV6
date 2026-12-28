@@ -7,7 +7,7 @@ namespace FlightCareer.Domain.Missions
 
     /// <summary>
     /// Rastreia o cumprimento de pontos de sobrevoo obrigatórios em missões panorâmicas.
-    /// Condição: aeronave passar a <= 2.0 NM de distância horizontal e altitude <= elevação + 3000 ft.
+    /// Condição: aeronave passar a <= 2.0 NM de distância horizontal e altitude <= elevação + 3000 ft (± 100 ft de tolerância).
     /// </summary>
     public sealed class OverflyTracker
     {
@@ -35,7 +35,7 @@ namespace FlightCareer.Domain.Missions
             }
             else
             {
-                double maxAllowedAltitudeFt = point.ElevationFt + point.MaxAglFt;
+                double maxAllowedAltitudeFt = point.ElevationFt + point.MaxAglFt + AltitudeToleranceFt;
                 if (altitudeFt > maxAllowedAltitudeFt) return OverflyAltitudeState.Above;
                 return OverflyAltitudeState.InBand;
             }

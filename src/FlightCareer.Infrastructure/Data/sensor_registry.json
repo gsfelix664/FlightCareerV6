@@ -1057,6 +1057,20 @@
       "perEngine": false
     },
     {
+      "key": "inst-indicated-altitude",
+      "simVar": "INDICATED ALTITUDE",
+      "unit": "feet",
+      "group": "instruments",
+      "perEngine": false
+    },
+    {
+      "key": "inst-kohlsman-setting-hg",
+      "simVar": "KOHLSMAN SETTING HG:1",
+      "unit": "inhg",
+      "group": "instruments",
+      "perEngine": false
+    },
+    {
       "key": "inst-structural-ice-pct",
       "simVar": "STRUCTURAL ICE PCT",
       "unit": "percent",

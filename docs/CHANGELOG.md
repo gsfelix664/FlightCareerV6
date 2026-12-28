@@ -4699,3 +4699,20 @@
 
 - `docs/agents/TESTES-MSFS.md`: lista única do que precisa do MSFS, numerada (A1, C2...) e agrupada por voo, com o critério de cada teste, estado e tabela de resultados. O usuário dita o resultado; o que passa sai do BACKLOG e o que falha vira `B-n`.
 - `TESTES-PENDENTES.md` ficou só com as conferências do app. BACKLOG, passagem, roteiro multipernas, `AGENTS.md` e `CLAUDE.md` atualizados (H-3, H-4 e MP-3 a MP-7 já estavam entregues).
+
+## 2026-12-28 - Contratos seguem o altímetro do piloto (B-52) (Claude)
+
+- Defeito (voo de 28/12, C152 em SDCO): o contrato dizia "acima" de 5.300 ft com o altímetro em ~5.280 ft, porque comparava a altitude real (`PLANE ALTITUDE`, 5.610 ft). Parte era QNH, parte ar quente.
+- `SimTelemetry.IndicatedAltitude` (`INDICATED ALTITUDE`, último campo do struct e do `AddToDef`) e `AltimeterAltitude`, usada em sobrevoo, levantamento, paraquedismo, voo de teste, translado restrito, trabalho aéreo e no ALT do HUD. Decisão do usuário: vale o altímetro dele, mesmo com o QNH errado. STOL, slew, toque, blackbox e desgaste seguem na altitude real.
+- `OverflyTracker`: ponto só com teto ganhou a tolerância de 100 ft que a faixa já tinha.
+- REC: `inst-indicated-altitude` e `inst-kohlsman-setting-hg`. Piloto de teste: rota e mutações usam a mesma altitude; gravação antiga sem o campo cai na real.
+- Arquivos quentes tocados: `SimTelemetry.cs`, `SimConnectService.cs`, `FlightMonitor.cs`. Não testado no MSFS: repetir o A5 de `TESTES-MSFS.md`.
+
+## 2026-12-28 - Mapa tira o que o contrato já cumpriu (B-53) (Claude)
+
+- `ContractMarkerBuilder` lê o progresso gravado (`ProgressData`): ao retomar o contrato em outro voo, saem do mapa os pontos visitados e as escalas concluídas, e a linha segue da origem atual para a próxima escala. Ponto de reporte perdido continua marcado. Durante o voo, o mapa do HUD só atualiza no próximo voo (o progresso é gravado no encerramento). Não testado no app.
+
+## 2026-12-28 - Repique no pouso não conta como TGL (B-54) (Claude)
+
+- `TouchAndGoCounter`: a arremetida só vale depois de 10 s simulados no ar (`MinClimbAwaySeconds`). Voltar ao chão antes disso é o mesmo pouso, com a rolagem contada do primeiro contato. Antes, um contato de 0,5 s lido a 1 Hz virava 1 s e contava. O número no HUD passa a subir ~10 s depois da decolagem.
+- Teste com a sequência do voo de 28/12 em SBWM (contava 3, agora 2). Não testado no MSFS.

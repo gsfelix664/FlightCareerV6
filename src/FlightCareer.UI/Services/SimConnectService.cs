@@ -405,6 +405,9 @@ namespace FlightCareer.UI.Services
                 AddToDef("LIGHT TAXI", "Bool");
                 AddToDef("PLANE HEADING DEGREES TRUE", "degrees");
 
+                // 17. Altímetro do piloto, com o QNH ajustado por ele (B-52) (1 double)
+                AddToDef("INDICATED ALTITUDE", "feet");
+
                 _simConnect.RegisterDataDefineStruct<SimTelemetry>(DEFINITIONS.AircraftData);
 
                 // Estado rápido de panes (vigilância contínua das panes persistentes + panes nativas)

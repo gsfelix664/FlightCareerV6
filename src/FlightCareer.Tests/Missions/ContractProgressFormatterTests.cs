@@ -84,9 +84,9 @@ namespace FlightCareer.Tests.Missions
             Assert.Equal(OverflyAltitudeState.Above, OverflyTracker.EvaluateAltitude(ptFaixa, 4601.0));
 
             var ptTeto = new OverflyPoint("P2", 0.0, 0.0, ElevationFt: 1000.0, RadiusNm: 2.0, MaxAglFt: 3000.0, MinAglFt: 0.0);
-            // MinAgl == 0: Elev + Max = 1000 + 3000 = 4000
-            Assert.Equal(OverflyAltitudeState.InBand, OverflyTracker.EvaluateAltitude(ptTeto, 4000.0));
-            Assert.Equal(OverflyAltitudeState.Above, OverflyTracker.EvaluateAltitude(ptTeto, 4001.0));
+            // MinAgl == 0: Elev + Max + Tol = 1000 + 3000 + 100 = 4100
+            Assert.Equal(OverflyAltitudeState.InBand, OverflyTracker.EvaluateAltitude(ptTeto, 4100.0));
+            Assert.Equal(OverflyAltitudeState.Above, OverflyTracker.EvaluateAltitude(ptTeto, 4101.0));
         }
 
         [Fact]

@@ -164,6 +164,8 @@ Convenções:
 | `WARNING VACUUM` | bool | alerta |
 | `PITOT HEAT`, `PITOT HEAT SWITCH`, `PITOT ICE PCT` | bool / enum / percent | sistema pitot |
 | `ALTERNATE STATIC SOURCE OPEN` | bool | sistema estático |
+| `INDICATED ALTITUDE` | feet | altímetro do piloto (B-52) |
+| `KOHLSMAN SETTING HG:1` | inhg | QNH ajustado no altímetro (B-52) |
 | `STRUCTURAL ICE PCT`, `STRUCTURAL DEICE SWITCH`, `PROP DEICE SWITCH`, `WINDSHIELD DEICE SWITCH` | percent / bool | gelo na célula/hélice |
 | `ENG ANTI ICE:N` / `GENERAL ENG ANTI ICE POSITION:N` | bool | carb heat / anti-gelo do motor |
 

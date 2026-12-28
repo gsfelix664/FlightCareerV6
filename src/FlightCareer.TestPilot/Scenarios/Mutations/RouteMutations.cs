@@ -525,6 +525,7 @@ namespace FlightCareer.TestPilot.Scenarios.Mutations
                 if (Math.Abs(deltaHFt) > 1e-9)
                 {
                     tel.Altitude += w * deltaHFt;
+                    if (tel.IndicatedAltitude != 0.0) tel.IndicatedAltitude += w * deltaHFt; // 0 = gravação sem o campo
                 }
 
                 inputs.Add(evt.Input with { Data = JsonSerializer.SerializeToElement(tel, TimelineMutator.JsonOpts) });
