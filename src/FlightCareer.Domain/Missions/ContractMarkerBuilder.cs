@@ -27,6 +27,12 @@ namespace FlightCareer.Domain.Missions
             {
                 if (mission == null) continue;
 
+                // Contrato retomado: o que já foi cumprido em voo anterior sai do mapa (B-53)
+                var progress = MissionProgressCodec.Deserialize(mission.ProgressData);
+                int completedStops = progress?.CompletedStops ?? 0;
+                var visited = new HashSet<string>(
+                    progress?.VisitedWaypoints ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+
                 // 1. Escalas contratuais (MultiStopContractData)
                 var stops = BriefingLegPlanner.ReadStops(mission);
                 if (stops != null && stops.Count > 0)
@@ -35,6 +41,7 @@ namespace FlightCareer.Domain.Missions
                     {
                         var stop = stops[i];
                         int n = i + 1;
+                        if (i < completedStops) continue;
                         if (stop.Lat == 0 && stop.Lon == 0)
                         {
                             // Pular escala com Lat == 0 e Lon == 0 (não conta no desenho, mas a numeração segue a posição na lista)
@@ -56,7 +63,7 @@ namespace FlightCareer.Domain.Missions
                     var items = OverflyWaypointCodec.Parse(mission.OverflyWaypoints);
                     foreach (var item in items)
                     {
-                        if (!item.IsAirport && item.Lat.HasValue && item.Lon.HasValue)
+                        if (!item.IsAirport && item.Lat.HasValue && item.Lon.HasValue && !visited.Contains(item.Ident))
                         {
                             var kind = (item.RadiusNm > 2.0 || item.Ident.StartsWith("Área", StringComparison.OrdinalIgnoreCase))
                                 ? ContractMarkerKind.Area
@@ -204,14 +211,16 @@ namespace FlightCareer.Domain.Missions
 
                     if (hasValidStop)
                     {
-                        // Pontos de coordenada de OverflyWaypoints na ordem (só escalas; STOL não tem)
-                        if (!string.IsNullOrWhiteSpace(mission.OverflyWaypoints))
+                        // Pontos de coordenada de OverflyWaypoints na ordem (só escalas; STOL não tem).
+                        // Depois da primeira escala a linha não volta ao ponto (mesma regra do NextWaypointResolver).
+                        if (completedStops == 0 && !string.IsNullOrWhiteSpace(mission.OverflyWaypoints))
                         {
                             var items = OverflyWaypointCodec.Parse(mission.OverflyWaypoints);
                             foreach (var item in items)
                             {
                                 if (!item.IsAirport && item.Lat.HasValue && item.Lon.HasValue &&
-                                    (item.Lat.Value != 0 || item.Lon.Value != 0))
+                                    (item.Lat.Value != 0 || item.Lon.Value != 0) &&
+                                    !visited.Contains(item.Ident))
                                 {
                                     rawPoints.Add(new GeoPoint(item.Lat.Value, item.Lon.Value));
                                 }
@@ -219,7 +228,7 @@ namespace FlightCareer.Domain.Missions
                         }
 
                         // Escalas na ordem
-                        foreach (var stop in stops!)
+                        foreach (var stop in stops!.Skip(completedStops))
                         {
                             if (stop.Lat != 0 || stop.Lon != 0)
                             {

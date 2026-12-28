@@ -141,6 +141,44 @@ namespace FlightCareer.Tests.Missions
             Assert.Equal(-46.50, route.Points[4].Lon, 2);
         }
 
+        // B-53: voo de 28/12, triângulo SDCO-SBWM-SSEW encerrado em SBWM
+        [Theory]
+        [InlineData(1, true, false, 3)]  // reporte e escala 1 cumpridos: origem, B, destino
+        [InlineData(1, false, true, 3)]  // reporte perdido: o marcador fica, a linha não volta a ele
+        [InlineData(0, true, false, 4)]  // só o reporte: origem, A, B, destino
+        [InlineData(0, false, true, 5)]
+        public void Build_ContratoRetomado_TiraDoMapaOQueJaFoiCumprido(int completed, bool reported, bool pointVisible, int vertices)
+        {
+            const string ponto = "Ponto de Reporte VFR";
+            var mission = new Mission
+            {
+                OriginICAO = completed > 0 ? "AAAA" : "SDCO",
+                DestinationICAO = "SDCO",
+                OverflyWaypoints = OverflyWaypointCodec.FormatCoordinatePoint(ponto, -23.40, -46.45),
+                ContractData = JsonSerializer.Serialize(new MultiStopContractData
+                {
+                    Stops = new List<StopPoint>
+                    {
+                        new() { Icao = "AAAA", Lat = -23.20, Lon = -46.30 },
+                        new() { Icao = "BBBB", Lat = -23.10, Lon = -46.20 }
+                    }
+                }),
+                ProgressData = JsonSerializer.Serialize(new
+                {
+                    CompletedStops = completed,
+                    VisitedWaypoints = reported ? new[] { ponto } : Array.Empty<string>()
+                })
+            };
+
+            var visuals = ContractMarkerBuilder.Build(new[] { mission },
+                icao => icao == "AAAA" ? new GeoPoint(-23.20, -46.30) : new GeoPoint(-23.50, -46.50));
+
+            Assert.Equal(pointVisible, visuals.Markers.Any(m => m.Label == ponto));
+            Assert.Equal(completed == 0, visuals.Markers.Any(m => m.Label == "1 · AAAA"));
+            Assert.Contains(visuals.Markers, m => m.Label == "2 · BBBB"); // a numeração original fica
+            Assert.Equal(vertices, Assert.Single(visuals.Routes).Points.Count);
+        }
+
         [Fact]
         public void Build_PingaPinga_LinhaTerminaNoDestinoResolvido()
         {
