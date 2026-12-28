@@ -1,7 +1,8 @@
 <Window x:Class="FlightCareer.UI.Views.FerryFlightWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Voo de Translado / Ferry" Height="740" Width="900"
+        Title="Voo de Translado / Ferry" Height="830" Width="900"
+        MaxHeight="{Binding Source={x:Static SystemParameters.WorkArea}, Path=Height}"
         Background="#0F1113" Foreground="White" FontSize="{StaticResource FontBody}"
         WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
         WindowStyle="None" AllowsTransparency="True">
@@ -143,6 +144,9 @@
                                 <TextBlock Grid.Column="0" Text="Custo Direto (Combustível)" FontSize="{StaticResource FontBody}" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
                                 <TextBlock Grid.Column="1" Text="{Binding DirectFuelCost, StringFormat={}{0:C2}}" FontSize="{StaticResource FontCardTitle}" FontWeight="Bold" Foreground="#2ECC71" FontFamily="JetBrains Mono, Consolas, monospace"/>
                             </Grid>
+
+                            <TextBlock Text="{Binding RangeWarning}" Visibility="{Binding HasRangeWarning, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                       FontSize="{StaticResource FontBody}" FontWeight="SemiBold" Foreground="#F59E0B" TextWrapping="Wrap" Margin="0,2,0,0"/>
 
                             <Border Background="#111827" CornerRadius="8" Padding="12" Margin="0,10,0,0">
                                 <StackPanel>

@@ -43,6 +43,10 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private double _destLat;
         [ObservableProperty] private double _destLon;
         [ObservableProperty] private bool _hasValidDestination;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(HasRangeWarning))]
+        private string _rangeWarning = string.Empty; // só informa: o voo manual segue liberado
+        public bool HasRangeWarning => RangeWarning.Length > 0;
 
         [ObservableProperty] private double _distanceNM;
         [ObservableProperty] private double _estimatedHours;
@@ -76,6 +80,11 @@ namespace FlightCareer.UI.ViewModels
             _onFerryCompleted = onFerryCompleted;
 
             _ = LoadCurrentDataAsync();
+        }
+
+        partial void OnHasValidDestinationChanged(bool value)
+        {
+            if (!value) RangeWarning = string.Empty;
         }
 
         public async Task LoadCurrentDataAsync()
@@ -179,6 +188,11 @@ namespace FlightCareer.UI.ViewModels
             EstimatedHours = Math.Max(0.1, DistanceNM / Math.Max(50, CruiseSpeed));
             EstimatedFuelGallons = Math.Round(EstimatedHours * FuelConsumptionGph, 1);
             DirectFuelCost = Math.Round(EstimatedFuelGallons * FuelPricePerGallon, 2);
+
+            var range = FerryPlanner.CheckRange(_aircraft?.AircraftType, DistanceNM);
+            RangeWarning = range?.NeedsStops == true
+                ? $"⚠ Além do alcance: cerca de {range.RangeNm:N0} NM com reserva de 45 min. Pouse em pelo menos {range.MinFuelStops} {(range.MinFuelStops == 1 ? "escala" : "escalas")} para abastecer."
+                : string.Empty;
 
             // Fórmula do Translado Imediato (Pular):
             // Custo deve ser sempre superior ao voo real (combustível com margem + diária de piloto terceirizado + despacho operacional)

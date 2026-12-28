@@ -4687,3 +4687,10 @@
 - `MarketSimulationService`: `AssignNpcLocationsAsync` sorteia todos os pendentes primeiro (inclusive vendidos), consulta ativos já localizados no país da base em uma única query `AsNoTracking`, aplica `MarketHomeMinimum` respeitando `CountryOfModel` e pista mínima, e só depois sorteia tier, aeroporto e matrícula. `ListingLocation` ganhou `Country` no fim.
 - `Domain/Economy/MarketRegionFilter.cs`, `MarketOffer.Country`, `MarketViewModel` e `MarketView.xaml`: filtro de região (`TODOS OS PAÍSES`, `SÓ <PAÍS>`, `MEU CONTINENTE`, com continente incluindo o país da base) logo acima de `ORDENAR:`, colunas alinhadas por `SharedSizeGroup`, combinando com busca e categoria (inclusive vendidos), e mensagem `Nenhum avião à venda com esses filtros.` quando a lista fica vazia.
 - Testes atualizados e novos em `Tests/Economy/` (`MarketHomeMinimumTests`, `MarketRegionFilterTests`, `MarketStockModelTests`, `MarketCountryPickerTests`, `MarketStockSimulationTests`, `MarketSimulationTickTests`). Não conferido visualmente no app aberto; MSFS não participa desta tarefa.
+
+## 2026-12-28 - Aviso de alcance no translado (TRANSLADO-ALCANCE) (Claude)
+
+- A tela de translado avisa, na Opção 1, quando o destino passa do alcance do avião, com o mínimo de escalas para abastecer. Só informa: o voo manual segue liberado. O translado já aceitava pouso intermediário (o contrato continua aceito).
+- `FerryPlanner.CheckRange`: menor valor entre o alcance do catálogo e o calculado com tanque cheio menos a reserva de 45 min do briefing. Sem dados do avião, não avisa. 9 casos de teste novos em `FerryPlannerTests`.
+- Janela passou de 740 para 830 de altura, limitada à área útil da tela: as três últimas linhas da Opção 2 ("NÃO concede horas/XP" e o desgaste) ficavam escondidas.
+- Conferido em imagem gerada da tela; não visto no app aberto. O voo com escala não foi testado no MSFS.
