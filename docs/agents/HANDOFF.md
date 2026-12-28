@@ -1,8 +1,8 @@
 # Passagem de sessão
 > Uma tarefa por sessão (`AGENTS.md` › 4.9). Reescreva ao terminar: **máximo 40 linhas, linhas curtas**.
-> Não repita listas: bugs e funcionalidades em `docs/BACKLOG.md`, conferências em `docs/agents/TESTES-PENDENTES.md`, histórico em `docs/CHANGELOG.md`.
+> Não repita listas: bugs e funcionalidades em `docs/BACKLOG.md`, conferências em `docs/agents/TESTES-PENDENTES.md` (app) e `docs/agents/TESTES-MSFS.md` (simulador), histórico em `docs/CHANGELOG.md`.
 
-**Atualização:** 2026-12-23, Claude, PC de casa. Base `feat/component-health-system`.
+**Atualização:** 2026-12-28, Claude, PC de casa. Base `feat/component-health-system`.
 
 ## Estado
 - **HANGAR-UX pronta e mesclada** (3 tarefas): um veredito por avião, "O que fazer" por prioridade, revisões sempre visíveis, só horas do jogo. Conferida em imagens geradas da tela; **falta clicar no app**.
@@ -16,14 +16,14 @@
 - **Anual cobre o óleo** (ANUAL-COBRE-OLEO): com a anual em "O que fazer", o óleo só aparece por prazo. Não visto no app aberto.
 - **Translado pelo Hangar** (TRANSLADO-ORIGEM): sai do pátio do avião selecionado; botão "Tornar ativa". Não visto no app aberto.
 - **Tela de translado** (TRANSLADO-BOTOES): botões acesos quando liberados e combustível com a margem. Não visto no app aberto.
+- **Alcance no translado** (TRANSLADO-ALCANCE, 28/12): aviso com o mínimo de escalas; janela mais alta. Não visto no app aberto.
 - Bugs abertos: só o B-51 (P3).
-- Testes: 2465 + 214 do piloto de teste (23/12). Nada disso foi testado no MSFS.
+- Testes: 2474 + 214 do piloto de teste (28/12). Nada disso foi testado no MSFS.
 
 ## Próxima tarefa
 1. **Usuário, no app:** abrir o Hangar e o Mercado e conferir as telas novas (`TESTES-PENDENTES.md` § 1).
-2. **Usuário, no MSFS:** roteiro da F-3c, C152 com `SimVarProbe circuits --pull 5` (`TESTES-PENDENTES.md` § 2).
-3. **Aviso de alcance no translado** (recomendado ao usuário em 23/12): distância maior que o alcance do avião avisa que precisa de escalas; o voo manual segue liberado.
-4. Depois, à escolha do usuário (sem P1 nem P2 aberto): etapa 2 do mercado (demanda por categoria, `plans/mercado-vivo.md`), B-51, panes dos outros circuitos (resto da F-3), F-5, F-6 ou F-11.
+2. **Usuário, no MSFS:** seguir `TESTES-MSFS.md` e ditar os resultados ("A5 ok"). O Claude marca lá, abre `B-n` para as falhas e apaga do BACKLOG o que passou.
+3. Falha que virar P1 ou P2 passa na frente. Sem falha, à escolha do usuário (sem P1 nem P2 aberto): etapa 2 do mercado (demanda por categoria, `plans/mercado-vivo.md`), B-51, panes dos outros circuitos (resto da F-3), F-5, F-6 ou F-11.
 
 ## Decisões abertas (usuário)
 - Confirmar estimativas: anos de produção (`aircraft_valuation.json` › `productionYears`), disjuntores (`component_catalog.json` › `circuitBreakers`) e F-3c (reparo US$ 300, peso 60, dano de 20 %).

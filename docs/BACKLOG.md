@@ -61,18 +61,18 @@
 | F-2 | Missões só com aeroportos do simulador; contrato com aeroporto sumido é devolvido sem multa (`feat(missoes): só aeroportos que existem no simulador (F-2)`, 2026-12-13) | Na tela: parado num aeroporto fora do simulador (ex.: KPBI), quadro vazio com o texto do translado; contrato aceito com aeroporto sumido mostra o alerta com "Devolver contrato" |
 | B-7 | Toque pela telemetria de 1 s sem leitura rápida usa `VERTICAL SPEED` do 1º quadro no solo (`SlowTouchdownEstimator`) e exige saída do solo para quique (`fix(voo): toque pela razão vertical sem leitura rápida (B-7)`, 2026-12-06) | Confirmar em voo sem leitura rápida (replay do voo 1: 3 pousos 128/256/160 FPM, 0 bounce, 0 pouso duro) |
 | B-2 | Pneus no pouso suave: `ground_tire_skid` só conta com freio aplicado (spin-up do toque não é derrapagem). O resto (~0,93 %/pouso no principal, 1,17 % no nariz) é a vida calibrada de 75/60 ciclos (real ÷ 4, 19/11); replay do voo 1: principal −3,75 → −3,45 % em 3 pousos (2026-12-06) | Pouso suave com freio leve não gera evento de derrapagem; frenagem forte com roda travada ainda gera |
-| — | TGL: quique na decolagem → 0; pouso que quica e rola → 1 | `agents/TESTES-PENDENTES.md` |
+| — | TGL: quique na decolagem → 0; pouso que quica e rola → 1 | `agents/TESTES-MSFS.md` A6 |
 | — | Multipernas, INSTR-DIST, VISUAL-REF, escalas | `plans/roteiro-msfs-multipernas.md` § 1–8 |
 | — | Diálogos (Enter = Sim, Esc = Não); inspeções (pouso duro → "Inspecionar"; anual libera NO-GO) | — |
 | — | Mercado/mapa/briefing: filtros JATO/TURBOÉLICE, "Destino final", METAR, ícone, linha magenta, tracejada não presa | — |
 | — | Hangar: Trem/Motor, "Reparar tudo", bimotor, A320, 747; batida gera dano frontal; faixa amarela | `plans/perda-desempenho-amarelo.md` § 3 |
 | — | `SimPauseDetector` (marcha lenta no solo não é pausa); altitude 1.500–3.500 ft AGL na área sintética | — |
-| — | Itens antigos de 22/11 e 26/11 | `agents/TESTES-PENDENTES.md` |
+| — | Itens antigos de 22/11 e 26/11 | `agents/TESTES-MSFS.md` e `agents/TESTES-PENDENTES.md` |
 
 ## Funcionalidades (em ordem sugerida)
 | ID | Item | Onde |
 |---|---|---|
-| F-1 | **Piloto de teste sem interface**: H-1 e H-2 prontos (2026-12-06: `FlightCareer.TestPilot replay`, voo 1 pago e auditado). Faltam H-3 (mutações e caos com semente) e H-4 (gerador sintético e lote `fuzz`). A TP-0 fica só para ver o voo na tela | `plans/piloto-teste-automatico.md` § 10 |
+| F-1 | **Piloto de teste sem interface**: H-1 e H-2 prontos (2026-12-06: `FlightCareer.TestPilot replay`, voo 1 pago e auditado). H-3 (mutações e caos) e H-4a a H-4h (gerador sintético e lote `fuzz`) também entregues. A TP-0 fica só para ver o voo na tela | `plans/piloto-teste-automatico.md` § 10 |
 | F-3 | Panes por disjuntor/circuito, mapa elétrico, flap elétrico × mecânico. **F-3a pronta** (2026-12-13: `SimVarProbe circuits`); **F-3b pronta** (2026-12-16: disjuntor só em lógica pura, sem efeito no jogo; valores estimados); **C152 e C172 G1000 mapeados no MSFS** (2026-12-17, § 3 do plano); **F-3c pronta** (2026-12-21: pane do flap por disjuntor no C152 e C172 G1000, sem teste no MSFS). Falta: panes dos outros circuitos já mapeados (rádio, transponder, luzes, piloto automático), Baron e TBM, e a ligação do excesso de Vfe com a pane elétrica | `plans/iluminacao-panes-disjuntor.md` |
 | F-4 | Perda de desempenho na faixa amarela (depende do teste § 3) | `plans/perda-desempenho-amarelo.md` § 2 |
 | F-5 | Peças: perda econômica F4.2b/F4.3; MEL, calendário 24 meses, cascatas, TBO, top overhaul | `plans/pecas-desgaste-falhas.md`, `pecas-sugestoes-usuario.md` |

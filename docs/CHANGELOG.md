@@ -4694,3 +4694,8 @@
 - `FerryPlanner.CheckRange`: menor valor entre o alcance do catálogo e o calculado com tanque cheio menos a reserva de 45 min do briefing. Sem dados do avião, não avisa. 9 casos de teste novos em `FerryPlannerTests`.
 - Janela passou de 740 para 830 de altura, limitada à área útil da tela: as três últimas linhas da Opção 2 ("NÃO concede horas/XP" e o desgaste) ficavam escondidas.
 - Conferido em imagem gerada da tela; não visto no app aberto. O voo com escala não foi testado no MSFS.
+
+## 2026-12-28 - Lista consolidada dos testes no simulador (TESTES-MSFS) (Claude)
+
+- `docs/agents/TESTES-MSFS.md`: lista única do que precisa do MSFS, numerada (A1, C2...) e agrupada por voo, com o critério de cada teste, estado e tabela de resultados. O usuário dita o resultado; o que passa sai do BACKLOG e o que falha vira `B-n`.
+- `TESTES-PENDENTES.md` ficou só com as conferências do app. BACKLOG, passagem, roteiro multipernas, `AGENTS.md` e `CLAUDE.md` atualizados (H-3, H-4 e MP-3 a MP-7 já estavam entregues).
