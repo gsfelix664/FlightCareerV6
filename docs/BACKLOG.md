@@ -13,13 +13,13 @@
 ## Aberto (bugs)
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
-| B-54 | P2 | A6, voo de 28/12 (C152, SBWM) | O pouso final com repique (0,5 s no chão, volta ao ar, pousa e para) conta como TGL: o contador lê a telemetria de 1 s, então um contato curto vira 1,0 s e passa no mínimo de 1 s. Acelerado é pior: a 16x vira 16 s | `TouchAndGoCounter`, `FlightMonitor` (contar pela leitura rápida, em tempo real); `MultiStopTracker` usa a mesma regra no modo toque e arremetida |
 | B-51 | P3 | Limpeza de ICAO, 22/12 | `build_places.py` e `build_routes.py` usam o código do OurAirports sem conferir a posição no simulador: gerar de novo desfaz as correções (ex.: SBPO em vez de SSPB) | `tools/places/`; o `airport_profiles.py` já compara a posição |
 
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |
 |---|---|---|
 | B-52 | Contratos e ALT do HUD usam o altímetro do piloto, com o QNH dele; teto simples com ±100 ft (2026-12-28) | Repetir o A5: ALT do HUD igual ao do painel; o ponto diz "ok" abaixo do teto lido no altímetro |
+| B-54 | Repique no pouso não conta como TGL: a arremetida só vale depois de 10 s no ar (`TouchAndGoCounter`, 2026-12-28) | A6 num contrato de circuito: o HUD conta um por toque, ~10 s depois da decolagem; pouso final com repique não soma |
 | B-53 | Contrato retomado: pontos visitados e escalas concluídas saem do mapa (`ContractMarkerBuilder`, 2026-12-28). Em voo, o HUD ainda não tira o ponto na hora | Abrir o briefing do triângulo em SBWM: sem o ponto de reporte e sem "1 · SBWM" |
 | HANGAR-UX | Tela do Hangar refeita: um veredito por avião, "O que fazer" por prioridade com preço, áreas do avião, revisões sempre visíveis, seguro e custos recolhíveis, só horas do jogo (2026-12-23) | Só o app: `agents/TESTES-PENDENTES.md` § 1 |
 | B-49 | Torque de turboélice comparado em libras-pé com o limite de 100 %: alerta falso desde o táxi, desgaste e bloqueio. As regras usam só `TURB ENG MAX TORQUE PERCENT` (2026-12-21) | King Air ou TBM em voo normal: blackbox sem `turboprop_torque_exceedance`; gravar com o REC e ver se `turb-max-torque-percent` bate com o torque do painel (0 a 100) |
