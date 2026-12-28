@@ -16,10 +16,10 @@ Passo a passo do voo em `ROTEIRO-VOO.md`.
 
 | Nº | St | O que fazer | Passa se | ID |
 |---|---|---|---|---|
-| A1 | ⬜ | Iniciar o voo com um contrato de instrução local (SDCO, SBKP ou SBMT) | O cartão de objetivo abre sozinho sem tirar o foco do MSFS; arrasta, ✕ esconde, 🎯 e Ctrl+Alt+O reabrem sem acionar comando do MSFS | OBJ-CARD-1 |
-| A2 | ⬜ | Olhar o HUD antes de decolar | Linha "CONTRATO" legível, mini-mapa com a área e o ponto de partida, texto "1.500 a 3.000 ft" | 26/11 |
-| A3 | ⬜ | No pátio, ajustar a posição com slew (pouco: menos de 0,54 NM e 100 ft) | O voo não é invalidado | SLEW |
-| A4 | ⬜ | Ficar um tempo em marcha lenta no solo | O app não entende como pausa | — |
+| A1 | ✅ 28/12 | Iniciar o voo com um contrato de instrução local (SDCO, SBKP ou SBMT) | O cartão de objetivo abre sozinho sem tirar o foco do MSFS; arrasta, ✕ esconde, 🎯 e Ctrl+Alt+O reabrem sem acionar comando do MSFS | OBJ-CARD-1 |
+| A2 | ✅ 28/12 | Olhar o HUD antes de decolar | Linha "CONTRATO" legível, mini-mapa com a área e o ponto de partida, texto "1.500 a 3.000 ft" | 26/11 |
+| A3 | ✅ 28/12 | No pátio, ajustar a posição com slew (pouco: menos de 0,54 NM e 100 ft) | O voo não é invalidado | SLEW |
+| A4 | ⬜ | Já com "VOO ATIVO", parar com o freio de estacionamento solto e ficar ~30 s em marcha lenta | O app não entende como pausa | — |
 | A5 | ⬜ | Voar na área abaixo, dentro e acima da faixa | O ponto só conta dentro da área e a no máximo 100 ft da faixa; o item do cartão fica verde | 26/11 |
 | A6 | ⬜ | Fazer os toques e arremetidas, um deles com quique | O HUD conta um por toque; quique na decolagem não conta; pouso que quica e rola conta 1 | TGL |
 | A7 | ⬜ | Usar 4x em parte do voo | O voo não é invalidado; a duração na tela de logs é igual à do logbook | B-10, B-34 |
@@ -128,3 +128,7 @@ Passo a passo em `docs/plans/roteiro-msfs-multipernas.md`. As MP-3 a MP-7 já fo
 ## Resultados
 | Data | Nº | Resultado | O que foi feito |
 |---|---|---|---|
+| 28/12 | A1, A2 | Passou | Informado pelo usuário (C152 PR-SVD, SDCO) |
+| 28/12 | A3 | Passou | REC: slew de 0,01 NM e 1,1 ft no pátio; o voo ativou sem invalidar |
+| 28/12 | A4 | Parcial | REC: em 2,5 min de marcha lenta (0,0625x a 128x) a regra de pausa não dispara em nenhuma leitura. Falta com o voo ativo: antes de soltar o freio o app nem avalia a pausa. O evento nativo de pausa não é gravado no REC |
+| 28/12 | A5 | A confirmar | Usuário informou ok, mas o avião ainda taxiava às 07:28 e não há outro voo gravado no dia |
