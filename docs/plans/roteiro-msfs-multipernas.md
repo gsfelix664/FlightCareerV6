@@ -1,7 +1,7 @@
 # Roteiro de testes no MSFS — multipernas e manifesto (MP-1 a MP-7)
 
 > Para o usuário rodar no PC com MSFS 2024. Cada sessão que entregar uma MP acrescenta o bloco dela aqui.
-> Situação: **MP-1, MP-2, MP-2B, INSTR-DIST e VISUAL-REF prontas**; MP-3 a MP-7 ainda não implementadas.
+> Situação: **todas prontas** (MP-3 a MP-7 desde 2026-12-05). Resultados: `docs/agents/TESTES-MSFS.md` § H.
 > Anote em cada passo **OK / FALHOU + o que viu**. Em falha, mande `logs/app-errors.log` e um print (pasta do app: `src/FlightCareer.UI/bin/Debug/net10.0-windows/`).
 
 ## 0. Preparação (uma vez)

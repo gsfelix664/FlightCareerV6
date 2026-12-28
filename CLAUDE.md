@@ -27,7 +27,7 @@ Existe um piloto de teste automático, sem interface: o console `src/FlightCaree
 - **Regra de código:** o pipeline de voo lê o tempo por `IClock` (`Domain/Utils/Clock.cs`) e o acaso por `IRandomSource`. Nunca `DateTime.Now`/`UtcNow` nem `Stopwatch` direto em código novo do voo: isso quebra o relógio virtual e o determinismo.
 - **Limites atuais:**
   - o voo 1 de 06/12 não tem o fluxo rápido do toque, então os pousos dele caem no cálculo errado do B-7 (BACKLOG);
-  - mutações/caos (H-3) e o gerador de voos sintéticos em lote (H-4) ainda não existem;
+  - mutações/caos (H-3) e o gerador de voos sintéticos em lote (H-4) já existem: comando `fuzz` em `docs/agents/COMANDOS.md`;
   - decisões e pendências: plano § 10.
 
 ## Orquestrando o Gemini (você revisa, ele implementa)

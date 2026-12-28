@@ -1,8 +1,8 @@
-# Testes pendentes (app e MSFS)
+# Testes pendentes (só no app)
 
-Lido sob demanda, só quando houver teste ou voo. **Lista única das conferências**: a passagem de sessão só aponta para cá.
+Lido sob demanda, só quando houver teste. Tudo que precisa do simulador está em `TESTES-MSFS.md`.
 Cada linha traz o ID e o que deve ser visto; o detalhe técnico está na mesma linha do `docs/BACKLOG.md` ("Feito — conferir no voo").
-Conferiu? Apague a linha aqui e no BACKLOG. Deu errado? Abra um `B-n` no BACKLOG. Roteiro de voo pronto: `ROTEIRO-VOO.md`.
+Conferiu? Apague a linha aqui e no BACKLOG. Deu errado? Abra um `B-n` no BACKLOG.
 
 ## 1. Só no app (não precisa do MSFS)
 
@@ -45,51 +45,13 @@ Conferiu? Apague a linha aqui e no BACKLOG. Deu errado? Abra um `B-n` no BACKLOG
 - Layout (18/12): Seleção de Piloto com a lixeira inteira; Novo Piloto com INICIAR CARREIRA visível e lista de dificuldade escura; lista de ordenação do quadro igual a antes.
 - B-43: circuito em menos de 13,5 min sem "Prazo Cumprido" no resumo do XP.
 
-## 2. No MSFS
-
-**Precisa de roteiro próprio**
-- F-3c: C152 com `SimVarProbe circuits --pull 5` (o flap para?) e circuito do pitot; roteiro da pane na linha F-3c do BACKLOG.
-- PESO-DICA-2 (20/12): tabela "COMO DISTRIBUIR O PESO" no briefing com contrato (total, composição, faltam/sobram), abaixo da conferência; some em voo. O envio automático foi recusado pelo usuário (`plans/simconnect-wb-deteccao-aeronave.md`).
-- INSPEÇÃO DE LINHAS (18/12): contrato novo de `inspecao_linhas` com L1..Ln sobre a ferrovia, linha de transmissão ou duto que aparece no cenário, e teto que dê para voar no trecho todo. O "desvio" do HUD é da reta entre os pontos (informativo). Contratos gerados antes seguem com traçado sorteado. Regerar os dados: `tools/places/build_lines.py` (`plans/linhas-reais-osm.md`).
-
-**King Air e outros bimotores ou turboélices**
-- B-49/B-50: King Air sem alerta de torque no táxi e com alerta de trem baixado acima da Vle (detalhe no BACKLOG).
-- B-32: pane no motor 2: cai só o 2; fogo no 2 apaga cortando o combustível do 2; reparo no Hangar libera o 2. Os comandos dos motores 2 a 4 nunca foram vistos agindo no simulador.
-- B-30: ave ou bronzina: só um motor cai no Hangar. B-29: DA62, partida dos dois motores: velas dos motores 1 e 2 com a mesma perda.
-- B-9: turboélice (C208, TBM...) tocando com ~8–10° de inclinação não gera inspeção de ponta de asa.
-
-**Motor, pneus e peças**
-- B-31: peça gasta que quebrar em voo: o alerta fala da própria peça; aviônico ou porta quebrada não derruba o elétrico nem vira trinca.
-- B-27: SR22/Bonanza em voo normal sem inspeção de RPM ou CHT; gravar com o REC para medir `nw-overstress-rate-39` (os degraus vieram só do C152).
-- B-28: pneu que furar ou murchar aparece sozinho como quebrado no Hangar; os outros mantêm a saúde.
-- B-22/B-23: C152, menos de 10 s simulados acima de ~2754 RPM não gera inspeção; pneu abaixo de 10 % fura em poucos pousos.
-- B-14: com tempo bom e mais de 25 °C, motor reduzido em descida sem carb heat não forma gelo no carburador.
-- B-16: comprar um usado e voar; nenhuma peça sobe ao ativar o monitoramento.
-
-**Pouso, posição e combustível**
-- B-6: voo com toque e arremetida: resumo do blackbox e tela de logs com o pouso final; pior toque na dica do cartão TOUCHDOWN.
-- B-11: voo com a leitura rápida parada: a linha `TOQUE_1HZ` do blackbox traz "inclinação X°, nariz Y°" plausíveis.
-- SLEW (18/12): no pátio, antes de decolar e depois de pousar, ajustar a posição com slew (menos de 0,54 NM e 100 ft) sem invalidar; acima disso, fora do aeródromo ou em voo, "VOO INVALIDADO" com o motivo. Evento `SLEW` no blackbox.
-- Com C172 no MSFS e C152 no Hangar, o W&B mostra MTOW 1.670 e nenhum aviso de sobrepeso.
-- B-19: pelo menu do MSFS, abastecer antes de soltar o freio (cancela), numa escala de motor ligado (invalida e cancela) e em voo (invalida e segue); conferir o Hangar = a bordo − não pago.
-- H-4f: numa escala com o monitoramento desligado, chamar o caminhão pelo menu do MSFS; conferir a despesa "Combustível (caminhão do sim)" = galões × preço do dia e a perna seguinte iniciando sem "COMBUSTÍVEL DIVERGENTE".
-- B-33, B-34, B-38 e B-48: ver a coluna "Como conferir" do BACKLOG.
-
-## 3. Itens de 22 a 26/11 (missões e cartão de objetivo)
-- Correções de 26/11 (SDCO), ainda sem confirmação: ponto só marca a ±100 ft da faixa; mini-mapa do HUD com a área antes de iniciar o voo; texto "1.500 a 3.000 ft". Toque e arremetida, contagem de pousos e área de Tatuí conferidos no voo de 26/11.
-- Mapa do quadro de missões: ao selecionar uma instrução local (ou SAR, levantamento, paraquedismo), a área/pontos/faixa aparecem como no briefing e o zoom inclui a área.
-- Cartão de objetivo (OBJ-CARD-1): abre sozinho ao iniciar o voo, sem tirar o foco do MSFS; arrasta; ✕ esconde; 🎯 no HUD e Ctrl+Alt+O reabrem; itens ficam verdes ao cumprir; some ao terminar o voo. Ver se Ctrl+Alt+O colide com algum comando do MSFS.
-- Quadro de linha aérea (hub tier 1–2): destinos que são rota real aparecem com mais frequência e trazem a nota "Rota regular com demanda consolidada.". Se tiver a base do Little Navmap, regerar com `python tools/places/build_routes.py --cache <pasta> --lnm <base>`.
-- Quadro de origem agro/fazenda: nota "Época de plantio/colheita da safra." ou "Entressafra: ..." na descrição de `insumos_agro`, coerente com a data do relógio de carreira (sul: set–dez plantio, jan–abr colheita, mai–ago entressafra).
-- Quadro: linha "Prazo: ..." acima da carga (vermelha em missão médica/urgente; some em voo local) e se o limite bate com o bônus no fim do voo. Linha "Carga: ..." no pré-despacho (âmbar se perigosa), títulos longos de carga, mensagem "Carga Perigosa" ao aceitar `carga_dgr`/`combustivel_tambor` junto com contrato de passageiros.
-- Instrução local saindo de SDCO/SBKP/SBMT com a área real do DECEA (nome no texto, ponto e faixa); coluna `nav-heading-true` e vento no CSV do REC; contrato cumprido passando na faixa; linha "CONTRATO" do HUD (texto, quebra de linha, atualização); distâncias sorteadas do cheque e do paraquedismo.
-- Tipos novos da E2C-2: linha do HUD de cada modo, marcadores no mapa (SAR sem o alvo), conclusão e motivo de falha. Atenção ao teto "acima do solo" em terreno mais alto que a origem (é relativo à elevação da origem).
-- Do teste anterior (C152, SBJS): triângulo VFR com toque e arremetida, escalas com motor ligado, STOL, cheque e translado (fase 2) e o quadro de SDCO/SBTF/PABE × SBFI/SBPS ainda não testados. Pneus caindo 4 % num pouso de 41 fpm com través real: conferir a calibração se repetir.
-- Para STOL, cheque, translado e os tipos da E2C-2 (fase 2–3), o usuário decide se libera a fase no banco; cheque e translado pedem ainda um aeroporto tier 1–3. Falta medir o percentual do destino preferido de saúde com peso 100.
-
-## 4. Testes de 22/11 sem registro de conferência
-Do roteiro `TESTES-PC-2026-11-22.md` (apagado; completo no git). Não se sabe quais já foram vistos.
-- Telas: fase/nível, quadro com "≈ XP" e fases bloqueadas, ícones de peça no Hangar sem %, serviço Normal/Expresso com "Na oficina" (fechando o app no meio), combustível no briefing, mapinha do HUD com a partida, processo encerra ao fechar.
-- Voo normal: "TOQUE" do blackbox × REC, sem combustível cobrado no fim, detalhamento do XP, diário.
-- Abusos: TGL a menos, pouso > 400 fpm, partida com faróis ligados, táxi rápido em curva, frenagem forte, derrapagem, estol, pausa e aceleração de tempo, crash no diário.
-- Fase 2 (fotografia, paraquedistas), panorâmico incompleto, partida de turbina e regras elétricas; locais reais no briefing, área de instrução e Boituva.
+**Itens de 22 a 26/11, sem registro de conferência**
+- Mapa do quadro: ao selecionar instrução local, SAR, levantamento ou paraquedismo, a área, os pontos e a faixa aparecem como no briefing e o zoom inclui a área.
+- Linha aérea (hub tier 1–2): destinos de rota real aparecem mais e trazem "Rota regular com demanda consolidada.". Com a base do Little Navmap, regerar: `python tools/places/build_routes.py --cache <pasta> --lnm <base>` (ver B-51 antes).
+- Origem agro: `insumos_agro` com "Época de plantio/colheita da safra." ou "Entressafra: ...", coerente com o relógio de carreira (sul: set–dez plantio, jan–abr colheita, mai–ago entressafra).
+- Quadro: "Prazo: ..." acima da carga (vermelha em missão médica ou urgente; some em voo local) e igual ao bônus no fim do voo; "Carga: ..." no pré-despacho (âmbar se perigosa); títulos longos; "Carga Perigosa" ao aceitar `carga_dgr` ou `combustivel_tambor` junto com passageiros.
+- Quadros de SDCO, SBTF e PABE comparados com SBFI e SBPS; falta medir o percentual do destino preferido de saúde com peso 100.
+- STOL, cheque, translado e os tipos da E2C-2 são de fase 2 ou 3: o usuário decide se libera a fase no banco; cheque e translado pedem ainda um aeroporto tier 1–3.
+- Telas: fase e nível, quadro com "≈ XP" e fases bloqueadas, ícones de peça no Hangar sem %, serviço Normal/Expresso com "Na oficina" (fechando o app no meio), combustível no briefing.
+- Diálogos: Enter = Sim, Esc = Não. Anual feita libera o NO-GO. "Reparar tudo", áreas Trem e Motor em bimotor, A320 e 747.
+- Mercado, mapa e briefing: filtros JATO e TURBOÉLICE, "Destino final", linha magenta, tracejada não presa.
