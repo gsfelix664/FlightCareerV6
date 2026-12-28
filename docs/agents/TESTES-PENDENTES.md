@@ -41,6 +41,7 @@ Conferiu? Apague a linha aqui e no BACKLOG. Deu errado? Abra um `B-n` no BACKLOG
 - TRANSLADO-ORIGEM (23/12): no Hangar, selecionar um avião não ativo em outro país e clicar em "Translado": a origem é o pátio dele; voar o torna ativo e o imediato não move o piloto. Botão "Tornar ativa" / "✓ Ativa".
 - UI-AVISOS (21/12): descartar contrato pede uma confirmação e mostra aviso no canto que some sozinho; idem Hangar, Mercado e translado.
 - TRANSLADO-BOTOES (23/12): no translado, botões apagados sem destino e acesos com destino válido; as três parcelas da Opção 2 somam o total.
+- TRANSLADO-ALCANCE (28/12): destino distante mostra "Além do alcance" com o número de escalas e os botões seguem acesos; destino perto não mostra nada; a Opção 2 mostra as três linhas finais.
 - Layout (18/12): Seleção de Piloto com a lixeira inteira; Novo Piloto com INICIAR CARREIRA visível e lista de dificuldade escura; lista de ordenação do quadro igual a antes.
 - B-43: circuito em menos de 13,5 min sem "Prazo Cumprido" no resumo do XP.
 
