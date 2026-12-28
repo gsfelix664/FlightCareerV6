@@ -134,3 +134,4 @@ Passo a passo em `docs/plans/roteiro-msfs-multipernas.md`. As MP-3 a MP-7 já fo
 | 28/12 | A5 | A confirmar | Usuário informou ok, mas o avião ainda taxiava às 07:28 e não há outro voo gravado no dia |
 | 28/12 | A4 | Passou | Voo ativo, 58 s parado com o freio solto, ~10 s deles a 16x: a regra de pausa não dispara em nenhuma leitura. No fim do voo, conferir no blackbox "Duração Total" ≈ "Tempo Real" + ~2,5 min |
 | 28/12 | A5 | Falhou (altitude) | "máx. 5.300 ft: acima" com o altímetro em ~5.280 ft. Altitude real no HUD 5.610 ft. Aberto o B-52; repetir depois da correção |
+| 28/12 | A6 | Parcial | Toque e arremetida em SBWM às 07:50 (360 fpm, 1,27 G, 25 s no solo, mínimo 32 kt), sem quique: pela regra conta 1. O contrato do dia (triângulo VFR) não pede TGL, então o HUD não mostra o contador: conferir a contagem num contrato de circuito, e falta o toque com quique |
