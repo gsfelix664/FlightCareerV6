@@ -113,7 +113,15 @@ namespace FlightCareer.Domain.Entities
         // Navegação e Vento (VOO-VENTO-INSTRUCAO) (1 double)
         public double PlaneHeadingTrue;       // PLANE HEADING DEGREES TRUE (degrees)
 
+        // Altímetro do piloto (B-52) (1 double)
+        public double IndicatedAltitude;      // INDICATED ALTITUDE (Feet): com o QNH que o piloto ajustou
+
         // --- PROPRIEDADES CALCULADAS (NÃO AFETAM LAYOUT DO STRUCT) ---
+        /// <summary>
+        /// Altitude que o piloto lê no altímetro: é a que vale para tetos e faixas de contrato (B-52).
+        /// Gravações antigas não têm o campo (0) e usam a altitude real.
+        /// </summary>
+        public double AltimeterAltitude => IndicatedAltitude != 0.0 ? IndicatedAltitude : Altitude;
         public double PlaneLatitude => Latitude;
         public double PlaneLongitude => Longitude;
         public double EngineOilTempF => (EngineOilTemp * 1.8) + 32.0;

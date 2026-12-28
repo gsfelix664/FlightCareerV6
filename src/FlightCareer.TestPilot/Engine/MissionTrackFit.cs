@@ -116,7 +116,7 @@ namespace FlightCareer.TestPilot.Engine
                 for (int i = 0; i < track.Count; i++)
                 {
                     var tel = track[i];
-                    tracker.Update(tel.Latitude, tel.Longitude, tel.Altitude);
+                    tracker.Update(tel.Latitude, tel.Longitude, tel.AltimeterAltitude);
                 }
 
                 var missing = wpList

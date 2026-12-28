@@ -28,6 +28,23 @@ namespace FlightCareer.Tests.Sensors
             Assert.Equal(doubleFields, datums.Length);
         }
 
+        // Voo de 28/12 (B-52): 5.610 ft reais com o altímetro em 5.280 ft
+        [Theory]
+        [InlineData(5610.0, 5280.0, 5280.0)]
+        [InlineData(5610.0, 0.0, 5610.0)] // gravação antiga, sem o campo
+        [InlineData(20.0, -35.0, -35.0)]
+        public void AltimeterAltitude_UsaAltimetroDoPiloto(double real, double indicated, double expected)
+            => Assert.Equal(expected, new SimTelemetry { Altitude = real, IndicatedAltitude = indicated }.AltimeterAltitude);
+
+        [Fact]
+        public void IndicatedAltitude_EhOUltimoCampoEOUltimoDatum()
+        {
+            Assert.Equal("INDICATED ALTITUDE", ReadAircraftDataDatums()[^1]);
+            Assert.Equal(nameof(SimTelemetry.IndicatedAltitude),
+                typeof(SimTelemetry).GetFields(BindingFlags.Public | BindingFlags.Instance)
+                    .OrderBy(f => f.MetadataToken).Last().Name);
+        }
+
         [Fact]
         public void FailureState_DatumCount_MatchesSimFailureStateFields()
         {

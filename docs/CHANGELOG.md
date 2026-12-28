@@ -4699,3 +4699,11 @@
 
 - `docs/agents/TESTES-MSFS.md`: lista única do que precisa do MSFS, numerada (A1, C2...) e agrupada por voo, com o critério de cada teste, estado e tabela de resultados. O usuário dita o resultado; o que passa sai do BACKLOG e o que falha vira `B-n`.
 - `TESTES-PENDENTES.md` ficou só com as conferências do app. BACKLOG, passagem, roteiro multipernas, `AGENTS.md` e `CLAUDE.md` atualizados (H-3, H-4 e MP-3 a MP-7 já estavam entregues).
+
+## 2026-12-28 - Contratos seguem o altímetro do piloto (B-52) (Claude)
+
+- Defeito (voo de 28/12, C152 em SDCO): o contrato dizia "acima" de 5.300 ft com o altímetro em ~5.280 ft, porque comparava a altitude real (`PLANE ALTITUDE`, 5.610 ft). Parte era QNH, parte ar quente.
+- `SimTelemetry.IndicatedAltitude` (`INDICATED ALTITUDE`, último campo do struct e do `AddToDef`) e `AltimeterAltitude`, usada em sobrevoo, levantamento, paraquedismo, voo de teste, translado restrito, trabalho aéreo e no ALT do HUD. Decisão do usuário: vale o altímetro dele, mesmo com o QNH errado. STOL, slew, toque, blackbox e desgaste seguem na altitude real.
+- `OverflyTracker`: ponto só com teto ganhou a tolerância de 100 ft que a faixa já tinha.
+- REC: `inst-indicated-altitude` e `inst-kohlsman-setting-hg`. Piloto de teste: rota e mutações usam a mesma altitude; gravação antiga sem o campo cai na real.
+- Arquivos quentes tocados: `SimTelemetry.cs`, `SimConnectService.cs`, `FlightMonitor.cs`. Não testado no MSFS: repetir o A5 de `TESTES-MSFS.md`.

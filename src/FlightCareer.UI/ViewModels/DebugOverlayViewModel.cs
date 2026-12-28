@@ -427,7 +427,7 @@ namespace FlightCareer.UI.ViewModels
                 HasContractProgress = ContractItems.Count > 0 || ContractProgressText.Length > 0;
 
                 // Velocidades e Altitude
-                Altitude = Math.Round(data.Altitude, 0);
+                Altitude = Math.Round(data.AltimeterAltitude, 0); // igual ao altímetro e aos contratos (B-52)
                 GroundSpeed = Math.Round(data.GroundSpeed, 1);
                 Airspeed = Math.Round(data.Airspeed, 1);
                 VerticalSpeed = Math.Round(data.VerticalSpeed, 0); // SimConnect já fornece em ft/min

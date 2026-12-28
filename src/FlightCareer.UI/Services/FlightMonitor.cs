@@ -1377,7 +1377,7 @@ namespace FlightCareer.UI.Services
 
             if (_overflyTracker.HasWaypoints)
             {
-                _overflyTracker.Update(data.Latitude, data.Longitude, data.Altitude);
+                _overflyTracker.Update(data.Latitude, data.Longitude, data.AltimeterAltitude);
             }
 
             // --- MONITORAMENTO DE INTEGRIDADE: SLEW E CONGELAMENTOS ---
@@ -1537,12 +1537,12 @@ namespace FlightCareer.UI.Services
 
             if (_surveyTracker.HasActiveContract)
             {
-                _surveyTracker.Update(data.Latitude, data.Longitude, data.Altitude, data.Airspeed, data.PlaneHeading);
+                _surveyTracker.Update(data.Latitude, data.Longitude, data.AltimeterAltitude, data.Airspeed, data.PlaneHeading);
             }
             if (_skydiveTracker.HasActiveContract)
             {
                 double chtCooling = _parts.LatestChtCoolingRate;
-                _skydiveTracker.Update(data.Latitude, data.Longitude, data.Altitude, data.Airspeed, chtCooling, simDt);
+                _skydiveTracker.Update(data.Latitude, data.Longitude, data.AltimeterAltitude, data.Airspeed, chtCooling, simDt);
             }
             // Rastreadores da E2C-1: mesmo simDt do tempo de voo (respeita a pausa e o sim rate)
             foreach (var tracker in _multiStopTrackers.Values)
@@ -1554,19 +1554,20 @@ namespace FlightCareer.UI.Services
             }
             if (_stolTracker.HasActiveContract)
             {
+                // Altura sobre a pista: altitude real, não a do altímetro
                 _stolTracker.Update(data.IsOnGround, data.Latitude, data.Longitude, data.Altitude, data.GroundSpeed, data.VerticalSpeed, data.CrosswindComponentKnots, simDt);
             }
             if (_checkFlightTracker.HasActiveContract)
             {
-                _checkFlightTracker.Update(data.IsOnGround, data.Altitude, data.PlaneHeading, data.EngineRPM, data.MaxRPM, data.EngineN1, data.EngineType, simDt);
+                _checkFlightTracker.Update(data.IsOnGround, data.AltimeterAltitude, data.PlaneHeading, data.EngineRPM, data.MaxRPM, data.EngineN1, data.EngineType, simDt);
             }
             if (_ferryMonitor.HasActiveContract)
             {
-                _ferryMonitor.Update(data.IsOnGround, data.Altitude, data.FlapsPercent, simDt);
+                _ferryMonitor.Update(data.IsOnGround, data.AltimeterAltitude, data.FlapsPercent, simDt);
             }
             if (_aerialWorkTracker.HasActiveContract)
             {
-                _aerialWorkTracker.Update(data.IsOnGround, data.Latitude, data.Longitude, data.Altitude, data.Airspeed, simDt);
+                _aerialWorkTracker.Update(data.IsOnGround, data.Latitude, data.Longitude, data.AltimeterAltitude, data.Airspeed, simDt);
             }
 
             ContractObjectiveLines = ContractProgressFormatter.BuildLines(
