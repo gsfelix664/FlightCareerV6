@@ -15,15 +15,15 @@
 - **Estados das peças** (ROTULO-DESGASTE): Ótima, Normal, Atenção, Crítica e Quebrada no Hangar e no HUD; o Mercado segue com "Bom"/"Íntegro".
 - **Anual cobre o óleo** (ANUAL-COBRE-OLEO): com a anual em "O que fazer", o óleo só aparece por prazo. Não visto no app aberto.
 - **Translado pelo Hangar** (TRANSLADO-ORIGEM): sai do pátio do avião selecionado; botão "Tornar ativa". Não visto no app aberto.
-- **Tela de translado** (TRANSLADO-BOTOES): botões acesos quando liberados e combustível com a margem. Não visto no app aberto.
-- **Alcance no translado** (TRANSLADO-ALCANCE, 28/12): aviso com o mínimo de escalas; janela mais alta. Não visto no app aberto.
-- Bugs abertos: B-52 (P2, altitude dos contratos) e B-51 (P3). Testes no MSFS em andamento desde 28/12: A1 a A4 ok.
+- **Tela de translado** (TRANSLADO-BOTOES, TRANSLADO-ALCANCE): botões acesos quando liberados, combustível com a margem, aviso com o mínimo de escalas. Não visto no app aberto.
+- **Altímetro nos contratos** (B-52) e **mapa sem o que já foi cumprido** (B-53): corrigidos em 28/12, falta conferir (repetir o A5).
+- Bugs abertos: B-54 (P2, repique conta TGL) e B-51 (P3). Testes no MSFS em andamento desde 28/12: A1 a A4, A7 e A10 ok.
 - Testes: 2474 + 214 do piloto de teste (28/12). Nada disso foi testado no MSFS.
 
 ## Próxima tarefa
 1. **Usuário, no app:** abrir o Hangar e o Mercado e conferir as telas novas (`TESTES-PENDENTES.md` § 1).
 2. **Usuário, no MSFS:** seguir `TESTES-MSFS.md` e ditar os resultados ("A5 ok"). O Claude marca lá, abre `B-n` para as falhas e apaga do BACKLOG o que passou.
-3. **Corrigir o B-52** (altitude pelo altímetro nos contratos). Outra falha P1 passa na frente. Sem falha, à escolha do usuário (depois do B-52): etapa 2 do mercado (demanda por categoria, `plans/mercado-vivo.md`), B-51, panes dos outros circuitos (resto da F-3), F-5, F-6 ou F-11.
+3. **Corrigir o B-54** (repique contado como TGL). Outra falha P1 passa na frente. Sem falha, à escolha do usuário (depois do B-54): etapa 2 do mercado (demanda por categoria, `plans/mercado-vivo.md`), B-51, panes dos outros circuitos (resto da F-3), F-5, F-6 ou F-11.
 
 ## Decisões abertas (usuário)
 - Confirmar estimativas: anos de produção (`aircraft_valuation.json` › `productionYears`), disjuntores (`component_catalog.json` › `circuitBreakers`) e F-3c (reparo US$ 300, peso 60, dano de 20 %).

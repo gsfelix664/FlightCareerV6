@@ -21,11 +21,11 @@ Passo a passo do voo em `ROTEIRO-VOO.md`.
 | A3 | ✅ 28/12 | No pátio, ajustar a posição com slew (pouco: menos de 0,54 NM e 100 ft) | O voo não é invalidado | SLEW |
 | A4 | ✅ 28/12 | Já com "VOO ATIVO", parar com o freio de estacionamento solto e ficar ~30 s em marcha lenta | O app não entende como pausa | — |
 | A5 | ❌ B-52 | Voar na área abaixo, dentro e acima da faixa | O ponto só conta dentro da área e a no máximo 100 ft da faixa; o item do cartão fica verde | 26/11 |
-| A6 | ⬜ | Fazer os toques e arremetidas, um deles com quique | O HUD conta um por toque; quique na decolagem não conta; pouso que quica e rola conta 1 | TGL |
-| A7 | ⬜ | Usar 4x em parte do voo | O voo não é invalidado; a duração na tela de logs é igual à do logbook | B-10, B-34 |
+| A6 | ❌ B-54 | Fazer os toques e arremetidas, um deles com quique | O HUD conta um por toque; quique na decolagem não conta; pouso que quica e rola conta 1 | TGL |
+| A7 | ✅ | Usar 4x em parte do voo | O voo não é invalidado; a duração na tela de logs é igual à do logbook | B-10, B-34 |
 | A8 | ⬜ | Descida com motor reduzido, sem carb heat, tempo bom e mais de 25 °C | Não forma gelo no carburador | B-14 |
 | A9 | ⬜ | C152: passar de ~2.754 RPM por menos de 10 s (em 1x) | Sem inspeção de excesso de RPM | B-22 |
-| A10 | ⬜ | Flare normal, nariz a 10–12° | Sem "Inspecionar cauda" | B-1 |
+| A10 | ✅ | Flare normal, nariz a 10–12° | Sem "Inspecionar cauda" | B-1 |
 | A11 | ⬜ | Tocar com 8–10° de inclinação | Sem "Inspeção da ponta da asa" | B-8 |
 | A12 | ⬜ | Pouso suave com freio leve | Sem evento de derrapagem | B-2 |
 | A13 | ⬜ | Um toque de ~300 fpm e um pouso final suave | O de 300 fpm não diz "manteiga"; resumo e tela de logs mostram o pouso final, e o pior toque na dica do cartão TOUCHDOWN | B-38, B-6 |
@@ -136,3 +136,8 @@ Passo a passo em `docs/plans/roteiro-msfs-multipernas.md`. As MP-3 a MP-7 já fo
 | 28/12 | A5 | Falhou (altitude) | "máx. 5.300 ft: acima" com o altímetro em ~5.280 ft. Altitude real no HUD 5.610 ft. Aberto o B-52; repetir depois da correção |
 | 28/12 | A6 | Parcial | Toque e arremetida em SBWM às 07:50 (360 fpm, 1,27 G, 25 s no solo, mínimo 32 kt), sem quique: pela regra conta 1. O contrato do dia (triângulo VFR) não pede TGL, então o HUD não mostra o contador: conferir a contagem num contrato de circuito, e falta o toque com quique |
 | 28/12 | A6 | Quique ok na regra; falta o HUD | SBWM às 07:55: tocou (207 fpm), rolou ~3 s, voltou ao ar por ~7 s, tocou de novo (408 fpm, ~1,5 s) e arremeteu. A regra repetida sobre as leituras de 1 s do REC conta 1 pelo conjunto (total 2 no voo). Falta ver o número no HUD (contrato de circuito) e um quique na decolagem. A inspeção de trem por toque de lado no 2º toque é coerente: deriva de ~8,5° a 47 kt |
+| 28/12 | A6 | Falhou (repique) | Pouso final em SBWM às 07:57: contato de 0,5 s, repique e rolagem até parar. A regra repetida sobre o REC conta mais um TGL (3 no voo; o certo é 2). Aberto o B-54 |
+| 28/12 | A7 | Passou | 2x a 16x no ar, voo não invalidado; blackbox 67,0 min = diário 1,116 h. Bate com o REC descontando as pausas do piloto |
+| 28/12 | A4 | Confirmado | Duração do blackbox coerente com o tempo simulado: o aviso "conferir no fim" está resolvido |
+| 28/12 | A10 | Passou | Flare de 11–13°, toque com 10,4°: sem inspeção de cauda |
+| 28/12 | — | Falhou (mapa) | Contrato retomado em SBWM: o ponto de reporte já cumprido continuou no mapa. Aberto o B-53. Escala 1/2, ponto e combustível (7,7 gal) foram gravados certo |
