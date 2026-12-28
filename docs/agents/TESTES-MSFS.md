@@ -20,7 +20,7 @@ Passo a passo do voo em `ROTEIRO-VOO.md`.
 | A2 | ✅ 28/12 | Olhar o HUD antes de decolar | Linha "CONTRATO" legível, mini-mapa com a área e o ponto de partida, texto "1.500 a 3.000 ft" | 26/11 |
 | A3 | ✅ 28/12 | No pátio, ajustar a posição com slew (pouco: menos de 0,54 NM e 100 ft) | O voo não é invalidado | SLEW |
 | A4 | ✅ 28/12 | Já com "VOO ATIVO", parar com o freio de estacionamento solto e ficar ~30 s em marcha lenta | O app não entende como pausa | — |
-| A5 | ⬜ | Voar na área abaixo, dentro e acima da faixa | O ponto só conta dentro da área e a no máximo 100 ft da faixa; o item do cartão fica verde | 26/11 |
+| A5 | ❌ B-52 | Voar na área abaixo, dentro e acima da faixa | O ponto só conta dentro da área e a no máximo 100 ft da faixa; o item do cartão fica verde | 26/11 |
 | A6 | ⬜ | Fazer os toques e arremetidas, um deles com quique | O HUD conta um por toque; quique na decolagem não conta; pouso que quica e rola conta 1 | TGL |
 | A7 | ⬜ | Usar 4x em parte do voo | O voo não é invalidado; a duração na tela de logs é igual à do logbook | B-10, B-34 |
 | A8 | ⬜ | Descida com motor reduzido, sem carb heat, tempo bom e mais de 25 °C | Não forma gelo no carburador | B-14 |
@@ -133,3 +133,4 @@ Passo a passo em `docs/plans/roteiro-msfs-multipernas.md`. As MP-3 a MP-7 já fo
 | 28/12 | A4 | Parcial | REC: em 2,5 min de marcha lenta (0,0625x a 128x) a regra de pausa não dispara em nenhuma leitura. Falta com o voo ativo: antes de soltar o freio o app nem avalia a pausa. O evento nativo de pausa não é gravado no REC |
 | 28/12 | A5 | A confirmar | Usuário informou ok, mas o avião ainda taxiava às 07:28 e não há outro voo gravado no dia |
 | 28/12 | A4 | Passou | Voo ativo, 58 s parado com o freio solto, ~10 s deles a 16x: a regra de pausa não dispara em nenhuma leitura. No fim do voo, conferir no blackbox "Duração Total" ≈ "Tempo Real" + ~2,5 min |
+| 28/12 | A5 | Falhou (altitude) | "máx. 5.300 ft: acima" com o altímetro em ~5.280 ft. Altitude real no HUD 5.610 ft. Aberto o B-52; repetir depois da correção |
