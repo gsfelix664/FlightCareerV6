@@ -4707,3 +4707,12 @@
 - `OverflyTracker`: ponto só com teto ganhou a tolerância de 100 ft que a faixa já tinha.
 - REC: `inst-indicated-altitude` e `inst-kohlsman-setting-hg`. Piloto de teste: rota e mutações usam a mesma altitude; gravação antiga sem o campo cai na real.
 - Arquivos quentes tocados: `SimTelemetry.cs`, `SimConnectService.cs`, `FlightMonitor.cs`. Não testado no MSFS: repetir o A5 de `TESTES-MSFS.md`.
+
+## 2026-12-28 - Mapa tira o que o contrato já cumpriu (B-53) (Claude)
+
+- `ContractMarkerBuilder` lê o progresso gravado (`ProgressData`): ao retomar o contrato em outro voo, saem do mapa os pontos visitados e as escalas concluídas, e a linha segue da origem atual para a próxima escala. Ponto de reporte perdido continua marcado. Durante o voo, o mapa do HUD só atualiza no próximo voo (o progresso é gravado no encerramento). Não testado no app.
+
+## 2026-12-28 - Repique no pouso não conta como TGL (B-54) (Claude)
+
+- `TouchAndGoCounter`: a arremetida só vale depois de 10 s simulados no ar (`MinClimbAwaySeconds`). Voltar ao chão antes disso é o mesmo pouso, com a rolagem contada do primeiro contato. Antes, um contato de 0,5 s lido a 1 Hz virava 1 s e contava. O número no HUD passa a subir ~10 s depois da decolagem.
+- Teste com a sequência do voo de 28/12 em SBWM (contava 3, agora 2). Não testado no MSFS.

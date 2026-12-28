@@ -137,7 +137,10 @@ namespace FlightCareer.Tests.Missions
             counter.Update(isOnGround: true, groundSpeedKt: 40.0, simSeconds: 102.0);
             counter.Update(isOnGround: true, groundSpeedKt: 50.0, simSeconds: 104.0);
             counter.Update(isOnGround: false, groundSpeedKt: 60.0, simSeconds: 105.0);
+            counter.Update(isOnGround: false, groundSpeedKt: 65.0, simSeconds: 114.0);
+            Assert.Equal(0, counter.Count); // ainda pode ser repique
 
+            counter.Update(isOnGround: false, groundSpeedKt: 65.0, simSeconds: 115.0);
             Assert.Equal(1, counter.Count);
         }
 
@@ -160,6 +163,7 @@ namespace FlightCareer.Tests.Missions
             counter.Update(isOnGround: true, groundSpeedKt: 55.0, simSeconds: 300.0);
             counter.Update(isOnGround: true, groundSpeedKt: 45.0, simSeconds: 303.0);
             counter.Update(isOnGround: false, groundSpeedKt: 60.0, simSeconds: 306.0);
+            counter.Update(isOnGround: false, groundSpeedKt: 65.0, simSeconds: 320.0);
             Assert.Equal(1, counter.Count);
         }
 
@@ -199,7 +203,44 @@ namespace FlightCareer.Tests.Missions
             counter.Update(isOnGround: true, groundSpeedKt: 55.0, simSeconds: 302.0);
             counter.Update(isOnGround: true, groundSpeedKt: 45.0, simSeconds: 305.0);
             counter.Update(isOnGround: false, groundSpeedKt: 60.0, simSeconds: 308.0);
+            counter.Update(isOnGround: false, groundSpeedKt: 65.0, simSeconds: 320.0);
             Assert.Equal(1, counter.Count);
+        }
+
+        [Fact]
+        public void TouchAndGoCounter_VooSbwm20261228_RepiqueNoPousoFinal_NaoConta()
+        {
+            // Sequência real do REC de 28/12 (C152, SBWM) a 1 Hz: um TGL limpo, um pouso que quica e arremete
+            // e o pouso final com repique de 0,5 s (B-54: o app contava 3).
+            var counter = new TouchAndGoCounter();
+            counter.Reset(initialIsOnGround: true);
+            double t = 0;
+            void Feed(bool ground, double gs, int seconds)
+            {
+                for (int i = 0; i < seconds; i++) counter.Update(ground, gs, t++);
+            }
+
+            Feed(true, 50, 20);
+            Feed(false, 90, 600);
+            Feed(true, 37, 25);   // TGL limpo
+            Feed(false, 60, 211);
+            Assert.Equal(1, counter.Count);
+
+            Feed(true, 49, 3);    // quica
+            Feed(false, 45, 7);
+            Feed(true, 47, 2);    // segundo contato e arremetida
+            Feed(false, 60, 97);
+            Assert.Equal(2, counter.Count);
+
+            Feed(true, 72, 1);    // 0,5 s no chão, lido como 1 s
+            Feed(false, 66, 4);
+            Feed(true, 40, 20);   // rola até parar
+            Feed(true, 0, 60);
+            Assert.Equal(2, counter.Count);
+
+            Feed(true, 50, 20);   // decola de novo depois da parada completa
+            Feed(false, 70, 60);
+            Assert.Equal(2, counter.Count);
         }
 
         [Fact]

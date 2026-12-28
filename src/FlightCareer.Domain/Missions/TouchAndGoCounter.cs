@@ -10,6 +10,8 @@ namespace FlightCareer.Domain.Missions
     /// <see cref="MinAirborneSeconds"/> de tempo simulado): o "quique" logo após a
     /// decolagem (sai do chão, toca de novo e decola) não é TGL.
     /// A decolagem inicial do voo é ignorada.
+    /// O TGL só é confirmado depois de <see cref="MinClimbAwaySeconds"/> no ar: voltar ao chão antes disso é repique
+    /// do mesmo pouso (B-54), mesmo quando a leitura de 1 s faz o contato parecer uma rolagem.
     /// </summary>
     public sealed class TouchAndGoCounter
     {
@@ -19,6 +21,8 @@ namespace FlightCareer.Domain.Missions
         /// <summary>Tempo mínimo no ar (simulado) antes do toque para que ele possa virar TGL.
         /// Um circuito de tráfego leva minutos; o quique na decolagem, poucos segundos.</summary>
         public const double MinAirborneSeconds = 30.0;
+        /// <summary>Tempo no ar (simulado) depois do toque para a arremetida valer.</summary>
+        public const double MinClimbAwaySeconds = 10.0;
 
         private int _count;
         private bool _wasOnGround;
@@ -30,6 +34,8 @@ namespace FlightCareer.Domain.Missions
         // Houve voo de verdade antes deste toque. Um quique (< 1 s no solo) não apaga:
         // o pouso que quica e depois rola continua valendo como TGL.
         private bool _circuitFlown;
+        // Toque válido que já saiu do chão, à espera de confirmar que não foi repique
+        private bool _pendingTouchAndGo;
 
         public int Count => _count;
 
@@ -53,11 +59,26 @@ namespace FlightCareer.Domain.Missions
             _fullStopOccurred = false;
             // Começou no ar: não se sabe há quanto tempo voa; o primeiro toque pode ser TGL.
             _circuitFlown = !initialIsOnGround;
+            _pendingTouchAndGo = false;
         }
 
         public void Update(bool isOnGround, double groundSpeedKt, double simSeconds)
         {
-            if (!_wasOnGround && isOnGround)
+            if (_pendingTouchAndGo && simSeconds - _liftoffSimTime >= MinClimbAwaySeconds)
+            {
+                _count++;
+                _pendingTouchAndGo = false;
+            }
+
+            if (!_wasOnGround && isOnGround && _pendingTouchAndGo)
+            {
+                // Voltou ao chão logo depois: continua sendo o mesmo pouso, com a rolagem contada do primeiro contato
+                _pendingTouchAndGo = false;
+                _circuitFlown = true;
+                _maxGsDuringRoll = Math.Max(_maxGsDuringRoll, groundSpeedKt);
+                _fullStopOccurred |= groundSpeedKt < FullStopSpeedThresholdKt;
+            }
+            else if (!_wasOnGround && isOnGround)
             {
                 // Transição AR -> SOLO (toque na pista)
                 if (_hasTakenOffOnce && simSeconds - _liftoffSimTime >= MinAirborneSeconds)
@@ -95,7 +116,7 @@ namespace FlightCareer.Domain.Missions
                     bool isBounce = rollDuration < MinRollDurationSeconds;
                     if (_circuitFlown && IsValidTouchAndGo(rollDuration, _maxGsDuringRoll, _fullStopOccurred))
                     {
-                        _count++;
+                        _pendingTouchAndGo = true;
                     }
                     // Quique mantém o circuito pendente; qualquer rolagem real o consome.
                     if (!isBounce)
