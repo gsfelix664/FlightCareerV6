@@ -17,14 +17,14 @@ namespace FlightCareer.UI.ViewModels
         [ObservableProperty] private bool _isCurrent;
         [ObservableProperty] private bool _isSelected;
 
-        public InsurancePlanOptionViewModel(InsurancePlan plan, double monthlyPrice, bool isCurrent, bool isSelected)
+        public InsurancePlanOptionViewModel(InsurancePlan plan, double monthlyPrice, bool isCurrent, bool isSelected, double deductibleRate)
         {
             Id = plan.Id;
             Name = plan.Name;
             Badge = plan.Badge;
             Description = plan.Description;
             CoverageText = plan.HullCoverage > 0
-                ? $"{plan.HullCoverage * 100:0} % do casco · franquia {plan.DeductibleRate * 100:0} %"
+                ? $"{plan.HullCoverage * 100:0} % do casco · franquia {deductibleRate * 100:0} %"
                 : "Sem casco";
             MonthlyPrice = monthlyPrice;
             _isCurrent = isCurrent;

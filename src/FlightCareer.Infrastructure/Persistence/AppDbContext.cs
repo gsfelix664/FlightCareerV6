@@ -459,6 +459,7 @@ namespace FlightCareer.Infrastructure.Persistence
                 "ALTER TABLE PilotAircrafts ADD COLUMN PurchasePricePaid REAL NULL;",
                 "UPDATE PilotAircrafts SET PurchasePricePaid = COALESCE((SELECT t.Amount FROM FinancialTransactions t WHERE upper(t.PilotId)=upper(PilotAircrafts.PilotId) AND t.Category='Aeronave' AND t.Type=1 AND abs(julianday(t.Date)-julianday(PilotAircrafts.PurchaseDate))*86400 < 5 LIMIT 1), 0) WHERE PurchasePricePaid IS NULL;",
                 "ALTER TABLE PilotAircrafts ADD COLUMN LossHullValue REAL NULL;",
+                "ALTER TABLE PilotAircrafts ADD COLUMN LossPriorAccidents INTEGER NULL;",
                 "ALTER TABLE Flights ADD COLUMN IsTotalLoss INTEGER NULL;",
                 "UPDATE Flights SET IsTotalLoss = CASE WHEN Revenue = 0 AND XP = 0 THEN 1 ELSE 0 END WHERE IsTotalLoss IS NULL;"
             };

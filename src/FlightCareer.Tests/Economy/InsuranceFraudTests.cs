@@ -320,8 +320,8 @@ namespace FlightCareer.Tests.Economy
             Assert.Equal(Math.Round(basePremium * 4.0, 2), InsurancePolicy.MonthlyPremium(rules, "standard", "B", 400_000.0, recentLosses: 10));
 
             Assert.Equal(string.Empty, AccidentHistory.FormatSurchargeText(rules, 0));
-            Assert.Equal("Histórico: 1 acidente nas últimas 100 h voadas (+50 % no prêmio)", AccidentHistory.FormatSurchargeText(rules, 1));
-            Assert.Equal("Histórico: 2 acidentes nas últimas 100 h voadas (+100 % no prêmio)", AccidentHistory.FormatSurchargeText(rules, 2));
+            Assert.Equal("Histórico: 1 acidente nas últimas 100 h voadas (+50 % no prêmio, +10 pontos na franquia)", AccidentHistory.FormatSurchargeText(rules, 1));
+            Assert.Equal("Histórico: 2 acidentes nas últimas 100 h voadas (+100 % no prêmio, +20 pontos na franquia)", AccidentHistory.FormatSurchargeText(rules, 2));
 
             // JSON antigo sem os novos campos usa padrão do fallback
             var legacyRules = InsuranceRules.LoadFromJson("{\"termDays\":30,\"hullMinMonthly\":50,\"retaMonthlyDefault\":55}");
@@ -448,6 +448,33 @@ namespace FlightCareer.Tests.Economy
         }
 
         [Fact]
+        public void Deductible_ComAcidentes_SobeDezPontosAteCinquenta()
+        {
+            var rules = InsuranceRules.LoadDefault();
+            Assert.Equal(2_000.0, InsurancePolicy.Deductible(rules, "total", 100_000.0));
+            Assert.Equal(12_000.0, InsurancePolicy.Deductible(rules, "total", 100_000.0, 1));
+            Assert.Equal(25_000.0, InsurancePolicy.Deductible(rules, "standard", 100_000.0, 2));
+            Assert.Equal(52_000.0, InsurancePolicy.Deductible(rules, "total", 100_000.0, 20));
+            Assert.Equal(0.0, InsurancePolicy.Deductible(rules, "basic", 100_000.0, 3));
+
+            var extrema = rules with { AccidentDeductibleMax = 5.0 };
+            Assert.Equal(InsurancePolicy.Payout(extrema, "total", 100_000.0), InsurancePolicy.Deductible(extrema, "total", 100_000.0, 50));
+        }
+
+        [Fact]
+        public void PriorLosses_NaoContaAPropriaQuedaEUsaValorGravado()
+        {
+            var inteiro = new PilotAircraft { EngineCondition = 80, AirframeCondition = 80 };
+            var semRegistro = new PilotAircraft { EngineCondition = 0, AirframeCondition = 0 };
+            var gravado = new PilotAircraft { EngineCondition = 0, AirframeCondition = 0, LossHullValue = 1000, LossPriorAccidents = 3 };
+
+            Assert.Equal(2, AccidentHistory.PriorLosses(inteiro, 2));
+            Assert.Equal(0, AccidentHistory.PriorLosses(semRegistro, 1));
+            Assert.Equal(1, AccidentHistory.PriorLosses(semRegistro, 2));
+            Assert.Equal(3, AccidentHistory.PriorLosses(gravado, 0));
+        }
+
+        [Fact]
         public async Task ProcessTotalLossAsync_MarcaVooERemoveAnuncioAtivo()
         {
             var connection = new SqliteConnection("Data Source=:memory:");
@@ -483,6 +510,7 @@ namespace FlightCareer.Tests.Economy
                         BaseMarketValue = 80_000,
                         OriginalAskingPrice = 80_000
                     });
+                    db.Flights.Add(new Flight { Id = Guid.NewGuid(), PilotId = pilotId, Date = DateTime.Now.AddDays(-3), DurationHours = 1, IsTotalLoss = true });
                     await db.SaveChangesAsync();
                 }
 
@@ -494,7 +522,9 @@ namespace FlightCareer.Tests.Economy
 
                 await using (var check = new AppDbContext(options))
                 {
-                    var flight = await check.Flights.SingleAsync(f => f.PilotId == pilotId);
+                    var flight = await check.Flights.SingleAsync(f => f.PilotId == pilotId && f.DestinationICAO == "SBJD");
+                    var lost = await check.PilotAircrafts.SingleAsync(a => a.Id == aircraftId);
+                    Assert.Equal(1, lost.LossPriorAccidents); // só o acidente anterior, não o deste voo
                     Assert.True(flight.IsTotalLoss);
                     Assert.Equal(0, flight.Revenue);
                     Assert.Equal(0, flight.XP);
@@ -589,6 +619,7 @@ namespace FlightCareer.Tests.Economy
                 {
                     var ac = await check.PilotAircrafts.SingleAsync(a => a.Id == aircraftId);
                     Assert.Equal(expectedHull, ac.LossHullValue);
+                    Assert.Equal(0, ac.LossPriorAccidents);
                     Assert.Equal(0, ac.EngineCondition);
                     Assert.Equal(0, ac.AirframeCondition);
 

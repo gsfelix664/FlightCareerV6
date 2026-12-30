@@ -41,6 +41,17 @@ namespace FlightCareer.Domain.Economy
             return count;
         }
 
+        /// <summary>
+        /// Acidentes que contam na franquia deste avião. Depois da perda total vale o número gravado na queda
+        /// (adiar o acionamento não limpa o histórico); sem registro, desconta a própria queda da contagem.
+        /// </summary>
+        public static int PriorLosses(PilotAircraft? aircraft, int recentLosses)
+        {
+            int recent = Math.Max(0, recentLosses);
+            if (!InsuredHull.IsDestroyed(aircraft)) return recent;
+            return Math.Max(0, aircraft!.LossPriorAccidents ?? recent - 1);
+        }
+
         public static string FormatSurchargeText(InsuranceRules rules, int recentLosses)
         {
             if (recentLosses <= 0) return string.Empty;
@@ -49,8 +60,10 @@ namespace FlightCareer.Domain.Economy
             if (mult <= 1.0) return string.Empty;
 
             int pct = (int)Math.Round((mult - 1.0) * 100.0);
+            int points = (int)Math.Round(InsurancePolicy.AccidentDeductibleExtra(rules, recentLosses) * 100.0);
+            string deductible = points > 0 ? $", +{points} pontos na franquia" : string.Empty;
             string noun = recentLosses == 1 ? "acidente" : "acidentes";
-            return $"Histórico: {recentLosses} {noun} nas últimas {rules.AccidentWindowFlightHours:0.##} h voadas (+{pct} % no prêmio)";
+            return $"Histórico: {recentLosses} {noun} nas últimas {rules.AccidentWindowFlightHours:0.##} h voadas (+{pct} % no prêmio{deductible})";
         }
     }
 }

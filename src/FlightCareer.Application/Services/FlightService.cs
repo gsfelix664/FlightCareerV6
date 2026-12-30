@@ -192,6 +192,7 @@ namespace FlightCareer.Application.Services
                 {
                     // CASO DE CRASH NO POUSO (Impacto violento >= 900 FPM com colapso de trem/célula)
                     aircraft.LossHullValue ??= preFlightHullValue;
+                    aircraft.LossPriorAccidents ??= await CountRecentLossesAsync(pilot.Id);
                     aircraft.EngineCondition = 0;
                     aircraft.TiresCondition = 0;
                     aircraft.AirframeCondition = 0;
@@ -833,6 +834,10 @@ namespace FlightCareer.Application.Services
             };
             _context.Flights.Add(flight);
 
+            // Antes de salvar o voo do acidente: a franquia usa só os acidentes anteriores a este
+            if (aircraft != null)
+                aircraft.LossPriorAccidents ??= await CountRecentLossesAsync(pilot.Id);
+
             var crashListings = await _context.MarketListings
                 .Where(l => l.PlayerAircraftId == aircraftId && !l.IsSold)
                 .ToListAsync();
@@ -869,6 +874,12 @@ namespace FlightCareer.Application.Services
             }
 
             await _context.SaveChangesAsync();
+        }
+
+        private async Task<int> CountRecentLossesAsync(Guid pilotId)
+        {
+            var flights = await _context.Flights.AsNoTracking().Where(f => f.PilotId == pilotId).ToListAsync();
+            return AccidentHistory.RecentLosses(flights, InsuranceRules.Default.AccidentWindowFlightHours);
         }
 
         private static void SyncOriginalSnapshot(Mission target, Mission source)

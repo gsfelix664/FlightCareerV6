@@ -34,3 +34,4 @@ Repetir compra → venda com o arnês e `revenda.csv` de `frota-mono-20261216/` 
 - **Valor segurado:** menor entre o preço pago e o valor de mercado no estado do avião no início do voo do acidente (não na contratação: 30 dias de carreira são ~480 h voadas). Sem compra (C152 inicial), vale o de mercado. Reforma não aumenta o teto.
 - **Prêmio (valores do Claude, ajustáveis em `insurance_plans.json`):** +50 % por perda total, teto de +300 %, sobre RETA e casco. O acidente deixa de contar depois de 100 h voadas pelo piloto. Perdas antigas contam (voos com receita e XP zero).
 - Simulação e limite conhecido: `reviews/SEGURO-FRAUDE-revisao.md`.
+- **Franquia por histórico (usuário aprovou em 2026-12-30; valores do Claude em `insurance_plans.json`):** +10 pontos por acidente anterior nas últimas 100 h voadas, até +50. O próprio acidente não conta; o número é gravado na queda. A franquia sai da indenização e não exige mais saldo em caixa.

@@ -723,13 +723,14 @@ namespace FlightCareer.UI.ViewModels
 
         // --- Seguro e custo operacional ---
         public double HullValue => InsuredHull.Value(Aircraft);
+        private int PriorLosses => AccidentHistory.PriorLosses(Aircraft, _recentLosses);
         public string AccidentSurchargeText => AccidentHistory.FormatSurchargeText(_insuranceRules, _recentLosses);
         public bool HasAccidentSurcharge => !string.IsNullOrEmpty(AccidentSurchargeText);
         public InsurancePlan CurrentInsurancePlan => InsurancePolicy.ResolvePlan(_insuranceRules, Aircraft.InsurancePlanId);
         public InsurancePlan SelectedInsurancePlan => InsurancePolicy.ResolvePlan(_insuranceRules, SelectedPlanId);
         public double InsurancePremium => InsurancePolicy.MonthlyPremium(_insuranceRules, CurrentInsurancePlan.Id, _classKey, HullValue, _recentLosses);
         public double InsurancePremiumPrice => _economy.ApplyCost(InsurancePremium);
-        public double InsuranceDeductible => InsurancePolicy.Deductible(_insuranceRules, CurrentInsurancePlan.Id, HullValue);
+        public double InsuranceDeductible => InsurancePolicy.Deductible(_insuranceRules, CurrentInsurancePlan.Id, HullValue, PriorLosses);
         public double InsurancePayout => InsurancePolicy.Payout(_insuranceRules, CurrentInsurancePlan.Id, HullValue);
         public bool IsInsured => InsurancePolicy.IsActive(Aircraft.InsuranceExpirationDate, CareerClock);
         public int InsuranceDaysLeft => InsurancePolicy.DaysLeft(Aircraft.InsuranceExpirationDate, CareerClock);
@@ -770,7 +771,7 @@ namespace FlightCareer.UI.ViewModels
         public double SelectedPlanPremium => InsurancePolicy.MonthlyPremium(_insuranceRules, SelectedInsurancePlan.Id, _classKey, HullValue, _recentLosses);
         public double SelectedPlanPremiumPrice => _economy.ApplyCost(SelectedPlanPremium);
         public double SelectedPlanPayout => InsurancePolicy.Payout(_insuranceRules, SelectedInsurancePlan.Id, HullValue);
-        public double SelectedPlanDeductible => InsurancePolicy.Deductible(_insuranceRules, SelectedInsurancePlan.Id, HullValue);
+        public double SelectedPlanDeductible => InsurancePolicy.Deductible(_insuranceRules, SelectedInsurancePlan.Id, HullValue, PriorLosses);
 
         /// <summary>Falso quando o plano selecionado já está pago e ativo (só renova depois de vencido).</summary>
         public bool CanBuyInsurance => CanService && InsurancePolicy.RenewalBlockReason(
@@ -808,7 +809,8 @@ namespace FlightCareer.UI.ViewModels
                 double price = _economy.ApplyCost(InsurancePolicy.MonthlyPremium(_insuranceRules, plan.Id, _classKey, HullValue, _recentLosses));
                 bool isCurrent = active && string.Equals(plan.Id, currentId, StringComparison.OrdinalIgnoreCase);
                 bool isSelected = string.Equals(plan.Id, SelectedPlanId, StringComparison.OrdinalIgnoreCase);
-                InsurancePlans.Add(new InsurancePlanOptionViewModel(plan, price, isCurrent, isSelected));
+                InsurancePlans.Add(new InsurancePlanOptionViewModel(plan, price, isCurrent, isSelected,
+                    InsurancePolicy.DeductibleRate(_insuranceRules, plan.Id, PriorLosses)));
             }
         }
 

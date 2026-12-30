@@ -21,3 +21,17 @@ Varredura de 50.014 anúncios: antes 96 % davam lucro no Total; depois 0 % (melh
 
 ## Limite conhecido
 Nunca há lucro sobre a compra, mas no plano Total derrubar um avião gasto rende até 13 % do valor de mercado a mais que a venda imediata (93 % contra 80 %) e ~1 % a mais que o anúncio (92 %). Decisão aberta no `BACKLOG.md`. O agravo do prêmio pouco pesa nisso: o casco custa ~0,2 % do valor por contratação.
+
+## Franquia por histórico (SEGURO-FRANQUIA, Claude, 2026-12-30)
+Resolve quase todo o limite acima. Avião gasto, parte do valor de mercado que a queda paga (venda imediata 80 %, anúncio 92 %):
+
+| Acidentes anteriores | Total | Padrão |
+|---|---|---|
+| 0 | 93 % | 75 % |
+| 1 | 83 % | 65 % |
+| 2 | 73 % | 55 % |
+| 3 | 63 % | 45 % |
+| 5 ou mais | 43 % | 25 % |
+
+Golpe repetido (1.000 carreiras): 0 com lucro; caixa mediano no Total de US$ 98 mil / 63 mil / 21 mil após 1 / 5 / 20 golpes. Queda de 30/12 reproduzida numa cópia do banco: `LossPriorAccidents` = 3. A primeira queda sem histórico ainda paga 1 ponto a mais que o anúncio.
+Testes: 2507 + 214. Não testado no MSFS nem visto no app aberto.

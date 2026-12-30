@@ -4731,3 +4731,10 @@
 - `BuyMarketListingAsync` grava `PurchasePricePaid = listing.AskingPrice`; `ProcessTotalLossAsync`, ramo `isCrash` de `FlightService` (agora gravando `Flight` com `IsTotalLoss = true` sem somar horas), `ClaimInsurance` e `ScrapAircraft` removem anúncios ativos; anúncios/vendas de destruídos são bloqueados em `MarketSimulationService` e `MarketViewModel`; tick do mercado pré-carrega em lote e remove órfãos/duplicados sem creditar saldo.
 - `PilotAircraftWrapper`, `HangarViewModel` e `HangarView.xaml` exibem o agravo de histórico (singular/plural) e `BuyInsurance` recalcula do banco antes de cobrar.
 - Testes em `src/FlightCareer.Tests/Economy/InsuranceFraudTests.cs`. Não testado no MSFS e não visto no app aberto.
+
+## 2026-12-30 - Franquia do seguro por histórico de acidentes (SEGURO-FRANQUIA) (Claude)
+
+- Franquia +10 pontos do casco por acidente do piloto nas últimas 100 h voadas, até +50 (`accidentDeductiblePerLoss`, `accidentDeductibleMax` em `insurance_plans.json`; `InsurancePolicy.DeductibleRate`), nunca acima da cobertura.
+- `PilotAircraft.LossPriorAccidents` (coluna nova): acidentes anteriores gravados na queda pelos dois caminhos de perda total do `FlightService`; esperar para acionar o seguro não reduz a franquia.
+- Hangar: planos mostram a franquia com o agravo, o histórico cita prêmio e franquia, e o acionamento mostra o valor líquido. A franquia sai da indenização: caiu a exigência de ter o valor em caixa.
+- Simulação em `reviews/SEGURO-FRAUDE-revisao.md`. Não testado no MSFS e não visto no app aberto.
