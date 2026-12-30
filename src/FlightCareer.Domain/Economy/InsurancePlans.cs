@@ -24,7 +24,10 @@ namespace FlightCareer.Domain.Economy
         double HullMinMonthly,
         IReadOnlyDictionary<string, double> RetaMonthlyByClass,
         double RetaMonthlyDefault,
-        IReadOnlyList<InsurancePlan> Plans)
+        IReadOnlyList<InsurancePlan> Plans,
+        double AccidentWindowFlightHours = 100.0,
+        double AccidentSurchargePerLoss = 0.5,
+        double AccidentSurchargeMax = 3.0)
     {
         private static readonly JsonSerializerOptions JsonOpts = new()
         {
@@ -94,7 +97,10 @@ namespace FlightCareer.Domain.Economy
                 dto.HullMinMonthly >= 0 ? dto.HullMinMonthly : fallback.HullMinMonthly,
                 retaMap,
                 dto.RetaMonthlyDefault > 0 ? dto.RetaMonthlyDefault : fallback.RetaMonthlyDefault,
-                plans);
+                plans,
+                dto.AccidentWindowFlightHours is > 0 ? dto.AccidentWindowFlightHours.Value : fallback.AccidentWindowFlightHours,
+                dto.AccidentSurchargePerLoss is >= 0 ? dto.AccidentSurchargePerLoss.Value : fallback.AccidentSurchargePerLoss,
+                dto.AccidentSurchargeMax is >= 0 ? dto.AccidentSurchargeMax.Value : fallback.AccidentSurchargeMax);
         }
 
         private static InsuranceRules CreateFallback()
@@ -126,13 +132,16 @@ namespace FlightCareer.Domain.Economy
                     0.025, 0.95, 0.02)
             };
 
-            return new InsuranceRules(30, 50.0, reta, 55.0, plans);
+            return new InsuranceRules(30, 50.0, reta, 55.0, plans, 100.0, 0.5, 3.0);
         }
 
         private sealed class InsuranceRulesDto
         {
             public int TermDays { get; set; }
             public double HullMinMonthly { get; set; }
+            public double? AccidentWindowFlightHours { get; set; }
+            public double? AccidentSurchargePerLoss { get; set; }
+            public double? AccidentSurchargeMax { get; set; }
             public Dictionary<string, double>? RetaMonthlyByClass { get; set; }
             public double RetaMonthlyDefault { get; set; }
             public List<InsurancePlanDto>? Plans { get; set; }
@@ -177,7 +186,19 @@ namespace FlightCareer.Domain.Economy
 
         public static string NormalizePlanId(InsuranceRules r, string? planId) => ResolvePlan(r, planId).Id;
 
-        public static double MonthlyPremium(InsuranceRules r, string? planId, string? classKey, double hullValue)
+        public static double AccidentMultiplier(InsuranceRules r, int recentLosses)
+        {
+            int losses = Math.Max(0, recentLosses);
+            if (losses == 0) return 1.0;
+
+            double surcharge = Math.Min(
+                Math.Max(0.0, r.AccidentSurchargeMax),
+                Math.Max(0.0, r.AccidentSurchargePerLoss) * losses);
+
+            return 1.0 + surcharge;
+        }
+
+        public static double MonthlyPremium(InsuranceRules r, string? planId, string? classKey, double hullValue, int recentLosses = 0)
         {
             var plan = ResolvePlan(r, planId);
             double reta = !string.IsNullOrWhiteSpace(classKey) && r.RetaMonthlyByClass.TryGetValue(classKey.Trim(), out var v)
@@ -188,7 +209,7 @@ namespace FlightCareer.Domain.Economy
                 ? Math.Max(r.HullMinMonthly, Math.Max(0.0, hullValue) * plan.HullAnnualRate / 12.0)
                 : 0.0;
 
-            return Math.Round(reta + hullMonthly, 2);
+            return Math.Round((reta + hullMonthly) * AccidentMultiplier(r, recentLosses), 2);
         }
 
         public static double Payout(InsuranceRules r, string? planId, double hullValue)

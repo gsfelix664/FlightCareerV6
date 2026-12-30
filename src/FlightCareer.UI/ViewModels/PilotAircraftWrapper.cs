@@ -32,6 +32,7 @@ namespace FlightCareer.UI.ViewModels
         private readonly HangarBlueprints _hangarBlueprints;
         private readonly HangarZones _hangarZones;
         private readonly int _engineCount;
+        private readonly int _recentLosses;
         private readonly List<AircraftComponent> _allApplicableComponents = new();
 
         public PilotAircraft Aircraft { get; }
@@ -81,7 +82,8 @@ namespace FlightCareer.UI.ViewModels
             HangarCategories? hangarCategories = null,
             HangarBlueprints? hangarBlueprints = null,
             HangarZones? hangarZones = null,
-            int engineCount = 1)
+            int engineCount = 1,
+            int recentLosses = 0)
         {
             Aircraft = aircraft;
             _catalog = catalog;
@@ -97,6 +99,7 @@ namespace FlightCareer.UI.ViewModels
             _hangarBlueprints = hangarBlueprints ?? HangarBlueprints.Default;
             _hangarZones = hangarZones ?? HangarZones.Default;
             _engineCount = Math.Max(1, Math.Max(engineCount, aircraft.Parts.Select(p => p.EngineIndex).DefaultIfEmpty(0).Max()));
+            _recentLosses = Math.Max(0, recentLosses);
             Blueprint = _hangarBlueprints.Resolve(aircraft.AircraftType?.Model, EngineClass);
 
             var order = catalog.Components.Select(d => d.Kind).ToList();
@@ -719,12 +722,12 @@ namespace FlightCareer.UI.ViewModels
         }
 
         // --- Seguro e custo operacional ---
-        public double HullValue => Aircraft.AircraftType != null
-            ? AircraftValuation.TableValue(Aircraft.AircraftType, AircraftValuation.ResolveYear(Aircraft))
-            : PurchasePrice;
+        public double HullValue => InsuredHull.Value(Aircraft);
+        public string AccidentSurchargeText => AccidentHistory.FormatSurchargeText(_insuranceRules, _recentLosses);
+        public bool HasAccidentSurcharge => !string.IsNullOrEmpty(AccidentSurchargeText);
         public InsurancePlan CurrentInsurancePlan => InsurancePolicy.ResolvePlan(_insuranceRules, Aircraft.InsurancePlanId);
         public InsurancePlan SelectedInsurancePlan => InsurancePolicy.ResolvePlan(_insuranceRules, SelectedPlanId);
-        public double InsurancePremium => InsurancePolicy.MonthlyPremium(_insuranceRules, CurrentInsurancePlan.Id, _classKey, HullValue);
+        public double InsurancePremium => InsurancePolicy.MonthlyPremium(_insuranceRules, CurrentInsurancePlan.Id, _classKey, HullValue, _recentLosses);
         public double InsurancePremiumPrice => _economy.ApplyCost(InsurancePremium);
         public double InsuranceDeductible => InsurancePolicy.Deductible(_insuranceRules, CurrentInsurancePlan.Id, HullValue);
         public double InsurancePayout => InsurancePolicy.Payout(_insuranceRules, CurrentInsurancePlan.Id, HullValue);
@@ -764,7 +767,7 @@ namespace FlightCareer.UI.ViewModels
             SelectedPlanId = InsurancePolicy.NormalizePlanId(_insuranceRules, id);
         }
 
-        public double SelectedPlanPremium => InsurancePolicy.MonthlyPremium(_insuranceRules, SelectedInsurancePlan.Id, _classKey, HullValue);
+        public double SelectedPlanPremium => InsurancePolicy.MonthlyPremium(_insuranceRules, SelectedInsurancePlan.Id, _classKey, HullValue, _recentLosses);
         public double SelectedPlanPremiumPrice => _economy.ApplyCost(SelectedPlanPremium);
         public double SelectedPlanPayout => InsurancePolicy.Payout(_insuranceRules, SelectedInsurancePlan.Id, HullValue);
         public double SelectedPlanDeductible => InsurancePolicy.Deductible(_insuranceRules, SelectedInsurancePlan.Id, HullValue);
@@ -802,7 +805,7 @@ namespace FlightCareer.UI.ViewModels
             bool active = IsInsured;
             foreach (var plan in _insuranceRules.Plans)
             {
-                double price = _economy.ApplyCost(InsurancePolicy.MonthlyPremium(_insuranceRules, plan.Id, _classKey, HullValue));
+                double price = _economy.ApplyCost(InsurancePolicy.MonthlyPremium(_insuranceRules, plan.Id, _classKey, HullValue, _recentLosses));
                 bool isCurrent = active && string.Equals(plan.Id, currentId, StringComparison.OrdinalIgnoreCase);
                 bool isSelected = string.Equals(plan.Id, SelectedPlanId, StringComparison.OrdinalIgnoreCase);
                 InsurancePlans.Add(new InsurancePlanOptionViewModel(plan, price, isCurrent, isSelected));

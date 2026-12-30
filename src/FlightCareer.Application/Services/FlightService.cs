@@ -141,6 +141,8 @@ namespace FlightCareer.Application.Services
                 var aircraft = pilot.Hangar.FirstOrDefault(a => a.Id == aircraftId);
                 if (aircraft == null) throw new Exception("Aeronave não encontrada.");
 
+                double preFlightHullValue = InsuredHull.CurrentValue(aircraft);
+
                 var destAirport = await _context.Airports.FirstOrDefaultAsync(a => a.ICAO == destinationIcao);
                 int airportTier = destAirport?.Tier ?? 1;
 
@@ -189,6 +191,7 @@ namespace FlightCareer.Application.Services
                 if (isCrash)
                 {
                     // CASO DE CRASH NO POUSO (Impacto violento >= 900 FPM com colapso de trem/célula)
+                    aircraft.LossHullValue ??= preFlightHullValue;
                     aircraft.EngineCondition = 0;
                     aircraft.TiresCondition = 0;
                     aircraft.AirframeCondition = 0;
@@ -197,6 +200,29 @@ namespace FlightCareer.Application.Services
                     aircraft.OilCondition = 0;
                     aircraft.IsInterdicted = true;
                     aircraft.InterdictionReason = "Aeronave destruída em acidente com colapso estrutural";
+
+                    _context.Flights.Add(new Flight
+                    {
+                        Id = Guid.NewGuid(),
+                        PilotId = pilot.Id,
+                        OriginICAO = originIcao,
+                        DestinationICAO = destinationIcao,
+                        DurationHours = hours,
+                        DistanceNM = distanceNM,
+                        Date = _clock.Now,
+                        Revenue = 0,
+                        XP = 0,
+                        IsTotalLoss = true,
+                        AircraftModel = aircraft.AircraftType?.Model ?? string.Empty
+                    });
+
+                    var activeListings = await _context.MarketListings
+                        .Where(l => l.PlayerAircraftId == aircraftId && !l.IsSold)
+                        .ToListAsync();
+                    if (activeListings.Count > 0)
+                    {
+                        _context.MarketListings.RemoveRange(activeListings);
+                    }
 
                     foreach (var mission in activeMissions)
                     {
@@ -802,9 +828,18 @@ namespace FlightCareer.Application.Services
                 Date = _clock.Now,
                 Revenue = 0,
                 XP = 0,
+                IsTotalLoss = true,
                 AircraftModel = aircraft?.AircraftType?.Model ?? ""
             };
             _context.Flights.Add(flight);
+
+            var crashListings = await _context.MarketListings
+                .Where(l => l.PlayerAircraftId == aircraftId && !l.IsSold)
+                .ToListAsync();
+            if (crashListings.Count > 0)
+            {
+                _context.MarketListings.RemoveRange(crashListings);
+            }
 
             pilot.TotalHours += hours;
             pilot.CareerClockUtc = CareerClock.AdvanceFlight(pilot.CareerClockUtc, hours);

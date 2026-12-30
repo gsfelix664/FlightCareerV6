@@ -89,6 +89,7 @@ namespace FlightCareer.UI.Services
         private bool _stopping;
 
         private PilotAircraft? _aircraft;
+        private double? _hullValueAtStart;
         private Pilot? _pilot;
         private List<Mission> _activeMissions = new();
 
@@ -788,6 +789,7 @@ namespace FlightCareer.UI.Services
 
             _pilot = pilot;
             _aircraft = aircraft;
+            _hullValueAtStart = InsuredHull.CurrentValue(aircraft);
             _activeMissions = missions;
             _originIcao = pilot.CurrentAirportICAO;
 
@@ -1268,6 +1270,7 @@ namespace FlightCareer.UI.Services
             // Capturar dados do voo antes de parar o monitoramento (que zera o estado)
             var pilot = _pilot;
             var aircraft = _aircraft;
+            double? lossHullValue = _hullValueAtStart;
             string originIcao = _originIcao ?? "";
             double durationMinutes = _simulatedFlightTimeSeconds / 60.0;
             double distanceNM = _distanceTraveled;
@@ -1318,6 +1321,7 @@ namespace FlightCareer.UI.Services
                     dbAircraft.TiresCondition = 0;
                     dbAircraft.AirframeCondition = 0;
                     dbAircraft.AvionicsCondition = 0;
+                    dbAircraft.LossHullValue ??= lossHullValue;
                     await context.SaveChangesAsync();
                 }
             }

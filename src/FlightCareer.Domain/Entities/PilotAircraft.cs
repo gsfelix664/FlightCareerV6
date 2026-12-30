@@ -22,6 +22,8 @@ namespace FlightCareer.Domain.Entities
         public string CurrentLocationICAO { get; set; } = string.Empty;
         public DateTime? InsuranceExpirationDate { get; set; }
         public string InsurancePlanId { get; set; } = "basic";
+        public double PurchasePricePaid { get; set; }
+        public double? LossHullValue { get; set; }
 
         // Manutenção Regulatória & TBO
         public double EngineTboRemainingHours { get; set; } = 500; // Horas restantes para overhaul do motor

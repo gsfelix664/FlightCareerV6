@@ -1,6 +1,9 @@
 {
   "termDays": 30,
   "hullMinMonthly": 50.0,
+  "accidentWindowFlightHours": 100,
+  "accidentSurchargePerLoss": 0.5,
+  "accidentSurchargeMax": 3.0,
   "retaMonthlyByClass": {
     "A": 35,
     "B": 55,

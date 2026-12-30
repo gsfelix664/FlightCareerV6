@@ -148,9 +148,15 @@ namespace FlightCareer.UI.ViewModels
                 .Where(ap => fleetIcaos.Contains(ap.ICAO))
                 .Select(ap => new { ap.ICAO, ap.Tier })
                 .ToDictionaryAsync(ap => ap.ICAO, ap => ap.Tier);
+            var pilotFlights = await context.Flights.AsNoTracking()
+                .Where(f => f.PilotId == pilot.Id)
+                .Select(f => new Flight { Date = f.Date, DurationHours = f.DurationHours, IsTotalLoss = f.IsTotalLoss })
+                .ToListAsync();
+            int recentLosses = AccidentHistory.RecentLosses(pilotFlights, _insuranceRules.AccidentWindowFlightHours);
+
             var wrapped = pilot.Hangar
                 .OrderBy(a => a.Prefix)
-                .Select(a => new PilotAircraftWrapper(a, _catalog, repair, _careerClock, _partCatalog, ResolveClassKey(a), HasConvertibleCabin(a), replace, _pilotDifficulty, _insuranceRules, _hangarCategories, _hangarBlueprints, _hangarZones, ResolveEngineCount(a))
+                .Select(a => new PilotAircraftWrapper(a, _catalog, repair, _careerClock, _partCatalog, ResolveClassKey(a), HasConvertibleCabin(a), replace, _pilotDifficulty, _insuranceRules, _hangarCategories, _hangarBlueprints, _hangarZones, ResolveEngineCount(a), recentLosses)
                 {
                     IsActive = a.Id == pilot.ActiveAircraftId,
                     AirportTier = !string.IsNullOrEmpty(a.CurrentLocationICAO) && tierByIcao.TryGetValue(a.CurrentLocationICAO, out var tier) ? tier : 3,
@@ -1452,13 +1458,14 @@ namespace FlightCareer.UI.ViewModels
 
             string planId = InsurancePolicy.NormalizePlanId(_insuranceRules, SelectedAircraft.SelectedPlanId);
 
-            // Confere no banco, não na tela: a apólice pode ter mudado desde a última carga da frota.
+            // Confere no banco, não na tela: a apólice e o histórico de acidentes podem ter mudado desde a última carga da frota.
             var aircraftId = SelectedAircraft.Aircraft.Id;
+            int recentLosses;
             await using (var context = await _contextFactory.CreateDbContextAsync())
             {
                 var policy = await context.PilotAircrafts.AsNoTracking()
                     .Where(a => a.Id == aircraftId)
-                    .Select(a => new { a.InsuranceExpirationDate, a.InsurancePlanId, a.Pilot!.CareerClockUtc })
+                    .Select(a => new { a.PilotId, a.InsuranceExpirationDate, a.InsurancePlanId, a.Pilot!.CareerClockUtc })
                     .FirstOrDefaultAsync();
                 if (policy == null) return;
 
@@ -1472,14 +1479,22 @@ namespace FlightCareer.UI.ViewModels
                     ThemedDialog.Info("Seguro já ativo", renewalBlock, DialogKind.Warning);
                     return;
                 }
+
+                var pilotFlights = await context.Flights.AsNoTracking()
+                    .Where(f => f.PilotId == policy.PilotId)
+                    .Select(f => new Flight { Date = f.Date, DurationHours = f.DurationHours, IsTotalLoss = f.IsTotalLoss })
+                    .ToListAsync();
+                recentLosses = AccidentHistory.RecentLosses(pilotFlights, _insuranceRules.AccidentWindowFlightHours);
             }
 
             var plan = InsurancePolicy.ResolvePlan(_insuranceRules, planId);
             string classKey = ResolveClassKey(SelectedAircraft.Aircraft);
             double hullValue = SelectedAircraft.HullValue;
-            double basePremium = InsurancePolicy.MonthlyPremium(_insuranceRules, planId, classKey, hullValue);
+            double basePremium = InsurancePolicy.MonthlyPremium(_insuranceRules, planId, classKey, hullValue, recentLosses);
             double payout = InsurancePolicy.Payout(_insuranceRules, planId, hullValue);
             double deductible = InsurancePolicy.Deductible(_insuranceRules, planId, hullValue);
+            string surchargeText = AccidentHistory.FormatSurchargeText(_insuranceRules, recentLosses);
+            string surchargeLine = !string.IsNullOrEmpty(surchargeText) ? $"\n{surchargeText}" : string.Empty;
 
             bool switchingActive = SelectedAircraft.IsInsured &&
                 !string.Equals(planId, SelectedAircraft.CurrentInsurancePlan.Id, StringComparison.OrdinalIgnoreCase);
@@ -1493,7 +1508,7 @@ namespace FlightCareer.UI.ViewModels
 
             await RunPaidServiceAsync(
                 "Seguro aeronáutico",
-                $"Plano {plan.Name} — {_insuranceRules.TermDays} dias para {SelectedAircraft.Prefix}.\n{coverageLine}{validityNote}",
+                $"Plano {plan.Name} — {_insuranceRules.TermDays} dias para {SelectedAircraft.Prefix}.\n{coverageLine}{surchargeLine}{validityNote}",
                 basePremium,
                 $"SEGURO ({plan.Badge})",
                 (aircraft, _) =>
@@ -1549,6 +1564,11 @@ namespace FlightCareer.UI.ViewModels
             context.FinancialTransactions.Add(new FinancialTransaction { Id = Guid.NewGuid(), PilotId = pilot.Id, Date = DateTime.Now, Category = "Seguro", Description = $"PAGTO FRANQUIA: {prefix}", Amount = deductible, Type = TransactionType.Expense });
             context.FinancialTransactions.Add(new FinancialTransaction { Id = Guid.NewGuid(), PilotId = pilot.Id, Date = DateTime.Now, Category = "Seguro", Description = $"RECEBIMENTO SEGURO (PERDA TOTAL): {prefix}", Amount = payout, Type = TransactionType.Income });
 
+            var activeListings = await context.MarketListings
+                .Where(l => l.PlayerAircraftId == aircraftId && !l.IsSold)
+                .ToListAsync();
+            if (activeListings.Count > 0) context.MarketListings.RemoveRange(activeListings);
+
             var aircraft = await context.PilotAircrafts.FindAsync(aircraftId);
             if (aircraft != null) context.PilotAircrafts.Remove(aircraft);
             if (pilot.ActiveAircraftId == aircraftId) pilot.ActiveAircraftId = null;
@@ -1569,6 +1589,10 @@ namespace FlightCareer.UI.ViewModels
                     $"Remover {SelectedAircraft.Prefix} da frota permanentemente? Você não recebe nada por isso.", "Descartar", DialogKind.Danger)) return;
 
             await using var context = await _contextFactory.CreateDbContextAsync();
+            var activeListings = await context.MarketListings
+                .Where(l => l.PlayerAircraftId == aircraftId && !l.IsSold)
+                .ToListAsync();
+            if (activeListings.Count > 0) context.MarketListings.RemoveRange(activeListings);
             var aircraft = await context.PilotAircrafts.FindAsync(aircraftId);
             if (aircraft != null) context.PilotAircrafts.Remove(aircraft);
             var pilot = await context.Pilots.FindAsync(_pilotId);

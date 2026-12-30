@@ -203,9 +203,48 @@ namespace FlightCareer.Infrastructure.Services
 
                 var soldDuringRun = new List<MarketListing>();
 
+                // Pré-carrega aeronaves e pilotos dos anúncios do jogador para evitar consulta ao banco dentro do laço horário
+                var playerAircraftIds = activeListings
+                    .Where(l => l.IsPlayerOwned && l.PlayerAircraftId.HasValue)
+                    .Select(l => l.PlayerAircraftId!.Value)
+                    .Distinct()
+                    .ToList();
+                var playerAircraftById = playerAircraftIds.Count > 0
+                    ? await _context.PilotAircrafts
+                        .Where(a => playerAircraftIds.Contains(a.Id))
+                        .ToDictionaryAsync(a => a.Id)
+                    : new Dictionary<Guid, PilotAircraft>();
+
+                var playerPilotIds = activeListings
+                    .Where(l => l.IsPlayerOwned && l.PilotId.HasValue)
+                    .Select(l => l.PilotId!.Value)
+                    .Distinct()
+                    .ToList();
+                var playerPilotById = playerPilotIds.Count > 0
+                    ? await _context.Pilots
+                        .Where(p => playerPilotIds.Contains(p.Id))
+                        .ToDictionaryAsync(p => p.Id)
+                    : new Dictionary<Guid, Pilot>();
+
+                // Remove anúncios órfãos de piloto cujo avião já não existe ou está destruído
+                // (preserva anúncios legados sem PlayerAircraftId usados por testes de reavaliação NPC)
+                var orphanPlayerListings = activeListings
+                    .Where(l => l.IsPlayerOwned && l.PlayerAircraftId.HasValue &&
+                                (!playerAircraftById.TryGetValue(l.PlayerAircraftId.Value, out var pa) || InsuredHull.IsDestroyed(pa)))
+                    .ToList();
+                if (orphanPlayerListings.Count > 0)
+                {
+                    _context.MarketListings.RemoveRange(orphanPlayerListings);
+                    foreach (var orphan in orphanPlayerListings)
+                    {
+                        activeListings.Remove(orphan);
+                    }
+                }
+
                 for (int h = 0; h < simulationHours; h++)
                 {
                     DateTime tickUtc = lastTickUtc.AddHours(h + 1);
+                    var orphanedInTick = new HashSet<MarketListing>();
 
                     // 1. Saídas por Compra NPC
                     foreach (var listing in activeListings)
@@ -244,17 +283,23 @@ namespace FlightCareer.Infrastructure.Services
 
                         if (_random.NextDouble() < finalChance)
                         {
-                            listing.IsSold = true;
-                            listing.SoldAtUtc = tickUtc;
-                            soldDuringRun.Add(listing);
-
-                            if (listing.IsPlayerOwned && listing.PilotId.HasValue)
+                            if (listing.IsPlayerOwned)
                             {
-                                var pilot = await _context.Pilots
-                                    .Include(p => p.Hangar)
-                                    .FirstOrDefaultAsync(p => p.Id == listing.PilotId.Value);
+                                if (!listing.PlayerAircraftId.HasValue ||
+                                    !playerAircraftById.TryGetValue(listing.PlayerAircraftId.Value, out var pa) ||
+                                    _context.Entry(pa).State == EntityState.Deleted ||
+                                    InsuredHull.IsDestroyed(pa))
+                                {
+                                    _context.MarketListings.Remove(listing);
+                                    orphanedInTick.Add(listing);
+                                    continue;
+                                }
 
-                                if (pilot != null)
+                                listing.IsSold = true;
+                                listing.SoldAtUtc = tickUtc;
+                                soldDuringRun.Add(listing);
+
+                                if (listing.PilotId.HasValue && playerPilotById.TryGetValue(listing.PilotId.Value, out var pilot))
                                 {
                                     double netAmount = Math.Round(listing.AskingPrice * MarketStockModel.PlayerBrokerageNetFactor, 2); // 8% taxa da corretora
                                     pilot.Balance += netAmount;
@@ -270,26 +315,23 @@ namespace FlightCareer.Infrastructure.Services
                                         Description = $"Venda de Aeronave no Mercado: {listing.AircraftType?.Model ?? "Aeronave"} ({listing.Prefix})"
                                     });
 
-                                    if (listing.PlayerAircraftId.HasValue)
+                                    if (pilot.ActiveAircraftId == pa.Id)
                                     {
-                                        var pa = await _context.PilotAircrafts
-                                            .FirstOrDefaultAsync(a => a.Id == listing.PlayerAircraftId.Value);
-
-                                        if (pa != null && _context.Entry(pa).State != EntityState.Deleted)
-                                        {
-                                            if (pilot.ActiveAircraftId == pa.Id)
-                                            {
-                                                pilot.ActiveAircraftId = null;
-                                            }
-                                            _context.PilotAircrafts.Remove(pa);
-                                        }
+                                        pilot.ActiveAircraftId = null;
                                     }
+                                    _context.PilotAircrafts.Remove(pa);
                                 }
+                            }
+                            else
+                            {
+                                listing.IsSold = true;
+                                listing.SoldAtUtc = tickUtc;
+                                soldDuringRun.Add(listing);
                             }
                         }
                     }
 
-                    activeListings.RemoveAll(l => l.IsSold);
+                    activeListings.RemoveAll(l => l.IsSold || orphanedInTick.Contains(l));
 
                     // 2. Vendedores NPC Impacientes (Redução de Preço e Remoção por encalhe)
                     var removedInTick = new List<MarketListing>();
@@ -646,6 +688,7 @@ namespace FlightCareer.Infrastructure.Services
                     FuelAmount = listing.FuelAmount,
                     CurrentLocationICAO = location,
                     EngineTboRemainingHours = Math.Max(25.0, listing.TboHours - listing.TsmoHours),
+                    PurchasePricePaid = listing.AskingPrice,
                     InsurancePlanId = FlightCareer.Domain.Economy.InsurancePolicy.BasicPlanId,
                     InsuranceExpirationDate = pilot.CareerClockUtc.AddDays(FlightCareer.Domain.Economy.InsuranceRules.Default.TermDays)
                 };
@@ -773,6 +816,11 @@ namespace FlightCareer.Infrastructure.Services
                 if (aircraft.PilotId != pilot.Id)
                 {
                     return (false, "Esta aeronave não pertence ao piloto.", null);
+                }
+
+                if (InsuredHull.IsDestroyed(aircraft))
+                {
+                    return (false, "Aeronave destruída não pode ser anunciada. Acione o seguro ou descarte-a no Hangar.", null);
                 }
 
                 var existingListing = await _context.MarketListings
