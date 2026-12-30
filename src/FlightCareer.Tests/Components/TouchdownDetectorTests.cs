@@ -72,6 +72,67 @@ namespace FlightCareer.Tests.Components
             Assert.Equal(-20, e.NoseUpDeg);
         }
 
+        /// <summary>Amostras (tempo relativo ao contato, solo, VS, G, nariz, inclinação) e mais 0,6 s no solo.</summary>
+        private static TouchdownEvent Replay(params (double T, bool Ground, double Vs, double G, double Nose, double Bank, double Normal)[] samples)
+        {
+            var d = New();
+            d.Update(S(7.0, false));
+            foreach (var x in samples)
+                Assert.Null(d.Update(S(10 + x.T, x.Ground, x.Vs, x.G, x.Nose, x.Bank, normalFps: x.Normal)));
+            var last = samples[^1];
+            return Assert.IsType<TouchdownEvent>(d.Update(S(10.6, true, 0, 1, last.Nose, last.Bank, normalFps: last.Normal)));
+        }
+
+        [Fact]
+        public void Queda20261230_C152_AtitudeEhADoContato_NaoADoSegundoAnterior()
+        {
+            // REC de 30/12 (C152, SBWM): estol, nariz a -17° 1,2 s antes e já a +1,5° no contato, 1.655 fpm.
+            // O aviso dizia "nariz 16° para baixo no contato" (B-55).
+            var e = Replay(
+                (-1.22, false, 131, -0.13, -17.1, -0.1, 1.86),
+                (-0.98, false, -255, 0.09, -16.0, -1.5, 1.86),
+                (-0.74, false, -572, 0.39, -11.6, -2.7, 1.86),
+                (-0.49, false, -837, 0.75, -5.3, -3.2, 1.86),
+                (-0.24, false, -1025, 0.99, -0.5, -3.0, 1.86),
+                (-0.13, false, -1100, 1.04, 0.9, -3.1, 1.86),
+                (-0.02, false, -1163, 1.08, 1.5, -3.7, 1.86),
+                (0.00, true, -1174, 1.09, 1.4, -3.4, 27.58),
+                (0.08, true, -1120, 3.72, -1.8, 1.3, 27.58),
+                (0.32, true, -843, 1.91, -14.3, 17.4, 27.58));
+
+            Assert.Equal(TouchdownKind.Crash, e.Kind); // continua perda total, pela razão de descida
+            Assert.Contains("1655 fpm", e.Reason);
+            Assert.DoesNotContain("nariz", e.Reason);
+            Assert.Equal(1.5, e.NoseUpDeg);
+            Assert.Equal(3.7, e.BankDeg);
+        }
+
+        [Fact]
+        public void AtitudeCorrigidaAntesDoToque_NaoViraAcidente()
+        {
+            // Rajada na final: nariz a -18° e asa a 32° meio segundo antes, tudo corrigido no toque suave
+            var e = Replay(
+                (-0.60, false, -300, 1, -18, 32, double.NaN),
+                (-0.40, false, -250, 1, -8, 15, double.NaN),
+                (-0.10, false, -150, 1, 4, 3, double.NaN),
+                (0.00, true, -120, 1.2, 5, 2, double.NaN));
+            Assert.Equal(TouchdownKind.Normal, e.Kind);
+            Assert.Equal(5, e.NoseUpDeg);
+            Assert.Equal(3, e.BankDeg);
+        }
+
+        [Fact]
+        public void LeituraLenta_UsaAUltimaAmostraNoAr()
+        {
+            // Quadros a 0,3 s: a última amostra no ar fica fora da janela curta, mas ainda vale
+            var e = Replay(
+                (-0.60, false, -300, 1, 2, 0, double.NaN),
+                (-0.30, false, -300, 1, 12, 9, double.NaN),
+                (0.00, true, -200, 1.3, 6, 1, double.NaN));
+            Assert.Equal(12, e.NoseUpDeg);
+            Assert.Equal(9, e.BankDeg);
+        }
+
         [Fact]
         public void HighImpactG_IsCrash()
         {

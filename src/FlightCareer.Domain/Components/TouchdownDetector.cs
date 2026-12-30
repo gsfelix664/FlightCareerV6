@@ -152,8 +152,12 @@ namespace FlightCareer.Domain.Components
 
             double peakG = around.Count > 0 ? around.Max(x => x.GForce) : atContact.GForce;
 
-            // Atitude no contato: o pior valor entre o último instante no ar e o contato
-            var attitude = before.Count > 0 ? before : new List<FastFlightSample> { atContact };
+            // Atitude no contato (B-55): o pior valor entre o último instante no ar e o contato. A última amostra no ar
+            // entra sempre, mesmo com a leitura lenta; o que o piloto corrigiu antes disso não conta.
+            var attitude = before.Where(x => x.TimeSec >= contact - _settings.AttitudeWindowBeforeSec).ToList();
+            if (attitude.Count == 0) attitude.Add(atContact);
+            if (beforeContact.Count > 0 && beforeContact[^1].TimeSec >= contact - _settings.ContactWindowBeforeSec)
+                attitude.Add(beforeContact[^1]);
             double bank = attitude.Max(x => Math.Abs(x.BankDeg));
             double noseDown = attitude.Max(x => -x.NoseUpDeg);
             double noseUp = attitude.Max(x => x.NoseUpDeg);

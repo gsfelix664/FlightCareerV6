@@ -440,8 +440,10 @@ namespace FlightCareer.Domain.Components
         public double CrashNoseUpDeg { get; set; } = 30.0;
         /// <summary>Pico de G no contato que já é acidente.</summary>
         public double CrashG { get; set; } = 6.0;
-        /// <summary>Janela antes do contato usada para a razão de descida e a atitude (s).</summary>
+        /// <summary>Janela antes do contato usada para a razão de descida (s).</summary>
         public double ContactWindowBeforeSec { get; set; } = 1.0;
+        /// <summary>Janela antes do contato usada para a atitude (s): curta, para o nariz ou a asa corrigidos antes do toque não contarem.</summary>
+        public double AttitudeWindowBeforeSec { get; set; } = 0.15;
         /// <summary>Janela depois do contato usada para o pico de G (s); o evento sai quando ela fecha.</summary>
         public double ContactWindowAfterSec { get; set; } = 0.5;
         /// <summary>Tempo mínimo no ar para um novo contato contar (filtra o pula-pula do sensor no solo) (s).</summary>

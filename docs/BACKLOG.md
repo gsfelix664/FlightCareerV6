@@ -13,13 +13,13 @@
 ## Aberto (bugs)
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
-| B-55 | P3 | Queda do voo de 30/12 (C152, SBWM) | A atitude "no contato" é o pior valor do segundo anterior ao toque (`contactWindowBeforeSec` 1,0). Na queda, o aviso disse "nariz 16° para baixo no contato" com o nariz 1,5° para cima; a perda total estava certa (1.655 fpm, limite 1.500, e o MSFS também acusou). O mesmo valor vai para as regras de cauda e ponta de asa, e nariz ou asa corrigidos antes do toque podem gerar inspeção ou até acidente | `TouchdownDetector.Classify` (janela curta só para a atitude, ~0,1 a 0,2 s); conferir `SlowTouchdownEstimator` e os testes de replay |
 | B-51 | P3 | Limpeza de ICAO, 22/12 | `build_places.py` e `build_routes.py` usam o código do OurAirports sem conferir a posição no simulador: gerar de novo desfaz as correções (ex.: SBPO em vez de SSPB) | `tools/places/`; o `airport_profiles.py` já compara a posição |
 
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |
 |---|---|---|
 | B-52 | Contratos e ALT do HUD usam o altímetro do piloto, com o QNH dele; teto simples com ±100 ft (2026-12-28) | Repetir o A5: ALT do HUD igual ao do painel; o ponto diz "ok" abaixo do teto lido no altímetro |
+| B-55 | Nariz e inclinação do toque medidos só no contato (`attitudeWindowBeforeSec` 0,15 s; antes, o pior valor de 1 s) (2026-12-30) | A11: a inclinação no evento `TOQUE` do blackbox bate com a do contato no REC; sem inspeção de ponta de asa com 8–10° |
 | B-54 | Repique no pouso não conta como TGL: a arremetida só vale depois de 10 s no ar (`TouchAndGoCounter`, 2026-12-28) | A6 num contrato de circuito: o HUD conta um por toque, ~10 s depois da decolagem; pouso final com repique não soma |
 | B-53 | Contrato retomado: pontos visitados e escalas concluídas saem do mapa (`ContractMarkerBuilder`, 2026-12-28). Em voo, o HUD ainda não tira o ponto na hora | Abrir o briefing do triângulo em SBWM: sem o ponto de reporte e sem "1 · SBWM" |
 | HANGAR-UX | Tela do Hangar refeita: um veredito por avião, "O que fazer" por prioridade com preço, áreas do avião, revisões sempre visíveis, seguro e custos recolhíveis, só horas do jogo (2026-12-23) | Só o app: `agents/TESTES-PENDENTES.md` § 1 |
