@@ -7,7 +7,7 @@
 ## Estado
 - **HANGAR-UX pronta e mesclada** (3 tarefas): um veredito por avião, "O que fazer" por prioridade, revisões sempre visíveis, só horas do jogo. Conferida em imagens geradas da tela; **falta clicar no app**.
 - **Mercado mundial mesclado** (MERCADO-MUNDO, UI-MERCADO): anúncios em até 57 países, avião fica onde foi vendido, troca de matrícula no Hangar. Não visto no app aberto.
-- **Seguro sem lucro** (SEGURO-FRAUDE, 30/12): paga até o preço pago; prêmio +50 % por acidente em 100 h voadas. Simulado; não visto no app aberto.
+- **Seguro sem lucro** (SEGURO-FRAUDE, 30/12): paga até o preço pago; por acidente em 100 h voadas, prêmio +50 % e franquia +10 pontos. Simulado; não visto no app aberto.
 - **Troca de matrícula paga** (MATRICULA-TAXA): US$ 500 + 0,1 % do preço do modelo novo (`aircraft_registrations.json` › `changeFee`).
 - **Mercado por região** (MERCADO-REGIAO): 40/40/20 (base / continente / mundo), +50 % de anúncios, mínimo de 1 por grupo no país da base (menos `raro`) e filtro `REGIÃO`. Na 1ª abertura os anúncios do mercado são refeitos uma vez; os do piloto ficam. Não visto no app aberto.
 - **Tier do aeroporto no mercado** (MERCADO-TIER): anúncios novos 25/35/40 em Tier 1/2/3 (`market_stock.json` › `tierShares`).
@@ -18,7 +18,7 @@
 - **Tela de translado** (TRANSLADO-BOTOES, TRANSLADO-ALCANCE): botões acesos quando liberados, combustível com a margem, aviso com o mínimo de escalas. Não visto no app aberto.
 - **Altímetro nos contratos** (B-52) e **mapa sem o que já foi cumprido** (B-53) e **repique que contava TGL** (B-54): corrigidos em 28/12, falta conferir (repetir A5 e A6).
 - Bug aberto: B-51 (P3). B-55 (atitude só no contato) corrigido em 30/12, conferir no A11. Testes no MSFS em andamento desde 28/12: A1 a A4 e A7 a A10 ok.
-- Testes: 2505 + 214 do piloto de teste (30/12). Nada disso foi testado no MSFS.
+- Testes: 2507 + 214 do piloto de teste (30/12). Nada disso foi testado no MSFS.
 
 ## Próxima tarefa
 1. **Usuário, no app:** abrir o Hangar e o Mercado e conferir as telas novas (`TESTES-PENDENTES.md` § 1).

@@ -1492,7 +1492,7 @@ namespace FlightCareer.UI.ViewModels
             double hullValue = SelectedAircraft.HullValue;
             double basePremium = InsurancePolicy.MonthlyPremium(_insuranceRules, planId, classKey, hullValue, recentLosses);
             double payout = InsurancePolicy.Payout(_insuranceRules, planId, hullValue);
-            double deductible = InsurancePolicy.Deductible(_insuranceRules, planId, hullValue);
+            double deductible = InsurancePolicy.Deductible(_insuranceRules, planId, hullValue, recentLosses);
             string surchargeText = AccidentHistory.FormatSurchargeText(_insuranceRules, recentLosses);
             string surchargeLine = !string.IsNullOrEmpty(surchargeText) ? $"\n{surchargeText}" : string.Empty;
 
@@ -1549,17 +1549,12 @@ namespace FlightCareer.UI.ViewModels
             string prefix = SelectedAircraft.Prefix;
 
             if (!ThemedDialog.Confirm("Acionar seguro",
-                    $"Franquia: -{deductible:C2}\nCobertura: +{payout:C2}\n\nA aeronave será removida da frota.", "Acionar", DialogKind.Warning)) return;
+                    $"Cobertura: +{payout:C2}\nFranquia: -{deductible:C2}\nVocê recebe: {payout - deductible:C2}\n\nA aeronave será removida da frota.", "Acionar", DialogKind.Warning)) return;
 
             await using var context = await _contextFactory.CreateDbContextAsync();
             var pilot = await context.Pilots.FindAsync(_pilotId);
             if (pilot == null) return;
-            if (pilot.Balance < deductible)
-            {
-                ThemedDialog.Info("Saldo insuficiente", $"Você precisa de {deductible:C2} para pagar a franquia.", DialogKind.Danger);
-                return;
-            }
-
+            // A franquia sai da indenização (nunca passa da cobertura): não exige saldo em caixa.
             pilot.Balance += payout - deductible;
             context.FinancialTransactions.Add(new FinancialTransaction { Id = Guid.NewGuid(), PilotId = pilot.Id, Date = DateTime.Now, Category = "Seguro", Description = $"PAGTO FRANQUIA: {prefix}", Amount = deductible, Type = TransactionType.Expense });
             context.FinancialTransactions.Add(new FinancialTransaction { Id = Guid.NewGuid(), PilotId = pilot.Id, Date = DateTime.Now, Category = "Seguro", Description = $"RECEBIMENTO SEGURO (PERDA TOTAL): {prefix}", Amount = payout, Type = TransactionType.Income });

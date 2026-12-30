@@ -27,7 +27,9 @@ namespace FlightCareer.Domain.Economy
         IReadOnlyList<InsurancePlan> Plans,
         double AccidentWindowFlightHours = 100.0,
         double AccidentSurchargePerLoss = 0.5,
-        double AccidentSurchargeMax = 3.0)
+        double AccidentSurchargeMax = 3.0,
+        double AccidentDeductiblePerLoss = 0.10,
+        double AccidentDeductibleMax = 0.50)
     {
         private static readonly JsonSerializerOptions JsonOpts = new()
         {
@@ -100,7 +102,9 @@ namespace FlightCareer.Domain.Economy
                 plans,
                 dto.AccidentWindowFlightHours is > 0 ? dto.AccidentWindowFlightHours.Value : fallback.AccidentWindowFlightHours,
                 dto.AccidentSurchargePerLoss is >= 0 ? dto.AccidentSurchargePerLoss.Value : fallback.AccidentSurchargePerLoss,
-                dto.AccidentSurchargeMax is >= 0 ? dto.AccidentSurchargeMax.Value : fallback.AccidentSurchargeMax);
+                dto.AccidentSurchargeMax is >= 0 ? dto.AccidentSurchargeMax.Value : fallback.AccidentSurchargeMax,
+                dto.AccidentDeductiblePerLoss is >= 0 ? dto.AccidentDeductiblePerLoss.Value : fallback.AccidentDeductiblePerLoss,
+                dto.AccidentDeductibleMax is >= 0 ? dto.AccidentDeductibleMax.Value : fallback.AccidentDeductibleMax);
         }
 
         private static InsuranceRules CreateFallback()
@@ -132,7 +136,7 @@ namespace FlightCareer.Domain.Economy
                     0.025, 0.95, 0.02)
             };
 
-            return new InsuranceRules(30, 50.0, reta, 55.0, plans, 100.0, 0.5, 3.0);
+            return new InsuranceRules(30, 50.0, reta, 55.0, plans, 100.0, 0.5, 3.0, 0.10, 0.50);
         }
 
         private sealed class InsuranceRulesDto
@@ -142,6 +146,8 @@ namespace FlightCareer.Domain.Economy
             public double? AccidentWindowFlightHours { get; set; }
             public double? AccidentSurchargePerLoss { get; set; }
             public double? AccidentSurchargeMax { get; set; }
+            public double? AccidentDeductiblePerLoss { get; set; }
+            public double? AccidentDeductibleMax { get; set; }
             public Dictionary<string, double>? RetaMonthlyByClass { get; set; }
             public double RetaMonthlyDefault { get; set; }
             public List<InsurancePlanDto>? Plans { get; set; }
@@ -218,11 +224,22 @@ namespace FlightCareer.Domain.Economy
             return Math.Round(Math.Max(0.0, hullValue) * plan.HullCoverage, 2);
         }
 
-        public static double Deductible(InsuranceRules r, string? planId, double hullValue)
+        /// <summary>Pontos somados à franquia (0,10 = 10 % do casco) pelos acidentes recentes do piloto.</summary>
+        public static double AccidentDeductibleExtra(InsuranceRules r, int priorLosses) =>
+            Math.Min(Math.Max(0.0, r.AccidentDeductibleMax), Math.Max(0.0, r.AccidentDeductiblePerLoss) * Math.Max(0, priorLosses));
+
+        /// <summary>
+        /// Franquia do plano com o histórico anterior ao acidente. Nunca passa da cobertura; plano sem casco não tem franquia.
+        /// </summary>
+        public static double DeductibleRate(InsuranceRules r, string? planId, int priorLosses = 0)
         {
             var plan = ResolvePlan(r, planId);
-            return Math.Round(Math.Max(0.0, hullValue) * plan.DeductibleRate, 2);
+            if (plan.HullCoverage <= 0.0) return 0.0;
+            return Math.Min(plan.HullCoverage, plan.DeductibleRate + AccidentDeductibleExtra(r, priorLosses));
         }
+
+        public static double Deductible(InsuranceRules r, string? planId, double hullValue, int priorLosses = 0) =>
+            Math.Round(Math.Max(0.0, hullValue) * DeductibleRate(r, planId, priorLosses), 2);
 
         public static bool IsActive(DateTime? expiration, DateTime clock)
         {

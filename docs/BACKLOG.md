@@ -22,7 +22,7 @@
 | B-55 | Nariz e inclinação do toque medidos só no contato (`attitudeWindowBeforeSec` 0,15 s; antes, o pior valor de 1 s) (2026-12-30) | A11: a inclinação no evento `TOQUE` do blackbox bate com a do contato no REC; sem inspeção de ponta de asa com 8–10° |
 | B-54 | Repique no pouso não conta como TGL: a arremetida só vale depois de 10 s no ar (`TouchAndGoCounter`, 2026-12-28) | A6 num contrato de circuito: o HUD conta um por toque, ~10 s depois da decolagem; pouso final com repique não soma |
 | B-53 | Contrato retomado: pontos visitados e escalas concluídas saem do mapa (`ContractMarkerBuilder`, 2026-12-28). Em voo, o HUD ainda não tira o ponto na hora | Abrir o briefing do triângulo em SBWM: sem o ponto de reporte e sem "1 · SBWM" |
-| SEGURO-FRAUDE | Seguro paga pelo menor entre o preço pago e o valor de mercado no início do voo do acidente; perda total tira o anúncio do ar; prêmio +50 % por acidente nas últimas 100 h voadas, até +300 % (2026-12-30) | App: `agents/TESTES-PENDENTES.md` § 1. MSFS: numa queda, a cobertura do seguro não passa do preço pago |
+| SEGURO-FRAUDE | Seguro paga pelo menor entre o preço pago e o valor de mercado no início do voo do acidente; perda total tira o anúncio do ar; por acidente nas últimas 100 h voadas, prêmio +50 % (até +300 %) e franquia +10 pontos (até +50) (2026-12-30) | App: `agents/TESTES-PENDENTES.md` § 1. MSFS: numa queda, a cobertura do seguro não passa do preço pago |
 | HANGAR-UX | Tela do Hangar refeita: um veredito por avião, "O que fazer" por prioridade com preço, áreas do avião, revisões sempre visíveis, seguro e custos recolhíveis, só horas do jogo (2026-12-23) | Só o app: `agents/TESTES-PENDENTES.md` § 1 |
 | B-49 | Torque de turboélice comparado em libras-pé com o limite de 100 %: alerta falso desde o táxi, desgaste e bloqueio. As regras usam só `TURB ENG MAX TORQUE PERCENT` (2026-12-21) | King Air ou TBM em voo normal: blackbox sem `turboprop_torque_exceedance`; gravar com o REC e ver se `turb-max-torque-percent` bate com o torque do painel (0 a 100) |
 | B-50 | Trem baixado acima da Vle/Vlo não alertava: a regra dependia de `GEAR TOTAL PCT EXTENDED`, obsoleta; agora usa `GEAR POSITION` (2026-12-21) | Retrátil (King Air, Vle 182): no REC, `gear-position` vai de 0 a 100; baixar o trem acima da Vle gera a excedência e a inspeção |
@@ -88,7 +88,6 @@
 | F-13 | **Parques e reservas do OpenStreetMap:** patrulha ambiental (`patrol`) com setores dentro de áreas protegidas reais. Mesmas condições da F-11 (2026-12-18) | `tools/places/`, `MissionGenerator` |
 
 ## Decisões abertas (usuário)
-- **Derrubar rende mais que vender (30/12).** Sem lucro sobre a compra desde a SEGURO-FRAUDE, mas no plano Total a queda de um avião gasto paga 93 % do valor de mercado, contra 80 % da venda imediata e 92 % do anúncio. Opção: franquia maior conforme o histórico de acidentes. Números em `reviews/SEGURO-FRAUDE-revisao.md`.
 - `CargaMax` do `aircrafts.csv` já desconta os 170 lb do piloto?
 - Inspeções: com a anual escalada, 1 de 5 bots agressivos quebra no dia 691 (`career-stab`); aceitar ou suavizar?
 - **Adiado pelo usuário (16/12), verificar mais tarde.** Bônus "Condições IMC" (+50 XP): usa `AMBIENT VISIBILITY` < 4.828 m, que o SDK descreve como só a visibilidade das partículas do ar; em 08/12 ficou em 3,6–4,2 km nos toques, sem chuva nem nuvem. Conferir no MSFS com tempo bom.

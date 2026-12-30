@@ -15,7 +15,7 @@ Conferiu? Apague a linha aqui e no BACKLOG. Deu errado? Abra um `B-n` no BACKLOG
 - B-42: trocar o óleo; bomba e radiador de óleo mantêm saúde e horas.
 - B-41: avião em SILL (Tier 4): preço por galão do Hangar igual ao do briefing (~US$ 8,28).
 - B-45: vender um avião com pane aberta: `AircraftDefects` fica sem linhas dele; na 1ª abertura as 8 órfãs do banco real somem.
-- SEGURO-FRAUDE (30/12): Seguro mostra "Histórico: 3 acidentes nas últimas 100 h voadas (+150 % no prêmio)" e os 3 planos já com o agravo; "Valor segurado" do PP-XIX ≈ US$ 171.983 (preço pago). Avião destruído não aparece na aba de venda do Mercado.
+- SEGURO-FRAUDE (30/12): Seguro mostra "Histórico: 3 acidentes nas últimas 100 h voadas (+150 % no prêmio, +30 pontos na franquia)", os 3 planos já com o agravo e franquia de 35 % no Padrão e 32 % no Total; "Valor segurado" do PP-XIX ≈ US$ 171.983 (preço pago). Avião destruído não aparece na aba de venda do Mercado.
 
 **Mercado**
 - MERCADO-TIER (23/12): nos anúncios NPC novos, ~25 % em Tier 1, ~35 % em Tier 2 e ~40 % em Tier 3; os que já tinham aeroporto não mudam.
