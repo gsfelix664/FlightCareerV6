@@ -1057,6 +1057,13 @@
                             <TextBlock FontFamily="{StaticResource HgMono}" FontSize="{StaticResource FontCaption}" Foreground="{StaticResource HgText2}" Margin="0,0,0,8" TextWrapping="Wrap">
                                 <Run Text="Valor segurado: "/><Run Text="{Binding HullValue, StringFormat={}{0:C0}, Mode=OneWay}" Foreground="{StaticResource HgText}" FontWeight="Bold"/>
                             </TextBlock>
+                            <TextBlock Text="{Binding AccidentSurchargeText}"
+                                       FontFamily="{StaticResource HgSans}"
+                                       FontSize="{StaticResource FontCaption}"
+                                       Foreground="{StaticResource HgAmber}"
+                                       Margin="0,-4,0,8"
+                                       TextWrapping="Wrap"
+                                       Visibility="{Binding HasAccidentSurcharge, Converter={StaticResource BooleanToVisibilityConverter}}"/>
 
                             <ItemsControl ItemsSource="{Binding InsurancePlans}" Margin="0,0,0,8">
                                 <ItemsControl.ItemTemplate>

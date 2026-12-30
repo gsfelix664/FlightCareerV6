@@ -4722,3 +4722,12 @@
 - `TouchdownDetector`: nariz e inclinação saíam do pior valor do segundo anterior ao toque; agora só dos últimos 0,15 s (`attitudeWindowBeforeSec`, `component_catalog.json`), sempre com a última amostra no ar. A razão de descida segue com a janela de 1 s. Vale para acidente, cauda, ponta de asa e o blackbox.
 - Queda de 30/12 (C152, SBWM): continua perda total por 1.655 fpm, sem o falso "nariz 16° para baixo no contato" (o nariz estava 1,5° para cima). Teste com as amostras do voo.
 - Sem leitura rápida, o `SlowTouchdownEstimator` segue comparando os dois quadros de 1 s: não há dado mais fino. Não testado no MSFS.
+
+## 2026-12-30 - Seguro sem lucro na perda total e prêmio por histórico (SEGURO-FRAUDE) (Gemini)
+
+- Criados `InsuredHull` e `AccidentHistory` em `Domain/Economy/`: o valor segurado do casco agora usa o valor de mercado no estado limitado a `PurchasePricePaid` (quando > 0) e congela `LossHullValue` na perda total (capturado no início do voo em `FlightMonitor` e antes de alterações em `FlightService`).
+- `InsuranceRules` / `insurance_plans.json` ganharam `accidentWindowFlightHours` (100 h voadas), `accidentSurchargePerLoss` (0,5) e `accidentSurchargeMax` (3,0), aplicados em `InsurancePolicy.MonthlyPremium` via `AccidentMultiplier` sobre RETA + casco.
+- `PilotAircraft` (`PurchasePricePaid`, `LossHullValue`) e `Flight` (`IsTotalLoss`) receberam colunas com backfill único e idempotente em `AppDbContext.EnsureSchemaUpdatedAsync` (com `ValueGeneratedNever()` para novos voos 0/0 não serem remarcados).
+- `BuyMarketListingAsync` grava `PurchasePricePaid = listing.AskingPrice`; `ProcessTotalLossAsync`, ramo `isCrash` de `FlightService` (agora gravando `Flight` com `IsTotalLoss = true` sem somar horas), `ClaimInsurance` e `ScrapAircraft` removem anúncios ativos; anúncios/vendas de destruídos são bloqueados em `MarketSimulationService` e `MarketViewModel`; tick do mercado pré-carrega em lote e remove órfãos/duplicados sem creditar saldo.
+- `PilotAircraftWrapper`, `HangarViewModel` e `HangarView.xaml` exibem o agravo de histórico (singular/plural) e `BuyInsurance` recalcula do banco antes de cobrar.
+- Testes em `src/FlightCareer.Tests/Economy/InsuranceFraudTests.cs`. Não testado no MSFS e não visto no app aberto.

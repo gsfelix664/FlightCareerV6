@@ -39,6 +39,16 @@ namespace FlightCareer.Infrastructure.Persistence
                 .Property(a => a.YearOfManufacture)
                 .HasDefaultValue(0);
 
+            modelBuilder.Entity<PilotAircraft>()
+                .Property(a => a.PurchasePricePaid)
+                .HasDefaultValue(0.0)
+                .ValueGeneratedNever();
+
+            modelBuilder.Entity<Flight>()
+                .Property(f => f.IsTotalLoss)
+                .HasDefaultValue(false)
+                .ValueGeneratedNever();
+
             modelBuilder.Entity<Pilot>()
                 .HasMany(p => p.Flights)
                 .WithOne(f => f.Pilot)
@@ -443,7 +453,14 @@ namespace FlightCareer.Infrastructure.Persistence
                 );",
                 "ALTER TABLE MarketStates ADD COLUMN RulesVersion INTEGER NOT NULL DEFAULT 0;",
                 // B-45: panes de aviões vendidos ou descartados antes da limpeza em SaveChanges
-                "DELETE FROM AircraftDefects WHERE upper(PilotAircraftId) NOT IN (SELECT upper(Id) FROM PilotAircrafts);"
+                "DELETE FROM AircraftDefects WHERE upper(PilotAircraftId) NOT IN (SELECT upper(Id) FROM PilotAircrafts);",
+
+                // Seguro sem lucro na perda total e histórico de acidentes (SEGURO-FRAUDE)
+                "ALTER TABLE PilotAircrafts ADD COLUMN PurchasePricePaid REAL NULL;",
+                "UPDATE PilotAircrafts SET PurchasePricePaid = COALESCE((SELECT t.Amount FROM FinancialTransactions t WHERE upper(t.PilotId)=upper(PilotAircrafts.PilotId) AND t.Category='Aeronave' AND t.Type=1 AND abs(julianday(t.Date)-julianday(PilotAircrafts.PurchaseDate))*86400 < 5 LIMIT 1), 0) WHERE PurchasePricePaid IS NULL;",
+                "ALTER TABLE PilotAircrafts ADD COLUMN LossHullValue REAL NULL;",
+                "ALTER TABLE Flights ADD COLUMN IsTotalLoss INTEGER NULL;",
+                "UPDATE Flights SET IsTotalLoss = CASE WHEN Revenue = 0 AND XP = 0 THEN 1 ELSE 0 END WHERE IsTotalLoss IS NULL;"
             };
 
             foreach (var stmt in migrationStatements.Concat(GuidIdNormalizationSql))

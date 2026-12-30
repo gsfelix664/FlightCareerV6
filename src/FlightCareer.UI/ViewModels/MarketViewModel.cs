@@ -389,6 +389,8 @@ namespace FlightCareer.UI.ViewModels
                     var saleItems = new List<PlayerAircraftSaleItem>();
                     foreach (var a in pilot.Hangar)
                     {
+                        if (InsuredHull.IsDestroyed(a)) continue;
+
                         int year = AircraftValuation.ResolveYear(a);
                         double baseVal = a.AircraftType != null
                             ? _marketService.CalculateBaseMarketValue(
@@ -552,6 +554,18 @@ namespace FlightCareer.UI.ViewModels
             if (pilot == null)
             {
                 Views.AppMessageBox.Show("Perfil de piloto não encontrado.", "Erro de perfil", Views.DialogKind.Danger);
+                return;
+            }
+
+            var dbAircraft = pilot.Hangar.FirstOrDefault(a => a.Id == aircraft.Id);
+            if (InsuredHull.IsDestroyed(dbAircraft ?? aircraft))
+            {
+                Views.AppMessageBox.Show(
+                    "Aeronave destruída não pode ser vendida. Acione o seguro ou descarte-a no Hangar.",
+                    "Aviso",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Warning);
+                await LoadPlayerAircraftsForSaleAsync();
                 return;
             }
 
