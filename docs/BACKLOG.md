@@ -87,6 +87,7 @@
 | F-13 | **Parques e reservas do OpenStreetMap:** patrulha ambiental (`patrol`) com setores dentro de áreas protegidas reais. Mesmas condições da F-11 (2026-12-18) | `tools/places/`, `MissionGenerator` |
 
 ## Decisões abertas (usuário)
+- **Seguro pago acima do valor pago pelo avião (30/12).** O PR-SVD foi comprado por US$ 37.771,50 e, na perda total 2 dias depois, o plano Total pagou US$ 57.000 menos US$ 1.200 de franquia (casco = valor de tabela por ano, decisão de 16/12, sem olhar horas nem estado). Comprar usado barato e destruir dá lucro. Opções: limitar ao valor de mercado do avião no estado em que está, ou manter.
 - `CargaMax` do `aircrafts.csv` já desconta os 170 lb do piloto?
 - Inspeções: com a anual escalada, 1 de 5 bots agressivos quebra no dia 691 (`career-stab`); aceitar ou suavizar?
 - **Adiado pelo usuário (16/12), verificar mais tarde.** Bônus "Condições IMC" (+50 XP): usa `AMBIENT VISIBILITY` < 4.828 m, que o SDK descreve como só a visibilidade das partículas do ar; em 08/12 ficou em 3,6–4,2 km nos toques, sem chuva nem nuvem. Conferir no MSFS com tempo bom.
