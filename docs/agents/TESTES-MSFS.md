@@ -20,13 +20,13 @@ Passo a passo do voo em `ROTEIRO-VOO.md`.
 | A2 | ✅ 28/12 | Olhar o HUD antes de decolar | Linha "CONTRATO" legível, mini-mapa com a área e o ponto de partida, texto "1.500 a 3.000 ft" | 26/11 |
 | A3 | ✅ 28/12 | No pátio, ajustar a posição com slew (pouco: menos de 0,54 NM e 100 ft) | O voo não é invalidado | SLEW |
 | A4 | ✅ 28/12 | Já com "VOO ATIVO", parar com o freio de estacionamento solto e ficar ~30 s em marcha lenta | O app não entende como pausa | — |
-| A5 | ❌ B-52 | Voar na área abaixo, dentro e acima da faixa | O ponto só conta dentro da área e a no máximo 100 ft da faixa; o item do cartão fica verde | 26/11 |
-| A6 | ❌ B-54 | Fazer os toques e arremetidas, um deles com quique | O HUD conta um por toque; quique na decolagem não conta; pouso que quica e rola conta 1 | TGL |
+| A5 | ⬜ repetir (B-52 corrigido) | Voar na área abaixo, dentro e acima da faixa | O ponto só conta dentro da área e a no máximo 100 ft da faixa; o item do cartão fica verde | 26/11 |
+| A6 | ⬜ repetir (B-54 corrigido) | Fazer os toques e arremetidas, um deles com quique | O HUD conta um por toque; quique na decolagem não conta; pouso que quica e rola conta 1 | TGL |
 | A7 | ✅ | Usar 4x em parte do voo | O voo não é invalidado; a duração na tela de logs é igual à do logbook | B-10, B-34 |
-| A8 | ⬜ | Descida com motor reduzido, sem carb heat, tempo bom e mais de 25 °C | Não forma gelo no carburador | B-14 |
-| A9 | ⬜ | C152: passar de ~2.754 RPM por menos de 10 s (em 1x) | Sem inspeção de excesso de RPM | B-22 |
+| A8 | ✅ 30/12 | Descida com motor reduzido, sem carb heat, tempo bom e mais de 25 °C | Não forma gelo no carburador | B-14 |
+| A9 | ✅ 30/12 | C152: passar de ~2.754 RPM por menos de 10 s (em 1x) | Sem inspeção de excesso de RPM | B-22 |
 | A10 | ✅ | Flare normal, nariz a 10–12° | Sem "Inspecionar cauda" | B-1 |
-| A11 | ⬜ | Tocar com 8–10° de inclinação | Sem "Inspeção da ponta da asa" | B-8 |
+| A11 | ⬜ | Tocar com 8–10° de inclinação lateral (asa baixa, não nariz), perto da velocidade normal de pouso | Sem "Inspeção da ponta da asa" | B-8 |
 | A12 | ⬜ | Pouso suave com freio leve | Sem evento de derrapagem | B-2 |
 | A13 | ⬜ | Um toque de ~300 fpm e um pouso final suave | O de 300 fpm não diz "manteiga"; resumo e tela de logs mostram o pouso final, e o pior toque na dica do cartão TOUCHDOWN | B-38, B-6 |
 | A14 | ⬜ | Encerrar o voo e fechar o app | Contrato pago, XP detalhado, nada de combustível cobrado a mais, diário certo, avião no aeroporto certo e processo encerrado | 22/11 |
@@ -44,7 +44,7 @@ Passo a passo do voo em `ROTEIRO-VOO.md`.
 | B8 | ⬜ | Frenagem forte com roda travada | Gera evento de derrapagem | B-2 |
 | B9 | ⬜ | Táxi rápido em curva, derrapagem, estol, partida com os faróis ligados | Cada abuso aparece no blackbox e o desgaste é plausível | 22/11 |
 | B10 | ⬜ | Terminar com um toque e arremetida a menos | Contrato não cumprido, com o motivo na tela | 22/11 |
-| B11 | ⬜ | Bater o avião (use um avião que possa perder) | Perda total, voo no diário, contratos de volta ao mercado; batida leve gera dano frontal | 22/11 |
+| B11 | ⬜ falta a batida leve | Bater o avião (use um avião que possa perder) | Perda total, voo no diário, contratos de volta ao mercado; batida leve gera dano frontal | 22/11 |
 
 ## C. Bimotores e turboélices
 | Nº | St | O que fazer | Passa se | ID |
@@ -141,3 +141,7 @@ Passo a passo em `docs/plans/roteiro-msfs-multipernas.md`. As MP-3 a MP-7 já fo
 | 28/12 | A4 | Confirmado | Duração do blackbox coerente com o tempo simulado: o aviso "conferir no fim" está resolvido |
 | 28/12 | A10 | Passou | Flare de 11–13°, toque com 10,4°: sem inspeção de cauda |
 | 28/12 | — | Falhou (mapa) | Contrato retomado em SBWM: o ponto de reporte já cumprido continuou no mapa. Aberto o B-53. Escala 1/2, ponto e combustível (7,7 gal) foram gravados certo |
+| 30/12 | A8 | Passou | C152, SBWM: descidas em marcha lenta sem carb heat, ar de 16 a 26 °C (185 s simulados acima de 25 °C), carburador entre 7 e 12 °C; sem aviso de gelo nem perda de motor |
+| 30/12 | A9 | Passou | 9 s acima de 2.754 RPM em 1x, pico 2.846: sem inspeção (o corte é 10 s) |
+| 30/12 | A11 | Não avaliado | 1ª tentativa: estol a 35 kt com nariz a 12°, queda a 1.655 fpm e perda total. 2ª (07:30), já sem monitoramento: 712 fpm, nariz 14,6° e inclinação lateral de só 6,6° no contato. O teste é de inclinação lateral |
+| 30/12 | B11 | Parcial | Perda total aplicada, voo no diário (1,193 h = 71,6 min do blackbox), contrato voltou ao quadro zerado (188 NM, sem progresso). Falta a batida leve. O motivo na tela citou nariz 16° para baixo no contato, mas o nariz estava 1,5° para cima: aberto o B-55 |
