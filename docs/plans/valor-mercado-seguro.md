@@ -28,3 +28,9 @@ O seguro segue a vida real: o casco vale o que diz uma **tabela de referência p
 
 ## 5. Conferência
 Repetir compra → venda com o arnês e `revenda.csv` de `frota-mono-20261216/` (pasta no HANDOFF) e comparar; executar também um sinistro, que não foi testado em 16/12.
+
+## 6. Decisões de 2026-12-30 (SEGURO-FRAUDE; mudam a base do seguro da § 4)
+- **Usuário:** corrigir a brecha de comprar barato e derrubar, e aumentar o prêmio conforme o histórico de acidentes do piloto, em qualquer aeronave.
+- **Valor segurado:** menor entre o preço pago e o valor de mercado no estado do avião no início do voo do acidente (não na contratação: 30 dias de carreira são ~480 h voadas). Sem compra (C152 inicial), vale o de mercado. Reforma não aumenta o teto.
+- **Prêmio (valores do Claude, ajustáveis em `insurance_plans.json`):** +50 % por perda total, teto de +300 %, sobre RETA e casco. O acidente deixa de contar depois de 100 h voadas pelo piloto. Perdas antigas contam (voos com receita e XP zero).
+- Simulação e limite conhecido: `reviews/SEGURO-FRAUDE-revisao.md`.

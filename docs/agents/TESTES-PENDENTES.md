@@ -15,6 +15,7 @@ Conferiu? Apague a linha aqui e no BACKLOG. Deu errado? Abra um `B-n` no BACKLOG
 - B-42: trocar o óleo; bomba e radiador de óleo mantêm saúde e horas.
 - B-41: avião em SILL (Tier 4): preço por galão do Hangar igual ao do briefing (~US$ 8,28).
 - B-45: vender um avião com pane aberta: `AircraftDefects` fica sem linhas dele; na 1ª abertura as 8 órfãs do banco real somem.
+- SEGURO-FRAUDE (30/12): Seguro mostra "Histórico: 3 acidentes nas últimas 100 h voadas (+150 % no prêmio)" e os 3 planos já com o agravo; "Valor segurado" do PP-XIX ≈ US$ 171.983 (preço pago). Avião destruído não aparece na aba de venda do Mercado.
 
 **Mercado**
 - MERCADO-TIER (23/12): nos anúncios NPC novos, ~25 % em Tier 1, ~35 % em Tier 2 e ~40 % em Tier 3; os que já tinham aeroporto não mudam.
@@ -22,7 +23,7 @@ Conferiu? Apague a linha aqui e no BACKLOG. Deu errado? Abra um `B-n` no BACKLOG
 - MERCADO-MUNDO (23/12): anúncios em vários países, com cidade no cartão e aeroporto e distância na ficha; busca por cidade, país ou ICAO e ordem "MAIS PRÓXIMAS"; o avião comprado fica no aeroporto do anúncio. Hangar › `Matrícula`: troca por uma sorteada do país onde o avião está; recusa se a atual já for de lá. O diálogo mostra a taxa (C152 US$ 560), que sai do saldo e aparece no extrato como "Certificação" (MATRICULA-TAXA).
 - UI-MERCADO (23/12): imagem maior e ficha da aeronave inteiras também em janela estreita.
 - B-36: fechar por algumas horas e abrir: anúncios mudam aos poucos, cerca de 80 a 115 ativos, saldo certo se o avião do piloto foi vendido.
-- B-35/B-39: usados antigos bem mais baratos; venda com "Ano 1980" no C152, "Ano 2012" no King Air e "DESCONTO (20%)"; no Hangar, "Valor segurado" do King Air ≈ US$ 4,38 milhões.
+- B-35/B-39: usados antigos bem mais baratos; venda com "Ano 1980" no C152, "Ano 2012" no King Air e "DESCONTO (20%)"; no Hangar, "Valor segurado" do King Air ≈ US$ 3,83 milhões (valor no estado atual, desde 30/12).
 
 **Quadro de missões**
 - UI-MAPA (22/12): barra de ícones do mapa; lista e painel direito com os textos inteiros; na janela de 1400 px o painel direito não sai da tela.
