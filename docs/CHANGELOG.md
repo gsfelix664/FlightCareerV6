@@ -4716,3 +4716,9 @@
 
 - `TouchAndGoCounter`: a arremetida só vale depois de 10 s simulados no ar (`MinClimbAwaySeconds`). Voltar ao chão antes disso é o mesmo pouso, com a rolagem contada do primeiro contato. Antes, um contato de 0,5 s lido a 1 Hz virava 1 s e contava. O número no HUD passa a subir ~10 s depois da decolagem.
 - Teste com a sequência do voo de 28/12 em SBWM (contava 3, agora 2). Não testado no MSFS.
+
+## 2026-12-30 - Atitude do toque medida só no contato (B-55) (Claude)
+
+- `TouchdownDetector`: nariz e inclinação saíam do pior valor do segundo anterior ao toque; agora só dos últimos 0,15 s (`attitudeWindowBeforeSec`, `component_catalog.json`), sempre com a última amostra no ar. A razão de descida segue com a janela de 1 s. Vale para acidente, cauda, ponta de asa e o blackbox.
+- Queda de 30/12 (C152, SBWM): continua perda total por 1.655 fpm, sem o falso "nariz 16° para baixo no contato" (o nariz estava 1,5° para cima). Teste com as amostras do voo.
+- Sem leitura rápida, o `SlowTouchdownEstimator` segue comparando os dois quadros de 1 s: não há dado mais fino. Não testado no MSFS.

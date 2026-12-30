@@ -17,8 +17,8 @@
 - **Translado pelo Hangar** (TRANSLADO-ORIGEM): sai do pátio do avião selecionado; botão "Tornar ativa". Não visto no app aberto.
 - **Tela de translado** (TRANSLADO-BOTOES, TRANSLADO-ALCANCE): botões acesos quando liberados, combustível com a margem, aviso com o mínimo de escalas. Não visto no app aberto.
 - **Altímetro nos contratos** (B-52) e **mapa sem o que já foi cumprido** (B-53) e **repique que contava TGL** (B-54): corrigidos em 28/12, falta conferir (repetir A5 e A6).
-- Bugs abertos: B-55 (P3, atitude do toque medida 1 s antes) e B-51 (P3). Testes no MSFS em andamento desde 28/12: A1 a A4 e A7 a A10 ok.
-- Testes: 2483 + 214 do piloto de teste (28/12). Nada disso foi testado no MSFS.
+- Bug aberto: B-51 (P3). B-55 (atitude só no contato) corrigido em 30/12, conferir no A11. Testes no MSFS em andamento desde 28/12: A1 a A4 e A7 a A10 ok.
+- Testes: 2486 + 214 do piloto de teste (30/12). Nada disso foi testado no MSFS.
 
 ## Próxima tarefa
 1. **Usuário, no app:** abrir o Hangar e o Mercado e conferir as telas novas (`TESTES-PENDENTES.md` § 1).

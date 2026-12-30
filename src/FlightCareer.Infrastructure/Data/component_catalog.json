@@ -58,7 +58,8 @@
     "crashNoseDownDeg": 15.0,
     "crashNoseUpDeg": 30.0,
     "crashG": 6.0,
-    "contactWindowBeforeSec": 1.0,
+    "contactWindowBeforeSec": 1.0,    // razão de descida
+    "attitudeWindowBeforeSec": 0.15,  // nariz e inclinação: só o instante do contato (B-55)
     "contactWindowAfterSec": 0.5,
     "minAirborneSec": 0.5,
     "traceBeforeSec": 2.0,
