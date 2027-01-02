@@ -4746,3 +4746,9 @@
 - `AlertOverlayService` expõe `ViewModel` e mostra a janela separada só quando há avisos e o HUD não hospeda (reavaliando em `HasToastsChanged` e `HudPresence.Changed` com `Dispatcher.BeginInvoke` e guarda de shutdown). `ObjectiveCardService` expõe `ViewModel` e usa `DecideCard` apenas no timer de 1 s, atualizando o VM com janela visível ou HUD hospedando e chamando `SetEmpty` ao fim do voo.
 - `DebugOverlayWindow` e `DebugOverlayViewModel`: faixa de avisos entre cabeçalho e conteúdo (no Tablet em `ScrollViewer` `MaxHeight` 170 com rolagem ao mais novo), `ObjectiveList` no bloco `CONTRATO` em Expandido e aba `VOO` do Tablet, opacidade efetiva mínima `0,90` com aviso, hook `WM_MOUSEACTIVATE` → `MA_NOACTIVATE` apenas sobre a faixa (sem arrastar janela em cliques de botões/faixa), modo lembrado em `WindowPositionStore` (`mode`, `SaveMode`/`TryGetMode`, sem criar posição `0,0` falsa) e `ShowOrActivate` reutilizando a janela aberta em `MainViewModel.ShowOverlay` e `DebugViewModel.OpenOverlay`.
 - Testes em `HudMessageRulesTests`, `WindowPositionStoreTests` e `HudPresenceTests`; `TipografiaTests` atualizado com os dois `UserControl`s de overlay. Não testado no MSFS e não visto no app aberto.
+
+## 2027-01-02 - Inspeção falsa da bequilha na rolagem do pouso (B-56) (Claude)
+
+- `PartEventDeriver.CheckTaxiTurnSpeed`: a ocorrência só vale com giro líquido da proa de 30° ou mais (`nav-heading-true`), e a velocidade conta só enquanto o avião gira a 6°/s ou mais. Antes bastava uma leitura de deflexão de 30 % abaixo de 40 kt (pulso de pedal).
+- Replay do voo de 02/01 (C172, SBMT): sem a inspeção da bequilha; a da ponta da asa continua. Limites de velocidade e danos iguais (`wear_rules.json`).
+- Testes em `GroundAndEngineMetricsTests` (leituras reais da rolagem, curva de 90°, curva com pulsos, rolagem seguida de saída lenta). Não testado no MSFS.

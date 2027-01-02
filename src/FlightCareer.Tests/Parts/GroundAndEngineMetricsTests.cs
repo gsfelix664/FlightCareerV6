@@ -165,65 +165,63 @@ namespace FlightCareer.Tests.Parts
             Assert.DoesNotContain(allEvents, e => e.MetricKey == WearRuleMetrics.BrakeEnergyPctRef);
         }
 
+        /// <summary>Aplica leituras (GS, direção %, proa) com passo de <paramref name="dt"/> s e devolve as curvas de táxi emitidas.</summary>
+        private static List<DerivedPartEvent> RunTaxi(double dt, params (double Gs, double Steer, double Heading)[] samples)
+        {
+            var deriver = new PartEventDeriver();
+            var events = new List<DerivedPartEvent>();
+            foreach (var (gs, steer, heading) in samples)
+            {
+                var f = CreateBaseFrame(new Dictionary<string, double>
+                {
+                    ["ctx-sim-on-ground"] = 1.0,
+                    ["ctx-ground-velocity"] = gs,
+                    ["gear-steer-angle-pct"] = steer,
+                    ["nav-heading-true"] = heading
+                });
+                events.AddRange(deriver.Update(f, dt, new[] { "noseWheelSteering" }));
+            }
+            return events.Where(e => e.MetricKey == WearRuleMetrics.TaxiTurnSpeedKnots).ToList();
+        }
+
         [Fact]
         public void Curva_rapida_no_taxi()
         {
-            var deriver = new PartEventDeriver();
-            var features = new[] { "noseWheelSteering" };
+            // 90° a 20 kt, passando pelo norte
+            var turn = Assert.Single(RunTaxi(1.0,
+                (20, 0, 330), (20, 60, 345), (20, 60, 5), (20, 60, 25), (20, 60, 45), (20, 60, 60), (18, 0, 60), (18, 0, 60)));
+            Assert.Equal(20.0, turn.Value);
 
-            var allEvents = new List<DerivedPartEvent>();
+            // A mesma curva a 10 kt: abaixo de 15 kt não é ocorrência
+            Assert.Empty(RunTaxi(1.0,
+                (10, 0, 330), (10, 60, 345), (10, 60, 5), (10, 60, 25), (10, 60, 45), (10, 60, 60), (10, 0, 60), (10, 0, 60)));
+        }
 
-            // Curva rápida: GS 20 kt, direção 60% por 4 segundos
-            for (int i = 0; i < 4; i++)
-            {
-                var f = CreateBaseFrame(new Dictionary<string, double>
-                {
-                    ["ctx-sim-on-ground"] = 1.0,
-                    ["ctx-ground-velocity"] = 20.0,
-                    ["gear-steer-angle-pct"] = 60.0
-                });
-                allEvents.AddRange(deriver.Update(f, 1.0, features));
-            }
+        /// <summary>B-56: leituras reais da rolagem de 02/01/2027 (C172, SBMT): pulsos de pedal, proa quase parada.</summary>
+        [Fact]
+        public void Pulsos_de_pedal_na_rolagem_do_pouso_nao_sao_curva()
+        {
+            Assert.Empty(RunTaxi(0.6,
+                (33, 0, 279.8), (31, 33, 279.5), (29, 0, 279.9), (29, 15, 279.0), (28, 0, 279.7), (27, 64, 281.6), (25, 0, 283.1),
+                (24, 0, 280.1), (22, 37, 279.8), (19, 71, 282.6), (18, 0, 285.5), (18, 0, 286.2), (16, 0, 286.3), (14, 0, 286.4), (12, 0, 286.4)));
+        }
 
-            // Fim da curva: direção volta a 0% por 2 segundos
-            for (int i = 0; i < 2; i++)
-            {
-                var fEnd = CreateBaseFrame(new Dictionary<string, double>
-                {
-                    ["ctx-sim-on-ground"] = 1.0,
-                    ["ctx-ground-velocity"] = 18.0,
-                    ["gear-steer-angle-pct"] = 0.0
-                });
-                allEvents.AddRange(deriver.Update(fEnd, 1.0, features));
-            }
+        /// <summary>Correção rápida na rolagem emendada com a saída lenta da pista: vale a velocidade da curva, não a da rolagem.</summary>
+        [Fact]
+        public void Correcao_na_rolagem_seguida_de_saida_lenta_nao_conta_a_velocidade_da_rolagem()
+        {
+            Assert.Empty(RunTaxi(1.0,
+                (32, 0, 280), (31, 33, 280), (26, 0, 281), (20, 35, 281), (14, 60, 285), (12, 80, 305), (12, 80, 325), (11, 80, 345), (11, 80, 5),
+                (11, 0, 10), (11, 0, 10)));
+        }
 
-            var turnEv = Assert.Single(allEvents, e => e.MetricKey == WearRuleMetrics.TaxiTurnSpeedKnots);
-            Assert.Equal(20.0, turnEv.Value);
-
-            // Agora teste com GS 10 kt: não deve emitir pois < 15 kt
-            allEvents.Clear();
-            for (int i = 0; i < 4; i++)
-            {
-                var f = CreateBaseFrame(new Dictionary<string, double>
-                {
-                    ["ctx-sim-on-ground"] = 1.0,
-                    ["ctx-ground-velocity"] = 10.0,
-                    ["gear-steer-angle-pct"] = 60.0
-                });
-                allEvents.AddRange(deriver.Update(f, 1.0, features));
-            }
-            for (int i = 0; i < 2; i++)
-            {
-                var fEnd = CreateBaseFrame(new Dictionary<string, double>
-                {
-                    ["ctx-sim-on-ground"] = 1.0,
-                    ["ctx-ground-velocity"] = 10.0,
-                    ["gear-steer-angle-pct"] = 0.0
-                });
-                allEvents.AddRange(deriver.Update(fEnd, 1.0, features));
-            }
-
-            Assert.DoesNotContain(allEvents, e => e.MetricKey == WearRuleMetrics.TaxiTurnSpeedKnots);
+        /// <summary>Curva de verdade feita com pulsos de pedal continua contando.</summary>
+        [Fact]
+        public void Curva_rapida_com_pulsos_de_pedal_conta()
+        {
+            var turn = Assert.Single(RunTaxi(1.0,
+                (24, 0, 90), (24, 70, 102), (23, 0, 114), (23, 70, 126), (22, 0, 138), (22, 0, 138), (22, 0, 138)));
+            Assert.Equal(24.0, turn.Value);
         }
 
         [Fact]

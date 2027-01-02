@@ -13,12 +13,12 @@
 ## Aberto (bugs)
 | ID | P | Origem | Bug | Onde |
 |---|---|---|---|---|
-| B-56 | P2 | Voo de 02/01/2027 (C172, SBMT) | Inspeção impeditiva da bequilha (US$ 424) sem curva: na rolagem do pouso, um toque de pedal (33 % de deflexão por menos de 1 s a 31 kt, proa 302° → 305°) vira "curva rápida em táxi". Basta uma leitura com 30 % ou mais abaixo de 40 kt | `PartEventDeriver.CheckTaxiTurnSpeed`, regra `taxi_high_speed_turn`; exigir giro real da proa ou duração mínima |
 | B-51 | P3 | Limpeza de ICAO, 22/12 | `build_places.py` e `build_routes.py` usam o código do OurAirports sem conferir a posição no simulador: gerar de novo desfaz as correções (ex.: SBPO em vez de SSPB) | `tools/places/`; o `airport_profiles.py` já compara a posição |
 
 ## Feito — conferir no voo
 | ID | Correção | Como conferir |
 |---|---|---|
+| B-56 | Curva rápida no táxi exige giro de verdade: proa muda 30° ou mais e só vale a velocidade com o avião girando a 6°/s ou mais (2027-01-02). Replay do voo de 02/01: sem a inspeção falsa da bequilha, com a da ponta da asa | Rolagem do pouso corrigida no pedal não gera "Inspeção da direção do trem dianteiro"; curva de 90° acima de 22 kt gera |
 | B-52 | Contratos e ALT do HUD usam o altímetro do piloto, com o QNH dele; teto simples com ±100 ft (2026-12-28) | Repetir o A5: ALT do HUD igual ao do painel; o ponto diz "ok" abaixo do teto lido no altímetro |
 | B-55 | Nariz e inclinação do toque medidos só no contato (`attitudeWindowBeforeSec` 0,15 s; antes, o pior valor de 1 s) (2026-12-30) | A11: a inclinação no evento `TOQUE` do blackbox bate com a do contato no REC; sem inspeção de ponta de asa com 8–10° |
 | B-54 | Repique no pouso não conta como TGL: a arremetida só vale depois de 10 s no ar (`TouchAndGoCounter`, 2026-12-28) | A6 num contrato de circuito: o HUD conta um por toque, ~10 s depois da decolagem; pouso final com repique não soma |
@@ -91,7 +91,7 @@
 ## Decisões abertas (usuário)
 - `CargaMax` do `aircrafts.csv` já desconta os 170 lb do piloto?
 - Inspeções: com a anual escalada, 1 de 5 bots agressivos quebra no dia 691 (`career-stab`); aceitar ou suavizar?
-- **Adiado pelo usuário (16/12), verificar mais tarde.** Bônus "Condições IMC" (+50 XP): usa `AMBIENT VISIBILITY` < 4.828 m, que o SDK descreve como só a visibilidade das partículas do ar; em 08/12 ficou em 3,6–4,2 km nos toques, sem chuva nem nuvem. Conferir no MSFS com tempo bom. Em 02/01 o bônus veio pelo outro caminho: `AMBIENT IN CLOUD` ligado até no solo, com 8 km de visibilidade; basta uma leitura em nuvem nos 5 min antes do pouso (`FlightMonitor._landingInCloud`).
+- **Adiado pelo usuário (16/12), verificar mais tarde.** Bônus "Condições IMC" (+50 XP): usa `AMBIENT VISIBILITY` < 4.828 m, que o SDK descreve como só a visibilidade das partículas do ar; em 08/12 ficou em 3,6–4,2 km nos toques, sem chuva nem nuvem. Conferir no MSFS com tempo bom. Em 02/01 havia nuvem (usuário) e o bônus veio do `AMBIENT IN CLOUD`, ligado também por 50 s no solo, com 8 km de visibilidade; basta uma leitura em nuvem nos 5 min antes do pouso (`FlightMonitor._landingInCloud`).
 - Multipernas: prazo de entrega do contrato aceito (recomendação: não criar por ora).
 - Tarefas a autorizar: referências visuais (`navegacao-instrucao.md`), espaço aéreo fora do Brasil, relevo por célula.
 
