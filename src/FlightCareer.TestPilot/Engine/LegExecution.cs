@@ -212,6 +212,7 @@ namespace FlightCareer.TestPilot.Engine
                 _leg.FinalOnboardFuelGallons = onboardFuel;
             }
             _leg.UnpaidFuelGallons = _pipeline.Monitor.UnpaidFuelGallons;
+            _leg.FinalMonitorStatus = _pipeline.Monitor.CurrentStatus;
             _leg.BlackboxPath = FindUpdatedBlackbox(flightsLogDir, beforeBlackboxes);
         }
 

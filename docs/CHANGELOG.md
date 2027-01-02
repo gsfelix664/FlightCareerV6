@@ -4752,3 +4752,9 @@
 - `PartEventDeriver.CheckTaxiTurnSpeed`: a ocorrência só vale com giro líquido da proa de 30° ou mais (`nav-heading-true`), e a velocidade conta só enquanto o avião gira a 6°/s ou mais. Antes bastava uma leitura de deflexão de 30 % abaixo de 40 kt (pulso de pedal).
 - Replay do voo de 02/01 (C172, SBMT): sem a inspeção da bequilha; a da ponta da asa continua. Limites de velocidade e danos iguais (`wear_rules.json`).
 - Testes em `GroundAndEngineMetricsTests` (leituras reais da rolagem, curva de 90°, curva com pulsos, rolagem seguida de saída lenta). Não testado no MSFS.
+
+## 2027-01-02 - Foco do MSFS ao clicar em aviso e fase presa no HUD (B-57, B-58) (Claude)
+
+- `AlertToastList` e a faixa de avisos do HUD com `Focusable="False"`: o botão clicado pedia o foco do teclado e isso ativava a janela, apesar do `MA_NOACTIVATE`. Reproduzido antes e confirmado depois numa janela de teste fora da tela.
+- `FlightMonitor.StopMonitoring` e `CancelMonitoringAsync` guardam o status final em `CurrentStatus` (o HUD o relê a cada leitura e voltava a "FINALIZANDO (5s)"); "ACIDENTE" continua na tela.
+- Testes: `HudFocoTests` e `FinalMonitorStatus` no voo curto do piloto de teste. Não testado no MSFS.

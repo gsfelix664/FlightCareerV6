@@ -1093,6 +1093,8 @@ namespace FlightCareer.UI.Services
             IsMonitoring = false;
             IsFlightActive = false;
             _startConditionTime = null;
+            // O HUD relê CurrentStatus a cada leitura: sem guardar, ficava preso em "FINALIZANDO (5s)" (B-57). Acidente continua na tela.
+            if (_currentStatus != "ACIDENTE") _currentStatus = "MONITORAMENTO PARADO";
             OnStatusChanged?.Invoke("MONITORAMENTO PARADO");
         }
 
@@ -1226,7 +1228,8 @@ namespace FlightCareer.UI.Services
             }
 
             StopMonitoring();
-            OnStatusChanged?.Invoke("MONITORAMENTO CANCELADO");
+            _currentStatus = "MONITORAMENTO CANCELADO";
+            OnStatusChanged?.Invoke(_currentStatus);
             OnMonitoringCancelled?.Invoke();
         }
 
