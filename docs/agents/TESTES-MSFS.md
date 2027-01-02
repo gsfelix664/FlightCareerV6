@@ -21,15 +21,15 @@ Passo a passo do voo em `ROTEIRO-VOO.md`.
 | A3 | ✅ 28/12 | No pátio, ajustar a posição com slew (pouco: menos de 0,54 NM e 100 ft) | O voo não é invalidado | SLEW |
 | A4 | ✅ 28/12 | Já com "VOO ATIVO", parar com o freio de estacionamento solto e ficar ~30 s em marcha lenta | O app não entende como pausa | — |
 | A5 | ⬜ repetir (B-52 corrigido) | Voar na área abaixo, dentro e acima da faixa | O ponto só conta dentro da área e a no máximo 100 ft da faixa; o item do cartão fica verde | 26/11 |
-| A6 | ⬜ repetir (B-54 corrigido) | Fazer os toques e arremetidas, um deles com quique | O HUD conta um por toque; quique na decolagem não conta; pouso que quica e rola conta 1 | TGL |
+| A6 | ⬜ falta só o repique no pouso final (B-54) | Fazer os toques e arremetidas, um deles com quique | O HUD conta um por toque; quique na decolagem não conta; pouso que quica e rola conta 1 | TGL |
 | A7 | ✅ | Usar 4x em parte do voo | O voo não é invalidado; a duração na tela de logs é igual à do logbook | B-10, B-34 |
 | A8 | ✅ 30/12 | Descida com motor reduzido, sem carb heat, tempo bom e mais de 25 °C | Não forma gelo no carburador | B-14 |
 | A9 | ✅ 30/12 | C152: passar de ~2.754 RPM por menos de 10 s (em 1x) | Sem inspeção de excesso de RPM | B-22 |
 | A10 | ✅ | Flare normal, nariz a 10–12° | Sem "Inspecionar cauda" | B-1 |
-| A11 | ⬜ | Tocar com 8–10° de inclinação lateral (asa baixa, não nariz), perto da velocidade normal de pouso | Sem "Inspeção da ponta da asa" | B-8 |
-| A12 | ⬜ | Pouso suave com freio leve | Sem evento de derrapagem | B-2 |
-| A13 | ⬜ | Um toque de ~300 fpm e um pouso final suave | O de 300 fpm não diz "manteiga"; resumo e tela de logs mostram o pouso final, e o pior toque na dica do cartão TOUCHDOWN | B-38, B-6 |
-| A14 | ⬜ | Encerrar o voo e fechar o app | Contrato pago, XP detalhado, nada de combustível cobrado a mais, diário certo, avião no aeroporto certo e processo encerrado | 22/11 |
+| A11 | ⬜ repetir com 8–10° (em 02/01 foram 21,9°) | Tocar com 8–10° de inclinação lateral (asa baixa, não nariz), perto da velocidade normal de pouso | Sem "Inspeção da ponta da asa" | B-8 |
+| A12 | ✅ 02/01 | Pouso suave com freio leve | Sem evento de derrapagem | B-2 |
+| A13 | ⬜ falta só ver a dica na tela de logs | Um toque de ~300 fpm e um pouso final suave | O de 300 fpm não diz "manteiga"; resumo e tela de logs mostram o pouso final, e o pior toque na dica do cartão TOUCHDOWN | B-38, B-6 |
+| A14 | ⬜ falta só fechar o app | Encerrar o voo e fechar o app | Contrato pago, XP detalhado, nada de combustível cobrado a mais, diário certo, avião no aeroporto certo e processo encerrado | 22/11 |
 
 ## B. Voo de abusos: C152 ou C172 (~40 min, pode ser em partes)
 | Nº | St | O que fazer | Passa se | ID |
@@ -92,7 +92,7 @@ O app não tem botão para gastar peças. Espere acontecer num avião velho ou p
 | F4 | ⬜ | Translado além do alcance: pousar numa escala, abastecer e seguir | O contrato continua aceito na escala e conclui no destino | TRANSLADO-ALCANCE |
 | F5 | ⬜ | Sincronizar aeroportos com o MSFS | LPMA segue Tier 1 e SBJF Tier 2; `SDNY` segue "Aeroclube de Nova Iguaçu" | B-20, B-4 |
 | F6 | ⬜ | Se aparecer `TOQUE_1HZ` no blackbox (não dá para forçar) | Inclinação, nariz e fpm plausíveis, sem quique falso | B-7, B-11 |
-| F7 | ⬜ | Pouso com tempo bom, sem chuva nem nuvem | O XP não traz "Condições IMC" (suspeita aberta, adiada em 16/12) | IMC |
+| F7 | ⬜ falta confirmar se havia nuvem em 02/01 | Pouso com tempo bom, sem chuva nem nuvem | O XP não traz "Condições IMC" (suspeita aberta, adiada em 16/12) | IMC |
 
 ## G. Missões
 | Nº | St | O que fazer | Passa se | ID |
@@ -145,3 +145,10 @@ Passo a passo em `docs/plans/roteiro-msfs-multipernas.md`. As MP-3 a MP-7 já fo
 | 30/12 | A9 | Passou | 9 s acima de 2.754 RPM em 1x, pico 2.846: sem inspeção (o corte é 10 s) |
 | 30/12 | A11 | Não avaliado | 1ª tentativa: estol a 35 kt com nariz a 12°, queda a 1.655 fpm e perda total. 2ª (07:30), já sem monitoramento: 712 fpm, nariz 14,6° e inclinação lateral de só 6,6° no contato. O teste é de inclinação lateral |
 | 30/12 | B11 | Parcial | Perda total aplicada, voo no diário (1,193 h = 71,6 min do blackbox), contrato voltou ao quadro zerado (188 NM, sem progresso). Falta a batida leve. O motivo na tela citou nariz 16° para baixo no contato, mas o nariz estava 1,5° para cima: aberto o B-55 |
+| 02/01 | A6 | Quase completo | C172 PP-XIX, SBMT, contrato de 1 TGL: o quique na decolagem (0,6 s no ar) não contou; o pouso com quique de 0,6 s e 32 s de rolagem contou 1; contrato pago. Regra repetida no REC: 1 TGL. Não houve repique no pouso final |
+| 02/01 | A11 | Não avaliado | Toque com 21,9° de inclinação: a inspeção da ponta da asa é correta (limites do C172: 18/21/24°). O 2º contato, com 5,4°, não gerou inspeção. B-55 confirmado: blackbox 21,9 / 5,4 / 1,4° e REC 21,8 / 5,4 / 1,2° |
+| 02/01 | A12 | Passou | Pouso a 88 fpm; freio em pulsos a partir de 61 kt, com picos de 100 %. Nenhuma roda travou e não houve evento de derrapagem |
+| 02/01 | A13 | Passou nos dados | Toques de 249 e 88 fpm: nota "EXCELENTE", sem "manteiga"; o resumo traz 88 fpm no pouso final e "Pior Toque: 249 fpm". Falta olhar a dica do cartão TOUCHDOWN |
+| 02/01 | A14 | Passou nos dados | Contrato pago uma vez (US$ 632), 173 XP detalhados, 15,3 min no diário e no blackbox, avião em SBMT, nenhuma cobrança de combustível, 51,1 gal no Hangar (48,1 utilizáveis + 3). Falta fechar o app e ver o processo encerrar |
+| 02/01 | F7 | A confirmar | O XP trouxe "+50 Condições IMC". Visibilidade de 7,9 a 8,8 km e sem chuva; veio do `AMBIENT IN CLOUD`, ligado em 87 % do tempo no ar e por 50 s com o avião no solo |
+| 02/01 | — | Falhou (bequilha) | "Inspeção da direção do trem dianteiro" sem curva, só na rolagem do pouso final. Aberto o B-56 |
