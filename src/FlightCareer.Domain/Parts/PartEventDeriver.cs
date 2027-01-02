@@ -88,6 +88,13 @@ namespace FlightCareer.Domain.Parts
         private bool _isTaxiTurnOccurrence;
         private double _taxiTurnMaxGs;
         private double _taxiTurnLowTimeSec;
+        private double _taxiTurnHeadingDeg;      // giro líquido da proa na ocorrência (graus, com sinal)
+        private double _taxiTurnMaxHeadingDeg;
+        private double? _prevTaxiHeadingDeg;
+        /// <summary>Giro mínimo da proa para ser curva: corrigir a direção na rolagem mexe a bequilha sem virar o avião (B-56).</summary>
+        private const double TaxiTurnMinHeadingDeg = 30.0;
+        /// <summary>Razão de giro (graus/s simulados) a partir da qual a velocidade conta como velocidade de curva.</summary>
+        private const double TaxiTurnMinRateDegPerSec = 6.0;
 
         // 3. Derrapagem de pneus no solo (skidSeconds)
         private bool _isSkidOccurrence;
@@ -217,6 +224,9 @@ namespace FlightCareer.Domain.Parts
             _isTaxiTurnOccurrence = false;
             _taxiTurnMaxGs = 0.0;
             _taxiTurnLowTimeSec = 0.0;
+            _taxiTurnHeadingDeg = 0.0;
+            _taxiTurnMaxHeadingDeg = 0.0;
+            _prevTaxiHeadingDeg = null;
 
             _isSkidOccurrence = false;
             _skidAccumulatedSec = 0.0;
@@ -836,6 +846,16 @@ namespace FlightCareer.Domain.Parts
                 return;
             }
 
+            if (!frame.Values.TryGetValue("nav-heading-true", out double headingDeg))
+            {
+                ReportDiagnosticOnce("taxi-steer-missing-heading", "Regra 'taxi_high_speed_turn' desativada: SimVar 'nav-heading-true' ausente no frame de sensores.");
+                return;
+            }
+
+            double headingDelta = _prevTaxiHeadingDeg is double prevHeading ? Math.IEEERemainder(headingDeg - prevHeading, 360.0) : 0.0;
+            _prevTaxiHeadingDeg = headingDeg;
+            bool isTurning = dtSimSeconds > 0.0 && Math.Abs(headingDelta) / dtSimSeconds >= TaxiTurnMinRateDegPerSec;
+
             double absSteer = Math.Abs(steerAnglePct);
             // Potência de decolagem não é táxi: no alinhamento/corrida a bequilha mexe com o motor a pleno (replay C152 de 2026-11-15).
             bool takeoffPower = IsTakeoffPower(frame);
@@ -845,14 +865,19 @@ namespace FlightCareer.Domain.Parts
                 if (onGround && gsKnots < 40.0 && absSteer >= 30.0 && !takeoffPower)
                 {
                     _isTaxiTurnOccurrence = true;
-                    _taxiTurnMaxGs = gsKnots;
+                    _taxiTurnMaxGs = isTurning ? gsKnots : 0.0;
                     _taxiTurnLowTimeSec = 0.0;
+                    _taxiTurnHeadingDeg = headingDelta;
+                    _taxiTurnMaxHeadingDeg = Math.Abs(headingDelta);
                 }
             }
             else
             {
-                // Só conta a velocidade enquanto a bequilha está de fato virada (antes contava a aceleração depois da curva)
-                if (absSteer >= 30.0 && !takeoffPower && gsKnots > _taxiTurnMaxGs)
+                _taxiTurnHeadingDeg += headingDelta;
+                _taxiTurnMaxHeadingDeg = Math.Max(_taxiTurnMaxHeadingDeg, Math.Abs(_taxiTurnHeadingDeg));
+
+                // Só conta a velocidade enquanto o avião está de fato girando (não a da rolagem antes nem a aceleração depois da curva)
+                if (isTurning && !takeoffPower && gsKnots > _taxiTurnMaxGs)
                 {
                     _taxiTurnMaxGs = gsKnots;
                 }
@@ -869,7 +894,7 @@ namespace FlightCareer.Domain.Parts
                 bool endOccurrence = !onGround || gsKnots < 3.0 || _taxiTurnLowTimeSec >= 2.0 || takeoffPower;
                 if (endOccurrence)
                 {
-                    if (_taxiTurnMaxGs >= 15.0)
+                    if (_taxiTurnMaxGs >= 15.0 && _taxiTurnMaxHeadingDeg >= TaxiTurnMinHeadingDeg)
                     {
                         events.Add(new DerivedPartEvent(WearRuleMetrics.TaxiTurnSpeedKnots, _taxiTurnMaxGs, null));
                     }

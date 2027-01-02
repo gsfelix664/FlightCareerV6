@@ -4738,3 +4738,9 @@
 - `PilotAircraft.LossPriorAccidents` (coluna nova): acidentes anteriores gravados na queda pelos dois caminhos de perda total do `FlightService`; esperar para acionar o seguro não reduz a franquia.
 - Hangar: planos mostram a franquia com o agravo, o histórico cita prêmio e franquia, e o acionamento mostra o valor líquido. A franquia sai da indenização: caiu a exigência de ter o valor em caixa.
 - Simulação em `reviews/SEGURO-FRAUDE-revisao.md`. Não testado no MSFS e não visto no app aberto.
+
+## 2027-01-02 - Inspeção falsa da bequilha na rolagem do pouso (B-56) (Claude)
+
+- `PartEventDeriver.CheckTaxiTurnSpeed`: a ocorrência só vale com giro líquido da proa de 30° ou mais (`nav-heading-true`), e a velocidade conta só enquanto o avião gira a 6°/s ou mais. Antes bastava uma leitura de deflexão de 30 % abaixo de 40 kt (pulso de pedal).
+- Replay do voo de 02/01 (C172, SBMT): sem a inspeção da bequilha; a da ponta da asa continua. Limites de velocidade e danos iguais (`wear_rules.json`).
+- Testes em `GroundAndEngineMetricsTests` (leituras reais da rolagem, curva de 90°, curva com pulsos, rolagem seguida de saída lenta). Não testado no MSFS.
