@@ -60,7 +60,7 @@ namespace FlightCareer.UI.Views
             };
             IsVisibleChanged += (s, e) =>
             {
-                _attachedVm?.SetWindowVisible(IsVisible);
+                _attachedVm?.SetWindowVisible(IsOnScreen);
                 if (!IsVisible)
                 {
                     SavePosition();
@@ -70,7 +70,11 @@ namespace FlightCareer.UI.Views
                     ScrollAlertsToEnd();
                 }
             };
+            StateChanged += (s, e) => _attachedVm?.SetWindowVisible(IsOnScreen);
         }
+
+        // Minimizado pela barra de tarefas continua "IsVisible": sem isto os avisos ficariam num HUD que ninguém vê
+        private bool IsOnScreen => IsVisible && WindowState != WindowState.Minimized;
 
         public static DebugOverlayWindow ShowOrActivate(
             IServiceProvider serviceProvider,
@@ -249,7 +253,7 @@ namespace FlightCareer.UI.Views
                     _alertToasts.CollectionChanged += OnAlertToastsChanged;
                 }
                 ApplyDisplayMode(vm.DisplayMode);
-                if (IsVisible)
+                if (IsOnScreen)
                 {
                     vm.SetWindowVisible(true);
                 }

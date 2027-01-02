@@ -82,7 +82,8 @@ namespace FlightCareer.UI.Services
                 Hide();
             }
 
-            if (isMonitoring && ((_window != null && _window.IsVisible) || isHosting))
+            // O mesmo conteúdo aparece no HUD e no cartão: atualiza sempre, mesmo com a janela escondida
+            if (isMonitoring)
             {
                 UpdateContent();
             }
