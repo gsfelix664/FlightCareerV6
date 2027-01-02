@@ -3241,7 +3241,8 @@
       "metric": "taxiTurnSpeedKnots",
       "sensors": [
         "gear-steer-angle-pct",
-        "gear-nosewheel-max-steering-angle"
+        "gear-nosewheel-max-steering-angle",
+        "nav-heading-true"
       ],
       "nativeOverstress": null,
       "appliesTo": {

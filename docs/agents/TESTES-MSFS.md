@@ -45,6 +45,7 @@ Passo a passo do voo em `ROTEIRO-VOO.md`.
 | B9 | ⬜ | Táxi rápido em curva, derrapagem, estol, partida com os faróis ligados | Cada abuso aparece no blackbox e o desgaste é plausível | 22/11 |
 | B10 | ⬜ | Terminar com um toque e arremetida a menos | Contrato não cumprido, com o motivo na tela | 22/11 |
 | B11 | ⬜ falta a batida leve | Bater o avião (use um avião que possa perder) | Perda total, voo no diário, contratos de volta ao mercado; batida leve gera dano frontal | 22/11 |
+| B12 | ⬜ | Pouso normal corrigindo a direção com pulsos de pedal entre 40 e 15 kt; depois, no táxi, uma curva de 90° acima de 22 kt | O pouso não gera "Inspeção da direção do trem dianteiro"; a curva gera | B-56 |
 
 ## C. Bimotores e turboélices
 | Nº | St | O que fazer | Passa se | ID |
