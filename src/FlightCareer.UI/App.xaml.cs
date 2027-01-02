@@ -291,6 +291,7 @@ namespace FlightCareer.UI
                 DataContext = s.GetRequiredService<DebugViewModel>()
             });
 
+            services.AddSingleton<Services.HudPresence>();
             services.AddSingleton<Services.AlertOverlayService>();
             services.AddSingleton<Services.ObjectiveCardService>();
             services.AddSingleton<DebugOverlayViewModel>();

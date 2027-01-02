@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using FlightCareer.Domain.Missions;
+using FlightCareer.Domain.Utils;
 using FlightCareer.UI.ViewModels;
 using FlightCareer.UI.Views;
 
@@ -14,10 +15,14 @@ namespace FlightCareer.UI.Services
     public class ObjectiveCardService
     {
         private readonly FlightMonitor _flightMonitor;
+        private readonly HudPresence? _hudPresence;
         private readonly ObjectiveCardViewModel _viewModel = new();
         private ObjectiveCardWindow? _window;
         private readonly DispatcherTimer _timer;
         private bool _wasMonitoring;
+        private bool _wasHosting;
+
+        public ObjectiveCardViewModel ViewModel => _viewModel;
 
         private HwndSource? _hotkeySource;
         private const int HOTKEY_ID = 0x9001;
@@ -33,9 +38,11 @@ namespace FlightCareer.UI.Services
         [DllImport("user32.dll", SetLastError = true)]
         private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
-        public ObjectiveCardService(FlightMonitor flightMonitor)
+        public ObjectiveCardService(FlightMonitor flightMonitor, HudPresence? hudPresence = null)
         {
             _flightMonitor = flightMonitor;
+            _hudPresence = hudPresence;
+            _wasHosting = _hudPresence?.IsHosting ?? false;
 
             _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             _timer.Tick += OnTimerTick;
@@ -52,27 +59,31 @@ namespace FlightCareer.UI.Services
         private void OnTimerTick(object? sender, EventArgs e)
         {
             bool isMonitoring = _flightMonitor.IsMonitoring;
+            bool isHosting = _hudPresence?.IsHosting ?? false;
+            var action = HudMessageRules.DecideCard(_wasMonitoring, isMonitoring, _wasHosting, isHosting);
+            bool flightEnded = _wasMonitoring && !isMonitoring;
 
-            // Transição false -> true: abre sozinha
-            if (!_wasMonitoring && isMonitoring)
+            _wasMonitoring = isMonitoring;
+            _wasHosting = isHosting;
+
+            if (flightEnded)
             {
-                _wasMonitoring = true;
+                _viewModel.SetEmpty("Nenhum voo em andamento.");
+            }
+
+            if (action == ObjectiveCardAction.Show)
+            {
                 Show();
                 return;
             }
 
-            // Transição true -> false: esconde a janela
-            if (_wasMonitoring && !isMonitoring)
+            if (action == ObjectiveCardAction.Hide)
             {
-                _wasMonitoring = false;
                 Hide();
-                return;
             }
 
-            _wasMonitoring = isMonitoring;
-
-            // Enquanto monitorando e visível, atualiza o VM
-            if (isMonitoring && _window != null && _window.IsVisible)
+            // O mesmo conteúdo aparece no HUD e no cartão: atualiza sempre, mesmo com a janela escondida
+            if (isMonitoring)
             {
                 UpdateContent();
             }
@@ -81,7 +92,7 @@ namespace FlightCareer.UI.Services
         public void Show()
         {
             var dispatcher = System.Windows.Application.Current?.Dispatcher;
-            if (dispatcher == null) return;
+            if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished) return;
             if (!dispatcher.CheckAccess())
             {
                 dispatcher.BeginInvoke(Show);

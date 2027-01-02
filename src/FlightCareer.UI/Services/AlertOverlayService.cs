@@ -14,16 +14,62 @@ namespace FlightCareer.UI.Services
     public class AlertOverlayService
     {
         private readonly AlertOverlayViewModel _viewModel = new();
+        private readonly HudPresence? _hudPresence;
         private AlertOverlayWindow? _window;
 
-        public AlertOverlayService()
+        public AlertOverlayViewModel ViewModel => _viewModel;
+
+        public AlertOverlayService(HudPresence? hudPresence = null)
         {
-            _viewModel.HasToastsChanged += hasToasts =>
+            _hudPresence = hudPresence;
+            _viewModel.HasToastsChanged += _ => SyncWindowVisibility();
+            if (_hudPresence != null)
             {
-                if (_window == null) return;
-                if (hasToasts) _window.Show();
-                else _window.Hide();
-            };
+                _hudPresence.Changed += OnHudPresenceChanged;
+            }
+        }
+
+        private void OnHudPresenceChanged()
+        {
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+                return;
+
+            dispatcher.BeginInvoke(() =>
+            {
+                if (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+                    return;
+
+                try
+                {
+                    SyncWindowVisibility();
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"[AlertOverlay] Falha ao alternar overlay: {ex.Message}");
+                }
+            });
+        }
+
+        private void SyncWindowVisibility()
+        {
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+                return;
+
+            bool shouldShow = _viewModel.Toasts.Count > 0 && !(_hudPresence?.IsHosting ?? false);
+            if (shouldShow)
+            {
+                _window ??= new AlertOverlayWindow { DataContext = _viewModel };
+                if (!_window.IsVisible)
+                {
+                    _window.Show();
+                }
+            }
+            else if (_window != null && _window.IsVisible)
+            {
+                _window.Hide();
+            }
         }
 
         public void Show(string title, string message, AlertKind kind, bool sticky = false) =>
@@ -37,16 +83,18 @@ namespace FlightCareer.UI.Services
             IReadOnlyList<AlertAction>? actions)
         {
             var dispatcher = System.Windows.Application.Current?.Dispatcher;
-            if (dispatcher == null) return;
+            if (dispatcher == null || dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+                return;
+
             dispatcher.BeginInvoke(() =>
             {
+                if (dispatcher.HasShutdownStarted || dispatcher.HasShutdownFinished)
+                    return;
+
                 try
                 {
-                    if (_window == null)
-                    {
-                        _window = new AlertOverlayWindow { DataContext = _viewModel };
-                    }
                     _viewModel.Show(title, message, kind, sticky, actions);
+                    SyncWindowVisibility();
                 }
                 catch (Exception ex)
                 {

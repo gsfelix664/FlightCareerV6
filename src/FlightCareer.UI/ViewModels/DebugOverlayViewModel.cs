@@ -33,10 +33,17 @@ namespace FlightCareer.UI.ViewModels
         private readonly ComponentCatalog _componentCatalog;
         private readonly PartCatalog _partCatalog;
         private readonly ObjectiveCardService? _objectiveCard;
+        private readonly AlertOverlayService? _alertOverlay;
+        private readonly HudPresence? _hudPresence;
+        private bool _isWindowVisible;
+        private bool _hasAlerts;
+        private bool _lastIsMonitoring;
 
         // --- CONTROLES DE JANELA (HUD OVERLAY) ---
         [ObservableProperty] private bool _isTopmost = true;
-        [ObservableProperty] private double _windowOpacity = 0.90;
+        [ObservableProperty]
+        [NotifyPropertyChangedFor(nameof(EffectiveWindowOpacity))]
+        private double _windowOpacity = 0.90;
         [ObservableProperty]
         [NotifyPropertyChangedFor(
             nameof(IsCompactMode),
@@ -70,15 +77,64 @@ namespace FlightCareer.UI.ViewModels
         public bool IsTabletBriefingTab => SelectedTabletTab == HudTabletTab.Briefing;
         public bool IsTabletServicesTab => SelectedTabletTab == HudTabletTab.Services;
 
+        public AlertOverlayViewModel? AlertOverlayViewModel => _alertOverlay?.ViewModel;
+        public ObjectiveCardViewModel? ObjectiveCardViewModel => _objectiveCard?.ViewModel;
+        public bool HasAlerts => _hasAlerts;
+        public bool IsHostingMessages => _hudPresence?.IsHosting ?? HudMessageRules.HostsMessages(_isWindowVisible, IsTopmost);
+        public bool ShowAlertBanner => IsHostingMessages && HasAlerts;
+        public double EffectiveWindowOpacity => HudMessageRules.EffectiveOpacity(WindowOpacity, ShowAlertBanner);
+
         public event Action<HudDisplayMode>? DisplayModeChanged;
 
         partial void OnDisplayModeChanged(HudDisplayMode value)
         {
+            WindowPositionStore.Shared.SaveMode("hud", value.ToString());
             DisplayModeChanged?.Invoke(value);
             if (value == HudDisplayMode.Tablet)
             {
                 _ = RefreshTabletDataAsync();
             }
+        }
+
+        partial void OnIsTopmostChanged(bool value) => UpdateHudPresence();
+
+        public void SetWindowVisible(bool visible)
+        {
+            _isWindowVisible = visible;
+            UpdateHudPresence();
+        }
+
+        private void UpdateHudPresence()
+        {
+            bool wasHosting = IsHostingMessages;
+            _hudPresence?.Update(_isWindowVisible, IsTopmost);
+            bool isHosting = IsHostingMessages;
+            if (wasHosting != isHosting)
+            {
+                OnPropertyChanged(nameof(IsHostingMessages));
+                OnPropertyChanged(nameof(ShowAlertBanner));
+                OnPropertyChanged(nameof(EffectiveWindowOpacity));
+            }
+        }
+
+        private void OnAlertHasToastsChanged(bool hasToasts)
+        {
+            var dispatcher = System.Windows.Application.Current?.Dispatcher;
+            if (dispatcher != null && !dispatcher.CheckAccess())
+            {
+                dispatcher.BeginInvoke(() => ApplyHasAlerts(hasToasts));
+                return;
+            }
+            ApplyHasAlerts(hasToasts);
+        }
+
+        private void ApplyHasAlerts(bool hasToasts)
+        {
+            if (_hasAlerts == hasToasts) return;
+            _hasAlerts = hasToasts;
+            OnPropertyChanged(nameof(HasAlerts));
+            OnPropertyChanged(nameof(ShowAlertBanner));
+            OnPropertyChanged(nameof(EffectiveWindowOpacity));
         }
 
         // --- CONTEXTO DO BRIEFING / HANGAR PARA MODO TABLET ---
@@ -343,7 +399,9 @@ namespace FlightCareer.UI.ViewModels
             IDbContextFactory<AppDbContext>? dbContextFactory = null,
             ComponentCatalog? componentCatalog = null,
             PartCatalog? partCatalog = null,
-            ObjectiveCardService? objectiveCard = null)
+            ObjectiveCardService? objectiveCard = null,
+            AlertOverlayService? alertOverlay = null,
+            HudPresence? hudPresence = null)
         {
             _simConnect = simConnect;
             _flightMonitor = flightMonitor;
@@ -354,6 +412,22 @@ namespace FlightCareer.UI.ViewModels
             _componentCatalog = componentCatalog ?? ComponentCatalog.LoadDefault();
             _partCatalog = partCatalog ?? PartCatalog.LoadDefault();
             _objectiveCard = objectiveCard;
+            _alertOverlay = alertOverlay;
+            _hudPresence = hudPresence;
+
+            if (WindowPositionStore.Shared.TryGetMode("hud", out var savedMode) &&
+                Enum.TryParse<HudDisplayMode>(savedMode, ignoreCase: true, out var parsedMode) &&
+                Enum.IsDefined(parsedMode))
+            {
+                _displayMode = parsedMode;
+            }
+
+            _lastIsMonitoring = _flightMonitor.IsMonitoring;
+            _hasAlerts = (_alertOverlay?.ViewModel.Toasts.Count ?? 0) > 0;
+            if (_alertOverlay != null)
+            {
+                _alertOverlay.ViewModel.HasToastsChanged += OnAlertHasToastsChanged;
+            }
 
             _simConnect.OnDataReceived += OnSimDataReceived;
             _simConnect.OnConnected += (s, e) => UpdateConnectionStatus();
@@ -410,7 +484,14 @@ namespace FlightCareer.UI.ViewModels
                 // Rota e marcadores (origem, destino e contratos para o mapa enquadrar tudo)
                 RefreshRouteFromCurrentState();
 
-                if (_flightMonitor.IsMonitoring)
+                bool isMonitoring = _flightMonitor.IsMonitoring;
+                if (isMonitoring != _lastIsMonitoring)
+                {
+                    _lastIsMonitoring = isMonitoring;
+                    NotifyFlightActionState();
+                }
+
+                if (isMonitoring)
                 {
                     ContractProgressText = _flightMonitor.ContractProgressText;
                     UpdateContractItems(ObjectiveCardBuilder.BuildHudLines(

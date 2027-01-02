@@ -37,6 +37,7 @@ Conferiu? Apague a linha aqui e no BACKLOG. Deu errado? Abra um `B-n` no BACKLOG
 - 17/12: SDLU → SBGP mostra "Bagagem: 15 lb" no quadro, no chip e no roteiro, e o nome do tipo só na etiqueta. Aceitar ou iniciar dois translados juntos abre "Contratos Incompatíveis (NO-GO)"; o par SBGP + SDAM já aceito exige descartar um.
 
 **Briefing, carreira e telas gerais**
+- HUD-UNICO (02/01): fechar o HUD no modo Tablet e reabrir (também depois de fechar o app): volta no Tablet. Clicar duas vezes em abrir o HUD não cria uma segunda janela.
 - DADOS-AVIOES (23/12): King Air no briefing com MAX FUEL 3.611 lbs e 670 lbs/h; o peso planejado do combustível sobe ~12 % nos aviões a querosene.
 - UI-CARREIRA: cartão lateral com anel de nível e requisitos da próxima fase; clicar na fase abre o painel em modal (fecha com X, Esc ou clique fora); homologar cobra a taxa uma vez e passa à fase seguinte; o cartão segue certo depois de alguns minutos no quadro (recarga de 60 s).
 - TRANSLADO-ORIGEM (23/12): no Hangar, selecionar um avião não ativo em outro país e clicar em "Translado": a origem é o pátio dele; voar o torna ativo e o imediato não move o piloto. Botão "Tornar ativa" / "✓ Ativa".

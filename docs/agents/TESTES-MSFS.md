@@ -16,7 +16,7 @@ Passo a passo do voo em `ROTEIRO-VOO.md`.
 
 | Nº | St | O que fazer | Passa se | ID |
 |---|---|---|---|---|
-| A1 | ✅ 28/12 | Iniciar o voo com um contrato de instrução local (SDCO, SBKP ou SBMT) | O cartão de objetivo abre sozinho sem tirar o foco do MSFS; arrasta, ✕ esconde, 🎯 e Ctrl+Alt+O reabrem sem acionar comando do MSFS | OBJ-CARD-1 |
+| A1 | ✅ 28/12 | Iniciar o voo com um contrato de instrução local (SDCO, SBKP ou SBMT) | O cartão de objetivo abre sozinho (desde 02/01, só com o HUD fechado ou desafixado) sem tirar o foco do MSFS; arrasta, ✕ esconde, 🎯 e Ctrl+Alt+O reabrem sem acionar comando do MSFS | OBJ-CARD-1 |
 | A2 | ✅ 28/12 | Olhar o HUD antes de decolar | Linha "CONTRATO" legível, mini-mapa com a área e o ponto de partida, texto "1.500 a 3.000 ft" | 26/11 |
 | A3 | ✅ 28/12 | No pátio, ajustar a posição com slew (pouco: menos de 0,54 NM e 100 ft) | O voo não é invalidado | SLEW |
 | A4 | ✅ 28/12 | Já com "VOO ATIVO", parar com o freio de estacionamento solto e ficar ~30 s em marcha lenta | O app não entende como pausa | — |
@@ -94,6 +94,8 @@ O app não tem botão para gastar peças. Espere acontecer num avião velho ou p
 | F5 | ⬜ | Sincronizar aeroportos com o MSFS | LPMA segue Tier 1 e SBJF Tier 2; `SDNY` segue "Aeroclube de Nova Iguaçu" | B-20, B-4 |
 | F6 | ⬜ | Se aparecer `TOQUE_1HZ` no blackbox (não dá para forçar) | Inclinação, nariz e fpm plausíveis, sem quique falso | B-7, B-11 |
 | F7 | ⬜ repetir com céu limpo (em 02/01 havia nuvem) | Pouso com tempo bom, sem chuva nem nuvem | O XP não traz "Condições IMC" (suspeita aberta, adiada em 16/12) | IMC |
+| F8 | ⬜ | Iniciar um voo com o HUD aberto e fixado (📌) | Avisos e lista de objetivos aparecem dentro do HUD, sem janelas separadas; clicar no ✕ de um aviso não tira o foco do MSFS | HUD-UNICO |
+| F9 | ⬜ | Em voo, fechar, desafixar (📌) ou minimizar o HUD e depois reabrir | O cartão de objetivo e os avisos voltam às janelas separadas e somem delas quando o HUD reabre; nenhum aviso se perde | HUD-UNICO |
 
 ## G. Missões
 | Nº | St | O que fazer | Passa se | ID |

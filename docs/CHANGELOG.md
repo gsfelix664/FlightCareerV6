@@ -4739,6 +4739,14 @@
 - Hangar: planos mostram a franquia com o agravo, o histórico cita prêmio e franquia, e o acionamento mostra o valor líquido. A franquia sai da indenização: caiu a exigência de ter o valor em caixa.
 - Simulação em `reviews/SEGURO-FRAUDE-revisao.md`. Não testado no MSFS e não visto no app aberto.
 
+## 2027-01-02 - Objetivos e avisos dentro do HUD (HUD-UNICO) (Gemini)
+
+- Criado `HudMessageRules` em `FlightCareer.Domain/Utils/` (`HostsMessages`, `DecideCard`, `EffectiveOpacity`) e `HudPresence` (singleton na UI) para concentrar avisos e objetivos no HUD quando visível e fixado (`Topmost`).
+- Extraídos `AlertToastList` e `ObjectiveList` em `UI/Views/Controls/` (comandos via `AncestorType=UserControl`), reutilizados pelas janelas separadas e pelo HUD (único template de cada no projeto).
+- `AlertOverlayService` expõe `ViewModel` e mostra a janela separada só quando há avisos e o HUD não hospeda (reavaliando em `HasToastsChanged` e `HudPresence.Changed` com `Dispatcher.BeginInvoke` e guarda de shutdown). `ObjectiveCardService` expõe `ViewModel` e usa `DecideCard` apenas no timer de 1 s, atualizando o VM com janela visível ou HUD hospedando e chamando `SetEmpty` ao fim do voo.
+- `DebugOverlayWindow` e `DebugOverlayViewModel`: faixa de avisos entre cabeçalho e conteúdo (no Tablet em `ScrollViewer` `MaxHeight` 170 com rolagem ao mais novo), `ObjectiveList` no bloco `CONTRATO` em Expandido e aba `VOO` do Tablet, opacidade efetiva mínima `0,90` com aviso, hook `WM_MOUSEACTIVATE` → `MA_NOACTIVATE` apenas sobre a faixa (sem arrastar janela em cliques de botões/faixa), modo lembrado em `WindowPositionStore` (`mode`, `SaveMode`/`TryGetMode`, sem criar posição `0,0` falsa) e `ShowOrActivate` reutilizando a janela aberta em `MainViewModel.ShowOverlay` e `DebugViewModel.OpenOverlay`.
+- Testes em `HudMessageRulesTests`, `WindowPositionStoreTests` e `HudPresenceTests`; `TipografiaTests` atualizado com os dois `UserControl`s de overlay. Não testado no MSFS e não visto no app aberto.
+
 ## 2027-01-02 - Inspeção falsa da bequilha na rolagem do pouso (B-56) (Claude)
 
 - `PartEventDeriver.CheckTaxiTurnSpeed`: a ocorrência só vale com giro líquido da proa de 30° ou mais (`nav-heading-true`), e a velocidade conta só enquanto o avião gira a 6°/s ou mais. Antes bastava uma leitura de deflexão de 30 % abaixo de 40 kt (pulso de pedal).
