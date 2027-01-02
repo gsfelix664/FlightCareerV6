@@ -92,7 +92,7 @@ O app não tem botão para gastar peças. Espere acontecer num avião velho ou p
 | F4 | ⬜ | Translado além do alcance: pousar numa escala, abastecer e seguir | O contrato continua aceito na escala e conclui no destino | TRANSLADO-ALCANCE |
 | F5 | ⬜ | Sincronizar aeroportos com o MSFS | LPMA segue Tier 1 e SBJF Tier 2; `SDNY` segue "Aeroclube de Nova Iguaçu" | B-20, B-4 |
 | F6 | ⬜ | Se aparecer `TOQUE_1HZ` no blackbox (não dá para forçar) | Inclinação, nariz e fpm plausíveis, sem quique falso | B-7, B-11 |
-| F7 | ⬜ falta confirmar se havia nuvem em 02/01 | Pouso com tempo bom, sem chuva nem nuvem | O XP não traz "Condições IMC" (suspeita aberta, adiada em 16/12) | IMC |
+| F7 | ⬜ repetir com céu limpo (em 02/01 havia nuvem) | Pouso com tempo bom, sem chuva nem nuvem | O XP não traz "Condições IMC" (suspeita aberta, adiada em 16/12) | IMC |
 
 ## G. Missões
 | Nº | St | O que fazer | Passa se | ID |
@@ -150,5 +150,5 @@ Passo a passo em `docs/plans/roteiro-msfs-multipernas.md`. As MP-3 a MP-7 já fo
 | 02/01 | A12 | Passou | Pouso a 88 fpm; freio em pulsos a partir de 61 kt, com picos de 100 %. Nenhuma roda travou e não houve evento de derrapagem |
 | 02/01 | A13 | Passou nos dados | Toques de 249 e 88 fpm: nota "EXCELENTE", sem "manteiga"; o resumo traz 88 fpm no pouso final e "Pior Toque: 249 fpm". Falta olhar a dica do cartão TOUCHDOWN |
 | 02/01 | A14 | Passou nos dados | Contrato pago uma vez (US$ 632), 173 XP detalhados, 15,3 min no diário e no blackbox, avião em SBMT, nenhuma cobrança de combustível, 51,1 gal no Hangar (48,1 utilizáveis + 3). Falta fechar o app e ver o processo encerrar |
-| 02/01 | F7 | A confirmar | O XP trouxe "+50 Condições IMC". Visibilidade de 7,9 a 8,8 km e sem chuva; veio do `AMBIENT IN CLOUD`, ligado em 87 % do tempo no ar e por 50 s com o avião no solo |
+| 02/01 | F7 | Não avaliado (havia nuvem, segundo o usuário) | O XP trouxe "+50 Condições IMC". Visibilidade de 7,9 a 8,8 km e sem chuva; veio do `AMBIENT IN CLOUD`, ligado em 87 % do tempo no ar e por 50 s com o avião no solo |
 | 02/01 | — | Falhou (bequilha) | "Inspeção da direção do trem dianteiro" sem curva, só na rolagem do pouso final. Aberto o B-56 |

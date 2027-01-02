@@ -91,7 +91,7 @@
 ## Decisões abertas (usuário)
 - `CargaMax` do `aircrafts.csv` já desconta os 170 lb do piloto?
 - Inspeções: com a anual escalada, 1 de 5 bots agressivos quebra no dia 691 (`career-stab`); aceitar ou suavizar?
-- **Adiado pelo usuário (16/12), verificar mais tarde.** Bônus "Condições IMC" (+50 XP): usa `AMBIENT VISIBILITY` < 4.828 m, que o SDK descreve como só a visibilidade das partículas do ar; em 08/12 ficou em 3,6–4,2 km nos toques, sem chuva nem nuvem. Conferir no MSFS com tempo bom. Em 02/01 o bônus veio pelo outro caminho: `AMBIENT IN CLOUD` ligado até no solo, com 8 km de visibilidade; basta uma leitura em nuvem nos 5 min antes do pouso (`FlightMonitor._landingInCloud`).
+- **Adiado pelo usuário (16/12), verificar mais tarde.** Bônus "Condições IMC" (+50 XP): usa `AMBIENT VISIBILITY` < 4.828 m, que o SDK descreve como só a visibilidade das partículas do ar; em 08/12 ficou em 3,6–4,2 km nos toques, sem chuva nem nuvem. Conferir no MSFS com tempo bom. Em 02/01 havia nuvem (usuário) e o bônus veio do `AMBIENT IN CLOUD`, ligado também por 50 s no solo, com 8 km de visibilidade; basta uma leitura em nuvem nos 5 min antes do pouso (`FlightMonitor._landingInCloud`).
 - Multipernas: prazo de entrega do contrato aceito (recomendação: não criar por ora).
 - Tarefas a autorizar: referências visuais (`navegacao-instrucao.md`), espaço aéreo fora do Brasil, relevo por célula.
 
