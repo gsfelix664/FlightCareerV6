@@ -686,15 +686,14 @@ namespace FlightCareer.UI.ViewModels
 
         private void ShowOverlay()
         {
-            var overlayWindow = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Views.DebugOverlayWindow>(((App)System.Windows.Application.Current).ServiceProvider);
-            if (overlayWindow.DataContext is DebugOverlayViewModel overlayViewModel)
-            {
-                overlayViewModel.AcceptedMissions = ActiveMissions;
-                overlayViewModel.AttachMainContext(_briefingViewModel, StartFlightCommand, RefreshBriefingAircraftAsync);
-                overlayViewModel.RefreshRouteFromCurrentState();
-            }
-            overlayWindow.Show();
-            overlayWindow.Activate();
+            Views.DebugOverlayWindow.ShowOrActivate(
+                ((App)System.Windows.Application.Current).ServiceProvider,
+                overlayViewModel =>
+                {
+                    overlayViewModel.AcceptedMissions = ActiveMissions;
+                    overlayViewModel.AttachMainContext(_briefingViewModel, StartFlightCommand, RefreshBriefingAircraftAsync);
+                    overlayViewModel.RefreshRouteFromCurrentState();
+                });
         }
 
         private async Task RefreshBriefingAircraftAsync()

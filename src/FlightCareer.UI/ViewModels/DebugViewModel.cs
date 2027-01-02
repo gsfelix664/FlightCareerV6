@@ -227,9 +227,7 @@ namespace FlightCareer.UI.ViewModels
         {
             if (_serviceProvider != null)
             {
-                var overlayWindow = _serviceProvider.GetService<Views.DebugOverlayWindow>();
-                overlayWindow?.Show();
-                overlayWindow?.Activate();
+                Views.DebugOverlayWindow.ShowOrActivate(_serviceProvider);
             }
         }
 

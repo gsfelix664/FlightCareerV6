@@ -29,6 +29,8 @@ public class TipografiaTests
         "Views/DebugWindow.xaml",
         "Views/AlertOverlayWindow.xaml",
         "Views/ObjectiveCardWindow.xaml",
+        "Views/Controls/AlertToastList.xaml",
+        "Views/Controls/ObjectiveList.xaml",
         "Views/SplashWindow.xaml",
         "Views/Controls/AircraftDiagram.xaml",
         "Themes/Typography.xaml"
