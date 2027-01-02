@@ -94,8 +94,8 @@ O app não tem botão para gastar peças. Espere acontecer num avião velho ou p
 | F5 | ⬜ | Sincronizar aeroportos com o MSFS | LPMA segue Tier 1 e SBJF Tier 2; `SDNY` segue "Aeroclube de Nova Iguaçu" | B-20, B-4 |
 | F6 | ⬜ | Se aparecer `TOQUE_1HZ` no blackbox (não dá para forçar) | Inclinação, nariz e fpm plausíveis, sem quique falso | B-7, B-11 |
 | F7 | ⬜ repetir com céu limpo (em 02/01 havia nuvem) | Pouso com tempo bom, sem chuva nem nuvem | O XP não traz "Condições IMC" (suspeita aberta, adiada em 16/12) | IMC |
-| F8 | ⬜ | Iniciar um voo com o HUD aberto e fixado (📌) | Avisos e lista de objetivos aparecem dentro do HUD, sem janelas separadas; clicar no ✕ de um aviso não tira o foco do MSFS | HUD-UNICO |
-| F9 | ⬜ | Em voo, fechar, desafixar (📌) ou minimizar o HUD e depois reabrir | O cartão de objetivo e os avisos voltam às janelas separadas e somem delas quando o HUD reabre; nenhum aviso se perde | HUD-UNICO |
+| F8 | ⬜ falta o clique no ✕ (foco do MSFS) | Iniciar um voo com o HUD aberto e fixado (📌) | Avisos e lista de objetivos aparecem dentro do HUD, sem janelas separadas; clicar no ✕ de um aviso não tira o foco do MSFS | HUD-UNICO |
+| F9 | ⬜ falta repetir com um aviso na tela | Em voo, fechar, desafixar (📌) ou minimizar o HUD e depois reabrir | O cartão de objetivo e os avisos voltam às janelas separadas e somem delas quando o HUD reabre; nenhum aviso se perde | HUD-UNICO |
 
 ## G. Missões
 | Nº | St | O que fazer | Passa se | ID |
@@ -155,3 +155,7 @@ Passo a passo em `docs/plans/roteiro-msfs-multipernas.md`. As MP-3 a MP-7 já fo
 | 02/01 | A14 | Passou | Contrato pago uma vez (US$ 632), 173 XP detalhados, 15,3 min no diário e no blackbox, avião em SBMT, nenhuma cobrança de combustível, 51,1 gal no Hangar (48,1 utilizáveis + 3). App fechado às 07:40: o processo encerrou |
 | 02/01 | F7 | Não avaliado (havia nuvem, segundo o usuário) | O XP trouxe "+50 Condições IMC". Visibilidade de 7,9 a 8,8 km e sem chuva; veio do `AMBIENT IN CLOUD`, ligado em 87 % do tempo no ar e por 50 s com o avião no solo |
 | 02/01 | — | Falhou (bequilha) | "Inspeção da direção do trem dianteiro" sem curva, só na rolagem do pouso final. Aberto o B-56 |
+| 02/01 | F8 | Parcial | Voo das 07:58 (C172, SBMT), lido com o voo ainda ativo: HUD visível e fixado, cartão escondido, e a janela separada de avisos nem chegou a ser criada nesta execução do app. Falta saber se o clique no ✕ tira o foco |
+| 02/01 | F9 | Parcial | O cartão separado foi criado e está escondido com o HUD aberto, como esperado depois de fechar e reabrir o HUD (ou de usar o 🎯). Nenhum aviso passou para a janela separada |
+| 02/01 | B12 | Não avaliado | Abaixo de 40 kt o pedal chegou só a 9 % (a regra antiga também não dispararia); os pulsos de 36 a 46 % foram entre 50 e 63 kt. Sem curva de táxi na gravação |
+| 02/01 | A11 | Não avaliado | Único toque do voo: 336 fpm com 1,0° de inclinação lateral |
