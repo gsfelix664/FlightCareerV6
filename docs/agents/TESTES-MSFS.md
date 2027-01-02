@@ -29,7 +29,7 @@ Passo a passo do voo em `ROTEIRO-VOO.md`.
 | A11 | ⬜ repetir com 8–10° (em 02/01 foram 21,9°) | Tocar com 8–10° de inclinação lateral (asa baixa, não nariz), perto da velocidade normal de pouso | Sem "Inspeção da ponta da asa" | B-8 |
 | A12 | ✅ 02/01 | Pouso suave com freio leve | Sem evento de derrapagem | B-2 |
 | A13 | ⬜ falta só ver a dica na tela de logs | Um toque de ~300 fpm e um pouso final suave | O de 300 fpm não diz "manteiga"; resumo e tela de logs mostram o pouso final, e o pior toque na dica do cartão TOUCHDOWN | B-38, B-6 |
-| A14 | ⬜ falta só fechar o app | Encerrar o voo e fechar o app | Contrato pago, XP detalhado, nada de combustível cobrado a mais, diário certo, avião no aeroporto certo e processo encerrado | 22/11 |
+| A14 | ✅ 02/01 | Encerrar o voo e fechar o app | Contrato pago, XP detalhado, nada de combustível cobrado a mais, diário certo, avião no aeroporto certo e processo encerrado | 22/11 |
 
 ## B. Voo de abusos: C152 ou C172 (~40 min, pode ser em partes)
 | Nº | St | O que fazer | Passa se | ID |
@@ -149,6 +149,6 @@ Passo a passo em `docs/plans/roteiro-msfs-multipernas.md`. As MP-3 a MP-7 já fo
 | 02/01 | A11 | Não avaliado | Toque com 21,9° de inclinação: a inspeção da ponta da asa é correta (limites do C172: 18/21/24°). O 2º contato, com 5,4°, não gerou inspeção. B-55 confirmado: blackbox 21,9 / 5,4 / 1,4° e REC 21,8 / 5,4 / 1,2° |
 | 02/01 | A12 | Passou | Pouso a 88 fpm; freio em pulsos a partir de 61 kt, com picos de 100 %. Nenhuma roda travou e não houve evento de derrapagem |
 | 02/01 | A13 | Passou nos dados | Toques de 249 e 88 fpm: nota "EXCELENTE", sem "manteiga"; o resumo traz 88 fpm no pouso final e "Pior Toque: 249 fpm". Falta olhar a dica do cartão TOUCHDOWN |
-| 02/01 | A14 | Passou nos dados | Contrato pago uma vez (US$ 632), 173 XP detalhados, 15,3 min no diário e no blackbox, avião em SBMT, nenhuma cobrança de combustível, 51,1 gal no Hangar (48,1 utilizáveis + 3). Falta fechar o app e ver o processo encerrar |
+| 02/01 | A14 | Passou | Contrato pago uma vez (US$ 632), 173 XP detalhados, 15,3 min no diário e no blackbox, avião em SBMT, nenhuma cobrança de combustível, 51,1 gal no Hangar (48,1 utilizáveis + 3). App fechado às 07:40: o processo encerrou |
 | 02/01 | F7 | Não avaliado (havia nuvem, segundo o usuário) | O XP trouxe "+50 Condições IMC". Visibilidade de 7,9 a 8,8 km e sem chuva; veio do `AMBIENT IN CLOUD`, ligado em 87 % do tempo no ar e por 50 s com o avião no solo |
 | 02/01 | — | Falhou (bequilha) | "Inspeção da direção do trem dianteiro" sem curva, só na rolagem do pouso final. Aberto o B-56 |
