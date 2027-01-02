@@ -5,7 +5,7 @@
 **Atualização:** 2027-01-02, Claude, PC de casa. Base `feat/component-health-system`.
 
 ## Estado
-- **HUD único** (HUD-UNICO, 02/01): avisos e objetivos dentro do HUD quando ele está à vista e fixado; o modo é lembrado. Conferido só em imagens: fazer F8 e F9.
+- **HUD único** (HUD-UNICO, 02/01): avisos e objetivos dentro do HUD. Foco ao clicar no ✕ (B-58) e fase presa em "FINALIZANDO" (B-57) corrigidos: repetir F8 e fazer F9.
 - **Bequilha** (B-56, 02/01): curva no táxi exige giro real da proa. Conferir no B12.
 - **HANGAR-UX pronta e mesclada** (3 tarefas): um veredito por avião, "O que fazer" por prioridade, revisões sempre visíveis, só horas do jogo. Conferida em imagens geradas da tela; **falta clicar no app**.
 - **Mercado mundial mesclado** (MERCADO-MUNDO, UI-MERCADO): anúncios em até 57 países, avião fica onde foi vendido, troca de matrícula no Hangar. Não visto no app aberto.
@@ -17,8 +17,8 @@
 - **Translado pelo Hangar** (TRANSLADO-ORIGEM): sai do pátio do avião selecionado; botão "Tornar ativa". Não visto no app aberto.
 - **Tela de translado** (TRANSLADO-BOTOES, TRANSLADO-ALCANCE): botões acesos quando liberados, combustível com a margem, aviso com o mínimo de escalas. Não visto no app aberto.
 - **Altímetro nos contratos** (B-52) e **mapa sem o que já foi cumprido** (B-53) e **repique que contava TGL** (B-54): corrigidos em 28/12, falta conferir (repetir A5 e A6).
-- Bug aberto: B-51 (P3). B-55 confirmado no voo de 02/01. Grupo A no MSFS: faltam A5, A6 (repique no pouso final), A11 (8–10°) e A13 (só a dica na tela de logs).
-- Testes: 2521 + 219 do piloto de teste (02/01).
+- Bug aberto: B-51 (P3). Grupo A no MSFS: faltam A5, A6 (repique no pouso final) e A13 (só a dica na tela de logs). A11 passou em replay a 9° e 10°; no MSFS é opcional.
+- Testes: 2523 + 219 do piloto de teste (02/01).
 
 ## Próxima tarefa
 1. **Usuário, no app:** abrir o Hangar e o Mercado e conferir as telas novas (`TESTES-PENDENTES.md` § 1).

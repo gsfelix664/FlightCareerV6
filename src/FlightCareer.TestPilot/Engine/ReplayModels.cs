@@ -85,6 +85,8 @@ namespace FlightCareer.TestPilot.Engine
         public bool Finished { get; set; }
         public bool Cancelled { get; set; }
         public bool TotalLoss { get; set; }
+        /// <summary><c>FlightMonitor.CurrentStatus</c> depois do encerramento: é o que o HUD relê a cada leitura.</summary>
+        public string FinalMonitorStatus { get; set; } = string.Empty;
         public FlightOutcome? Outcome { get; set; }
         public PreparedFlight? Prepared { get; set; }
         public CareerSnapshot? Before { get; set; }

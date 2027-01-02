@@ -26,7 +26,7 @@ Passo a passo do voo em `ROTEIRO-VOO.md`.
 | A8 | ✅ 30/12 | Descida com motor reduzido, sem carb heat, tempo bom e mais de 25 °C | Não forma gelo no carburador | B-14 |
 | A9 | ✅ 30/12 | C152: passar de ~2.754 RPM por menos de 10 s (em 1x) | Sem inspeção de excesso de RPM | B-22 |
 | A10 | ✅ | Flare normal, nariz a 10–12° | Sem "Inspecionar cauda" | B-1 |
-| A11 | ⬜ repetir com 8–10° (em 02/01 foram 21,9°) | Tocar com 8–10° de inclinação lateral (asa baixa, não nariz), perto da velocidade normal de pouso | Sem "Inspeção da ponta da asa" | B-8 |
+| A11 | ⬜ simulado a 9° e 10° sem inspeção (02/01); falta no MSFS, opcional | Tocar com 8–10° de inclinação lateral (asa baixa, não nariz), perto da velocidade normal de pouso | Sem "Inspeção da ponta da asa" | B-8 |
 | A12 | ✅ 02/01 | Pouso suave com freio leve | Sem evento de derrapagem | B-2 |
 | A13 | ⬜ falta só ver a dica na tela de logs | Um toque de ~300 fpm e um pouso final suave | O de 300 fpm não diz "manteiga"; resumo e tela de logs mostram o pouso final, e o pior toque na dica do cartão TOUCHDOWN | B-38, B-6 |
 | A14 | ✅ 02/01 | Encerrar o voo e fechar o app | Contrato pago, XP detalhado, nada de combustível cobrado a mais, diário certo, avião no aeroporto certo e processo encerrado | 22/11 |
@@ -94,7 +94,7 @@ O app não tem botão para gastar peças. Espere acontecer num avião velho ou p
 | F5 | ⬜ | Sincronizar aeroportos com o MSFS | LPMA segue Tier 1 e SBJF Tier 2; `SDNY` segue "Aeroclube de Nova Iguaçu" | B-20, B-4 |
 | F6 | ⬜ | Se aparecer `TOQUE_1HZ` no blackbox (não dá para forçar) | Inclinação, nariz e fpm plausíveis, sem quique falso | B-7, B-11 |
 | F7 | ⬜ repetir com céu limpo (em 02/01 havia nuvem) | Pouso com tempo bom, sem chuva nem nuvem | O XP não traz "Condições IMC" (suspeita aberta, adiada em 16/12) | IMC |
-| F8 | ⬜ falta o clique no ✕ (foco do MSFS) | Iniciar um voo com o HUD aberto e fixado (📌) | Avisos e lista de objetivos aparecem dentro do HUD, sem janelas separadas; clicar no ✕ de um aviso não tira o foco do MSFS | HUD-UNICO |
+| F8 | ⬜ repetir o clique no ✕ (B-58 corrigido) | Iniciar um voo com o HUD aberto e fixado (📌) | Avisos e lista de objetivos aparecem dentro do HUD, sem janelas separadas; clicar no ✕ de um aviso não tira o foco do MSFS | HUD-UNICO |
 | F9 | ⬜ falta repetir com um aviso na tela | Em voo, fechar, desafixar (📌) ou minimizar o HUD e depois reabrir | O cartão de objetivo e os avisos voltam às janelas separadas e somem delas quando o HUD reabre; nenhum aviso se perde | HUD-UNICO |
 
 ## G. Missões
@@ -159,3 +159,6 @@ Passo a passo em `docs/plans/roteiro-msfs-multipernas.md`. As MP-3 a MP-7 já fo
 | 02/01 | F9 | Parcial | O cartão separado foi criado e está escondido com o HUD aberto, como esperado depois de fechar e reabrir o HUD (ou de usar o 🎯). Nenhum aviso passou para a janela separada |
 | 02/01 | B12 | Não avaliado | Abaixo de 40 kt o pedal chegou só a 9 % (a regra antiga também não dispararia); os pulsos de 36 a 46 % foram entre 50 e 63 kt. Sem curva de táxi na gravação |
 | 02/01 | A11 | Não avaliado | Único toque do voo: 336 fpm com 1,0° de inclinação lateral |
+| 02/01 | F8 | Falhou (foco) | O usuário clicou no ✕ e o MSFS perdeu o foco. Reproduzido fora do simulador e corrigido (B-58) |
+| 02/01 | — | Falhou (HUD) | Voo das 07:58 encerrado às 08:03: o HUD continuou em "FINALIZANDO (5s)". Corrigido (B-57) |
+| 02/01 | A11 | Simulado, não testado no MSFS | Replay do voo das 07:14 com a inclinação do 1º toque (249 fpm) reduzida: 9,0° e 10,0° sem inspeção; 19,1° com inspeção da ponta da asa (controle) |

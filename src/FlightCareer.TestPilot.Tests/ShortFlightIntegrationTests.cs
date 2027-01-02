@@ -62,6 +62,7 @@ namespace FlightCareer.TestPilot.Tests
                     failures.Count == 0,
                     "Verificações com FALHA: " + string.Join(" | ", failures.Select(f => $"{f.Id}: esperado={f.Expected}, observado={f.Observed} ({f.Detail})")));
 
+                Assert.Equal("MONITORAMENTO PARADO", result.FinalMonitorStatus); // B-57: o HUD não fica em "FINALIZANDO (5s)"
                 Assert.InRange(result.VirtualFlightSeconds, 6 * 60.0, 15 * 60.0);
                 Assert.True(result.WallSeconds < 60.0, $"Tempo real excedido: {result.WallSeconds:F2}s");
 

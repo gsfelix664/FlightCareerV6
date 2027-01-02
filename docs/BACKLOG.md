@@ -19,6 +19,8 @@
 | ID | Correção | Como conferir |
 |---|---|---|
 | HUD-UNICO | Com o HUD à vista e fixado, avisos e objetivos aparecem dentro dele; senão, nas janelas separadas. O modo do HUD é lembrado (2027-01-02) | `TESTES-MSFS.md` F8 e F9 |
+| B-58 | Clicar no ✕ ou num botão de aviso do HUD não aceita mais foco do teclado, que ativava o HUD e tirava o foco do MSFS (2027-01-02) | F8: clicar no ✕ e seguir comandando o avião sem clicar no simulador |
+| B-57 | HUD não fica mais preso em "FINALIZANDO (5s)" depois do voo (2027-01-02) | Encerrar um voo com o HUD aberto: a fase vira "MONITORAMENTO PARADO" |
 | B-56 | Curva rápida no táxi exige giro de verdade: proa muda 30° ou mais e só vale a velocidade com o avião girando a 6°/s ou mais (2027-01-02). Replay do voo de 02/01: sem a inspeção falsa da bequilha, com a da ponta da asa | Rolagem do pouso corrigida no pedal não gera "Inspeção da direção do trem dianteiro"; curva de 90° acima de 22 kt gera |
 | B-52 | Contratos e ALT do HUD usam o altímetro do piloto, com o QNH dele; teto simples com ±100 ft (2026-12-28) | Repetir o A5: ALT do HUD igual ao do painel; o ponto diz "ok" abaixo do teto lido no altímetro |
 | B-55 | Nariz e inclinação do toque medidos só no contato (`attitudeWindowBeforeSec` 0,15 s; antes, o pior valor de 1 s) (2026-12-30) | A11: a inclinação no evento `TOQUE` do blackbox bate com a do contato no REC; sem inspeção de ponta de asa com 8–10° |
